@@ -167,6 +167,20 @@ def calls(root: Path, config: Config) -> bool:
     return fields.TURN in fields.settings_fields(root / config.get("SERVER_DIR"))
 
 
+def mail_host(root: Path, config: Config) -> str | None:
+    """Return the host of `install.py --mail`, or None without it.
+
+    The repo says so in its code: the app that delivers email reads
+    `mail_secret`, which `install.py` writes only with `--mail`. Postfix
+    answers as the host and receives for it, the domain the app sends
+    its notices to: `EMAIL_BOUNCE_DOMAIN` (despliegue.md of canone,
+    «Correo»).
+    """
+    if fields.MAIL not in fields.settings_fields(root / config.get("SERVER_DIR")):
+        return None
+    return config.require("EMAIL_BOUNCE_DOMAIN")
+
+
 def package_args(root: Path, config: Config) -> list[str]:
     """Return the options of `packages.py`.
 
@@ -177,6 +191,9 @@ def package_args(root: Path, config: Config) -> list[str]:
         args += ["--extension", extension]
     if calls(root, config):
         args.append("--turn")
+    host = mail_host(root, config)
+    if host is not None:
+        args += ["--mail", host]
     if _logs(config):
         args.append("--logs")
     for piece in java_pieces(root):
@@ -536,6 +553,9 @@ def install_args(
                 "{0} sin {1} en Settings: --turn-ip necesita --turn. Bórrala de config.env.",
             ).format(names(["TURN_IP"]), fields.TURN)
         )
+    host = mail_host(root, config)
+    if host is not None:
+        args += ["--mail", host]
     logs = _logs(config)
     if logs is not None:
         args += ["--logs", logs[0], "--logs-key", logs[1], "--logs-ip", logs[2]]

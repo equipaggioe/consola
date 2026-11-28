@@ -23,9 +23,12 @@ GROUP = "Credenciales"
 
 # The secret of coturn: only an app with calls declares it (ADR-0085).
 TURN = "turn_secret"
+# The secret the app takes Postfix's mail with: only the app that
+# delivers email declares it (despliegue.md of canone, «Correo»).
+MAIL = "mail_secret"
 # `install.py` writes these, not `credentials.py` (ADR-0105 of canone),
 # which refuses them.
-WRITTEN_BY_INSTALL = ("database_url", TURN, "valkey_url")
+WRITTEN_BY_INSTALL = ("database_url", MAIL, TURN, "valkey_url")
 # The code that registers the first superadmin: Consola's key
 # `SETUP_CODE` supplies it, and generates it if empty.
 SETUP_CODE = "setup_code"

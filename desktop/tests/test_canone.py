@@ -13,7 +13,7 @@ import pytest
 from app.services import canone, envfile, fields, process, runner
 from app.services.context import TaskContext
 from app.services.envfile import Config
-from app.services.errors import TaskError
+from app.services.errors import MissingConfig, TaskError
 
 KEYS = ("ssh-ed25519 AAAA uno", "sk-ssh-ed25519@openssh.com BBBB dos")
 CONFIG_PY = '''
@@ -327,6 +327,42 @@ def test_turn_comes_from_turn_secret(tmp_path: Path) -> None:
     _with_calls(root)
     args = canone.install_args(root, config, "demo", "equipaggio", KEYS, "256mb")
     assert args[args.index("--turn") :][:3] == ["--turn", "--turn-ip", "203.0.113.5"]
+
+
+def _with_mail(root: Path) -> None:
+    """Declare `mail_secret` in Settings: the app that sends email."""
+    config_py = root / "server" / "src" / "app" / "config.py"
+    config_py.write_text(
+        CONFIG_PY + "    email_bounce_domain: str\n    mail_secret: str\n", encoding="utf-8"
+    )
+
+
+def test_mail_comes_from_mail_secret(tmp_path: Path) -> None:
+    """A Settings with `mail_secret` installs Postfix for its host.
+
+    The host is EMAIL_BOUNCE_DOMAIN. Without the field no `--mail` goes,
+    and `credentials.py` never gets `mail_secret`: `install.py` writes
+    it.
+    """
+    root, config = repo(tmp_path)
+    assert "--mail" not in canone.install_args(root, config, "demo", "equipaggio", KEYS, "256mb")
+    assert "--mail" not in canone.package_args(root, config)
+    _with_mail(root)
+    config = Config(
+        {**config.values, "EMAIL_BOUNCE_DOMAIN": "correo.ejemplo.net"}, repo_name="demo"
+    )
+    args = canone.install_args(root, config, "demo", "equipaggio", KEYS, "256mb")
+    assert args[args.index("--mail") :][:2] == ["--mail", "correo.ejemplo.net"]
+    assert canone.package_args(root, config) == ["--mail", "correo.ejemplo.net"]
+    assert "MAIL_SECRET" not in [s.key for s in fields.field_settings(root / "server")]
+
+
+def test_mail_without_its_host_stops(tmp_path: Path) -> None:
+    """`mail_secret` without EMAIL_BOUNCE_DOMAIN asks for it."""
+    root, config = repo(tmp_path)
+    _with_mail(root)
+    with pytest.raises(MissingConfig):
+        canone.install_args(root, config, "demo", "equipaggio", KEYS, "256mb")
 
 
 def test_package_options_by_repo(tmp_path: Path) -> None:
