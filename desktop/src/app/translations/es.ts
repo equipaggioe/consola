@@ -1981,54 +1981,54 @@ aparece aquí</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="213"/>
+        <location filename="../services/canone.py" line="230"/>
         <source>No hay packages.py en {0}: actualiza la copia de canone.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="264"/>
+        <location filename="../services/canone.py" line="281"/>
         <source>/proc/meminfo del VPS no trae MemTotal.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="305"/>
+        <location filename="../services/canone.py" line="322"/>
         <source>No hay {0}: el servidor no trae las tareas de canone.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="322"/>
+        <location filename="../services/canone.py" line="339"/>
         <source>{0} no declara el diccionario TASKS.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="353"/>
+        <location filename="../services/canone.py" line="370"/>
         <source>{0}: {1} está en TIMERS y en BROWSER_TIMERS.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="379"/>
-        <location filename="../services/canone.py" line="410"/>
+        <location filename="../services/canone.py" line="396"/>
+        <location filename="../services/canone.py" line="427"/>
         <source>{0}: cada tarea de {1} es un texto.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="416"/>
+        <location filename="../services/canone.py" line="433"/>
         <source>{0}: el calendario de {1} en {2} es un texto, como minutely.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="385"/>
-        <location filename="../services/canone.py" line="422"/>
+        <location filename="../services/canone.py" line="402"/>
+        <location filename="../services/canone.py" line="439"/>
         <source>{0}: {1} está en {2} y no en TASKS.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="453"/>
+        <location filename="../services/canone.py" line="470"/>
         <source>{0} no tiene {1}: ningún host apunta al VPS.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="270"/>
+        <location filename="../services/canone.py" line="287"/>
         <source>{0} tiene que ser un número, como 12.5: {1!r}.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2038,93 +2038,93 @@ aparece aquí</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="276"/>
+        <location filename="../services/canone.py" line="293"/>
         <source>{0} va de 0 a 100: {1}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="391"/>
+        <location filename="../services/canone.py" line="408"/>
         <source>{0}: {1} está en WORKERS y en TIMERS o BROWSER_TIMERS.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="470"/>
+        <location filename="../services/canone.py" line="487"/>
         <source>{0} van los tres juntos o ninguno.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="534"/>
+        <location filename="../services/canone.py" line="551"/>
         <source>{0} sin {1} en Settings: --turn-ip necesita --turn. Bórrala de config.env.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="553"/>
+        <location filename="../services/canone.py" line="573"/>
         <source>No se sube {0!r}: es una de {1}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="613"/>
+        <location filename="../services/canone.py" line="633"/>
         <source>No es una firma SSH.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="622"/>
+        <location filename="../services/canone.py" line="642"/>
         <source>ninguno</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="624"/>
+        <location filename="../services/canone.py" line="644"/>
         <source>último evento</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="625"/>
+        <location filename="../services/canone.py" line="645"/>
         <source>último crítico</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="626"/>
+        <location filename="../services/canone.py" line="646"/>
         <source>último respaldo</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="627"/>
+        <location filename="../services/canone.py" line="647"/>
         <source>disco libre</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="627"/>
+        <location filename="../services/canone.py" line="647"/>
         <source>{0:.1f} GB de {1:.1f} GB</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="640"/>
+        <location filename="../services/canone.py" line="660"/>
         <source>{0!r} no es un tag como v1.4.0.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="661"/>
+        <location filename="../services/canone.py" line="681"/>
         <source>DATABASE_URL no nombra su rol: hace falta para entrar como el dueño.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="681"/>
-        <location filename="../services/canone.py" line="762"/>
+        <location filename="../services/canone.py" line="701"/>
+        <location filename="../services/canone.py" line="782"/>
         <source>Faltan en config.env: {0}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="739"/>
+        <location filename="../services/canone.py" line="759"/>
         <source>No hay campos de Settings en {0}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="747"/>
+        <location filename="../services/canone.py" line="767"/>
         <source>Estas claves de config.env no son de Consola ni campos de Settings: {0}. Bórralas antes de cargar las credenciales.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="769"/>
+        <location filename="../services/canone.py" line="789"/>
         <source>{0} tiene un salto de linea: credentials.py lee una por linea.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5919,12 +5919,12 @@ aparece aquí</source>
 <context>
     <name>fields</name>
     <message>
-        <location filename="../services/fields.py" line="57"/>
+        <location filename="../services/fields.py" line="60"/>
         <source>{0} no declara la clase Settings.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/fields.py" line="75"/>
+        <location filename="../services/fields.py" line="78"/>
         <source>El campo {0} de Settings choca con la clave {1} de Consola.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6613,8 +6613,8 @@ aparece aquí</source>
     <name>settings</name>
     <message>
         <location filename="../services/settings.py" line="112"/>
-        <location filename="../services/settings.py" line="422"/>
-        <location filename="../services/settings.py" line="609"/>
+        <location filename="../services/settings.py" line="433"/>
+        <location filename="../services/settings.py" line="620"/>
         <source>Server</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6626,7 +6626,7 @@ aparece aquí</source>
     <message>
         <location filename="../services/settings.py" line="120"/>
         <location filename="../services/settings.py" line="127"/>
-        <location filename="../services/settings.py" line="610"/>
+        <location filename="../services/settings.py" line="621"/>
         <source>Cloudflare</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6654,7 +6654,7 @@ aparece aquí</source>
         <location filename="../services/settings.py" line="228"/>
         <location filename="../services/settings.py" line="238"/>
         <location filename="../services/settings.py" line="247"/>
-        <location filename="../services/settings.py" line="611"/>
+        <location filename="../services/settings.py" line="622"/>
         <source>VPS</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6728,7 +6728,7 @@ aparece aquí</source>
         <location filename="../services/settings.py" line="308"/>
         <location filename="../services/settings.py" line="315"/>
         <location filename="../services/settings.py" line="332"/>
-        <location filename="../services/settings.py" line="612"/>
+        <location filename="../services/settings.py" line="623"/>
         <source>Base de datos</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6770,7 +6770,7 @@ aparece aquí</source>
     <message>
         <location filename="../services/settings.py" line="344"/>
         <location filename="../services/settings.py" line="352"/>
-        <location filename="../services/settings.py" line="613"/>
+        <location filename="../services/settings.py" line="624"/>
         <source>GitHub</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6789,9 +6789,10 @@ aparece aquí</source>
         <location filename="../services/settings.py" line="377"/>
         <location filename="../services/settings.py" line="387"/>
         <location filename="../services/settings.py" line="398"/>
-        <location filename="../services/settings.py" line="405"/>
-        <location filename="../services/settings.py" line="414"/>
-        <location filename="../services/settings.py" line="614"/>
+        <location filename="../services/settings.py" line="409"/>
+        <location filename="../services/settings.py" line="416"/>
+        <location filename="../services/settings.py" line="425"/>
+        <location filename="../services/settings.py" line="625"/>
         <source>Credenciales</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6812,173 +6813,178 @@ aparece aquí</source>
     </message>
     <message>
         <location filename="../services/settings.py" line="399"/>
+        <source>Secreto de correo de desarrollo</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/settings.py" line="410"/>
         <source>Código de instalación</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="406"/>
+        <location filename="../services/settings.py" line="417"/>
         <source>Contraseña de restic</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="415"/>
+        <location filename="../services/settings.py" line="426"/>
         <source>Token de GitHub</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="423"/>
+        <location filename="../services/settings.py" line="434"/>
         <source>Carpeta del server</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="437"/>
-        <location filename="../services/settings.py" line="615"/>
+        <location filename="../services/settings.py" line="448"/>
+        <location filename="../services/settings.py" line="626"/>
         <source>Builds</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="444"/>
+        <location filename="../services/settings.py" line="455"/>
         <source>Carpeta del build APK</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="445"/>
+        <location filename="../services/settings.py" line="456"/>
         <source>build/app/outputs/flutter-apk · en Flet: build/apk</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="451"/>
+        <location filename="../services/settings.py" line="462"/>
         <source>Carpeta del build AAB</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="452"/>
+        <location filename="../services/settings.py" line="463"/>
         <source>build/app/outputs/bundle/release · en Flet: build/aab</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="456"/>
+        <location filename="../services/settings.py" line="467"/>
         <source>Carpeta del build web</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="459"/>
+        <location filename="../services/settings.py" line="470"/>
         <source>Carpeta del build Windows</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="460"/>
+        <location filename="../services/settings.py" line="471"/>
         <source>build/windows/x64/runner/Release · en Flet: build/windows</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="466"/>
+        <location filename="../services/settings.py" line="477"/>
         <source>Carpeta del build Linux</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="467"/>
+        <location filename="../services/settings.py" line="478"/>
         <source>build/linux/x64/release/bundle · en Flet: build/linux</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="473"/>
+        <location filename="../services/settings.py" line="484"/>
         <source>Carpeta del build macOS</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="474"/>
+        <location filename="../services/settings.py" line="485"/>
         <source>build/macos/Build/Products/Release · en Flet: build/macos</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="480"/>
+        <location filename="../services/settings.py" line="491"/>
         <source>Carpeta del build iOS</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="481"/>
+        <location filename="../services/settings.py" line="492"/>
         <source>build/ios/ipa · en Flet: build/ipa</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="493"/>
         <location filename="../services/settings.py" line="504"/>
-        <location filename="../services/settings.py" line="513"/>
-        <location filename="../services/settings.py" line="616"/>
+        <location filename="../services/settings.py" line="515"/>
+        <location filename="../services/settings.py" line="524"/>
+        <location filename="../services/settings.py" line="627"/>
         <source>Marca</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="494"/>
+        <location filename="../services/settings.py" line="505"/>
         <source>Logo (SVG)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="505"/>
+        <location filename="../services/settings.py" line="516"/>
         <source>Capa frontal Android (SVG)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="514"/>
+        <location filename="../services/settings.py" line="525"/>
         <source>Ícono maskable de PWA (SVG)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="527"/>
-        <location filename="../services/settings.py" line="533"/>
-        <location filename="../services/settings.py" line="540"/>
-        <location filename="../services/settings.py" line="550"/>
-        <location filename="../services/settings.py" line="617"/>
+        <location filename="../services/settings.py" line="538"/>
+        <location filename="../services/settings.py" line="544"/>
+        <location filename="../services/settings.py" line="551"/>
+        <location filename="../services/settings.py" line="561"/>
+        <location filename="../services/settings.py" line="628"/>
         <source>Capturas</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="528"/>
+        <location filename="../services/settings.py" line="539"/>
         <source>Comando para capturas</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="534"/>
+        <location filename="../services/settings.py" line="545"/>
         <source>Carpeta de capturas crudas</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="541"/>
+        <location filename="../services/settings.py" line="552"/>
         <source>Carpeta de la landing</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="551"/>
+        <location filename="../services/settings.py" line="562"/>
         <source>Carpeta de los demás destinos</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="566"/>
-        <location filename="../services/settings.py" line="576"/>
-        <location filename="../services/settings.py" line="594"/>
-        <location filename="../services/settings.py" line="601"/>
-        <location filename="../services/settings.py" line="618"/>
+        <location filename="../services/settings.py" line="577"/>
+        <location filename="../services/settings.py" line="587"/>
+        <location filename="../services/settings.py" line="605"/>
+        <location filename="../services/settings.py" line="612"/>
+        <location filename="../services/settings.py" line="629"/>
         <source>Máquina</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="567"/>
+        <location filename="../services/settings.py" line="578"/>
         <source>Llave externa</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="577"/>
+        <location filename="../services/settings.py" line="588"/>
         <source>Carpeta de canone</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="595"/>
+        <location filename="../services/settings.py" line="606"/>
         <source>Destino de logs</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="602"/>
+        <location filename="../services/settings.py" line="613"/>
         <source>Llave de logs</source>
         <translation type="unfinished"></translation>
     </message>

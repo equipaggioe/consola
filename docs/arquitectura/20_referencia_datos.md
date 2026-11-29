@@ -37,6 +37,7 @@ Formatos, claves y archivos. Lo que **significa** cada uno está en el documento
 | `DATABASE_URL` | Credenciales | Base de desarrollo | secreto | | usa |
 | `VALKEY_URL` | Credenciales | Valkey de desarrollo | secreto | | usa |
 | `TURN_SECRET` | Credenciales | Secreto TURN de desarrollo | secreto | | usa |
+| `MAIL_SECRET` | Credenciales | Secreto de correo de desarrollo | secreto | | usa |
 | `SETUP_CODE` | Credenciales | Código de instalación | | si está vacío, Consola genera uno al cargarlo | usa |
 | `RESTIC_PASSWORD` | Credenciales | Contraseña de restic | secreto | | exige |
 | `GITHUB_TOKEN` | Credenciales | Token de GitHub | secreto | | usa |

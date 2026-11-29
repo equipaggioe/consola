@@ -435,6 +435,23 @@ def test_turn_secret_is_local_only(tmp_path: Path) -> None:
     assert canone.credential_files(root / "server", config)["app_turn_secret"] == "t"
 
 
+def test_mail_secret_is_local_only(tmp_path: Path) -> None:
+    """mail_secret goes to the local credentials, not credentials.py."""
+    root, config = repo(
+        tmp_path,
+        DATABASE_URL="d",
+        HEALTH_TOKEN="h",
+        PAGE_TOKEN_KEY="p",
+        RESTIC_PASSWORD="r",
+        VALKEY_URL="v",
+        MAIL_SECRET="m",
+    )
+    config_py = root / "server" / "src" / "app" / "config.py"
+    config_py.write_text(CONFIG_PY + "    mail_secret: str\n", encoding="utf-8")
+    assert "mail_secret" not in canone.credential_lines(root, config)
+    assert canone.credential_files(root / "server", config)["app_mail_secret"] == "m"
+
+
 def test_a_foreign_key_stops_before_sending(tmp_path: Path) -> None:
     """A key in no source stops before sending."""
     root, _ = repo(tmp_path, HEALTH_TOKEN="h", PAGE_TOKEN_KEY="p", RESTIC_PASSWORD="r")

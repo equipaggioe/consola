@@ -390,6 +390,17 @@ SETTINGS: tuple[Setting, ...] = (
         used_by=("backend",),
         needs="turn_secret",
     ),
+    # The secret Postfix hands its mail to the app with, the same way:
+    # on the VPS `install.py --mail` generates it once («Correo» of
+    # canone's despliegue.md).
+    Setting(
+        "MAIL_SECRET",
+        QT_TRANSLATE_NOOP("settings", "Credenciales"),
+        QT_TRANSLATE_NOOP("settings", "Secreto de correo de desarrollo"),
+        secret=True,
+        used_by=("backend",),
+        needs="mail_secret",
+    ),
     # The code that registers the first superadmin («Superadministrador»
     # of canone's autenticacion.md). Empty, Consola generates one when
     # it loads it on the VPS, saves it here and shows it.
