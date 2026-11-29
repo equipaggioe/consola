@@ -181,6 +181,15 @@ def mail_host(root: Path, config: Config) -> str | None:
     return config.require("EMAIL_BOUNCE_DOMAIN")
 
 
+def central(config: Config) -> bool:
+    """Return whether the machine receives the journal: `--central`.
+
+    Only the machine of Equipaggio, and it sends none: without `--logs`
+    («Registros» of canone's despliegue.md).
+    """
+    return config.flag("CENTRAL")
+
+
 def package_args(root: Path, config: Config) -> list[str]:
     """Return the options of `packages.py`.
 
@@ -194,7 +203,9 @@ def package_args(root: Path, config: Config) -> list[str]:
     host = mail_host(root, config)
     if host is not None:
         args += ["--mail", host]
-    if _logs(config):
+    if central(config):
+        args.append("--central")
+    elif _logs(config):
         args.append("--logs")
     for piece in java_pieces(root):
         args += ["--java", piece]
@@ -556,6 +567,9 @@ def install_args(
     host = mail_host(root, config)
     if host is not None:
         args += ["--mail", host]
+    if central(config):
+        args.append("--central")
+        return args
     logs = _logs(config)
     if logs is not None:
         args += ["--logs", logs[0], "--logs-key", logs[1], "--logs-ip", logs[2]]

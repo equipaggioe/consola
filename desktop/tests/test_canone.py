@@ -357,6 +357,24 @@ def test_mail_comes_from_mail_secret(tmp_path: Path) -> None:
     assert "MAIL_SECRET" not in [s.key for s in fields.field_settings(root / "server")]
 
 
+def test_central_goes_without_logs(tmp_path: Path) -> None:
+    """CENTRAL installs the end of the tunnel, and sends no journal."""
+    root, config = repo(tmp_path, CENTRAL="si")
+    config = Config(
+        {
+            **config.values,
+            "LOGS": "equipaggio.net:51820",
+            "LOGS_KEY": "k",
+            "LOGS_IP": "10.77.0.2",
+        },
+        repo_name="demo",
+    )
+    args = canone.install_args(root, config, "demo", "equipaggio", KEYS, "256mb")
+    assert "--central" in args
+    assert "--logs" not in args
+    assert canone.package_args(root, config) == ["--central"]
+
+
 def test_mail_without_its_host_stops(tmp_path: Path) -> None:
     """`mail_secret` without EMAIL_BOUNCE_DOMAIN asks for it."""
     root, config = repo(tmp_path)

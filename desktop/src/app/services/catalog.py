@@ -201,7 +201,9 @@ PACKAGES = "packages"
 PREVIEW_TITLES = {PACKAGES: QT_TRANSLATE_NOOP("catalog", "Paquetes")}
 PREVIEW_HINTS = {
     PACKAGES: QT_TRANSLATE_NOOP(
-        "catalog", "Lo deciden DB_EXTENSIONS y LOGS, y coturn si Settings declara turn_secret"
+        "catalog",
+        "Lo deciden DB_EXTENSIONS, CENTRAL y LOGS, y coturn y Postfix si Settings declara "
+        "turn_secret o mail_secret",
     )
 }
 
