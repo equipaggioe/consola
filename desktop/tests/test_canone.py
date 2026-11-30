@@ -55,6 +55,23 @@ def repo(tmp_path: Path, state: str = "en desarrollo", **values: str) -> tuple[P
     return tmp_path, Config.for_project(str(tmp_path))
 
 
+def test_an_installable_the_repo_does_not_publish_is_not_asked(tmp_path: Path) -> None:
+    """An APK the repo does not publish does not go as --mobile.
+
+    With RELEASE_<PIEZA>_ANDROID in false the release has no APK:
+    on 2026-11-30, deploy.py refused the release of banditore.
+    """
+    root, config = repo(tmp_path)
+    workflows = root / ".github" / "workflows"
+    workflows.mkdir(parents=True)
+    (workflows / "release.yml").write_text(
+        '      - run: gh release upload "$GITHUB_REF_NAME" mobile-customer.apk\n', encoding="utf-8"
+    )
+    variables = {"RELEASE_MOBILE_CUSTOMER_ANDROID": "false"}
+    args = canone.install_args(root, config, "demo", "equipaggio", KEYS, "256mb", variables)
+    assert "--mobile" not in args
+
+
 def test_install_args_come_from_the_repo_and_the_configuration(tmp_path: Path) -> None:
     """Install arguments come from the repo and the configuration."""
     root, config = repo(tmp_path, PRIVATE="si")
@@ -75,7 +92,12 @@ def test_install_args_come_from_the_repo_and_the_configuration(tmp_path: Path) -
         '      - run: gh release upload "$GITHUB_REF_NAME" mobile-customer.apk\n',
         encoding="utf-8",
     )
-    args = canone.install_args(root, config, "demo", "equipaggio", KEYS, "256mb")
+    variables = {
+        "RELEASE_DESKTOP_LINUX": "true",
+        "RELEASE_DESKTOP_WINDOWS": "false",
+        "RELEASE_MOBILE_CUSTOMER_ANDROID": "true",
+    }
+    args = canone.install_args(root, config, "demo", "equipaggio", KEYS, "256mb", variables)
     assert args[:7] == [
         "demo",
         "ejemplo.net",
@@ -88,7 +110,8 @@ def test_install_args_come_from_the_repo_and_the_configuration(tmp_path: Path) -
     assert args.count("--key") == 2
     assert args.count("--signer") == 2
     assert "--private" in args
-    assert ["--desktop", "linux"] == args[args.index("--desktop") : args.index("--desktop") + 2]
+    desktops = [args[i + 1] for i, a in enumerate(args) if a == "--desktop"]
+    assert desktops == ["linux"]
     mobile = args.index("--mobile")
     assert args[mobile : mobile + 2] == ["--mobile", "mobile-customer"]
     # It has panel/, not web/ or landing/.
@@ -111,7 +134,7 @@ def test_each_piece_in_java_goes_to_packages_and_install(tmp_path: Path) -> None
         encoding="utf-8",
     )
     assert canone.package_args(root, config) == ["--java", "fingerprint"]
-    args = canone.install_args(root, config, "demo", "equipaggio", KEYS, "256mb")
+    args = canone.install_args(root, config, "demo", "equipaggio", KEYS, "256mb", {})
     java = args.index("--java")
     assert args[java : java + 2] == ["--java", "fingerprint"]
     assert canone.java_pieces(tmp_path / "otro") == []
@@ -123,7 +146,7 @@ def test_a_server_without_sweep_installs_without_its_timer(tmp_path: Path) -> No
     (root / "server" / "src" / "app" / "tasks.py").write_text(
         'TASKS = {"migrate": migrate, "purge": purge}\n', encoding="utf-8"
     )
-    args = canone.install_args(root, config, "app", "duenio", KEYS, "256mb")
+    args = canone.install_args(root, config, "app", "duenio", KEYS, "256mb", {})
     sin = [args[i + 1] for i, a in enumerate(args) if a == "--without"]
     assert sin == ["web", "landing", "sweep"]
 
@@ -134,7 +157,7 @@ def test_each_task_of_timers_goes_with_its_calendar(tmp_path: Path) -> None:
     Without TIMERS no `--task` goes.
     """
     root, config = repo(tmp_path)
-    args = canone.install_args(root, config, "app", "duenio", KEYS, "256mb")
+    args = canone.install_args(root, config, "app", "duenio", KEYS, "256mb", {})
     assert "--task" not in args
     tasks_py = root / "server" / "src" / "app" / "tasks.py"
     tasks_py.write_text(
@@ -142,7 +165,7 @@ def test_each_task_of_timers_goes_with_its_calendar(tmp_path: Path) -> None:
         'TIMERS: dict[str, str] = {"alert": "minutely"}\n',
         encoding="utf-8",
     )
-    args = canone.install_args(root, config, "app", "duenio", KEYS, "256mb")
+    args = canone.install_args(root, config, "app", "duenio", KEYS, "256mb", {})
     assert [args[i + 1] for i, a in enumerate(args) if a == "--task"] == ["alert=minutely"]
 
 
@@ -157,10 +180,10 @@ def test_a_timer_of_a_task_that_does_not_exist_stops(tmp_path: Path) -> None:
         'TASKS = {"migrate": migrate}\nTIMERS = {"alert": "minutely"}\n', encoding="utf-8"
     )
     with pytest.raises(TaskError, match="no en TASKS"):
-        canone.install_args(root, config, "app", "duenio", KEYS, "256mb")
+        canone.install_args(root, config, "app", "duenio", KEYS, "256mb", {})
     tasks_py.write_text('TASKS = {"alert": alert}\nTIMERS = {"alert": MINUTE}\n', encoding="utf-8")
     with pytest.raises(TaskError, match="es un texto"):
-        canone.install_args(root, config, "app", "duenio", KEYS, "256mb")
+        canone.install_args(root, config, "app", "duenio", KEYS, "256mb", {})
 
 
 def test_each_task_of_browser_timers_goes_to_packages_and_install(tmp_path: Path) -> None:
@@ -171,14 +194,14 @@ def test_each_task_of_browser_timers_goes_to_packages_and_install(tmp_path: Path
     """
     root, config = repo(tmp_path)
     assert "--browser" not in canone.package_args(root, config)
-    assert "--browser" not in canone.install_args(root, config, "app", "duenio", KEYS, "256mb")
+    assert "--browser" not in canone.install_args(root, config, "app", "duenio", KEYS, "256mb", {})
     (root / "server" / "src" / "app" / "tasks.py").write_text(
         'TASKS = {"migrate": migrate, "attempt": attempt, "sweep": sweep}\n'
         'BROWSER_TIMERS: dict[str, str] = {"attempt": "minutely"}\n',
         encoding="utf-8",
     )
     assert canone.package_args(root, config) == ["--browser", "attempt=minutely"]
-    args = canone.install_args(root, config, "app", "duenio", KEYS, "256mb")
+    args = canone.install_args(root, config, "app", "duenio", KEYS, "256mb", {})
     assert [args[i + 1] for i, a in enumerate(args) if a == "--browser"] == ["attempt=minutely"]
     assert "--task" not in args
 
@@ -196,7 +219,7 @@ def test_a_task_in_timers_and_in_browser_timers_stops(tmp_path: Path) -> None:
         encoding="utf-8",
     )
     with pytest.raises(TaskError, match="en TIMERS y en BROWSER_TIMERS"):
-        canone.install_args(root, config, "app", "duenio", KEYS, "256mb")
+        canone.install_args(root, config, "app", "duenio", KEYS, "256mb", {})
     tasks_py.write_text(
         'TASKS = {"migrate": migrate}\nBROWSER_TIMERS = {"attempt": "minutely"}\n',
         encoding="utf-8",
@@ -211,13 +234,13 @@ def test_each_worker_goes_to_install(tmp_path: Path) -> None:
     Without WORKERS no `--worker` goes, and `packages.py` takes none.
     """
     root, config = repo(tmp_path)
-    assert "--worker" not in canone.install_args(root, config, "app", "duenio", KEYS, "256mb")
+    assert "--worker" not in canone.install_args(root, config, "app", "duenio", KEYS, "256mb", {})
     (root / "server" / "src" / "app" / "tasks.py").write_text(
         'TASKS = {"migrate": migrate, "mailer": mailer, "sweep": sweep}\n'
         'WORKERS: dict[str, float] = {"mailer": 1}\n',
         encoding="utf-8",
     )
-    args = canone.install_args(root, config, "app", "duenio", KEYS, "256mb")
+    args = canone.install_args(root, config, "app", "duenio", KEYS, "256mb", {})
     assert [args[i + 1] for i, a in enumerate(args) if a == "--worker"] == ["mailer"]
     assert "--worker" not in canone.package_args(root, config)
 
@@ -233,7 +256,7 @@ def test_a_worker_without_its_task_or_with_a_timer_stops(tmp_path: Path) -> None
         'TASKS = {"migrate": migrate}\nWORKERS = {"mailer": 1}\n', encoding="utf-8"
     )
     with pytest.raises(TaskError, match="en WORKERS y no en TASKS"):
-        canone.install_args(root, config, "app", "duenio", KEYS, "256mb")
+        canone.install_args(root, config, "app", "duenio", KEYS, "256mb", {})
     for timers in ("TIMERS", "BROWSER_TIMERS"):
         tasks_py.write_text(
             f'TASKS = {{"mailer": mailer}}\n{timers} = {{"mailer": "minutely"}}\n'
@@ -241,7 +264,7 @@ def test_a_worker_without_its_task_or_with_a_timer_stops(tmp_path: Path) -> None
             encoding="utf-8",
         )
         with pytest.raises(TaskError, match="en WORKERS y en TIMERS o BROWSER_TIMERS"):
-            canone.install_args(root, config, "app", "duenio", KEYS, "256mb")
+            canone.install_args(root, config, "app", "duenio", KEYS, "256mb", {})
 
 
 def test_a_server_without_tasks_stops(tmp_path: Path) -> None:
@@ -249,13 +272,15 @@ def test_a_server_without_tasks_stops(tmp_path: Path) -> None:
     root, config = repo(tmp_path)
     (root / "server" / "src" / "app" / "tasks.py").unlink()
     with pytest.raises(TaskError, match="tareas de canone"):
-        canone.install_args(root, config, "app", "duenio", KEYS, "256mb")
+        canone.install_args(root, config, "app", "duenio", KEYS, "256mb", {})
 
 
 def test_without_permissions_nothing_is_allowed(tmp_path: Path) -> None:
     """Without the repo's `permissions`, no `--allow` goes."""
     root, config = repo(tmp_path)
-    assert "--allow" not in canone.install_args(root, config, "demo", "equipaggio", KEYS, "1mb")
+    assert "--allow" not in canone.install_args(
+        root, config, "demo", "equipaggio", KEYS, "1mb", {}
+    )
 
 
 def test_valkey_memory_is_a_share_of_memtotal() -> None:
@@ -276,7 +301,7 @@ def test_a_repo_in_production_installs_without_the_development_mark(tmp_path: Pa
     """A repo in production installs without `--development`."""
     root, config = repo(tmp_path, state="en producción")
     assert "--development" not in canone.install_args(
-        root, config, "demo", "equipaggio", KEYS, "256mb"
+        root, config, "demo", "equipaggio", KEYS, "256mb", {}
     )
 
 
@@ -285,7 +310,7 @@ def test_a_readme_without_a_state_stops(tmp_path: Path) -> None:
     root, config = repo(tmp_path)
     (root / "README.md").write_text("# demo\n", encoding="utf-8")
     with pytest.raises(TaskError, match="Estado"):
-        canone.install_args(root, config, "demo", "equipaggio", KEYS, "256mb")
+        canone.install_args(root, config, "demo", "equipaggio", KEYS, "256mb", {})
 
 
 def test_database_py_only_receives_its_commands() -> None:
@@ -305,7 +330,7 @@ def test_logs_go_all_three_or_none(tmp_path: Path) -> None:
     # not from config.env.
     config = Config({**config.values, "LOGS": "equipaggio.net:51820"}, repo_name="demo")
     with pytest.raises(TaskError):
-        canone.install_args(root, config, "demo", "equipaggio", KEYS, "256mb")
+        canone.install_args(root, config, "demo", "equipaggio", KEYS, "256mb", {})
 
 
 def _with_calls(root: Path) -> None:
@@ -318,14 +343,14 @@ def test_turn_ip_without_calls_stops(tmp_path: Path) -> None:
     """`TURN_IP` in a repo without `turn_secret` stops."""
     root, config = repo(tmp_path, TURN_IP="203.0.113.5")
     with pytest.raises(TaskError, match="turn_secret"):
-        canone.install_args(root, config, "demo", "equipaggio", KEYS, "256mb")
+        canone.install_args(root, config, "demo", "equipaggio", KEYS, "256mb", {})
 
 
 def test_turn_comes_from_turn_secret(tmp_path: Path) -> None:
     """A Settings with `turn_secret` installs coturn, with its IP."""
     root, config = repo(tmp_path, TURN_IP="203.0.113.5")
     _with_calls(root)
-    args = canone.install_args(root, config, "demo", "equipaggio", KEYS, "256mb")
+    args = canone.install_args(root, config, "demo", "equipaggio", KEYS, "256mb", {})
     assert args[args.index("--turn") :][:3] == ["--turn", "--turn-ip", "203.0.113.5"]
 
 
@@ -345,13 +370,15 @@ def test_mail_comes_from_mail_secret(tmp_path: Path) -> None:
     it.
     """
     root, config = repo(tmp_path)
-    assert "--mail" not in canone.install_args(root, config, "demo", "equipaggio", KEYS, "256mb")
+    assert "--mail" not in canone.install_args(
+        root, config, "demo", "equipaggio", KEYS, "256mb", {}
+    )
     assert "--mail" not in canone.package_args(root, config)
     _with_mail(root)
     config = Config(
         {**config.values, "EMAIL_BOUNCE_DOMAIN": "correo.ejemplo.net"}, repo_name="demo"
     )
-    args = canone.install_args(root, config, "demo", "equipaggio", KEYS, "256mb")
+    args = canone.install_args(root, config, "demo", "equipaggio", KEYS, "256mb", {})
     assert args[args.index("--mail") :][:2] == ["--mail", "correo.ejemplo.net"]
     assert canone.package_args(root, config) == ["--mail", "correo.ejemplo.net"]
     assert "MAIL_SECRET" not in [s.key for s in fields.field_settings(root / "server")]
@@ -369,7 +396,7 @@ def test_central_goes_without_logs(tmp_path: Path) -> None:
         },
         repo_name="demo",
     )
-    args = canone.install_args(root, config, "demo", "equipaggio", KEYS, "256mb")
+    args = canone.install_args(root, config, "demo", "equipaggio", KEYS, "256mb", {})
     assert "--central" in args
     assert "--logs" not in args
     assert canone.package_args(root, config) == ["--central"]
@@ -380,7 +407,7 @@ def test_mail_without_its_host_stops(tmp_path: Path) -> None:
     root, config = repo(tmp_path)
     _with_mail(root)
     with pytest.raises(MissingConfig):
-        canone.install_args(root, config, "demo", "equipaggio", KEYS, "256mb")
+        canone.install_args(root, config, "demo", "equipaggio", KEYS, "256mb", {})
 
 
 def test_package_options_by_repo(tmp_path: Path) -> None:

@@ -324,7 +324,13 @@ def install_infra(ctx: TaskContext) -> None:
         )
     entry = access(ctx)
     memory = _valkey_memory(ctx, entry)
-    arguments = canone.install_args(ctx.root, ctx.config, app, owner, (key, outside), memory)
+    # Circular: `vps_release` enters the VPS with `access`, from this
+    # module.
+    from app.services.tasks.vps_release import variables
+
+    arguments = canone.install_args(
+        ctx.root, ctx.config, app, owner, (key, outside), memory, variables(ctx)
+    )
     destination = _upload(ctx, entry)
     command = " ".join(ssh.quote(a) for a in ("python3", f"{destination}/install.py", *arguments))
     try:

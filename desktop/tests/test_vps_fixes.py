@@ -121,7 +121,9 @@ def test_without_a_declared_extension_no_package_or_argument_is_added(
         {"DOMAIN": "example.net", "VALKEY_MEMORY": "256mb", "VPS_USER": "admin", **values}
     )
     assert "--extension" not in canone.package_args(tmp_path, config)
-    args = canone.install_args(tmp_path, config, "demo", "owner", ("key one", "key two"), "1mb")
+    args = canone.install_args(
+        tmp_path, config, "demo", "owner", ("key one", "key two"), "1mb", {}
+    )
     assert "--extension" not in args
 
 

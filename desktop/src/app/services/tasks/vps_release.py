@@ -50,6 +50,17 @@ def _repo(root: Path) -> tuple[str, str]:
     return f"{owner}/{app}", app
 
 
+def variables(ctx: TaskContext) -> dict[str, str]:
+    """Return the repo's GitHub Actions variables, by name."""
+    repo, _ = _repo(ctx.root)
+    listed = json.loads(
+        ctx.capture(
+            [*_gh(), "variable", "list", "--repo", repo, "--json", "name,value"], timeout=30.0
+        )
+    )
+    return {item["name"]: item["value"] for item in listed}
+
+
 def releases(root: Path) -> list[dict[str, Any]]:
     """Return the repo's releases, newest first, with their files."""
     repo, _ = _repo(root)

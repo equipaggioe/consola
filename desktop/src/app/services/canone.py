@@ -15,7 +15,7 @@ import ast
 import base64
 import re
 import secrets
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit, urlunsplit
@@ -244,6 +244,17 @@ def _listed(config: Config, options: list[str]) -> list[str]:
         )
     argv = [*toolchain.python_cmd(), str(program), "--list", *options]
     return process.capture(argv, timeout=30).split()
+
+
+def published(variables: Mapping[str, str], piece: str, platform: str) -> bool:
+    """Return whether the repo publishes `piece` on `platform`.
+
+    Its GitHub variable `RELEASE_<PIEZA>_<PLATAFORMA>` says `true`
+    (transversal.md of canone, «Distribución»): `release.yml` builds a
+    piece only then, and `deploy.py` would wait for an installable the
+    release does not bring.
+    """
+    return variables.get(f"RELEASE_{piece.upper().replace('-', '_')}_{platform}") == "true"
 
 
 def desktops(root: Path) -> list[str]:
@@ -503,7 +514,13 @@ def _logs(config: Config) -> tuple[str, str, str] | None:
 
 
 def install_args(
-    root: Path, config: Config, app: str, owner: str, keys: tuple[str, str], memory: str
+    root: Path,
+    config: Config,
+    app: str,
+    owner: str,
+    keys: tuple[str, str],
+    memory: str,
+    variables: Mapping[str, str],
 ) -> list[str]:
     """Return the arguments of `install.py`, without the program.
 
@@ -513,6 +530,10 @@ def install_args(
     `keys` are the two public keys: `VPS_KEY_NAME`'s and the one kept
     elsewhere. They are the account's two `--key` and the releases' two
     `--signer`. On a machine that has them, `install.py` adds nothing.
+
+    `variables` are the repo's GitHub variables: a `desktop-<system>`
+    or an APK of `release.yml` goes as `--desktop` or `--mobile` only if
+    the repo publishes it (`published`).
 
     `--development` goes if the README says `Estado: en desarrollo`:
     `database.py` empties the database only on a machine with that mark,
@@ -536,9 +557,11 @@ def install_args(
     if state(root) == DEVELOPMENT:
         args.append("--development")
     for system in desktops(root):
-        args += ["--desktop", system]
+        if published(variables, "desktop", system.upper()):
+            args += ["--desktop", system]
     for piece in mobiles(root):
-        args += ["--mobile", piece]
+        if published(variables, piece, "ANDROID"):
+            args += ["--mobile", piece]
     for piece in without(root, config):
         args += ["--without", piece]
     for function in permissions(root):
