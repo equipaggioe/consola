@@ -244,14 +244,15 @@ def install_software(ctx: TaskContext) -> list[str]:
     it runs again when canone changes it.
     """
     entry = access(ctx)
-    packages = canone.packages(ctx.root, ctx.config)
+    _, app = canone.origin(ctx.root)
+    packages = canone.packages(ctx.root, ctx.config, app)
     ctx.info(
         QCoreApplication.translate("vps_setup", "Paquetes de canone para este repo: {0}").format(
             ", ".join(packages)
         )
     )
     destination = _upload(ctx, entry)
-    options = " ".join(ssh.quote(a) for a in canone.package_args(ctx.root, ctx.config))
+    options = " ".join(ssh.quote(a) for a in canone.package_args(ctx.root, ctx.config, app))
     try:
         _ensure_python(ctx, entry)
         entry.run(ctx, f"python3 {destination}/packages.py {options}".rstrip())

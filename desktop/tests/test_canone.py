@@ -133,7 +133,7 @@ def test_each_piece_in_java_goes_to_packages_and_install(tmp_path: Path) -> None
         "jobs:\n  artifact:\n      - run: python3 scripts/java.py fingerprint Afis dist\n",
         encoding="utf-8",
     )
-    assert canone.package_args(root, config) == ["--java", "fingerprint"]
+    assert canone.package_args(root, config, "demo") == ["--java", "fingerprint"]
     args = canone.install_args(root, config, "demo", "equipaggio", KEYS, "256mb", {})
     java = args.index("--java")
     assert args[java : java + 2] == ["--java", "fingerprint"]
@@ -193,14 +193,14 @@ def test_each_task_of_browser_timers_goes_to_packages_and_install(tmp_path: Path
     Without BROWSER_TIMERS no `--browser` goes.
     """
     root, config = repo(tmp_path)
-    assert "--browser" not in canone.package_args(root, config)
+    assert "--browser" not in canone.package_args(root, config, "demo")
     assert "--browser" not in canone.install_args(root, config, "app", "duenio", KEYS, "256mb", {})
     (root / "server" / "src" / "app" / "tasks.py").write_text(
         'TASKS = {"migrate": migrate, "attempt": attempt, "sweep": sweep}\n'
         'BROWSER_TIMERS: dict[str, str] = {"attempt": "minutely"}\n',
         encoding="utf-8",
     )
-    assert canone.package_args(root, config) == ["--browser", "attempt=minutely"]
+    assert canone.package_args(root, config, "demo") == ["--browser", "attempt=minutely"]
     args = canone.install_args(root, config, "app", "duenio", KEYS, "256mb", {})
     assert [args[i + 1] for i, a in enumerate(args) if a == "--browser"] == ["attempt=minutely"]
     assert "--task" not in args
@@ -225,7 +225,7 @@ def test_a_task_in_timers_and_in_browser_timers_stops(tmp_path: Path) -> None:
         encoding="utf-8",
     )
     with pytest.raises(TaskError, match="en BROWSER_TIMERS y no en TASKS"):
-        canone.package_args(root, config)
+        canone.package_args(root, config, "demo")
 
 
 def test_each_worker_goes_to_install(tmp_path: Path) -> None:
@@ -242,7 +242,7 @@ def test_each_worker_goes_to_install(tmp_path: Path) -> None:
     )
     args = canone.install_args(root, config, "app", "duenio", KEYS, "256mb", {})
     assert [args[i + 1] for i, a in enumerate(args) if a == "--worker"] == ["mailer"]
-    assert "--worker" not in canone.package_args(root, config)
+    assert "--worker" not in canone.package_args(root, config, "demo")
 
 
 def test_a_worker_without_its_task_or_with_a_timer_stops(tmp_path: Path) -> None:
@@ -373,20 +373,23 @@ def test_mail_comes_from_mail_secret(tmp_path: Path) -> None:
     assert "--mail" not in canone.install_args(
         root, config, "demo", "equipaggio", KEYS, "256mb", {}
     )
-    assert "--mail" not in canone.package_args(root, config)
+    assert "--mail" not in canone.package_args(root, config, "demo")
     _with_mail(root)
     config = Config(
         {**config.values, "EMAIL_BOUNCE_DOMAIN": "correo.ejemplo.net"}, repo_name="demo"
     )
     args = canone.install_args(root, config, "demo", "equipaggio", KEYS, "256mb", {})
     assert args[args.index("--mail") :][:2] == ["--mail", "correo.ejemplo.net"]
-    assert canone.package_args(root, config) == ["--mail", "correo.ejemplo.net"]
+    assert canone.package_args(root, config, "demo") == ["--mail", "correo.ejemplo.net"]
     assert "MAIL_SECRET" not in [s.key for s in fields.field_settings(root / "server")]
 
 
 def test_central_goes_without_logs(tmp_path: Path) -> None:
-    """CENTRAL installs the end of the tunnel, and sends no journal."""
-    root, config = repo(tmp_path, CENTRAL="si")
+    """Equipaggio installs the end of the tunnel, and sends no journal.
+
+    It is the repo, not a choice: no other repo gets `--central`.
+    """
+    root, config = repo(tmp_path)
     config = Config(
         {
             **config.values,
@@ -397,9 +400,13 @@ def test_central_goes_without_logs(tmp_path: Path) -> None:
         repo_name="demo",
     )
     args = canone.install_args(root, config, "demo", "equipaggio", KEYS, "256mb", {})
+    assert "--central" not in args
+    assert args[args.index("--logs") :][:2] == ["--logs", "equipaggio.net:51820"]
+    assert canone.package_args(root, config, "demo") == ["--logs"]
+    args = canone.install_args(root, config, "equipaggio", "equipaggioe", KEYS, "256mb", {})
     assert "--central" in args
     assert "--logs" not in args
-    assert canone.package_args(root, config) == ["--central"]
+    assert canone.package_args(root, config, "equipaggio") == ["--central"]
 
 
 def test_mail_without_its_host_stops(tmp_path: Path) -> None:
@@ -413,9 +420,9 @@ def test_mail_without_its_host_stops(tmp_path: Path) -> None:
 def test_package_options_by_repo(tmp_path: Path) -> None:
     """The options of packages.py depend on the repo."""
     root, config = repo(tmp_path, DB_EXTENSIONS="postgis")
-    assert canone.package_args(root, config) == ["--extension", "postgis"]
+    assert canone.package_args(root, config, "demo") == ["--extension", "postgis"]
     _with_calls(root)
-    assert canone.package_args(root, config) == ["--extension", "postgis", "--turn"]
+    assert canone.package_args(root, config, "demo") == ["--extension", "postgis", "--turn"]
 
 
 def test_packages_come_from_packages_py(tmp_path: Path) -> None:
@@ -427,7 +434,12 @@ def test_packages_come_from_packages_py(tmp_path: Path) -> None:
         "import sys\nprint(*['base', *sys.argv[1:]], sep='\\n')\n", encoding="utf-8"
     )
     config = Config({"DB_EXTENSIONS": "postgis", "CANONE_DIR": str(tmp_path / "canone")})
-    assert canone.packages(tmp_path, config) == ["base", "--list", "--extension", "postgis"]
+    assert canone.packages(tmp_path, config, "demo") == [
+        "base",
+        "--list",
+        "--extension",
+        "postgis",
+    ]
 
 
 def test_without_packages_py_it_says_so(tmp_path: Path) -> None:
@@ -437,7 +449,7 @@ def test_without_packages_py_it_says_so(tmp_path: Path) -> None:
     (infra / "install.py").write_text("", encoding="utf-8")
     config = Config({"CANONE_DIR": str(tmp_path / "canone")})
     with pytest.raises(TaskError, match="packages.py"):
-        canone.packages(tmp_path, config)
+        canone.packages(tmp_path, config, "demo")
 
 
 def test_credentials_by_source(tmp_path: Path) -> None:

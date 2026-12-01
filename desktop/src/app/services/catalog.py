@@ -202,8 +202,8 @@ PREVIEW_TITLES = {PACKAGES: QT_TRANSLATE_NOOP("catalog", "Paquetes")}
 PREVIEW_HINTS = {
     PACKAGES: QT_TRANSLATE_NOOP(
         "catalog",
-        "Lo deciden DB_EXTENSIONS, CENTRAL y LOGS, y coturn y Postfix si Settings declara "
-        "turn_secret o mail_secret",
+        "Lo deciden DB_EXTENSIONS y LOGS, el receptor del journal si el repo es equipaggio, "
+        "y coturn y Postfix si Settings declara turn_secret o mail_secret",
     )
 }
 
@@ -224,7 +224,8 @@ def preview_checks(
     `config.env`: what the task will read when it runs.
     """
     if source == PACKAGES:
-        return canone.installable(config), canone.packages(Path(root), config)
+        _, app = canone.origin(Path(root))
+        return canone.installable(config), canone.packages(Path(root), config, app)
     raise TaskError(
         QCoreApplication.translate("catalog", "Vista previa desconocida: {0}").format(source)
     )

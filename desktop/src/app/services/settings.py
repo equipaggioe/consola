@@ -240,15 +240,6 @@ SETTINGS: tuple[Setting, ...] = (
         used_by=("bootstrap_vps",),
         needs="turn_secret",
     ),
-    # `--central`: the machine of Equipaggio receives the journal of
-    # the others («Registros» of canone's despliegue.md). `si` or
-    # `no`. With it, `--logs` does not go: it does not send to itself.
-    Setting(
-        "CENTRAL",
-        QT_TRANSLATE_NOOP("settings", "VPS"),
-        QT_TRANSLATE_NOOP("settings", "Recibe los logs de las demás"),
-        used_by=("bootstrap_vps", "install_software"),
-    ),
     # `--logs-ip`: the address Equipaggio gave this machine. The
     # destination and key are Equipaggio's, and go in the Machine group.
     Setting(

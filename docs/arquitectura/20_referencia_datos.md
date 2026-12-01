@@ -23,7 +23,6 @@ Formatos, claves y archivos. Lo que **significa** cada uno está en el documento
 | `VALKEY_MEMORY` | VPS | Memoria de Valkey | | el `VALKEY_PERCENT` de la RAM del VPS, calculado al configurar | usa |
 | `VALKEY_PERCENT` | VPS | % de RAM para Valkey | | `12.5` | usa |
 | `TURN_IP` | VPS | IP pública para TURN | `needs='turn_secret'` | | usa |
-| `CENTRAL` | VPS | Recibe los logs de las demás | sí/no | | usa |
 | `LOGS_IP` | VPS | IP del túnel de logs | | | usa |
 | `DB_USER` | Base de datos | Rol de la base | | nombre del repo | exige |
 | `DB_NAME` | Base de datos | Base de datos | | `<repo>_db` | exige |

@@ -888,7 +888,7 @@ DOCS: dict[str, CommandDoc] = {
                 "como --key y --signer, --private, --desktop y --mobile del release.yml, "
                 "--without por las piezas que faltan, --allow por cada línea de "
                 "permissions, --extension, --turn si Settings declara turn_secret, "
-                "--mail si declara mail_secret, y --central si CENTRAL lo pide, o si no "
+                "--mail si declara mail_secret, y --central si el repo es equipaggio, o si no "
                 "--logs.",
             ),
             QT_TRANSLATE_NOOP(
@@ -926,7 +926,8 @@ DOCS: dict[str, CommandDoc] = {
                 "command_docs",
                 "Arma la lista: los de la máquina de canone, más PostGIS si "
                 "DB_EXTENSIONS la nombra, coturn si Settings declara turn_secret, "
-                "Postfix si declara mail_secret y lo del journal con CENTRAL o LOGS.",
+                "Postfix si declara mail_secret y lo del journal: el receptor si el repo es "
+                "equipaggio, o si no el envío con LOGS.",
             ),
             QT_TRANSLATE_NOOP(
                 "command_docs",

@@ -181,19 +181,26 @@ def mail_host(root: Path, config: Config) -> str | None:
     return config.require("EMAIL_BOUNCE_DOMAIN")
 
 
-def central(config: Config) -> bool:
+# The `<app>` of Equipaggio, canone's instrument (README of canone,
+# «Instrumentos»): its machine is the one that receives the journal.
+EQUIPAGGIO = "equipaggio"
+
+
+def central(app: str) -> bool:
     """Return whether the machine receives the journal: `--central`.
 
     Only the machine of Equipaggio, and it sends none: without `--logs`
-    («Registros» of canone's despliegue.md).
+    («Registros» of canone's despliegue.md). It is not chosen: it is
+    the repo, by its `<app>` (`origin`).
     """
-    return config.flag("CENTRAL")
+    return app == EQUIPAGGIO
 
 
-def package_args(root: Path, config: Config) -> list[str]:
+def package_args(root: Path, config: Config, app: str) -> list[str]:
     """Return the options of `packages.py`.
 
     Those of `install.py` that add a package, with the same names.
+    `app` is canone's `<app>` (`origin`).
     """
     args: list[str] = []
     for extension in envfile.split_list(config.get("DB_EXTENSIONS")):
@@ -203,7 +210,7 @@ def package_args(root: Path, config: Config) -> list[str]:
     host = mail_host(root, config)
     if host is not None:
         args += ["--mail", host]
-    if central(config):
+    if central(app):
         args.append("--central")
     elif _logs(config):
         args.append("--logs")
@@ -218,14 +225,14 @@ def package_args(root: Path, config: Config) -> list[str]:
     return args
 
 
-def packages(root: Path, config: Config) -> list[str]:
+def packages(root: Path, config: Config, app: str) -> list[str]:
     """Return the packages `packages.py` installs for this repo.
 
     It asks `packages.py --list` of the local canone copy, with the
     local Python: the list lives only in canone (despliegue.md of
     canone, «Máquina»; ADR-0131 of canone).
     """
-    return _listed(config, package_args(root, config))
+    return _listed(config, package_args(root, config, app))
 
 
 def installable(config: Config) -> list[str]:
@@ -590,7 +597,7 @@ def install_args(
     host = mail_host(root, config)
     if host is not None:
         args += ["--mail", host]
-    if central(config):
+    if central(app):
         args.append("--central")
         return args
     logs = _logs(config)
