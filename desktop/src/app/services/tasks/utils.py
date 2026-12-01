@@ -128,7 +128,7 @@ def find_artifacts(
 
 def clean_artifacts(
     ctx: TaskContext,
-    apply: bool = False,
+    dry_run: bool = False,
     families: list[str] | None = None,
     heavy: list[str] | None = None,
 ) -> list[Path]:
@@ -149,7 +149,7 @@ def clean_artifacts(
         )
     )
 
-    if not apply:
+    if dry_run:
         ctx.info(QCoreApplication.translate("utils", "Simulacro: no se borro nada."))
         return found
 
@@ -184,7 +184,7 @@ def verify_canone(ctx: TaskContext) -> None:
     ctx.ok(QCoreApplication.translate("utils", "El repo cumple con canone."))
 
 
-def update_copies(ctx: TaskContext, accounts: bool = False, apply: bool = False) -> None:
+def update_copies(ctx: TaskContext, accounts: bool = False, dry_run: bool = False) -> None:
     """Run canone's `copiar.py`; a dry run only names the files.
 
     The list of what is copied lives only in canone (its ADR-0242).
@@ -193,10 +193,10 @@ def update_copies(ctx: TaskContext, accounts: bool = False, apply: bool = False)
     argv = [*toolchain.python_cmd(), str(program), str(ctx.root)]
     if accounts:
         argv.append("--cuentas")
-    if apply:
+    if not dry_run:
         argv.append("--aplicar")
     ctx.run(argv)
-    if not apply:
+    if dry_run:
         ctx.info(QCoreApplication.translate("utils", "Simulacro: no se copio nada."))
 
 
@@ -231,7 +231,7 @@ def sync_common_files(
     ctx: TaskContext,
     targets: list[str] | None = None,
     paths: list[str] | None = None,
-    apply: bool = False,
+    dry_run: bool = False,
 ) -> list[tuple[Path, str, str]]:
     """Copy the shared files to the other managed repos.
 
@@ -248,7 +248,7 @@ def sync_common_files(
     for root, rel, state in differences:
         ctx.info(f"  [{state}] {root.name}/{rel}")
 
-    if not apply:
+    if dry_run:
         ctx.info(QCoreApplication.translate("utils", "Simulacro: no se copio nada."))
         return differences
 

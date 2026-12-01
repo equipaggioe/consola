@@ -484,7 +484,7 @@ def load_setup_code(ctx: TaskContext) -> None:
 # --- undo ---
 
 
-def clean_vps(ctx: TaskContext, level: str = "database", apply: bool = False) -> None:
+def clean_vps(ctx: TaskContext, level: str = "database", dry_run: bool = False) -> None:
     """Run canone's `uninstall.py` at that level; a dry run only lists.
 
     ADR-0083. It enters through the admin account, which no level
@@ -495,10 +495,10 @@ def clean_vps(ctx: TaskContext, level: str = "database", apply: bool = False) ->
     destination = _upload(ctx, entry)
     command = f"python3 {destination}/uninstall.py {ssh.quote(app)} {ssh.quote(level)}"
     try:
-        entry.run(ctx, command if apply else f"{command} --dry-run")
+        entry.run(ctx, f"{command} --dry-run" if dry_run else command)
     finally:
         _cleanup(ctx, entry)
-    if apply:
+    if not dry_run:
         ctx.ok(QCoreApplication.translate("vps_setup", "VPS vaciado: {0}.").format(level))
         ctx.note(
             QCoreApplication.translate("vps_setup", "VPS {0} vaciado: {1}.").format(

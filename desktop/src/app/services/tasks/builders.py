@@ -716,9 +716,9 @@ def build_binary(
     entrypoint: str = "",
     name: str = "",
     bump_mode: str = "patch",
+    packaging: str = "single_file",
+    runs_in: str = "console",
     *,
-    onefile: bool = True,
-    windowed: bool = False,
     bump: bool = True,
     build: bool = True,
     checksum: bool = True,
@@ -734,6 +734,10 @@ def build_binary(
     If the build fails, the version returns to what it was: the repo
     does not stay marked with a number never published.
     """
+    # Two alternatives each, not booleans: a file or a folder, a
+    # console or a window.
+    onefile = packaging == "single_file"
+    windowed = runs_in == "window"
     source = resolve_entrypoint(ctx, entrypoint)
     app_dir = _binary_app(ctx.root, source)
     manifest = _ensure_manifest(ctx, app_dir)

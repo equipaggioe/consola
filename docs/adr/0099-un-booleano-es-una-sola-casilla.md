@@ -1,7 +1,8 @@
 # ADR-0099 · Un booleano es una sola casilla, nunca un segmentado de dos valores
 
 - **Estado:** Aceptada el 2026-12-01 por el desarrollador: un parámetro booleano no se pide con
-  dos valores. Los puntos marcados *(propuesta)* se eligieron al construirlo, sin preguntar.
+  dos valores. Los puntos marcados *(propuesta)* se eligieron al construirlo, sin preguntar. El
+  punto 3 lo reemplaza el [ADR-0100](0100-el-simulacro-es-solo-el-boton-simulacro.md).
 - **Fecha:** 2026-12-01
 - **Alcance:** `services/registry.py`, `services/catalog.py`, `services/protection.py`,
   `widgets/params_panel.py`

@@ -65,21 +65,32 @@ def _context(root: Path, answer: str, messages: list[str]) -> TaskContext:
     )
 
 
-def test_uncommitted_changes_ask_and_a_no_stops(tmp_path: Path) -> None:
-    """Uncommitted changes show and ask; a no stops it."""
+def test_uncommitted_changes_stop_without_asking(tmp_path: Path) -> None:
+    """Uncommitted changes stop it, with the files, and ask nothing."""
     messages: list[str] = []
-    ctx = _context(_dirty_repo(tmp_path), "no", messages)
-    with pytest.raises(TaskError, match="cancelada"):
+    ctx = _context(_dirty_repo(tmp_path), "sí", messages)
+    with pytest.raises(TaskError, match="nuevo.txt") as stopped:
         vps_release._pushed(ctx)
-    assert any("nuevo.txt" in text for text in messages)
+    assert "Ignorar cambios sin commitear" in str(stopped.value)
 
 
-def test_uncommitted_changes_go_on_with_a_warning_if_the_axis_says_so(tmp_path: Path) -> None:
-    """With «Seguir sin ellos» it warns and goes on, without asking."""
+def test_uncommitted_changes_only_warn_if_ignored(tmp_path: Path) -> None:
+    """Ignoring them, they warn and it goes on."""
     messages: list[str] = []
     ctx = _context(_dirty_repo(tmp_path), "no", messages)
     # Past the changes, the repo without origin stops at the fetch.
     with pytest.raises(TaskError) as stopped:
         vps_release._pushed(ctx, ignore_changes=True)
-    assert "cancelada" not in str(stopped.value)
+    assert "nuevo.txt" not in str(stopped.value)
     assert any("nuevo.txt" in text for text in messages)
+
+
+def test_force_reset_stops_on_changes_without_asking(tmp_path: Path) -> None:
+    """Uncommitted changes stop the reset, unless it discards them."""
+    from app.services.tasks import git
+
+    messages: list[str] = []
+    ctx = _context(_dirty_repo(tmp_path), "sí", messages)
+    with pytest.raises(TaskError, match="nuevo.txt") as stopped:
+        git.force_reset(ctx)
+    assert "Descartar cambios sin commitear" in str(stopped.value)

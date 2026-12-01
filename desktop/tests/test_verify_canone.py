@@ -71,9 +71,9 @@ def test_a_folder_that_is_not_canone_stops(
 @pytest.mark.parametrize(
     ("kwargs", "flags"),
     [
-        ({}, ""),
-        ({"accounts": True}, " --cuentas"),
-        ({"accounts": True, "apply": True}, " --cuentas --aplicar"),
+        ({"dry_run": True}, ""),
+        ({"accounts": True, "dry_run": True}, " --cuentas"),
+        ({"accounts": True}, " --cuentas --aplicar"),
     ],
 )
 def test_the_copies_run_with_what_was_chosen(
@@ -90,4 +90,4 @@ def test_copies_that_stop_fail_the_task(monkeypatch: pytest.MonkeyPatch, tmp_pat
     """The code of `copiar.py` fails the task."""
     _verifier(tmp_path, 1, "copiar.py")
     with pytest.raises(TaskError, match="codigo 1"):
-        utils.update_copies(_context(tmp_path, monkeypatch, []), apply=True)
+        utils.update_copies(_context(tmp_path, monkeypatch, []), dry_run=False)

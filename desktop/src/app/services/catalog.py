@@ -79,23 +79,6 @@ def _box(
     )
 
 
-# The box that makes an action touch something: unchecked, it is a dry
-# run, which the Dry run button forces (`ParamsPanel._dry_run_axis`)
-# and the guard does not ask about (`protection.Rule.applied_by`).
-APPLY = "apply"
-
-
-_APPLY_LABELS = {
-    "delete": QT_TRANSLATE_NOOP("catalog", "Borrar de verdad; sin marcar, es un simulacro"),
-    "apply": QT_TRANSLATE_NOOP("catalog", "Aplicar de verdad; sin marcar, es un simulacro"),
-}
-
-
-def _apply_box(value: str) -> AxisDef:
-    """Return the `apply` box: checked, it deletes or applies."""
-    return _box(APPLY, _APPLY_LABELS[value], value=value)
-
-
 # Which systemd unit the action touches. Several services run on the
 # same VPS, the repo's, its pieces in Java, coturn and Caddy, and all
 # restart, stop and read alike. It is an axis and not a button per
@@ -1146,16 +1129,25 @@ def load_catalog() -> None:
                 # PyInstaller's two decisions changing *what* gets
                 # delivered: a loose file or a folder, and with or
                 # without a console behind.
-                _box(
-                    "onefile",
-                    QT_TRANSLATE_NOOP("catalog", "Un solo archivo, no una carpeta"),
-                    value="single_file",
-                    default=True,
+                AxisDef(
+                    "packaging",
+                    ["single_file", "folder"],
+                    "scope",
+                    label=QT_TRANSLATE_NOOP("catalog", "Empaquetado"),
+                    labels={
+                        "single_file": QT_TRANSLATE_NOOP("catalog", "Un archivo"),
+                        "folder": QT_TRANSLATE_NOOP("catalog", "Carpeta"),
+                    },
                 ),
-                _box(
-                    "windowed",
-                    QT_TRANSLATE_NOOP("catalog", "Solo la ventana, sin consola detrás"),
-                    value="window",
+                AxisDef(
+                    "runs_in",
+                    ["console", "window"],
+                    "scope",
+                    label=QT_TRANSLATE_NOOP("catalog", "Al ejecutarse"),
+                    labels={
+                        "console": QT_TRANSLATE_NOOP("catalog", "Consola"),
+                        "window": QT_TRANSLATE_NOOP("catalog", "Ventana"),
+                    },
                 ),
                 _semver_axis(),
             ],
@@ -1204,8 +1196,8 @@ def load_catalog() -> None:
                     checked_by_default=False,
                     allow_empty=True,
                 ),
-                _apply_box("delete"),
             ],
+            dry_run=True,
             stub=True,
         )
     )
@@ -1385,8 +1377,8 @@ def load_catalog() -> None:
                         "add": QT_TRANSLATE_NOOP("catalog", "Agregar los archivos de las cuentas"),
                     },
                 ),
-                _apply_box("apply"),
             ],
+            dry_run=True,
             stub=True,
         )
     )
@@ -1416,8 +1408,8 @@ def load_catalog() -> None:
                     label=QT_TRANSLATE_NOOP("catalog", "Archivos a copiar"),
                     multiline=True,
                 ),
-                _apply_box("apply"),
             ],
+            dry_run=True,
             stub=True,
         )
     )
@@ -1453,9 +1445,7 @@ def load_catalog() -> None:
             axes=[
                 _box(
                     "discard_changes",
-                    QT_TRANSLATE_NOOP(
-                        "catalog", "Descartar los cambios sin commitear sin preguntar"
-                    ),
+                    QT_TRANSLATE_NOOP("catalog", "Descartar cambios sin commitear"),
                     value="discard",
                     danger=True,
                 ),
@@ -1757,14 +1747,11 @@ def load_catalog() -> None:
                         "patch": QT_TRANSLATE_NOOP("catalog", "Patch"),
                     },
                 ),
-                # Unchecked, uncommitted changes ask, as in «Force
-                # reset»: the tag carries only what is committed.
+                # The tag carries only what is committed: unchecked,
+                # uncommitted changes stop it; checked, they warn.
                 _box(
                     "ignore_changes",
-                    QT_TRANSLATE_NOOP(
-                        "catalog", "Publicar sin preguntar si hay cambios sin commitear"
-                    ),
-                    value="ignore",
+                    QT_TRANSLATE_NOOP("catalog", "Ignorar cambios sin commitear"),
                 ),
             ],
             steps=PUBLISH_RELEASE_STEPS,
@@ -2046,8 +2033,8 @@ def load_catalog() -> None:
                         "machine": QT_TRANSLATE_NOOP("catalog", "La máquina"),
                     },
                 ),
-                _apply_box("delete"),
             ],
+            dry_run=True,
             stub=True,
         )
     )
@@ -2268,8 +2255,8 @@ def load_catalog() -> None:
                     checked_by_default=False,
                     allow_empty=True,
                 ),
-                _apply_box("delete"),
             ],
+            dry_run=True,
             stub=True,
         )
     )

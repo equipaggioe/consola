@@ -28,7 +28,6 @@ from app import theme
 from app.services import envfile, favorites, palettes, params_store
 from app.services.axes_loader import ERRORS, LIVE, PREVIEW, AxesLoader
 from app.services.catalog import (
-    APPLY,
     PREVIEW_HINTS,
     PREVIEW_TITLES,
     for_project,
@@ -904,16 +903,6 @@ class ParamsPanel(QWidget):
         theme.FIELD.on(self.pal).dress(field, fill=False)
         field.setFont(theme.font(Fonts.SIZE_SM))
 
-    @property
-    def _dry_run_axis(self) -> AxisDef | None:
-        """Return the `apply` box, whose unchecked state is a dry run.
-
-        Such as `clean_artifacts`, `sync_common_files` and deleting
-        emulators. Its presence makes the Dry run button appear.
-        """
-        axes = self.capability.single_axes
-        return next((a for a in axes if a.name == APPLY and a.is_box), None)
-
     def _build_footer(self) -> QFrame:
         foot = QFrame()
         lay = QHBoxLayout(foot)
@@ -943,7 +932,9 @@ class ParamsPanel(QWidget):
         lay.addStretch()
 
         self.dry_btn: QPushButton | None = None
-        if self._dry_run_axis is not None:
+        # Such as `clean_artifacts`, `sync_common_files` and deleting
+        # emulators: the button is the only way to ask for a dry run.
+        if self.capability.dry_run:
             self.dry_btn = QPushButton(QCoreApplication.translate("ParamsPanel", "Simulacro"))
             self.dry_btn.setCursor(Qt.CursorShape.PointingHandCursor)
             self.dry_btn.setFixedHeight(28)
@@ -1403,13 +1394,8 @@ class ParamsPanel(QWidget):
         if self._blockers():
             return False
         payload = self.payload()
-        if dry_run:
-            axis = self._dry_run_axis
-            if axis is not None:
-                # It does not touch what is saved: it only forces the
-                # safe mode in THIS run's payload.
-                unchecked: list[str] = []
-                payload["options"] = {**payload["options"], axis.name: unchecked}
+        # Only THIS run's payload: nothing is saved.
+        payload["dry_run"] = dry_run
         self.execute_requested.emit(payload)
         return True
 

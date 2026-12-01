@@ -72,17 +72,29 @@ def test_a_box_reads_what_the_two_values_saved() -> None:
     assert cap.kwargs_from({"options": {"reload": []}})["reload"] is False
 
 
-def test_the_apply_box_unchecked_is_a_dry_run(tmp_path: Path, qtbot: QtBot) -> None:
-    """Unchecked, nothing is asked; Dry run unchecks it."""
-    assert protection.targets_of("clean_artifacts", {"options": {"apply": []}}) == []
-    assert protection.targets_of("clean_artifacts", {"options": {}}) == []
-    checked = protection.targets_of("clean_artifacts", {"options": {"apply": ["delete"]}})
-    assert [t.id for t in checked] == ["local"]
+def test_only_the_simulacro_button_asks_for_a_dry_run(tmp_path: Path, qtbot: QtBot) -> None:
+    """No box: Run is real, Simulacro is dry, and nothing is asked."""
+    assert protection.targets_of("clean_artifacts", {"dry_run": True}) == []
+    real = protection.targets_of("clean_artifacts", {"dry_run": False})
+    assert [t.id for t in real] == ["local"]
     panel = opened("clean_artifacts", tmp_path, qtbot)
+    assert "dry_run" not in panel._options
     assert panel.dry_btn is not None
-    panel._options["apply"]["delete"].setChecked(True)
     sent: list[dict[str, object]] = []
     panel.execute_requested.connect(sent.append)
+    panel._emit_execute()
+    assert panel.capability.kwargs_from(sent[-1])["dry_run"] is False
     panel._emit_execute(dry_run=True)
-    assert panel.capability.kwargs_from(sent[-1])["apply"] is False
+    assert panel.capability.kwargs_from(sent[-1])["dry_run"] is True
     params_store.flush()
+
+
+def test_two_alternatives_stay_two_values() -> None:
+    """Build binario: a file or a folder, a console or a window."""
+    cap = capability("build_binary")
+    axes = {a.name: a for a in cap.axes}
+    assert axes["packaging"].values == ["single_file", "folder"]
+    assert axes["runs_in"].values == ["console", "window"]
+    chosen = cap.kwargs_from({"options": {"packaging": "folder", "runs_in": "window"}})
+    assert chosen["packaging"] == "folder"
+    assert chosen["runs_in"] == "window"

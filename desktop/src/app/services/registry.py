@@ -419,6 +419,10 @@ class Capability:
     # the task writes the repo's `config.env`: at its end the Settings
     # form rereads it, so a later Save does not write back the old value
     writes_config: bool = False
+    # the function takes `dry_run`: the footer shows Simulacro, which
+    # runs it with True, and Run with False. It is no parameter of the
+    # panel: the button is the only way to ask for it.
+    dry_run: bool = False
     stub: bool = True
     func: Callable[..., Any] | None = None
 
@@ -501,6 +505,8 @@ class Capability:
         kwargs = {axis.name: self._axis_value(axis, payload) for axis in self.axes}
         scope = kwargs.get("scope", "")
         kwargs.update({step.id: step.id in checked and step.applies(scope) for step in self.steps})
+        if self.dry_run:
+            kwargs["dry_run"] = bool(payload.get("dry_run"))
         return kwargs
 
     def _axis_value(self, axis: AxisDef, payload: dict[str, Any]) -> Any:

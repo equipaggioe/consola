@@ -218,7 +218,7 @@ def purge_emulators(
     ctx: TaskContext,
     avds: list[str] | None = None,
     images: list[str] | None = None,
-    apply: bool = False,
+    dry_run: bool = False,
 ) -> dict[str, list[str]]:
     """Delete the checked AVDs and machines, with a dry run first.
 
@@ -247,11 +247,9 @@ def purge_emulators(
         for package in images:
             ctx.info(f"  {android.parse_image(package).label}")
 
-    if not apply:
+    if dry_run:
         ctx.info(
-            QCoreApplication.translate(
-                "emulators", 'Simulacro: no se borro nada. Marca "borrar" para confirmar.'
-            )
+            QCoreApplication.translate("emulators", "Simulacro: no se borró nada. Ejecutar borra.")
         )
         return {"avds": avds, "images": images}
 

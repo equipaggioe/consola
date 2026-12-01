@@ -20,7 +20,7 @@ Un objetivo que no figura en el `params.json` cae en su default: agregar uno nue
 
 ## 3. Qué rompe cada acción
 
-`services/protection.py::RULES` declara, por capacidad, los objetivos fijos (`always`), los que dependen de un eje (`when`) y la casilla que la hace destruir (`applied_by`, la casilla `apply`): sin marcar, es un simulacro.
+`services/protection.py::RULES` declara, por capacidad, los objetivos fijos (`always`), los que dependen de un eje (`when`) y una corrida del botón Simulacro (`dry_run` en el payload) no pregunta nada.
 
 | Acción | Objetivos |
 |---|---|

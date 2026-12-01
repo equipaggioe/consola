@@ -73,25 +73,20 @@ def force_reset(ctx: TaskContext, discard_changes: bool = False) -> str:
     """Force this machine to match origin, discarding its own work.
 
     It drops the commits origin lacks and whatever is untracked (`git
-    clean -fd`). `discard_changes` chooses what to do with uncommitted
-    changes: False asks with the file list in view, True discards them
-    without asking.
+    clean -fd`). Uncommitted changes stop it, with the file list,
+    unless `discard_changes`: then they are discarded. It asks nothing.
     """
     _ensure_git(ctx)
     branch = _current_branch(ctx)
     dirty = ctx.capture(["git", "status", "--porcelain"])
     if dirty and not discard_changes:
-        ctx.warn(
-            QCoreApplication.translate("git", "Esta maquina tiene cambios sin commitear:\n")
-            + dirty
+        raise TaskError(
+            QCoreApplication.translate(
+                "git",
+                "Esta máquina tiene cambios sin commitear:\n{0}\n"
+                "Commitéalos, o marca «Descartar cambios sin commitear».",
+            ).format(dirty)
         )
-        if not ctx.confirm(
-            QCoreApplication.translate("git", "Descartar esos cambios y resetear igual?"),
-            danger=True,
-        ):
-            raise TaskError(
-                QCoreApplication.translate("git", "Reset cancelado: hay cambios sin commitear.")
-            )
     ctx.run(["git", "fetch", "origin", branch])
     ctx.run(["git", "reset", "--hard", f"origin/{branch}"])
     ctx.run(["git", "clean", "-fd"])

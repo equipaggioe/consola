@@ -107,3 +107,4 @@ La serie se escribió de una vez, al reconstruir la documentación desde el cód
 | [0097](0097-los-secretos-vacios-se-generan-solo-si-se-elige.md) | Los secretos vacíos se generan solo si se elige al cargar las credenciales |
 | [0098](0098-cada-secreto-se-genera-si-se-elige-y-reemplazar-es-un-parametro.md) | Cada secreto se genera si se elige, y reemplazar los que tienen valor es un parámetro |
 | [0099](0099-un-booleano-es-una-sola-casilla.md) | Un booleano es una sola casilla, nunca un segmentado de dos valores |
+| [0100](0100-el-simulacro-es-solo-el-boton-simulacro.md) | El simulacro es solo el botón Simulacro |
