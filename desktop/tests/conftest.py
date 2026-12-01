@@ -1,7 +1,17 @@
 """The `screen` that `test_accessibility.py`, of canone, measures."""
 
+import os
+import sys
 from collections.abc import Callable, Iterator, Sequence
 from pathlib import Path
+
+# Without a screen, as in CI (qt.md of canone, «Pruebas»): no window of
+# the tests shows on the desktop. `QT_QPA_PLATFORM=windows` or `xcb`
+# in the environment shows them. Without a screen Qt finds only the
+# fonts of `QT_QPA_FONTDIR`, which in Windows are the system's.
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+if sys.platform == "win32":
+    os.environ.setdefault("QT_QPA_FONTDIR", str(Path(os.environ["WINDIR"]) / "Fonts"))
 
 import pytest
 from PySide6.QtCore import QCoreApplication, QLocale, QSettings, QTranslator
