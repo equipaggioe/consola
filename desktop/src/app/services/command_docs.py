@@ -733,8 +733,9 @@ DOCS: dict[str, CommandDoc] = {
         steps=[
             QT_TRANSLATE_NOOP(
                 "command_docs",
-                "Corta si hay cambios sin commitear, si la rama no tiene rama en origin "
-                "o si tiene commits que origin no tiene.",
+                "Con cambios sin commitear, los muestra y pregunta si publica sin ellos, "
+                "o sigue con un aviso si su casilla está marcada. Corta si la rama no tiene rama "
+                "en origin o si tiene commits que origin no tiene.",
             ),
             QT_TRANSLATE_NOOP(
                 "command_docs",

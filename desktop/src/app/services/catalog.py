@@ -58,6 +58,44 @@ def _scope_axis() -> AxisDef:
     )
 
 
+def _box(
+    name: str, label: str, *, value: str = "", default: bool = False, danger: bool = False
+) -> AxisDef:
+    """Return a boolean: one box whose text says it all (ADR-0099).
+
+    `value` is what the payload carries when it is checked, the axis's
+    name if empty; `default` starts it checked.
+    """
+    value = value or name
+    return AxisDef(
+        name,
+        [value],
+        "scope",
+        truthy=value,
+        combine={value},
+        default=value if default else "",
+        danger={value} if danger else set(),
+        labels={value: label},
+    )
+
+
+# The box that makes an action touch something: unchecked, it is a dry
+# run, which the Dry run button forces (`ParamsPanel._dry_run_axis`)
+# and the guard does not ask about (`protection.Rule.applied_by`).
+APPLY = "apply"
+
+
+_APPLY_LABELS = {
+    "delete": QT_TRANSLATE_NOOP("catalog", "Borrar de verdad; sin marcar, es un simulacro"),
+    "apply": QT_TRANSLATE_NOOP("catalog", "Aplicar de verdad; sin marcar, es un simulacro"),
+}
+
+
+def _apply_box(value: str) -> AxisDef:
+    """Return the `apply` box: checked, it deletes or applies."""
+    return _box(APPLY, _APPLY_LABELS[value], value=value)
+
+
 # Which systemd unit the action touches. Several services run on the
 # same VPS, the repo's, its pieces in Java, coturn and Caddy, and all
 # restart, stop and read alike. It is an axis and not a button per
@@ -852,16 +890,10 @@ def load_catalog() -> None:
                 # No reload is the mode for trying what will run on the
                 # VPS: `--reload` changes how the app starts and hides
                 # errors that only happen once.
-                AxisDef(
+                _box(
                     "reload",
-                    ["reload", "no_reload"],
-                    "scope",
-                    label=QT_TRANSLATE_NOOP("catalog", "Al cambiar el código"),
-                    truthy="reload",
-                    labels={
-                        "reload": QT_TRANSLATE_NOOP("catalog", "Con recarga"),
-                        "no_reload": QT_TRANSLATE_NOOP("catalog", "Sin recarga"),
-                    },
+                    QT_TRANSLATE_NOOP("catalog", "Recargar al cambiar el código"),
+                    default=True,
                 ),
             ],
             stub=True,
@@ -1114,27 +1146,16 @@ def load_catalog() -> None:
                 # PyInstaller's two decisions changing *what* gets
                 # delivered: a loose file or a folder, and with or
                 # without a console behind.
-                AxisDef(
+                _box(
                     "onefile",
-                    ["single_file", "folder"],
-                    "scope",
-                    label=QT_TRANSLATE_NOOP("catalog", "Empaquetado"),
-                    truthy="single_file",
-                    labels={
-                        "single_file": QT_TRANSLATE_NOOP("catalog", "Un archivo"),
-                        "folder": QT_TRANSLATE_NOOP("catalog", "Carpeta"),
-                    },
+                    QT_TRANSLATE_NOOP("catalog", "Un solo archivo, no una carpeta"),
+                    value="single_file",
+                    default=True,
                 ),
-                AxisDef(
+                _box(
                     "windowed",
-                    ["console", "window"],
-                    "scope",
-                    label=QT_TRANSLATE_NOOP("catalog", "Al ejecutarse"),
-                    truthy="window",
-                    labels={
-                        "console": QT_TRANSLATE_NOOP("catalog", "Consola"),
-                        "window": QT_TRANSLATE_NOOP("catalog", "Ventana"),
-                    },
+                    QT_TRANSLATE_NOOP("catalog", "Solo la ventana, sin consola detrás"),
+                    value="window",
                 ),
                 _semver_axis(),
             ],
@@ -1183,17 +1204,7 @@ def load_catalog() -> None:
                     checked_by_default=False,
                     allow_empty=True,
                 ),
-                AxisDef(
-                    "apply",
-                    ["dry_run", "delete"],
-                    "scope",
-                    label=QT_TRANSLATE_NOOP("catalog", "Modo"),
-                    truthy="delete",
-                    labels={
-                        "dry_run": QT_TRANSLATE_NOOP("catalog", "Simulacro"),
-                        "delete": QT_TRANSLATE_NOOP("catalog", "Borrar"),
-                    },
-                ),
+                _apply_box("delete"),
             ],
             stub=True,
         )
@@ -1374,17 +1385,7 @@ def load_catalog() -> None:
                         "add": QT_TRANSLATE_NOOP("catalog", "Agregar los archivos de las cuentas"),
                     },
                 ),
-                AxisDef(
-                    "apply",
-                    ["dry_run", "apply"],
-                    "scope",
-                    label=QT_TRANSLATE_NOOP("catalog", "Modo"),
-                    truthy="apply",
-                    labels={
-                        "dry_run": QT_TRANSLATE_NOOP("catalog", "Simulacro"),
-                        "apply": QT_TRANSLATE_NOOP("catalog", "Aplicar"),
-                    },
-                ),
+                _apply_box("apply"),
             ],
             stub=True,
         )
@@ -1415,17 +1416,7 @@ def load_catalog() -> None:
                     label=QT_TRANSLATE_NOOP("catalog", "Archivos a copiar"),
                     multiline=True,
                 ),
-                AxisDef(
-                    "apply",
-                    ["dry_run", "apply"],
-                    "scope",
-                    label=QT_TRANSLATE_NOOP("catalog", "Modo"),
-                    truthy="apply",
-                    labels={
-                        "dry_run": QT_TRANSLATE_NOOP("catalog", "Simulacro"),
-                        "apply": QT_TRANSLATE_NOOP("catalog", "Aplicar"),
-                    },
-                ),
+                _apply_box("apply"),
             ],
             stub=True,
         )
@@ -1460,18 +1451,14 @@ def load_catalog() -> None:
                 "Descarta los commits y los cambios de esta máquina para dejarla igual a origin.",
             ),
             axes=[
-                AxisDef(
+                _box(
                     "discard_changes",
-                    ["ask", "discard"],
-                    "scope",
-                    label=QT_TRANSLATE_NOOP("catalog", "Si hay cambios sin commitear"),
-                    truthy="discard",
-                    danger={"discard"},
-                    labels={
-                        "ask": QT_TRANSLATE_NOOP("catalog", "Preguntar"),
-                        "discard": QT_TRANSLATE_NOOP("catalog", "Descartar"),
-                    },
-                )
+                    QT_TRANSLATE_NOOP(
+                        "catalog", "Descartar los cambios sin commitear sin preguntar"
+                    ),
+                    value="discard",
+                    danger=True,
+                ),
             ],
             stub=True,
         )
@@ -1735,16 +1722,10 @@ def load_catalog() -> None:
             ),
             axes=[
                 _service_axis(),
-                AxisDef(
+                _box(
                     "follow",
-                    ["follow", "once"],
-                    "scope",
-                    label=QT_TRANSLATE_NOOP("catalog", "Modo"),
-                    truthy="follow",
-                    labels={
-                        "follow": QT_TRANSLATE_NOOP("catalog", "Seguir en vivo"),
-                        "once": QT_TRANSLATE_NOOP("catalog", "De una"),
-                    },
+                    QT_TRANSLATE_NOOP("catalog", "Seguir en vivo"),
+                    default=True,
                 ),
             ],
             stub=True,
@@ -1775,7 +1756,16 @@ def load_catalog() -> None:
                         "minor": QT_TRANSLATE_NOOP("catalog", "Minor"),
                         "patch": QT_TRANSLATE_NOOP("catalog", "Patch"),
                     },
-                )
+                ),
+                # Unchecked, uncommitted changes ask, as in «Force
+                # reset»: the tag carries only what is committed.
+                _box(
+                    "ignore_changes",
+                    QT_TRANSLATE_NOOP(
+                        "catalog", "Publicar sin preguntar si hay cambios sin commitear"
+                    ),
+                    value="ignore",
+                ),
             ],
             steps=PUBLISH_RELEASE_STEPS,
             stub=True,
@@ -2056,17 +2046,7 @@ def load_catalog() -> None:
                         "machine": QT_TRANSLATE_NOOP("catalog", "La máquina"),
                     },
                 ),
-                AxisDef(
-                    "apply",
-                    ["dry_run", "delete"],
-                    "scope",
-                    label=QT_TRANSLATE_NOOP("catalog", "Modo"),
-                    truthy="delete",
-                    labels={
-                        "dry_run": QT_TRANSLATE_NOOP("catalog", "Simulacro"),
-                        "delete": QT_TRANSLATE_NOOP("catalog", "Borrar"),
-                    },
-                ),
+                _apply_box("delete"),
             ],
             stub=True,
         )
@@ -2159,17 +2139,11 @@ def load_catalog() -> None:
                     label=QT_TRANSLATE_NOOP("catalog", "AVD"),
                     source=ANDROID_AVDS,
                 ),
-                AxisDef(
+                _box(
                     "wipe",
-                    ["normal", "wipe_data"],
-                    "scope",
-                    label=QT_TRANSLATE_NOOP("catalog", "Arranque"),
-                    truthy="wipe_data",
-                    danger={"wipe_data"},
-                    labels={
-                        "normal": QT_TRANSLATE_NOOP("catalog", "Normal"),
-                        "wipe_data": QT_TRANSLATE_NOOP("catalog", "Borrar datos"),
-                    },
+                    QT_TRANSLATE_NOOP("catalog", "Borrar los datos al arrancar"),
+                    value="wipe_data",
+                    danger=True,
                 ),
                 # The three flags truly written. A yes or no choice,
                 # which is exactly a checkbox. The flag's name IS the
@@ -2294,17 +2268,7 @@ def load_catalog() -> None:
                     checked_by_default=False,
                     allow_empty=True,
                 ),
-                AxisDef(
-                    "apply",
-                    ["dry_run", "delete"],
-                    "scope",
-                    label=QT_TRANSLATE_NOOP("catalog", "Modo"),
-                    truthy="delete",
-                    labels={
-                        "dry_run": QT_TRANSLATE_NOOP("catalog", "Simulacro"),
-                        "delete": QT_TRANSLATE_NOOP("catalog", "Borrar"),
-                    },
-                ),
+                _apply_box("delete"),
             ],
             stub=True,
         )

@@ -1,6 +1,6 @@
 # ADR-0003 · El nombre de un eje y el id de un paso son el nombre del parámetro de la función
 
-- **Estado:** Aceptada
+- **Estado:** Aceptada. En el punto 3, `truthy` en un segmentado de dos valores lo reemplaza el [ADR-0099](0099-un-booleano-es-una-sola-casilla.md): un booleano es una sola casilla
 - **Fecha:** 2026-09-21
 - **Alcance:** core/registry.py, core/catalog.py, core/tasks/, ui/params_panel.py
 

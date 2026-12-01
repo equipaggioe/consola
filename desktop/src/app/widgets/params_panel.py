@@ -28,6 +28,7 @@ from app import theme
 from app.services import envfile, favorites, palettes, params_store
 from app.services.axes_loader import ERRORS, LIVE, PREVIEW, AxesLoader
 from app.services.catalog import (
+    APPLY,
     PREVIEW_HINTS,
     PREVIEW_TITLES,
     for_project,
@@ -774,8 +775,8 @@ class ParamsPanel(QWidget):
                 theme.ink(check, Colors.ERROR)
             if value in axis.combine:
                 # An independent toggle: outside the group, it starts
-                # off.
-                check.setChecked(False)
+                # off, or on if it is a box whose default it is.
+                check.setChecked(axis.is_box and axis.default == value)
             else:
                 group.addButton(check)
                 check.setChecked(value == axis.initial)
@@ -905,12 +906,13 @@ class ParamsPanel(QWidget):
 
     @property
     def _dry_run_axis(self) -> AxisDef | None:
-        """Return the exclusive axis that offers a dry run.
+        """Return the `apply` box, whose unchecked state is a dry run.
 
         Such as `clean_artifacts`, `sync_common_files` and deleting
         emulators. Its presence makes the Dry run button appear.
         """
-        return next((a for a in self.capability.single_axes if "dry_run" in a.values), None)
+        axes = self.capability.single_axes
+        return next((a for a in axes if a.name == APPLY and a.is_box), None)
 
     def _build_footer(self) -> QFrame:
         foot = QFrame()
@@ -1406,7 +1408,8 @@ class ParamsPanel(QWidget):
             if axis is not None:
                 # It does not touch what is saved: it only forces the
                 # safe mode in THIS run's payload.
-                payload["options"] = {**payload["options"], axis.name: "dry_run"}
+                unchecked: list[str] = []
+                payload["options"] = {**payload["options"], axis.name: unchecked}
         self.execute_requested.emit(payload)
         return True
 

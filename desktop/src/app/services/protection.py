@@ -33,9 +33,10 @@ a panel, and it goes where those go.
    the other's name and the action does not run. The habit does not
    erode this check: it is what makes it work.
 
-A dry run fires nothing. `clean_artifacts` and `sync_common_files` in
-`dry_run` mode destroy nothing: asking for confirmation would be the
-noise that wears out the real notice's signal.
+A dry run fires nothing. `clean_artifacts` and `sync_common_files`
+with their `apply` box unchecked destroy nothing: asking for
+confirmation would be the noise that wears out the real notice's
+signal.
 """
 
 from __future__ import annotations
@@ -133,14 +134,14 @@ class Rule:
     always: tuple[str, ...] = ()
     # axis name -> {value: targets that value adds}
     when: dict[str, dict[str, tuple[str, ...]]] = field(default_factory=dict)
-    # axis name -> values with which the action destroys nothing
-    dry_run: dict[str, tuple[str, ...]] = field(default_factory=dict)
+    # the box that makes it destroy: unchecked, a dry run (ADR-0099)
+    applied_by: str = ""
 
 
 RULES: dict[str, Rule] = {
     "revoke_ssh": Rule(always=("vps",)),
     # Every level drops the VPS's database.
-    "clean_vps": Rule(always=("vps", "db"), dry_run={"apply": ("dry_run",)}),
+    "clean_vps": Rule(always=("vps", "db"), applied_by="apply"),
     "teardown_db": Rule(always=("db",)),
     # `local` stays on this machine; `remote` reaches the server. The
     # same button, two different blast radii.
@@ -152,9 +153,9 @@ RULES: dict[str, Rule] = {
     # It touches two targets: it empties the local database's schema and
     # deletes the files in the open repo's `alembic/versions/`.
     "reinit_migrations": Rule(always=("db", "local")),
-    "clean_artifacts": Rule(always=("local",), dry_run={"apply": ("dry_run",)}),
-    "update_copies": Rule(always=("local",), dry_run={"apply": ("dry_run",)}),
-    "sync_common_files": Rule(always=("other_repos",), dry_run={"apply": ("dry_run",)}),
+    "clean_artifacts": Rule(always=("local",), applied_by="apply"),
+    "update_copies": Rule(always=("local",), applied_by="apply"),
+    "sync_common_files": Rule(always=("other_repos",), applied_by="apply"),
     # `push` rewrites origin and leaves this machine as is; `reset`
     # discards this machine's commits and files.
     "git_force_push": Rule(always=("origin",)),
@@ -180,9 +181,8 @@ def targets_of(capability_id: str, payload: dict[str, Any] | None = None) -> lis
         return []
     payload = payload or {}
 
-    for axis, harmless in rule.dry_run.items():
-        if _chosen(payload, axis) & set(harmless):
-            return []  # a dry run destroys nothing: nothing is asked
+    if rule.applied_by and not _chosen(payload, rule.applied_by):
+        return []  # a dry run destroys nothing: nothing is asked
 
     ids = list(rule.always)
     for axis, mapping in rule.when.items():

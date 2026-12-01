@@ -111,13 +111,12 @@ class AxisDef:
     # none are exclusive, 'build' adds)
     combine: set[str] = field(default_factory=set)
     # only select='one': exclusive value checked at the start; empty =
-    # the first not in `combine`
+    # the first not in `combine`. In a box, `truthy` here starts it
+    # checked.
     default: str = ""
-    # only select='one' of two values: which one means True. A two-way
-    # segment ('dry_run'/'delete') is a boolean with two readable
-    # labels: without this, whoever reads the payload has to compare the
-    # string by hand and the catalog loses control of how its own axis
-    # reads. Alone and in `combine` it is one box, off at the start.
+    # only with `combine={truthy}` and that one value: a boolean, one
+    # box whose text says it all, which the function receives as True
+    # when checked (ADR-0099). Never two values for a boolean.
     truthy: str = ""
     # only with `combine`: how the exclusive value and the combined ones
     # join in the string the function expects
@@ -540,12 +539,15 @@ class Capability:
             return checked
         raw = (payload.get("options") or {}).get(axis.name)
         if axis.combine:
+            # A lone box is a boolean; absent, its default holds, as
+            # for any axis that did not draw.
+            if axis.is_box and raw is None:
+                return axis.default == axis.truthy
             # A `combine` axis can bring two marks (`['patch',
             # 'build']`). The catalog sets the string's order, not the
             # order the panel returned them in: first the exclusive,
             # then the combined.
             checked = [raw] if isinstance(raw, str) else list(raw or ())
-            # A single combined value is a lone box: a boolean.
             if axis.is_box:
                 return axis.truthy in checked
             base = next((v for v in checked if v not in axis.combine), axis.initial)
@@ -554,8 +556,7 @@ class Capability:
         # Absent or empty = the axis did not draw (a preset saved before
         # it existed, or a repo with one value to discover): the
         # declared default holds, what the panel would have shown.
-        value = raw or axis.initial
-        return value == axis.truthy if axis.truthy else value
+        return raw or axis.initial
 
     def applies_to(self, features: Collection[str]) -> bool:
         """Return whether it fits a repo with those features."""

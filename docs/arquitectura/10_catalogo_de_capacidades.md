@@ -52,8 +52,8 @@ Modificadores que resuelven casos concretos:
 | `remembered` | Con `False`, lo marcado no se guarda para la próxima corrida: los secretos a generar y si se reemplazan |
 | `required` | Solo en `field`: vacío **no** es una elección (la URL a clonar) |
 | `cast='int'` | El campo devuelve texto y la función hace aritmética |
-| `truthy` | Un segmentado de dos valores que en realidad es un booleano ([ADR-0003](../adr/0003-contrato-de-nombres.md)) |
-| `combine` + `truthy` | Con un solo valor, un booleano de una sola casilla, sin marcar y sin etiqueta encima: su texto lo dice todo, como «Reemplazar los que ya tienen valor» (`AxisDef.is_box`) |
+| `combine` + `truthy` | Un booleano: una sola casilla, sin etiqueta encima, cuyo texto lo dice todo, como «Reemplazar los que ya tienen valor» (`AxisDef.is_box`). Un booleano nunca es un segmentado de dos valores, y `truthy` va solo así ([ADR-0099](../adr/0099-un-booleano-es-una-sola-casilla.md)); `tests/test_boxes.py` lo comprueba en todo el catálogo. Arranca sin marcar, o marcada con `default` igual a su valor. Se declara con `catalog._box` |
+| `apply` | La casilla que hace que la acción borre o aplique (`catalog._apply_box`): sin marcar, la corrida es un simulacro, el seguro no pregunta, y el botón Simulacro la desmarca solo para esa corrida |
 | `combine` + `join` | Un valor que se suma al excluyente: `patch` + `build` → `patch+build` |
 | `requires_env` / `uses_env` | Claves que ese valor exige, o que solo hacen que aparezcan en el formulario filtrado |
 | `facets` + `facet_sep` | El valor se compone de partes que se eligen por separado ([ADR-0027](../adr/0027-emuladores-tres-actividades.md)) |
