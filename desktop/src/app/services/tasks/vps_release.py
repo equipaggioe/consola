@@ -89,21 +89,31 @@ def _latest(ctx: TaskContext) -> dict[str, Any]:
 # --- atomic ---
 
 
-def _pushed(ctx: TaskContext) -> None:
+def _pushed(ctx: TaskContext, ignore_changes: bool = False) -> None:
     """Stop if the tag would not carry something.
 
-    That is, uncommitted changes or unpushed commits: CI builds the
-    tag's commit on GitHub, not this folder.
+    CI builds the tag's commit on GitHub, not this folder. Unpushed
+    commits stop it. Uncommitted changes, as in «Force reset», ask
+    with the file list in view, or with `ignore_changes` go on with a
+    warning: the tag goes without them.
     """
     _ensure_git(ctx)
     branch = _current_branch(ctx)
     dirty = ctx.capture(["git", "status", "--porcelain"])
     if dirty:
-        raise TaskError(
+        ctx.warn(
             QCoreApplication.translate(
                 "vps_release", "Hay cambios sin commitear, y el tag no los lleva:\n{0}"
             ).format(dirty)
         )
+        if not ignore_changes and not ctx.confirm(
+            QCoreApplication.translate("vps_release", "¿Publicar igual, sin esos cambios?")
+        ):
+            raise TaskError(
+                QCoreApplication.translate(
+                    "vps_release", "Publicación cancelada: hay cambios sin commitear."
+                )
+            )
     ctx.run(["git", "fetch", "origin"], echo=False)
     upstream = ctx.capture(
         ["git", "rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}"], check=False
@@ -195,13 +205,15 @@ def _watch(ctx: TaskContext, repo: str, tag: str) -> None:
         )
 
 
-def create_tag(ctx: TaskContext, part: str = "patch") -> str:
+def create_tag(ctx: TaskContext, part: str = "patch", ignore_changes: bool = False) -> str:
     """Create the tag after origin's last, push it and wait for CI.
 
     The number comes from origin's tags and not the local ones: an
-    unpushed tag does not move the version forward.
+    unpushed tag does not move the version forward. `ignore_changes`
+    goes on without asking when there are uncommitted changes
+    (`_pushed`).
     """
-    _pushed(ctx)
+    _pushed(ctx, ignore_changes)
     repo, _ = _repo(ctx.root)
     remote = ctx.capture(["git", "ls-remote", "--tags", "--refs", "origin", "v*"])
     tags = [line.rpartition("refs/tags/")[2] for line in remote.splitlines()]
@@ -381,6 +393,7 @@ def deploy_latest(ctx: TaskContext) -> str:
 def publish_release(
     ctx: TaskContext,
     part: str = "patch",
+    ignore_changes: bool = False,
     *,
     tag: bool = True,
     sign: bool = True,
@@ -390,10 +403,11 @@ def publish_release(
 
     Without «Crear tag», it signs and deploys the last published
     release: that resumes a publication cut after CI.
+    `ignore_changes` is the axis «Si hay cambios sin commitear».
     """
     if tag:
         ctx.step("tag")
-        version = create_tag(ctx, part)
+        version = create_tag(ctx, part, ignore_changes)
     else:
         version = _latest(ctx)["tag_name"]
     if sign:
