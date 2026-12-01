@@ -48,6 +48,7 @@ from app.dialogs.blocked_dialog import BlockedDialog
 from app.dialogs.reminder_dialog import ReminderDialog
 from app.services import (
     context,
+    layout_store,
     palettes,
     params_store,
     protection,
@@ -426,27 +427,45 @@ class TabPanel(ReorderableBar):
         # shows.
         self.info_panel = CommandInfoPanel()
         self.info_section = AccordionSection(
-            section_title("accion"), self.info_panel, expanded=False
+            section_title("accion"),
+            self.info_panel,
+            expanded=layout_store.expanded("accion", False),
         )
         # Folded at first: its header already sums up how many targets
         # are protected (`_refresh_security_summary`), so opening it is
         # only to touch the guards, not to find out.
         self.security_section = AccordionSection(
-            section_title("seguridad"), self.security_panel, expanded=False
+            section_title("seguridad"),
+            self.security_panel,
+            expanded=layout_store.expanded("seguridad", False),
         )
         # Open at first and without folding by itself: it is the section
         # used on each run, and opening an action only to have to open
         # this too is one click too many.
         self.params_section = AccordionSection(
-            section_title("parametros"), self.params_stack, expanded=True
+            section_title("parametros"),
+            self.params_stack,
+            expanded=layout_store.expanded("parametros", True),
         )
-        self.deduced_section = AccordionSection(section_title("deducido"), self.deduced_stack)
-        self.config_section = AccordionSection(section_title("configuracion"), self.env_panel)
+        self.deduced_section = AccordionSection(
+            section_title("deducido"),
+            self.deduced_stack,
+            expanded=layout_store.expanded("deducido", True),
+        )
+        self.config_section = AccordionSection(
+            section_title("configuracion"),
+            self.env_panel,
+            expanded=layout_store.expanded("configuracion", True),
+        )
         # The machine keys: the only place they edit. Last, below the
         # repo's, and hidden until the Ver menu shows it.
         self.machine_panel = MachinePanel(self.pal, self.env_panel.label_width)
         self.machine_panel.saved.connect(self.machine_saved.emit)
-        self.machine_section = AccordionSection(section_title("maquina"), self.machine_panel)
+        self.machine_section = AccordionSection(
+            section_title("maquina"),
+            self.machine_panel,
+            expanded=layout_store.expanded("maquina", True),
+        )
         # config.env's state goes in the section's label, not on a
         # separate line of its footer.
         self.env_panel.file_status_changed.connect(self._show_file_status)
@@ -471,6 +490,15 @@ class TabPanel(ReorderableBar):
             self.machine_section: "maquina",
             self.config_section: "configuracion",
         }
+        # What the user opens or folds stays for the next session
+        # (`services/layout_store.py`); what the app opens by itself
+        # goes without `announce` and is not saved.
+        for section, sid in self._section_ids.items():
+
+            def on_toggled(value: bool, s: str = sid) -> None:
+                layout_store.set_expanded(s, value)
+
+            section.toggled.connect(on_toggled)
 
         # One scroll for the whole column: an open section shows
         # whole, and a long one is seen by scrolling the column.
@@ -531,7 +559,10 @@ class TabPanel(ReorderableBar):
         self.splitter.addWidget(right_container)
         self.splitter.setStretchFactor(0, 1)
         self.splitter.setStretchFactor(1, 0)
-        self.splitter.setSizes([880, 330])
+        # The width the user left last time, which the column's minimum
+        # still bounds (`_ColumnScroll.minimumSizeHint`).
+        self.splitter.setSizes([880, layout_store.right_width() or 330])
+        self.splitter.splitterMoved.connect(self._save_right_width)
 
         # `MainWindow` builds the single status bar across the whole
         # window, below the workspace (`windows/main_window.py`). This
@@ -585,6 +616,11 @@ class TabPanel(ReorderableBar):
         # Rewrite the cleaned list: if the catalog lost a button, its
         # saved id does not drag on.
         self._persist_tabs()
+
+    @Slot()
+    def _save_right_width(self) -> None:
+        """Keep the width the user gave the right column."""
+        layout_store.set_right_width(self.splitter.sizes()[1])
 
     def _persist_tabs(self) -> None:
         """Note which tabs stay open, in order, and the active one.

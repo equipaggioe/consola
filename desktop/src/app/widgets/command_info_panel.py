@@ -130,11 +130,13 @@ class CommandInfoPanel(QWidget):
         badge = QLabel(str(number))
         badge.setFixedWidth(16)
         badge.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignHCenter)
-        badge.setFont(theme.font(Fonts.SIZE_XS, QFont.Weight.Bold))
+        # At the size of the text of the other sections: a step is
+        # content, like a parameter's label, not a hint.
+        badge.setFont(theme.font(Fonts.SIZE_SM, QFont.Weight.Bold))
 
         body = QLabel(text)
         body.setWordWrap(True)
-        body.setFont(theme.font(Fonts.SIZE_XS))
+        body.setFont(theme.font(Fonts.SIZE_SM))
 
         lay.addWidget(badge, 0, Qt.AlignmentFlag.AlignTop)
         lay.addWidget(body, 1)

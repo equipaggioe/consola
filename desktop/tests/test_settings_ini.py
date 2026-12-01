@@ -85,3 +85,48 @@ def test_what_is_saved_reads_back_from_the_ini(tmp_path: Path) -> None:
     assert read["projects"] == [["a, b", repo.as_posix()]]
     assert read["machine"] == "x, y"
     assert read["geometry"] == geometry
+
+
+LAYOUT_WRITE = """
+project_store.save([Project(name="repo", path=sys.argv[2], theme="blue")])
+window = MainWindow()
+window.resize(1400, 860)
+window.show()
+app.processEvents()
+panel = window.current_workspace
+panel.info_section.header.clicked.emit()
+panel.config_section.header.clicked.emit()
+panel.splitter.moveSplitter(1400 - 420, 1)
+app.processEvents()
+window.close()
+QSettings().sync()
+print(panel.splitter.sizes()[1])
+"""
+
+LAYOUT_READ = """
+window = MainWindow()
+window.resize(1400, 860)
+window.show()
+app.processEvents()
+panel = window.current_workspace
+print(json.dumps({
+    "accion": panel.info_section.is_expanded(),
+    "seguridad": panel.security_section.is_expanded(),
+    "configuracion": panel.config_section.is_expanded(),
+    "width": panel.splitter.sizes()[1],
+}))
+"""
+
+
+def test_the_layout_comes_back_in_the_next_session(tmp_path: Path) -> None:
+    """Open and folded sections and the right column's width survive."""
+    folder = tmp_path / "settings"
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    width = int(_run(LAYOUT_WRITE, str(folder), repo.as_posix()).splitlines()[-1])
+    read: dict[str, Any] = json.loads(_run(LAYOUT_READ, str(folder)).splitlines()[-1])
+    assert read["accion"] is True
+    assert read["seguridad"] is False
+    assert read["configuracion"] is False
+    assert width != 330  # not the default
+    assert read["width"] == width

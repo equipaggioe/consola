@@ -28,7 +28,7 @@ from PySide6.QtWidgets import (
 )
 
 from app import theme
-from app.services import db_explorer, section_visibility, session
+from app.services import db_explorer, layout_store, section_visibility, session
 from app.services.announce import announce
 from app.services.envfile import Config
 from app.services.language import QT_TRANSLATE_NOOP
@@ -103,9 +103,14 @@ class TabView(QWidget):
         self.stack.setAutoFillBackground(True)
         self.stack.setContentsMargins(0, 0, Metrics.GRIP // 2, 0)
         self.stack.addWidget(self.console)
+        # Open or folded as the user left it last time
+        # (`services/layout_store.py`).
         self.console_section = AccordionSection(
-            QCoreApplication.translate("tab_view", CONSOLA), self.stack
+            QCoreApplication.translate("tab_view", CONSOLA),
+            self.stack,
+            expanded=layout_store.expanded("consola", True),
         )
+        self.console_section.toggled.connect(self._save_console_fold)
         self.header = self.console_section.header
         # How many lines of each filter the console holds.
         self._counts = dict.fromkeys(FILTERS, 0)
@@ -126,6 +131,7 @@ class TabView(QWidget):
         )
         self._split.setChildrenCollapsible(False)
         self._split.setHandleWidth(1)
+        self._split.splitterMoved.connect(self._save_share)
         self._restyle()
         self._root.addWidget(self._split)
         # What is left when every section is folded.
@@ -274,15 +280,43 @@ class TabView(QWidget):
         self._root.setStretch(0, 1 if anyone else 0)
         self._root.setStretch(1, 0 if anyone else 1)
         # Relative weights: the splitter spreads its height by them.
+        # With the console and the explorer open, the share the user
+        # left with the bar, if there is one.
+        share = layout_store.console_share() if self._both_open() else None
         sizes = []
         for i in range(self._split.count()):
             widget = self._split.widget(i)
             assert isinstance(widget, AccordionSection)
             if widget.isHidden():
                 sizes.append(0)
+            elif not widget.is_expanded():
+                sizes.append(widget.header.HEIGHT)
+            elif share is None:
+                sizes.append(10_000)
             else:
-                sizes.append(10_000 if widget.is_expanded() else widget.header.HEIGHT)
+                part = share if widget is self.console_section else 1 - share
+                sizes.append(round(20_000 * part))
         self._split.setSizes(sizes)
+
+    @Slot(bool)
+    def _save_console_fold(self, value: bool) -> None:
+        """Keep whether the user left the console open or folded."""
+        layout_store.set_expanded("consola", value)
+
+    def _both_open(self) -> bool:
+        """Return whether the console and the explorer show open."""
+        sections = (self.console_section, self.explorer_section)
+        return all(s is not None and not s.isHidden() and s.is_expanded() for s in sections)
+
+    @Slot()
+    def _save_share(self) -> None:
+        """Keep the share of the height the bar gave the console."""
+        if not self._both_open() or self.explorer_section is None:
+            return
+        console = self.console_section.height()
+        total = console + self.explorer_section.height()
+        if total > 0:
+            layout_store.set_console_share(console / total)
 
     @Slot(str, str)
     def _on_logged(self, _text: str, level: str) -> None:
