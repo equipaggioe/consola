@@ -11,6 +11,10 @@ The repo supplies the SVGs and each app says where its icon goes
   `index.html`, and with the `icons` of the manifest its `<link
   rel="manifest">` links (ADR-0057).
 
+A Flutter app with Android also gets the images of its Google Play
+listing: the icon and the feature graphic, with the name its manifest
+shows.
+
 Everything but rasterizing lives here: which apps take their icon from
 Consola and which layer goes to each file. Rasterizing uses Qt and lives
 in `services/tasks/raster.py`.
@@ -18,6 +22,7 @@ in `services/tasks/raster.py`.
 
 from __future__ import annotations
 
+import html
 import json
 import re
 from dataclasses import dataclass
@@ -66,6 +71,19 @@ RASTER_SIZE = 1024
 
 FLET_ICON = Path("src/assets/icon.png")
 
+# Google Play's listing of an Android app, in
+# `<SHOTS_DIST>/play/<app>/`: the icon and the feature graphic. Both
+# take the maskable layer, which fills its square: Play rounds the icon
+# itself and shows its own background through a transparent one.
+PLAY = "play"
+PLAY_ICON = "icon.png"
+PLAY_ICON_SIZE = 512
+PLAY_FEATURE = "feature-graphic.png"
+PLAY_FEATURE_SIZE = (1024, 500)
+_ANDROID_MANIFEST = Path("android/app/src/main/AndroidManifest.xml")
+_ANDROID_STRINGS = Path("android/app/src/main/res/values/strings.xml")
+_APP_LABEL = re.compile(r'<application[^>]*?\sandroid:label\s*=\s*"([^"]*)"', re.DOTALL)
+
 # YAML: a `#` opens a comment at the start of the line or after a blank.
 # Inside quotes (a quoted color) no blank comes first, and it stays.
 _COMMENT = re.compile(r"(?:^|\s)#.*$")
@@ -102,6 +120,8 @@ class IconJob:
     kind: str
     path: Path
     writes: tuple[tuple[Path, Place], ...]  # (source SVG, app file)
+    # The name Play shows for an Android app; None for the others.
+    play_name: str | None = None
 
     @property
     def is_flutter(self) -> bool:
@@ -438,6 +458,41 @@ def _merge(app: str, found_places: list[Place]) -> list[Place]:
 # --- what is offered and what is written ---
 
 
+def play_name(target: targets.Target) -> str | None:
+    """Return the name an Android app shows, or None for another app.
+
+    It is the `android:label` of the manifest, or the string it names in
+    `res/values/`.
+    """
+    manifest = target.path / _ANDROID_MANIFEST
+    if target.kind != targets.FLUTTER_APP or not manifest.is_file():
+        return None
+    found = _APP_LABEL.search(read_text(manifest))
+    if not found:
+        raise TaskError(
+            QCoreApplication.translate(
+                "icons", "{0}: el <application> de su AndroidManifest.xml no tiene android:label."
+            ).format(target.name)
+        )
+    label = found.group(1)
+    if label.startswith("@string/"):
+        strings = target.path / _ANDROID_STRINGS
+        key = re.escape(label.removeprefix("@string/"))
+        named = (
+            re.search(rf'<string\s+name="{key}"[^>]*>([^<]*)</string>', read_text(strings))
+            if strings.is_file()
+            else None
+        )
+        if not named:
+            raise TaskError(
+                QCoreApplication.translate(
+                    "icons", "{0}: su android:label nombra {1}, que no está en {2}."
+                ).format(target.name, label, _ANDROID_STRINGS.as_posix())
+            )
+        label = named.group(1)
+    return html.unescape(label).strip()
+
+
 def takes_icon(target: targets.Target) -> bool:
     """Return whether the app is eligible: it says where its icon goes.
 
@@ -485,9 +540,15 @@ def plan(root: Path, name: str, layers: dict[str, Path]) -> IconJob:
         raise TaskError(
             QCoreApplication.translate("icons", "{0} no declara dónde va su ícono.").format(name)
         )
-    missing = sorted({LAYER_KEYS[p.layer] for p in found_places if p.layer not in layers})
+    name_on_play = play_name(target)
+    asked = {p.layer for p in found_places} | ({MASKABLE} if name_on_play is not None else set())
+    missing = sorted(LAYER_KEYS[layer] for layer in asked if layer not in layers)
     if missing:
         raise MissingConfig(missing)
     return IconJob(
-        name, target.kind, target.path, tuple((layers[p.layer], p) for p in found_places)
+        name,
+        target.kind,
+        target.path,
+        tuple((layers[p.layer], p) for p in found_places),
+        name_on_play,
     )

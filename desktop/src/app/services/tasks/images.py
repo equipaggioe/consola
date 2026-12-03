@@ -2,7 +2,8 @@
 
 Icons come from the repo's SVGs: Consola rasterizes them (`raster.py`,
 ADR-0055) and leaves them where each app declares it takes its own
-(ADR-0056).
+(ADR-0056). An Android app also gets the icon and the feature graphic of
+its Google Play listing, in `<SHOTS_DIST>/play/<app>/`.
 
 The camera is a script of the repo and Consola only fires it (ADR-0049):
 it passes which apps, themes and languages to capture, and the emulator
@@ -57,7 +58,20 @@ def generate_icons(ctx: TaskContext, apps: Sequence[str] = ()) -> None:
             _write(ctx, place.path, _render(source, place))
         if work.is_flutter:
             ctx.run([*dart, "run", icons.SECTION], cwd=work.path)
+        if work.play_name is not None:
+            _write_play(ctx, work.app, work.play_name, layers[icons.MASKABLE])
         ctx.ok(QCoreApplication.translate("images", "{0}: ícono listo.").format(work.app))
+
+
+def _write_play(ctx: TaskContext, app: str, name: str, maskable: Path) -> None:
+    """Write the icon and the feature graphic of the Play listing."""
+    listing = _out_dir(ctx, icons.PLAY) / app
+    _write(ctx, listing / icons.PLAY_ICON, raster.svg_to_png(maskable, icons.PLAY_ICON_SIZE))
+    _write(
+        ctx,
+        listing / icons.PLAY_FEATURE,
+        raster.feature_graphic(maskable, name, icons.PLAY_FEATURE_SIZE),
+    )
 
 
 def _render(svg: Path, place: icons.Place) -> bytes:
@@ -78,7 +92,12 @@ def _write(ctx: TaskContext, destination: Path, content: bytes) -> None:
 
     ADR-0039.
     """
-    name = destination.relative_to(ctx.root).as_posix()
+    # SHOTS_DIST can be a folder outside the repo.
+    name = (
+        destination.relative_to(ctx.root).as_posix()
+        if destination.is_relative_to(ctx.root)
+        else str(destination)
+    )
     if destination.is_file() and destination.read_bytes() == content:
         ctx.info(QCoreApplication.translate("images", "  sin cambios: {0}").format(name))
         return

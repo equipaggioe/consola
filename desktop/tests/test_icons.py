@@ -401,3 +401,130 @@ def test_the_run_writes_only_what_changes(repo: Path) -> None:
     assert "  nuevo: pwa/static/icons/icon-512.png" in messages
     images.generate_icons(ctx, ["panel"])
     assert messages[-2] == "  sin cambios: panel/src/lib/assets/favicon.svg"
+
+
+MASKABLE = (
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">'
+    '<rect width="64" height="64" fill="#ea580c"/>'
+    '<circle cx="32" cy="32" r="16" fill="#ffffff"/></svg>'
+)
+
+
+def android(root: Path, label: str, strings: str = "") -> Path:
+    """Create a Flutter app with Android and that label."""
+    app = flutter(root, "movil", PUBSPEC)
+    write(
+        app / "android/app/src/main/AndroidManifest.xml",
+        '<manifest xmlns:android="http://schemas.android.com/apk/res/android">\n'
+        "    <application\n"
+        '        android:icon="@mipmap/ic_launcher"\n'
+        f'        android:label="{label}">\n'
+        "    </application>\n</manifest>\n",
+    )
+    if strings:
+        write(app / "android/app/src/main/res/values/strings.xml", strings)
+    return app
+
+
+def test_an_android_app_asks_for_the_maskable_layer_with_its_play_name(repo: Path) -> None:
+    """An Android app asks for the maskable layer, with its name."""
+    android(repo, "Banditore &amp; Co")
+    with pytest.raises(MissingConfig) as missing:
+        icons.plan(repo, "movil", layers(repo, icons.LOGO, icons.FOREGROUND))
+    assert missing.value.keys == ["BRAND_ICON_MASKABLE"]
+    work = icons.plan(repo, "movil", layers(repo, icons.LOGO, icons.FOREGROUND, icons.MASKABLE))
+    assert work.play_name == "Banditore & Co"
+    assert icons.plan(repo, "mobile", layers(repo, icons.LOGO, icons.FOREGROUND)).play_name is None
+
+
+def test_the_play_name_can_come_from_the_strings(repo: Path) -> None:
+    """A label that names a string takes it from strings.xml."""
+    android(
+        repo,
+        "@string/app_name",
+        '<resources><string name="app_name">Vendedor</string></resources>',
+    )
+    assert icons.play_name(icons.targets.pick(repo, icons.ICON_KINDS, "movil")) == "Vendedor"
+
+
+def test_a_label_naming_a_missing_string_stops(repo: Path) -> None:
+    """A label that names a string the app does not have stops."""
+    android(repo, "@string/falta")
+    with pytest.raises(TaskError, match="no está en"):
+        icons.play_name(icons.targets.pick(repo, icons.ICON_KINDS, "movil"))
+
+
+def test_a_manifest_without_a_label_stops(repo: Path) -> None:
+    """An <application> without android:label stops."""
+    app = android(repo, "")
+    write(app / "android/app/src/main/AndroidManifest.xml", "<manifest><application/></manifest>")
+    with pytest.raises(TaskError, match="no tiene android:label"):
+        icons.play_name(icons.targets.pick(repo, icons.ICON_KINDS, "movil"))
+
+
+def test_the_feature_graphic_is_the_logo_and_the_name_on_its_color(tmp_path: Path) -> None:
+    """The feature graphic: logo and name on the corner's color.
+
+    1024×500 without alpha, and the name in the drawing's color.
+    """
+    from PySide6.QtWidgets import QApplication
+
+    QApplication.instance() or QApplication([])
+    svg = write(tmp_path / "maskable.svg", MASKABLE)
+    png = raster.feature_graphic(svg, "Banditore", icons.PLAY_FEATURE_SIZE)
+    image = Image.open(io.BytesIO(png))
+    assert image.size == (1024, 500)
+    assert image.mode == "RGB"
+    assert image.getpixel((0, 0)) == (0xEA, 0x58, 0x0C)
+    # The logo's circle, left of the middle, and the name, right of it,
+    # both in the drawing's white.
+    assert (255, 255, 255) in colors(image.crop((0, 0, 512, 500)))
+    assert (255, 255, 255) in colors(image.crop((640, 0, 1024, 500)))
+
+
+def colors(image: Image.Image) -> set[Any]:
+    """Return the colors of the image."""
+    return {pixel for _, pixel in image.getcolors(image.width * image.height) or []}
+
+
+@pytest.mark.parametrize(
+    ("svg", "error"),
+    [
+        (MASKABLE.replace("#ffffff", "#ea580c"), "no tiene un dibujo"),
+        (LOGO, "no es opaca"),
+    ],
+)
+def test_a_layer_that_is_not_maskable_stops(tmp_path: Path, svg: str, error: str) -> None:
+    """A layer without a drawing, or not filling its square, stops."""
+    from PySide6.QtWidgets import QApplication
+
+    QApplication.instance() or QApplication([])
+    layer = write(tmp_path / "capa.svg", svg)
+    with pytest.raises(TaskError, match=error):
+        raster.feature_graphic(layer, "Ab", icons.PLAY_FEATURE_SIZE)
+
+
+def test_the_play_listing_goes_to_its_folder(repo: Path) -> None:
+    """The icon and the feature graphic go to SHOTS_DIST/play/<app>/."""
+    from PySide6.QtWidgets import QApplication
+
+    QApplication.instance() or QApplication([])
+    write(repo / "brand" / "maskable.svg", MASKABLE)
+    messages: list[str] = []
+    ctx = TaskContext(
+        "generate_icons",
+        project=Project("repo", str(repo), ""),
+        config=Config({"BRAND_ICON_MASKABLE": "brand/maskable.svg"}),
+        log_sink=lambda msg, level: messages.append(msg),
+    )
+    images._write_play(ctx, "movil", "Banditore", repo / "brand" / "maskable.svg")
+    listing = repo / ".consola/publishable/play/movil"
+    with Image.open(listing / icons.PLAY_ICON) as icon:
+        assert icon.size == (512, 512)
+        assert icon.convert("RGBA").getpixel((0, 0)) == (0xEA, 0x58, 0x0C, 255)
+    with Image.open(listing / icons.PLAY_FEATURE) as feature:
+        assert feature.size == (1024, 500)
+    assert messages == [
+        "  nuevo: .consola/publishable/play/movil/icon.png",
+        "  nuevo: .consola/publishable/play/movil/feature-graphic.png",
+    ]

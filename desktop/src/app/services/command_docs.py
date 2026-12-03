@@ -319,7 +319,8 @@ DOCS: dict[str, CommandDoc] = {
             "Se ofrecen las apps que declaran dónde va su ícono: Flutter con sección "
             "flutter_launcher_icons, Flet con src/assets/icon.png, y SPA con un "
             '<link rel="icon"> o "apple-touch-icon", o con un <link rel="manifest"> '
-            "a su manifest.",
+            "a su manifest. Una app de Flutter con Android recibe además el ícono y el "
+            "gráfico de funciones de su ficha de Google Play.",
         ),
         steps=[
             QT_TRANSLATE_NOOP(
@@ -366,6 +367,13 @@ DOCS: dict[str, CommandDoc] = {
                 "command_docs",
                 "Flutter: corre dart run flutter_launcher_icons desde la carpeta de la "
                 "app, que reparte el ícono en cada plataforma.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Una app de Flutter con android/app/src/main/AndroidManifest.xml pide la "
+                "capa maskable, y en SHOTS_DIST/play/<app>/ deja icon.png, de 512 px, y "
+                "feature-graphic.png, de 1024×500: el logo y el nombre de android:label "
+                "sobre el color de la esquina de la capa, sin canal alfa.",
             ),
         ],
     ),

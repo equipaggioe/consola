@@ -561,7 +561,7 @@ SETTINGS: tuple[Setting, ...] = (
         QT_TRANSLATE_NOOP("settings", "Capturas"),
         QT_TRANSLATE_NOOP("settings", "Carpeta de los demás destinos"),
         default=".consola/publishable",
-        used_by=("render_shots", "screenshots"),
+        used_by=("render_shots", "screenshots", "generate_icons"),
     ),
     # --- Machine ---
     #

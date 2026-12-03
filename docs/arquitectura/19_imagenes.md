@@ -1,6 +1,6 @@
 # 19 · Imágenes
 
-El grupo **Imágenes** produce el material gráfico de las apps de un repo: sus íconos (§7) y sus capturas publicables (§1–§6).
+El grupo **Imágenes** produce el material gráfico de las apps de un repo: sus íconos y las imágenes de la ficha de Google Play (§7), y sus capturas publicables (§1–§6).
 
 ## 1. El corte: el repo pone la cámara, Consola el revelado
 
@@ -20,7 +20,7 @@ Como la cámara no corre sin ese kit, vive en la carpeta de Consola del repo, y 
 |---|---|---|
 | `.consola/camera/` | La cámara, su escenario y su `package.json`, con un `.gitignore` propio para `node_modules/` | Versionada |
 | `.consola/screenshots/` | Los crudos (`SHOTS_RAW`) | Ignorada |
-| `.consola/publishable/` | Una carpeta por destino que no es la landing (`SHOTS_DIST`) | Ignorada |
+| `.consola/publishable/` | Una carpeta por destino que no es la landing (`SHOTS_DIST`); en `play/<app>/`, el ícono y el gráfico de funciones que deja «Generar íconos» (§7) | Ignorada |
 | `landing/static/screenshots/` | Lo que revela el destino `landing` (`SHOTS_PUBLISH`) | Versionada: es de la landing |
 
 ## 2. Los botones
@@ -147,6 +147,20 @@ Una app se ofrece aunque su declaración esté rota: la corrida dice qué tiene 
 Cada archivo se escribe solo si cambia, y el log dice si es nuevo, actualizado o sin cambios. `flutter_launcher_icons` corre siempre en las apps Flutter marcadas: reparte el ícono por plataforma, y Consola no compara esos archivos.
 
 Rasteriza `services/tasks/raster.py` con QtSvg (`QSvgRenderer` sobre un `QImage` con antialiasing), sin aplicación Qt; el `.ico` lo arma Pillow a partir del PNG de 256. El PNG anota siempre la misma resolución (3937 puntos por metro): con la ventana abierta Qt anotaba la del monitor, y el mismo logo salía con otros bytes. QtSvg implementa SVG Tiny 1.2: filtros, máscaras o CSS saldrían distintos que en el navegador.
+
+### La ficha de Google Play
+
+Una app de Flutter con `android/app/src/main/AndroidManifest.xml` recibe además, en `<SHOTS_DIST>/play/<app>/`, las dos imágenes de su ficha que no son capturas:
+
+| Archivo | Medida | Qué es |
+|---|---|---|
+| `icon.png` | 512×512 | La capa `maskable` |
+| `feature-graphic.png` | 1024×500, sin canal alfa | La capa `maskable`, de 250 px, y el nombre de la app a su derecha, centrados sobre el color de la esquina de la capa |
+
+- Las dos salen de la capa `maskable`, que llena su cuadrado: Play redondea el ícono por su cuenta y deja ver su fondo por un ícono transparente, y en el gráfico la capa se funde con el fondo. Por eso una app con Android la pide aunque su `pubspec.yaml` no la nombre.
+- El nombre es el `android:label` del `<application>` del manifest, o el texto de `res/values/strings.xml` si nombra un `@string/`. Corta si no lo tiene o si el texto no existe.
+- El nombre va en negrita, con la fuente sans-serif del sistema, del color del dibujo de la capa: el opaco más frecuente que se aleja del fondo. Empieza en 125 px y baja hasta caber en el ancho. Corta si la esquina de la capa no es opaca o si no tiene un dibujo que se distinga del fondo.
+- La fuente es la del sistema: el mismo gráfico sale con otros bytes en otra máquina.
 
 El ejecutable de «Compilar ejecutable» toma el mismo logo: con `BRAND_ICON`, `compile_binary` escribe `build/icon.ico` y lo pasa en `--icon` ([17](17_builds_y_artefactos.md)).
 
