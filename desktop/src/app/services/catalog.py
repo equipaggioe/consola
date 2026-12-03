@@ -1791,6 +1791,22 @@ def load_catalog() -> None:
         )
     )
 
+    registry.register(
+        Capability(
+            id="upload_signing",
+            name=QT_TRANSLATE_NOOP("catalog", "Subir firma a GitHub"),
+            group=QT_TRANSLATE_NOOP("catalog", "Despliegue"),
+            kind="once",
+            icon="🔏",
+            description=QT_TRANSLATE_NOOP(
+                "catalog",
+                "Pasa la llave de subida de Android de config.env a los secretos UPLOAD_* del "
+                "repo en GitHub, con los que release.yml firma las apps.",
+            ),
+            stub=True,
+        )
+    )
+
     # --- VPS ---
     #
     # What installs and how comes from the repo (ADR-0059): there are no

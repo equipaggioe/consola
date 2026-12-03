@@ -109,3 +109,4 @@ La serie se escribió de una vez, al reconstruir la documentación desde el cód
 | [0099](0099-un-booleano-es-una-sola-casilla.md) | Un booleano es una sola casilla, nunca un segmentado de dos valores |
 | [0100](0100-el-simulacro-es-solo-el-boton-simulacro.md) | El simulacro es solo el botón Simulacro |
 | [0102](0102-generar-iconos-deja-el-icono-y-el-grafico-de-funciones-de-la-ficha-de-google-play.md) | «Generar íconos» deja el ícono y el gráfico de funciones de la ficha de Google Play |
+| [0103](0103-la-llave-de-subida-de-android-vive-en-config-env-y-consola-la-sube-a-github.md) | La llave de subida de Android vive en `config.env`, y Consola la sube a GitHub |

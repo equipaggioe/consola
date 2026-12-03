@@ -234,6 +234,13 @@ DOCS: dict[str, CommandDoc] = {
             ),
             QT_TRANSLATE_NOOP(
                 "command_docs",
+                "En APK y AAB, con UPLOAD_KEYSTORE en config.env, firma con la llave de "
+                "subida: Flutter con un android/key.properties que escribe solo para el build, "
+                "salvo que la app ya tenga uno, y Flet con sus variables "
+                "FLET_ANDROID_SIGNING_*.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
                 "Busca el build donde lo deja el framework y, si BUILD_OUT_<PLATAFORMA> "
                 "tiene una carpeta, lo copia ahí.",
             ),
@@ -374,6 +381,26 @@ DOCS: dict[str, CommandDoc] = {
                 "capa maskable, y en SHOTS_DIST/play/<app>/ deja icon.png, de 512 px, y "
                 "feature-graphic.png, de 1024×500: el logo y el nombre de android:label "
                 "sobre el color de la esquina de la capa, sin canal alfa.",
+            ),
+        ],
+    ),
+    "upload_signing": CommandDoc(
+        summary=QT_TRANSLATE_NOOP(
+            "command_docs",
+            "Pasa la llave de subida de Android de config.env a los secretos UPLOAD_KEYSTORE, "
+            "UPLOAD_STORE_PASSWORD, UPLOAD_KEY_ALIAS y UPLOAD_KEY_PASSWORD del repo en GitHub, "
+            "con los que release.yml firma las apps.",
+        ),
+        steps=[
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Corta si falta alguna de las cuatro claves en config.env, y abre la "
+                "configuración en ellas.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Corre gh secret set con cada una, contra el repo de origin, y le pasa el valor "
+                "por la entrada: el log no lo muestra.",
             ),
         ],
     ),

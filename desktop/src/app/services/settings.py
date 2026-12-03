@@ -427,6 +427,39 @@ SETTINGS: tuple[Setting, ...] = (
         secret=True,
         used_by=("load_credentials",),
     ),
+    # The upload key that signs the Android apps, as CI receives it in
+    # its secrets of the same names (ADR-0103): the .jks in base64.
+    Setting(
+        "UPLOAD_KEYSTORE",
+        QT_TRANSLATE_NOOP("settings", "Firma de Android"),
+        QT_TRANSLATE_NOOP("settings", "Llave de subida (.jks en base64)"),
+        secret=True,
+        used_by=("build_flutter",),
+        required_by=("upload_signing",),
+    ),
+    Setting(
+        "UPLOAD_STORE_PASSWORD",
+        QT_TRANSLATE_NOOP("settings", "Firma de Android"),
+        QT_TRANSLATE_NOOP("settings", "Contraseña del almacén"),
+        secret=True,
+        used_by=("build_flutter",),
+        required_by=("upload_signing",),
+    ),
+    Setting(
+        "UPLOAD_KEY_ALIAS",
+        QT_TRANSLATE_NOOP("settings", "Firma de Android"),
+        QT_TRANSLATE_NOOP("settings", "Alias de la llave"),
+        used_by=("build_flutter",),
+        required_by=("upload_signing",),
+    ),
+    Setting(
+        "UPLOAD_KEY_PASSWORD",
+        QT_TRANSLATE_NOOP("settings", "Firma de Android"),
+        QT_TRANSLATE_NOOP("settings", "Contraseña de la llave"),
+        secret=True,
+        used_by=("build_flutter",),
+        required_by=("upload_signing",),
+    ),
     # --- Server ---
     Setting(
         "SERVER_DIR",

@@ -46,6 +46,8 @@ La URL de la API se inyecta por `--dart-define` desde la configuración, la mism
 
 `BUILD_OUT_<PLATAFORMA>` mueve el build a una carpeta elegida. Se **copia** y no se le pide al framework que compile ahí: Flutter solo acepta `--output` en web, y así las siete funcionan igual en los dos frameworks.
 
+La llave de subida de Android vive en `config.env`, con los demás secretos del repo: `UPLOAD_KEYSTORE`, el `.jks` en base64, `UPLOAD_STORE_PASSWORD`, `UPLOAD_KEY_ALIAS` y `UPLOAD_KEY_PASSWORD`, los mismos nombres que los secretos de GitHub con que firma `release.yml` ([ADR-0103](../adr/0103-la-llave-de-subida-de-android-vive-en-config-env-y-consola-la-sube-a-github.md)). En APK y AAB, `builders._signing` firma con ella: a Flutter le escribe un `android/key.properties` que borra al terminar, salvo que la app ya tenga uno, y a Flet le pasa sus variables `FLET_ANDROID_SIGNING_*`. Sin `UPLOAD_KEYSTORE`, el build sale como lo configure la app. «Subir firma a GitHub» (`vps_release.upload_signing`) pasa las cuatro a los secretos del repo con `gh secret set`, por la entrada y fuera del log.
+
 ## 6. Cada SPA va en la raíz de su host
 
 `compile_spa` corre `pnpm run build` y no le deja nada adentro al repo, y `compile_flutter` no pasa ninguna base: en un VPS de canone cada pieza tiene su host (`app.<dominio>`, `panel.<dominio>`, la landing en el dominio), así que ninguna se publica bajo una ruta ([ADR-0065](../adr/0065-cada-spa-va-en-la-raiz-de-su-host.md)).

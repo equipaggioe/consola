@@ -22,6 +22,7 @@ from app.services.errors import TaskError
 from app.services.host import HOST
 from app.services.registry import registry
 from app.services.settings import names
+from app.services.tasks import builders
 from app.services.tasks.git import _current_branch, _ensure_git
 from app.services.tasks.vps_setup import Access, admin
 
@@ -431,7 +432,29 @@ def deploy_version(ctx: TaskContext, version: str = "") -> None:
     deploy_release(ctx, version)
 
 
+def upload_signing(ctx: TaskContext) -> None:
+    """Pass the upload key of config.env to the repo's GitHub secrets.
+
+    They are the `UPLOAD_*` secrets that `release.yml` signs the Android
+    apps with (ADR-0103). `gh secret set` reads each value by stdin, and
+    the log does not show it.
+    """
+    values = {key: ctx.config.require(key) for key in builders.SIGNING_KEYS}
+    repo, _ = _repo(ctx.root)
+    for key, value in values.items():
+        # The alias is not a secret, and often the app's name.
+        if key != "UPLOAD_KEY_ALIAS":
+            ctx.guard(value)
+        ctx.run([*_gh(), "secret", "set", key, "--repo", repo], stdin_text=value)
+    ctx.ok(
+        QCoreApplication.translate(
+            "vps_release", "La llave de subida está en los secretos de {0}."
+        ).format(repo)
+    )
+
+
 def bind_all() -> None:
     """Register the group's functions in the catalog."""
     registry.bind("publish_release", publish_release)
     registry.bind("deploy_version", deploy_version)
+    registry.bind("upload_signing", upload_signing)

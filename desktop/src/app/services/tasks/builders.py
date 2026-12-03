@@ -9,11 +9,14 @@ mobile app and the SPAs compile and nothing else (ADR-0059).
 
 from __future__ import annotations
 
+import base64
 import json
 import platform
 import re
 import shutil
-from collections.abc import Sequence
+import tempfile
+from collections.abc import Generator, Sequence
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -87,6 +90,66 @@ def upload_artifact(
 # --- Flutter and Flet steps ---
 
 
+# The upload key that signs an Android app, as CI receives it in its
+# secrets of the same names: the .jks goes in base64 (ADR-0103).
+SIGNING_KEYS = (
+    "UPLOAD_KEYSTORE",
+    "UPLOAD_STORE_PASSWORD",
+    "UPLOAD_KEY_ALIAS",
+    "UPLOAD_KEY_PASSWORD",
+)
+_ANDROID = ("apk", "aab")
+
+
+@contextmanager
+def _signing(
+    ctx: TaskContext, app_dir: Path, kind: str, platform_id: str
+) -> Generator[dict[str, str]]:
+    """Sign an Android build with the upload key of config.env, if any.
+
+    Flutter reads `android/key.properties`, written only for the build
+    and deleted after it; one the app already has stays and signs. Flet
+    reads its `FLET_ANDROID_SIGNING_*` variables, which this yields.
+    """
+    if platform_id not in _ANDROID or not ctx.config.get("UPLOAD_KEYSTORE"):
+        yield {}
+        return
+    values = {key: ctx.config.require(key) for key in SIGNING_KEYS}
+    ctx.guard(values["UPLOAD_STORE_PASSWORD"])
+    ctx.guard(values["UPLOAD_KEY_PASSWORD"])
+    properties = app_dir / "android" / "key.properties"
+    if kind == toolchain.FLUTTER and properties.exists():
+        ctx.info(
+            QCoreApplication.translate(
+                "builders", "{0} ya tiene android/key.properties: firma con esa llave."
+            ).format(app_dir.name)
+        )
+        yield {}
+        return
+    with tempfile.TemporaryDirectory() as folder:
+        store = Path(folder) / "upload.jks"
+        store.write_bytes(base64.b64decode(values["UPLOAD_KEYSTORE"], validate=True))
+        if kind != toolchain.FLUTTER:
+            yield {
+                "FLET_ANDROID_SIGNING_KEY_STORE": str(store),
+                "FLET_ANDROID_SIGNING_KEY_STORE_PASSWORD": values["UPLOAD_STORE_PASSWORD"],
+                "FLET_ANDROID_SIGNING_KEY_ALIAS": values["UPLOAD_KEY_ALIAS"],
+                "FLET_ANDROID_SIGNING_KEY_PASSWORD": values["UPLOAD_KEY_PASSWORD"],
+            }
+            return
+        properties.write_text(
+            f"storeFile={store.as_posix()}\n"
+            f"storePassword={values['UPLOAD_STORE_PASSWORD']}\n"
+            f"keyAlias={values['UPLOAD_KEY_ALIAS']}\n"
+            f"keyPassword={values['UPLOAD_KEY_PASSWORD']}\n",
+            encoding="utf-8",
+        )
+        try:
+            yield {}
+        finally:
+            properties.unlink(missing_ok=True)
+
+
 def compile_flutter(ctx: TaskContext, directory: str = "", platform_id: str = "apk") -> Path:
     """Compile the app for one platform.
 
@@ -113,19 +176,25 @@ def compile_flutter(ctx: TaskContext, directory: str = "", platform_id: str = "a
     api = ctx.config.require("API_URL")
     define = f"--dart-define=API_BASE_URL={api}"
 
-    if kind == toolchain.FLUTTER:
-        ctx.run(
-            [*toolchain.flutter_cmd(), "build", destination.flutter, "--release", define],
-            cwd=app.path,
-        )
-    else:
-        # The environment variable stays for the Python code that reads
-        # it when packaging.
-        ctx.run(
-            [*toolchain.flet_cmd(), "build", destination.flet, f"--flutter-build-args={define}"],
-            cwd=app.path,
-            env={"API_BASE_URL": api},
-        )
+    with _signing(ctx, app.path, kind, platform_id) as signing:
+        if kind == toolchain.FLUTTER:
+            ctx.run(
+                [*toolchain.flutter_cmd(), "build", destination.flutter, "--release", define],
+                cwd=app.path,
+            )
+        else:
+            # The environment variable stays for the Python code that
+            # reads it when packaging.
+            ctx.run(
+                [
+                    *toolchain.flet_cmd(),
+                    "build",
+                    destination.flet,
+                    f"--flutter-build-args={define}",
+                ],
+                cwd=app.path,
+                env={"API_BASE_URL": api, **signing},
+            )
 
     pattern = destination.output(kind)
     output = _newest(app.path, pattern)
