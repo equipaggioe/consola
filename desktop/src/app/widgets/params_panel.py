@@ -25,7 +25,7 @@ from PySide6.QtWidgets import (
 )
 
 from app import theme
-from app.services import envfile, favorites, palettes, params_store
+from app.services import envfile, favorites, fields, palettes, params_store
 from app.services.axes_loader import ERRORS, LIVE, PREVIEW, AxesLoader
 from app.services.catalog import (
     PREVIEW_HINTS,
@@ -1251,6 +1251,8 @@ class ParamsPanel(QWidget):
         selection.
         """
         needed = set(relevant_keys_for(self.capability.id))
+        if self.capability.id in fields.READ_BY:
+            needed |= {setting.key for setting in self.env_panel.fields}
         for axis in self.capability.axes:
             chosen = self.selection(axis.name) + self.option_values(axis.name)
             needed |= axis.keys_for(chosen)

@@ -36,6 +36,9 @@ SETUP_CODE = "setup_code"
 DOMAIN = "domain"
 # The fields a Consola key of the same name supplies, in that order.
 FROM_CONSOLA = (SETUP_CODE, DOMAIN)
+# The actions that read every field from `config.env`: the form shows
+# their rows with that tab open, since the static schema lacks them.
+READ_BY = frozenset({"load_credentials"})
 
 
 def settings_fields(server: Path) -> list[str]:

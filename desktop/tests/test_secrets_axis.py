@@ -102,6 +102,15 @@ def test_a_repo_without_them_does_not_block(project: Project, qtbot: QtBot) -> N
     assert not any("secretos" in reason for reason in panel.blockers())
 
 
+def test_the_form_shows_the_fields_it_loads(project: Project, qtbot: QtBot) -> None:
+    """With the tab open, each field of Settings shows its row."""
+    panel = opened(project, qtbot)
+    form = panel.env_panel
+    form.filter_for(panel.relevant_keys())
+    for key in ("CONTACT", "HEALTH_TOKEN", "REFRESH_KEY", "VAPID_KEY"):
+        assert form.rows[key].isVisibleTo(form)
+
+
 def test_the_form_takes_what_a_failed_task_wrote(project: Project, qtbot: QtBot) -> None:
     """New and replaced values come, and an unsaved edit stays."""
     repo = Path(project.path)
