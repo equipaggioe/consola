@@ -8,7 +8,19 @@ from pathlib import Path
 
 from PySide6.QtCore import QCoreApplication, QDateTime, QLocale
 
-from app.services import android, cache, canone, files, icons, shots, ssh, targets, toolchain, vps
+from app.services import (
+    android,
+    cache,
+    canone,
+    fields,
+    files,
+    icons,
+    shots,
+    ssh,
+    targets,
+    toolchain,
+    vps,
+)
 from app.services.envfile import Config
 from app.services.errors import TaskError
 from app.services.host import HOST
@@ -400,7 +412,9 @@ def _random_secrets(
     names = canone.random_secrets(Path(root), config)
     filled = QCoreApplication.translate("catalog", "{0} · con valor")
     empty = QCoreApplication.translate("catalog", "{0} · vacío")
-    return names, {n: (filled if config.get(n.upper()) else empty).format(n) for n in names}
+    return names, {
+        n: (filled if config.get(n.upper()) else empty).format(fields.label(n)) for n in names
+    }
 
 
 def _icon_apps(root: Path | str | None) -> tuple[list[str], dict[str, str]]:

@@ -16,6 +16,7 @@ from pathlib import Path
 from PySide6.QtCore import QCoreApplication
 
 from app.services.errors import TaskError
+from app.services.language import QT_TRANSLATE_NOOP
 from app.services.settings import Setting, get_setting
 
 CONFIG = Path("src") / "app" / "config.py"
@@ -39,6 +40,35 @@ FROM_CONSOLA = (SETUP_CODE, DOMAIN)
 # The actions that read every field from `config.env`: the form shows
 # their rows with that tab open, since the static schema lacks them.
 READ_BY = frozenset({"load_credentials"})
+# How each field of canone's template, and of Equipaggio's, reads in
+# the form and in «Secretos a generar», like the keys of the schema
+# (`Setting.display`). One a repo adds reads as its name.
+LABELS = {
+    "app_origins": QT_TRANSLATE_NOOP("settings", "Orígenes de Android"),
+    "contact": QT_TRANSLATE_NOOP("settings", "Contacto"),
+    "dkim_private_key": QT_TRANSLATE_NOOP("settings", "Clave privada DKIM"),
+    "dkim_selector": QT_TRANSLATE_NOOP("settings", "Selector DKIM"),
+    "email_bounce_domain": QT_TRANSLATE_NOOP("settings", "Dominio de rebotes"),
+    "email_from": QT_TRANSLATE_NOOP("settings", "Remitente del correo"),
+    "equipaggio_key": QT_TRANSLATE_NOOP("settings", "Clave de Equipaggio"),
+    "firebase_credentials": QT_TRANSLATE_NOOP("settings", "Cuenta de Firebase"),
+    "health_token": QT_TRANSLATE_NOOP("settings", "Token de salud"),
+    "license_signing_key": QT_TRANSLATE_NOOP("settings", "Firma de licencias"),
+    "min_client_versions": QT_TRANSLATE_NOOP("settings", "Versiones mínimas"),
+    "page_token_key": QT_TRANSLATE_NOOP("settings", "Clave de paginación"),
+    "probe_token_key": QT_TRANSLATE_NOOP("settings", "Clave de sondas"),
+    "refresh_key": QT_TRANSLATE_NOOP("settings", "Clave de sesión"),
+    "review_codes": QT_TRANSLATE_NOOP("settings", "Códigos de revisión"),
+    "sms_hashes": QT_TRANSLATE_NOOP("settings", "Hashes de SMS"),
+    "vapid_key": QT_TRANSLATE_NOOP("settings", "Clave VAPID"),
+    "webhook_key": QT_TRANSLATE_NOOP("settings", "Clave de webhooks"),
+}
+
+
+def label(field: str) -> str:
+    """Return how the field reads, in the interface language."""
+    text = LABELS.get(field)
+    return QCoreApplication.translate("settings", text) if text else field
 
 
 def settings_fields(server: Path) -> list[str]:
@@ -82,5 +112,5 @@ def field_settings(server: Path) -> tuple[Setting, ...]:
                     "fields", "El campo {0} de Settings choca con la clave {1} de Consola."
                 ).format(field, key)
             )
-        keys.append(Setting(key, GROUP, field, secret=True))
+        keys.append(Setting(key, GROUP, LABELS.get(field, field), secret=True))
     return tuple(keys)

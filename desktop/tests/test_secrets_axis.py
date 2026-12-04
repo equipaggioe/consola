@@ -111,6 +111,14 @@ def test_the_form_shows_the_fields_it_loads(project: Project, qtbot: QtBot) -> N
         assert form.rows[key].isVisibleTo(form)
 
 
+def test_fields_read_by_their_label(project: Project, qtbot: QtBot) -> None:
+    """The row and the box say what it is, not the field's name."""
+    panel = opened(project, qtbot)
+    assert panel.env_panel.rows["HEALTH_TOKEN"].label.text() == "Token de salud"
+    assert panel.env_panel.rows["HEALTH_TOKEN"].label.toolTip() == "HEALTH_TOKEN"
+    assert panel._checks["generate"]["health_token"].text() == "Token de salud · con valor"
+
+
 def test_the_form_takes_what_a_failed_task_wrote(project: Project, qtbot: QtBot) -> None:
     """New and replaced values come, and an unsaved edit stays."""
     repo = Path(project.path)

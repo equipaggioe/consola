@@ -814,7 +814,9 @@ def credential_lines(root: Path, config: Config) -> str:
                 "{0}. Bórralas antes de cargar las credenciales.",
             ).format(", ".join(foreign))
         )
-    pairs = [(s.label, s.key) for s in declared_fields]
+    # The field is the key in lower case (`fields.field_settings`); the
+    # label is only how the form reads it.
+    pairs = [(s.key.lower(), s.key) for s in declared_fields]
     declared = fields.settings_fields(server)
     pairs.extend((field, field.upper()) for field in fields.FROM_CONSOLA if field in declared)
     pairs.append(("restic_password", "RESTIC_PASSWORD"))
