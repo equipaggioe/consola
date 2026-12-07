@@ -343,7 +343,7 @@ Antes de apretar «Configurar VPS», cada uno necesita:
 | `credentials/` en el `.gitignore` de `server/`, como trae la plantilla de canone | `git check-ignore`; si no, Consola corta |
 | Borrar `SERVICES` y `UVICORN_APP` de su `config.env`. Las tienen `banditore`, `cadenza`, `concordia`, `consola`, `navetta`, `presenze`, `pze` y `vettore` (visto el 2026-11-02) | «Cargar credenciales» corta con cualquier clave sin fuente |
 | En `config.env`: `VPS_IP`, `VPS_USER`, `VPS_KEY_NAME`, `DOMAIN`, `VALKEY_MEMORY`, `SUDO_PASSWORD` si no se quiere escribir cada vez, `RESTIC_PASSWORD`, `DB_EXTENSIONS` si la app usa una extensión, los campos de `Settings` y, si es privado, `PRIVATE` y un `GITHUB_TOKEN` de solo lectura. En desarrollo, además, `DATABASE_URL` | El panel marca lo que falta |
-| Un Debian 13 sin otro producto, con la llave de `VPS_KEY_NAME` en root y el DNS apuntando a él antes de instalar. El panel va en `panel.<dominio>` | «Health check» y «Ver eventos» |
+| Un Debian 13 sin otro producto, con la llave de `VPS_KEY_NAME` en root y el DNS apuntando a él antes de instalar. El panel va en `<dominio>/panel/` | «Health check» y «Ver eventos» |
 
 Una sola vez, en esta máquina: instalar pnpm (`corepack enable pnpm`), que piden los botones de SPA, cambiar `OFFLINE_KEY` por una llave guardada fuera (hoy es de prueba) y
 empujar canone, porque el CI de cada repo lo compara con esa copia.

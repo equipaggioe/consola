@@ -105,7 +105,9 @@ DOCS: dict[str, CommandDoc] = {
                 "sigue igual si no aparece.",
             ),
             QT_TRANSLATE_NOOP(
-                "command_docs", "Anuncia http://localhost:PUERTO como endpoint de la pestaña."
+                "command_docs",
+                "Anuncia http://localhost:PUERTO como endpoint de la pestaña, con /web/ o "
+                "/panel/ si la SPA es la web o el panel.",
             ),
             QT_TRANSLATE_NOOP(
                 "command_docs",
@@ -1600,8 +1602,8 @@ DOCS: dict[str, CommandDoc] = {
         summary=QT_TRANSLATE_NOOP(
             "command_docs",
             "Apunta a la IP elegida, sin el proxy de Cloudflare, el registro A de "
-            "cada host de la app: DOMAIN para landing/, app.DOMAIN para web/ y "
-            "panel.DOMAIN para panel/.",
+            "DOMAIN, el único host de la app: la landing, la web y el panel van en "
+            "rutas de él.",
         ),
         steps=[
             QT_TRANSLATE_NOOP(
@@ -1610,18 +1612,15 @@ DOCS: dict[str, CommandDoc] = {
                 "servicio externo, o la escrita.",
             ),
             QT_TRANSLATE_NOOP(
-                "command_docs", "Arma los hosts con las piezas web que el repo tiene en su raíz."
-            ),
-            QT_TRANSLATE_NOOP(
                 "command_docs",
                 "Busca en Cloudflare la zona de CF_DOMAIN_NAME con el token de la API.",
             ),
             QT_TRANSLATE_NOOP(
                 "command_docs",
-                "Por cada host, crea su registro A si falta, lo deja como está si ya "
-                "apunta a esa IP sin proxy, o lo cambia con un PUT.",
+                "Crea el registro A de DOMAIN si falta, lo deja como está si ya apunta "
+                "a esa IP sin proxy, o lo cambia con un PUT.",
             ),
-            QT_TRANSLATE_NOOP("command_docs", "Deja en el log cada cambio."),
+            QT_TRANSLATE_NOOP("command_docs", "Deja en el log el cambio."),
         ],
     ),
     "verify_canone": CommandDoc(

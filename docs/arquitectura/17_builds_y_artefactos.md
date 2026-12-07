@@ -48,9 +48,9 @@ La URL de la API se inyecta por `--dart-define` desde la configuración, la mism
 
 La llave de subida de Android vive en `config.env`, con los demás secretos del repo: `UPLOAD_KEYSTORE`, el `.jks` en base64, `UPLOAD_STORE_PASSWORD`, `UPLOAD_KEY_ALIAS` y `UPLOAD_KEY_PASSWORD`, los mismos nombres que los secretos de GitHub con que firma `release.yml` ([ADR-0103](../adr/0103-la-llave-de-subida-de-android-vive-en-config-env-y-consola-la-sube-a-github.md)). En APK y AAB, `builders._signing` firma con ella: a Flutter le escribe un `android/key.properties` que borra al terminar, salvo que la app ya tenga uno, y a Flet le pasa sus variables `FLET_ANDROID_SIGNING_*`. Sin `UPLOAD_KEYSTORE`, el build sale como lo configure la app. «Subir firma a GitHub» (`vps_release.upload_signing`) pasa las cuatro a los secretos del repo con `gh secret set`, por la entrada y fuera del log.
 
-## 6. Cada SPA va en la raíz de su host
+## 6. La web y el panel van en su ruta
 
-`compile_spa` corre `pnpm run build` y no le deja nada adentro al repo, y `compile_flutter` no pasa ninguna base: en un VPS de canone cada pieza tiene su host (`app.<dominio>`, `panel.<dominio>`, la landing en el dominio), así que ninguna se publica bajo una ruta ([ADR-0065](../adr/0065-cada-spa-va-en-la-raiz-de-su-host.md)).
+`compile_spa` corre `pnpm run build` y no le deja nada adentro al repo: en un VPS de canone la landing va en la raíz del dominio, y la web y el panel en `/web/` y `/panel/`, con ese `paths.base` en su `vite.config.ts` («Entrega» de `sveltekit.md` de canone). `canone.BASES` da esas rutas: «SPA nueva» las escribe y «SPA dev» abre la pestaña en ellas. `compile_flutter` no pasa ninguna base ([ADR-0065](../adr/0065-cada-spa-va-en-la-raiz-de-su-host.md), [ADR-0101](../adr/0101-la-app-tiene-un-solo-host-y-la-web-y-el-panel-van-en-su-ruta.md)).
 
 ## 7. El binario
 
@@ -74,6 +74,6 @@ El checksum SHA-256 es propio de este builder: un ejecutable que alguien descarg
 
 ## 8. SPA nueva
 
-`create_spa` levanta el esqueleto con `sv@1.2.0 create`, en SvelteKit 3, con TypeScript, Prettier, ESLint y `adapter-static`. Encima copia `vite.config.ts`, con el `fallback` `200.html` que sirve Caddy, `uno.config.ts`, `.gitignore` y `.prettierrc` de `plantilla/sveltekit/` de `CANONE_DIR`; agrega el `ssr = false`; declara en `packageManager` el pnpm que corre, y formatea con Prettier. Después corre `scripts/tokens.py`, que genera `src/lib/colors.ts`; si el repo no lo tiene, copia antes ese archivo y `brand/tokens/` de la plantilla ([ADR-0072](../adr/0072-las-spa-usan-pnpm-y-la-plantilla-de-canone.md)).
+`create_spa` levanta el esqueleto con `sv@1.2.0 create`, en SvelteKit 3, con TypeScript, Prettier, ESLint y `adapter-static`. Encima copia `vite.config.ts`, con el `fallback` `200.html` que sirve Caddy, `uno.config.ts`, `.gitignore` y `.prettierrc` de `plantilla/sveltekit/` de `CANONE_DIR`; en `web` o `panel` fija el `paths.base` de su ruta (§6), y corta si `vite.config.ts` no trae `paths: { relative: false }`; agrega el `ssr = false`; declara en `packageManager` el pnpm que corre, y formatea con Prettier. Después corre `scripts/tokens.py`, que genera `src/lib/colors.ts`; si el repo no lo tiene, copia antes ese archivo y `brand/tokens/` de la plantilla ([ADR-0072](../adr/0072-las-spa-usan-pnpm-y-la-plantilla-de-canone.md)).
 
 El nombre de la carpeta se pregunta al correr (`ctx.ask`), no se guarda: es distinto en cada corrida, así que como parámetro guardado la segunda arrancaba con el nombre de la primera — o sea, con una carpeta que ya existe.

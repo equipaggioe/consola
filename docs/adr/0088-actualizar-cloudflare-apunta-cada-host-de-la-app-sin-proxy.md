@@ -1,6 +1,6 @@
 # ADR-0088 · «Actualizar Cloudflare» apunta el host de cada pieza web de la app, sin el proxy
 
-- **Estado:** Aceptada
+- **Estado:** Aceptada. El punto 1 lo reemplaza el [ADR-0101](0101-la-app-tiene-un-solo-host-y-la-web-y-el-panel-van-en-su-ruta.md)
 - **Fecha:** 2026-11-14
 - **Alcance:** `core/tasks/utils.py`, `core/canone.py`, `core/settings.py`
 

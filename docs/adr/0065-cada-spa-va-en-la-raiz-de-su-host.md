@@ -1,6 +1,6 @@
 # ADR-0065 · Cada SPA se compila para la raíz de su host, y la tabla de rutas públicas sale
 
-- **Estado:** Aceptada. El `npm run build` del punto 2 y la config del punto 3 los reemplaza el [ADR-0072](0072-las-spa-usan-pnpm-y-la-plantilla-de-canone.md)
+- **Estado:** Aceptada. El `npm run build` del punto 2 y la config del punto 3 los reemplaza el [ADR-0072](0072-las-spa-usan-pnpm-y-la-plantilla-de-canone.md), y la raíz de las SPA del punto 2, el [ADR-0101](0101-la-app-tiene-un-solo-host-y-la-web-y-el-panel-van-en-su-ruta.md)
 - **Fecha:** 2026-10-31
 - **Alcance:** core/tasks/builders.py, core/vps.py, core/settings.py
 

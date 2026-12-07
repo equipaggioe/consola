@@ -209,7 +209,11 @@ def serve_spa(
             )
         )
 
-    ctx.serve(f"http://localhost:{port}", key=f"spa:{spa.name}", label=spa.name)
+    # The web and the panel serve under their `paths.base`, also in
+    # `vite dev`: at the root, Vite only says where they are.
+    base = canone.BASES.get(spa.name)
+    url = f"http://localhost:{port}{base}/" if base else f"http://localhost:{port}"
+    ctx.serve(url, key=f"spa:{spa.name}", label=spa.name)
     # pnpm hands the options after the script to it: a `--` would reach
     # Vite as is.
     ctx.run(

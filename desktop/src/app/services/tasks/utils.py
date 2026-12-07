@@ -305,14 +305,15 @@ def _cloudflare[A: cloudflare.Answer](
 def update_cloudflare(
     ctx: TaskContext, ip_mode: str = "vps", custom_ip: str = "", ttl: int = 1
 ) -> str:
-    """Point the A record of each host of the app to an IP, no proxy.
+    """Point the A record of the app's domain to an IP, no proxy.
 
-    The hosts are those of the repo's web pieces (`canone.hosts`), in
-    the zone `CF_DOMAIN_NAME`, and a missing record is created. Without
-    the proxy, Caddy gets each certificate by ACME and the server sees
-    the client's IP, which the per-IP limits count (despliegue.md of
+    The domain is `DOMAIN`, the only host of the app: each web piece
+    goes on a path of it (ADR-0262 of canone). It lives in the zone
+    `CF_DOMAIN_NAME`, and a missing record is created. Without the
+    proxy, Caddy gets the certificate by ACME and the server sees the
+    client's IP, which the per-IP limits count (despliegue.md of
     canone). «Otra» with the field empty stops: falling to `VPS_IP`
-    would point the records somewhere nobody chose.
+    would point the record somewhere nobody chose.
     """
     if ip_mode == "detect":
         ip = detect_public_ip(ctx)
@@ -327,7 +328,7 @@ def update_cloudflare(
     else:
         ip = ctx.config.require("VPS_IP")
 
-    names = canone.hosts(ctx.root, ctx.config)
+    name = ctx.config.require("DOMAIN")
     domain = ctx.config.require("CF_DOMAIN_NAME")
     zones = _cloudflare(ctx, "GET", f"/zones?name={domain}", cloudflare.Zones).result
     if not zones:
@@ -336,9 +337,7 @@ def update_cloudflare(
                 domain
             )
         )
-    zone = zones[0].id
-    for name in names:
-        _point(ctx, zone, name, ip, ttl)
+    _point(ctx, zones[0].id, name, ip, ttl)
     return ip
 
 

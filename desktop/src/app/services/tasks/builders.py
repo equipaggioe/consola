@@ -344,6 +344,9 @@ def _spa_output(spa: targets.Target) -> Path:
 # `ssr = false` of a static SPA (ADR-0072).
 _SV = "sv@1.2.0"
 _SPA_TEMPLATE = (".gitignore", ".prettierrc", "uno.config.ts", "vite.config.ts")
+# Where `create_spa` writes `paths.base` in the template's
+# vite.config.ts.
+_SPA_PATHS = "paths: { relative: false }"
 _SPA_NAME = re.compile(r"[a-z0-9][a-z0-9._-]*")
 
 _SPA_FILES = {
@@ -388,6 +391,25 @@ def _generate_colors(ctx: TaskContext, template: Path) -> None:
     if not tokens.is_dir():
         shutil.copytree(template / "brand" / "tokens", tokens)
     ctx.run([*toolchain.python_cmd(), str(generator)], cwd=ctx.root)
+
+
+def _set_base(vite: Path, base: str) -> None:
+    """Write `paths.base` into the `vite.config.ts` of canone.
+
+    The web and the panel go on their path of the domain (sveltekit.md
+    of canone, «Entrega»). A template without the `paths` this expects
+    stops: the SPA would build for the root, and Caddy would serve it
+    broken.
+    """
+    text = vite.read_text(encoding="utf-8")
+    if text.count(_SPA_PATHS) != 1:
+        raise TaskError(
+            QCoreApplication.translate(
+                "builders", "{0} no trae {1}: no se puede fijar paths.base en {2}."
+            ).format(vite.name, _SPA_PATHS, base)
+        )
+    paths = _SPA_PATHS.replace(" }", f", base: '{base}' }}")
+    vite.write_text(text.replace(_SPA_PATHS, paths), encoding="utf-8", newline="\n")
 
 
 def create_spa(ctx: TaskContext) -> Path:
@@ -452,6 +474,9 @@ def create_spa(ctx: TaskContext) -> Path:
     (destination / "prettier.config.js").unlink()
     for file in _SPA_TEMPLATE:
         shutil.copyfile(template / file, destination / file)
+    base = canone.BASES.get(name)
+    if base:
+        _set_base(destination / "vite.config.ts", base)
     for rel, content in _SPA_FILES.items():
         (destination / rel).write_text(
             content.replace("{NAME}", name), encoding="utf-8", newline="\n"

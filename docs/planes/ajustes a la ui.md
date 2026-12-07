@@ -1,11 +1,22 @@
-en desktop/ las orillas no se pintan en alguns imputs, creo que en los que cambian de altura dependiedo de su contenido     
+crear yba forma pra  guardar los setting de maquira y demas datos globales
 
-el ancho nicial de la barradercha no debe cortar el ancho de los inputa, osea que el anchoi minimo de la barra debe ser mas ancho, lo suficiente para  que no empice con el acho cortado      
+cuando no hay  datos nuevos,  mostrar guardar como dehabilitado, lo similar con recargar cuando los datos cambiaron
 
-que los botones de las secciones esten un poco mas arriba, mas separados de la eencabezado de la seecion         
+cambiar publicar sin preguntar si hay cambios sin comitear
+quitar el porpmt quitar igual sin eso cambios
 
-el logo de consola ya no activa un menu      
 
-que las opciones de lenguage  se vean en el menu y no en el submenu
+Ejecutar ahora borra o aplica de verdad, y el ▶ del buscador también
+
+
+quitar informacion innecesaria como : Todavía no hay un superadministrador. Regístrate como el primero con el código que dio Consola al instalar: creas la passkey de tu cuenta en este dispositivo.
+
+
+que el wrap en consola empiece abajo del texto, dejando la fecha y el tipo
+
+
+
+
+
 
 

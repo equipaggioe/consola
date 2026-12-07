@@ -14,6 +14,8 @@ from app.services import canone, envfile, fields, process, runner
 from app.services.context import TaskContext
 from app.services.envfile import Config
 from app.services.errors import MissingConfig, TaskError
+from app.services.projects import Project
+from app.services.tasks import builders, launchers
 
 KEYS = ("ssh-ed25519 AAAA uno", "sk-ssh-ed25519@openssh.com BBBB dos")
 CONFIG_PY = '''
@@ -741,3 +743,64 @@ def test_a_text_that_is_not_a_signature_stops() -> None:
     """Without the SSHSIG mark it is not an SSH signature."""
     with pytest.raises(TaskError):
         canone.signer("-----BEGIN SSH SIGNATURE-----\nAAAA\n-----END SSH SIGNATURE-----\n")
+
+
+VITE = """export default defineConfig({
+	plugins: [sveltekit({ paths: { relative: false } })]
+});
+"""
+
+
+def test_the_web_and_the_panel_get_their_path_as_base(tmp_path: Path) -> None:
+    """`create_spa` writes the path of the domain into paths.base."""
+    vite = tmp_path / "vite.config.ts"
+    vite.write_text(VITE, encoding="utf-8")
+    builders._set_base(vite, canone.BASES["panel"])
+    assert "paths: { relative: false, base: '/panel' }" in vite.read_text(encoding="utf-8")
+
+
+def test_a_template_without_its_paths_stops(tmp_path: Path) -> None:
+    """Without the paths it expects, the SPA would build for /."""
+    vite = tmp_path / "vite.config.ts"
+    vite.write_text("export default defineConfig({});\n", encoding="utf-8")
+    with pytest.raises(TaskError, match=r"paths\.base"):
+        builders._set_base(vite, "/web")
+
+
+@pytest.mark.parametrize(
+    ("piece", "url"),
+    [
+        ("web", "http://localhost:5173/web/"),
+        ("panel", "http://localhost:5173/panel/"),
+        ("landing", "http://localhost:5173"),
+    ],
+)
+def test_vite_dev_opens_the_path_of_its_piece(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, piece: str, url: str
+) -> None:
+    """The web and the panel open under their base, the landing at /."""
+    (tmp_path / piece).mkdir()
+    (tmp_path / piece / "package.json").write_text("{}", encoding="utf-8")
+    (tmp_path / piece / "vite.config.ts").write_text(VITE, encoding="utf-8")
+    ctx = TaskContext("prueba", project=Project(name="ejemplo", path=str(tmp_path), theme="blue"))
+    served: list[str] = []
+
+    def port(preferred: int, label: str) -> int:
+        return preferred
+
+    def serve(url: str, **kwargs: Any) -> None:
+        served.append(url)
+
+    def nothing(*args: Any, **kwargs: Any) -> None:
+        return None
+
+    def no_backend(*args: Any, **kwargs: Any) -> str:
+        return ""
+
+    monkeypatch.setattr(launchers.ports, "resolve_port", port)
+    monkeypatch.setattr(launchers, "backend_url", no_backend)
+    monkeypatch.setattr(ctx, "serve", serve)
+    monkeypatch.setattr(launchers.toolchain, "pnpm_cmd", lambda: ["pnpm"])
+    monkeypatch.setattr(ctx, "run", nothing)
+    launchers.serve_spa(ctx, piece, wait_backend=0)
+    assert served == [url]

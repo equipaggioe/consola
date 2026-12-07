@@ -134,36 +134,43 @@ def _cloudflare_ctx(tmp_path: Path, *pieces: str) -> TaskContext:
     return TaskContext("prueba", project=_project(tmp_path, *pieces), config=Config(CONFIG))
 
 
-def test_cloudflare_points_each_host_without_proxy(
+def test_cloudflare_points_only_the_domain_without_proxy(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """Each web piece's host ends on the IP without proxy.
+    """The domain ends on the IP without proxy, the only host it points.
 
-    One record is created and one changes.
+    The web and the panel go on paths of the domain.
     """
-    fake = FakeCloudflare({"app.ejemplo.net": ("203.0.113.1", True)})
+    fake = FakeCloudflare({"ejemplo.net": ("203.0.113.1", True)})
     monkeypatch.setattr(utils.http, "request", fake.request)
-    ip = utils.update_cloudflare(_cloudflare_ctx(tmp_path, "web", "landing"))
+    ip = utils.update_cloudflare(_cloudflare_ctx(tmp_path, "web", "panel", "landing"))
     assert ip == "203.0.113.9"
     assert fake.records == {
-        "app.ejemplo.net": {"id": "app.ejemplo.net", "content": ip, "proxied": False},
         "ejemplo.net": {"id": "ejemplo.net", "content": ip, "proxied": False},
     }
-    assert [method for method, _ in fake.writes] == ["PUT", "POST"]
+    assert [method for method, _ in fake.writes] == ["PUT"]
 
 
 def test_cloudflare_leaves_a_record_already_right(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """A host on the IP without proxy is not written; one with it is."""
-    fake = FakeCloudflare(
-        {"panel.ejemplo.net": ("203.0.113.9", False), "ejemplo.net": ("203.0.113.9", True)}
-    )
+    """The domain on the IP without proxy is not written."""
+    fake = FakeCloudflare({"ejemplo.net": ("203.0.113.9", False)})
     monkeypatch.setattr(utils.http, "request", fake.request)
     utils.update_cloudflare(_cloudflare_ctx(tmp_path, "panel", "landing"))
+    assert fake.writes == []
+
+
+def test_cloudflare_without_web_pieces_creates_the_domain(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """A repo without web pieces still serves its API on the domain."""
+    fake = FakeCloudflare({})
+    monkeypatch.setattr(utils.http, "request", fake.request)
+    utils.update_cloudflare(_cloudflare_ctx(tmp_path))
     assert fake.writes == [
         (
-            "PUT",
+            "POST",
             {
                 "type": "A",
                 "name": "ejemplo.net",
@@ -173,17 +180,6 @@ def test_cloudflare_leaves_a_record_already_right(
             },
         )
     ]
-
-
-def test_cloudflare_without_web_pieces_stops(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
-    """A repo without landing/, web/ or panel/ has no host to point."""
-    fake = FakeCloudflare({})
-    monkeypatch.setattr(utils.http, "request", fake.request)
-    with pytest.raises(TaskError, match="ningún host"):
-        utils.update_cloudflare(_cloudflare_ctx(tmp_path))
-    assert fake.writes == []
 
 
 def test_cloudflare_points_to_a_written_ip(
