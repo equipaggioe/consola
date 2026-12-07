@@ -158,7 +158,7 @@ Archivo INI: `%APPDATA%\Equipaggio\Consola.ini` en Windows y `~/.config/Equipagg
 
 ## 7. El catálogo, de un vistazo
 
-60 capacidades. `C` = compuesta, `A` = atómica; `⌂` = `scope='machine'`.
+62 capacidades. `C` = compuesta, `A` = atómica; `⌂` = `scope='machine'`.
 
 | Grupo | Id | Botón | Tipo | |
 |---|---|---|---|---|
@@ -181,6 +181,7 @@ Archivo INI: `%APPDATA%\Equipaggio\Consola.ini` en Windows y `~/.config/Equipagg
 |  | `verify_canone` | Verificar con canone | A |  |
 |  | `update_copies` | Actualizar copias de canone | A | destructiva |
 |  | `sync_common_files` | Copiar archivos comunes a otros repos | A | destructiva |
+|  | `recover_session` | Recuperar conversación de Claude Code | A |  |
 |  | `git_force_push` | Force push | A | destructiva |
 |  | `git_force_reset` | Force reset | A | destructiva |
 | Base de datos | `bootstrap_db` | Configurar base de datos | C |  |

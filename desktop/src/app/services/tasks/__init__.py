@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from app.services.tasks import (
     builders,
+    claude,
     database,
     emulators,
     git,
@@ -31,6 +32,7 @@ MODULES = (
     images,
     emulators,
     git,
+    claude,
     vps_ops,
     vps_server,
     vps_setup,
@@ -43,6 +45,7 @@ __all__ = [
     "MODULES",
     "bind_all",
     "builders",
+    "claude",
     "database",
     "emulators",
     "git",

@@ -37,7 +37,7 @@ La dirección es estricta: la interfaz (`windows/`, `dialogs/`, `widgets/` y `mo
 | `fields.py` | Los campos de `Settings` del repo administrado, leídos con `ast` |
 | `canone.py` | Lo que se le pasa a los programas de canone: opciones de `packages.py` y la lista que devuelve con `--list`, argumentos de `install.py`, líneas de `credentials.py` |
 | `registry.py` | `Registry`, `Capability`, `AxisDef`, `Facet`, `Step`, y el puente a los kwargs |
-| `catalog.py` | La declaración de las 60 capacidades y la resolución de ejes contra el repo o contra una fuente consultada |
+| `catalog.py` | La declaración de las 62 capacidades y la resolución de ejes contra el repo o contra una fuente consultada |
 | `targets.py` | Qué subproyectos y qué características tiene el repo abierto |
 | `toolchain.py` | Ubicar `flutter`, `flet`, `pnpm`, `pyinstaller` y el Python de un venv; las plataformas de build |
 | `ssh.py` | `Remote`, ejecución remota con o sin stdin, `scp`, túneles, llaves |
@@ -63,7 +63,7 @@ La dirección es estricta: la interfaz (`windows/`, `dialogs/`, `widgets/` y `mo
 
 ## 3. Qué hay en `services/tasks/` (niveles 1 y 2)
 
-Un módulo por grupo del catálogo. `bind_all()` recorre los diez y reemplaza cada stub por su función.
+Un módulo por grupo del catálogo. `bind_all()` recorre los doce y reemplaza cada stub por su función.
 
 | Módulo | Capacidades |
 |---|---|
@@ -73,6 +73,7 @@ Un módulo por grupo del catálogo. `bind_all()` recorre los diez y reemplaza ca
 | `raster.py` | No es un grupo: el SVG como PNG o como ICO, con QtSvg y Pillow. Lo usan `images.py` y `builders.py` |
 | `emulators.py` | `install_system_image`, `create_avd`, `launch_emulator`, `stop_emulator`, `purge_emulators` |
 | `git.py` | `git_force_push`, `git_force_reset`, `clone_repo` |
+| `claude.py` | `recover_session`: copia una conversación de Claude Code del repo, elegida entre las 15 últimas compactaciones por su fecha y su título, cortada antes de compactarse, como una sesión nueva |
 | `vps_ops.py` | `health_check`, `view_events`, `run_command`, `revoke_ssh` |
 | `vps_server.py` | `systemd_action`, `view_logs` |
 | `vps_setup.py` | `refresh_known_host`, `install_software`, `load_credentials`, `load_setup_code`, `bootstrap_vps` |

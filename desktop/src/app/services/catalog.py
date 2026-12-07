@@ -218,6 +218,8 @@ ANDROID_RUNNING = "android_running"  # emulators alive right now
 VPS_SERVICES = "vps_services"  # systemd services existing on the VPS
 BACKUP_FILES = "backup_files"  # backups of this repo already saved
 RELEASES = "releases"  # the repo's signed releases on GitHub
+# the latest compactions of the repo's Claude Code conversations
+CLAUDE_COMPACTIONS = "claude_compactions"
 # what the repo's camera says it captures: its apps, themes and
 # languages (ADR-0054)
 SHOTS_APPS = "shots_apps"
@@ -282,6 +284,8 @@ def queried_values(
         return _backup_files(config, root)
     if source == RELEASES:
         return _releases(root)
+    if source == CLAUDE_COMPACTIONS:
+        return _claude_compactions(root)
     if source in _SHOTS_AXES:
         return _shots_axis(source, config, root, refresh=refresh)
     if source == ICON_APPS:
@@ -398,6 +402,36 @@ def _releases(root: Path | str | None) -> tuple[list[str], dict[str, str]]:
         [r["tag_name"] for r in signed],
         {r["tag_name"]: f"{r['tag_name']}  ({r['published_at'][:10]})" for r in signed},
     )
+
+
+def _claude_compactions(root: Path | str | None) -> tuple[list[str], dict[str, str]]:
+    """Return the repo's latest compacted conversations, newest first.
+
+    Uncached, like `BACKUP_FILES`: a conversation gets compacted while
+    Consola is open. Each reads by its title and when it was compacted;
+    a conversation compacted twice appears twice.
+    """
+    if not root:
+        return [], {}
+    # circular: tasks imports the registry
+    from app.services.tasks.claude import project_folders, recent_compactions
+
+    recent = recent_compactions(project_folders(Path(root)))
+    return [c.value for c in recent], {c.value: _compaction_label(c.title, c.when) for c in recent}
+
+
+def _compaction_label(title: str, when: str) -> str:
+    """Return `6/12/26 13:45  ·  Título`, in local time and locale.
+
+    The date goes first: every entry starts at the same width, and the
+    list reads down as a timeline.
+    """
+    try:
+        moment = datetime.fromisoformat(when).astimezone()
+    except ValueError:
+        return title
+    stamp = QLocale().toString(QDateTime(moment), QLocale.FormatType.ShortFormat)
+    return f"{stamp}  ·  {title}"
 
 
 def _random_secrets(
@@ -1424,6 +1458,32 @@ def load_catalog() -> None:
                 ),
             ],
             dry_run=True,
+            stub=True,
+        )
+    )
+    # It writes a new session next to the original one and touches
+    # nothing of the repo: that is why it is `once` and not destructive.
+    registry.register(
+        Capability(
+            id="recover_session",
+            name=QT_TRANSLATE_NOOP("catalog", "Recuperar conversación de Claude Code"),
+            group=QT_TRANSLATE_NOOP("catalog", "Repositorio"),
+            kind="once",
+            icon="⏪",
+            description=QT_TRANSLATE_NOOP(
+                "catalog",
+                "Copia una conversación de Claude Code de este repo tal como estaba antes de "
+                "compactarse, y da el comando que la abre.",
+            ),
+            axes=[
+                AxisDef(
+                    "conversation",
+                    [],
+                    "pick",
+                    label=QT_TRANSLATE_NOOP("catalog", "Conversación"),
+                    source=CLAUDE_COMPACTIONS,
+                ),
+            ],
             stub=True,
         )
     )
