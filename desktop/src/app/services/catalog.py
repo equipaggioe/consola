@@ -1880,6 +1880,21 @@ def load_catalog() -> None:
             stub=True,
         )
     )
+    registry.register(
+        Capability(
+            id="upload_token",
+            name=QT_TRANSLATE_NOOP("catalog", "Subir token de Equipaggio a GitHub"),
+            group=QT_TRANSLATE_NOOP("catalog", "Despliegue"),
+            kind="once",
+            icon="🔑",
+            description=QT_TRANSLATE_NOOP(
+                "catalog",
+                "Pasa GITHUB_TOKEN de config.env al secreto EQUIPAGGIO_TOKEN del repo en "
+                "GitHub, con el que CI instala los paquetes de Equipaggio.",
+            ),
+            stub=True,
+        )
+    )
 
     # --- VPS ---
     #

@@ -40,7 +40,7 @@ Formatos, claves y archivos. Lo que **significa** cada uno está en el documento
 | `MAIL_SECRET` | Credenciales | Secreto de correo de desarrollo | secreto | | usa |
 | `SETUP_CODE` | Credenciales | Código de instalación | | si está vacío, Consola genera uno al cargarlo | usa |
 | `RESTIC_PASSWORD` | Credenciales | Contraseña de restic | secreto | | exige |
-| `GITHUB_TOKEN` | Credenciales | Token de GitHub | secreto | | usa |
+| `GITHUB_TOKEN` | Credenciales | Token de GitHub | secreto | | exige |
 | `BUILD_OUT_APK` | Builds | Carpeta del build APK | | donde lo deja el framework | usa |
 | `BUILD_OUT_AAB` | Builds | Carpeta del build AAB | | ídem | usa |
 | `BUILD_OUT_WEB` | Builds | Carpeta del build web | | ídem | usa |

@@ -406,6 +406,29 @@ DOCS: dict[str, CommandDoc] = {
             ),
         ],
     ),
+    "upload_token": CommandDoc(
+        summary=QT_TRANSLATE_NOOP(
+            "command_docs",
+            "Pasa GITHUB_TOKEN de config.env al secreto EQUIPAGGIO_TOKEN del repo en GitHub, "
+            "con el que ci.yml y release.yml instalan los paquetes de Equipaggio desde su "
+            "repo privado.",
+        ),
+        steps=[
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Corta si ningún workflow de .github/workflows/ lee secrets.EQUIPAGGIO_TOKEN.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Corta si falta GITHUB_TOKEN en config.env, y abre la configuración en él.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Corre gh secret set EQUIPAGGIO_TOKEN contra el repo de origin, y le pasa el "
+                "valor por la entrada: el log no lo muestra.",
+            ),
+        ],
+    ),
     "shoot_screens": CommandDoc(
         summary=QT_TRANSLATE_NOOP(
             "command_docs",

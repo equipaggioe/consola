@@ -94,3 +94,63 @@ def test_force_reset_stops_on_changes_without_asking(tmp_path: Path) -> None:
     with pytest.raises(TaskError, match="nuevo.txt") as stopped:
         git.force_reset(ctx)
     assert "Descartar cambios sin commitear" in str(stopped.value)
+
+
+def _token_context(
+    root: Path, monkeypatch: pytest.MonkeyPatch
+) -> tuple[TaskContext, list[tuple[list[str], str]], list[str]]:
+    """Return a context with GITHUB_TOKEN, the gh calls and the log."""
+    from app.services.envfile import Config
+
+    messages: list[str] = []
+    ctx = TaskContext(
+        "upload_token",
+        project=Project("repo", str(root), ""),
+        config=Config({"GITHUB_TOKEN": "gho_token"}),
+        log_sink=lambda msg, level: messages.append(msg),
+    )
+    calls: list[tuple[list[str], str]] = []
+
+    def run(argv: list[str], **kwargs: str) -> int:
+        calls.append((list(argv), kwargs["stdin_text"]))
+        return 0
+
+    monkeypatch.setattr(ctx, "run", run)
+    return ctx, calls, messages
+
+
+def test_the_token_goes_to_equipaggio_token(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """GITHUB_TOKEN goes by stdin to the secret the workflows read."""
+    workflows = tmp_path / ".github" / "workflows"
+    workflows.mkdir(parents=True)
+    (workflows / "ci.yml").write_text(
+        "env:\n  EQUIPAGGIO_TOKEN: ${{ secrets.EQUIPAGGIO_TOKEN }}\n", encoding="utf-8"
+    )
+    monkeypatch.setattr(vps_release, "_gh", lambda: ["gh"])
+
+    def repo(root: Path) -> tuple[str, str]:
+        return "owner/repo", "repo"
+
+    monkeypatch.setattr(vps_release, "_repo", repo)
+    ctx, calls, messages = _token_context(tmp_path, monkeypatch)
+    vps_release.upload_token(ctx)
+    assert calls == [
+        (["gh", "secret", "set", "EQUIPAGGIO_TOKEN", "--repo", "owner/repo"], "gho_token")
+    ]
+    assert not any("gho_token" in message for message in messages)
+
+
+def test_a_repo_whose_workflows_do_not_read_it_stops(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Without a workflow that reads the secret, nothing goes to gh."""
+    workflows = tmp_path / ".github" / "workflows"
+    workflows.mkdir(parents=True)
+    (workflows / "ci.yml").write_text("jobs: {}\n", encoding="utf-8")
+    monkeypatch.setattr(vps_release, "_gh", lambda: ["gh"])
+    ctx, calls, _ = _token_context(tmp_path, monkeypatch)
+    with pytest.raises(TaskError, match="secrets.EQUIPAGGIO_TOKEN"):
+        vps_release.upload_token(ctx)
+    assert calls == []

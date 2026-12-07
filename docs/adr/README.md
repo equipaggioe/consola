@@ -112,3 +112,4 @@ La serie se escribió de una vez, al reconstruir la documentación desde el cód
 | [0102](0102-generar-iconos-deja-el-icono-y-el-grafico-de-funciones-de-la-ficha-de-google-play.md) | «Generar íconos» deja el ícono y el gráfico de funciones de la ficha de Google Play |
 | [0103](0103-la-llave-de-subida-de-android-vive-en-config-env-y-consola-la-sube-a-github.md) | La llave de subida de Android vive en `config.env`, y Consola la sube a GitHub |
 | [0104](0104-consola-genera-la-llave-de-webhooks-de-equipaggio.md) | Consola genera la llave de webhooks de Equipaggio |
+| [0105](0105-consola-sube-el-token-de-github-como-equipaggio-token.md) | Consola sube el token de GitHub como `EQUIPAGGIO_TOKEN` |

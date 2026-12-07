@@ -453,8 +453,39 @@ def upload_signing(ctx: TaskContext) -> None:
     )
 
 
+# The secret the repo's workflows install Equipaggio's packages with,
+# from its private repo.
+EQUIPAGGIO_TOKEN = "EQUIPAGGIO_TOKEN"
+
+
+def upload_token(ctx: TaskContext) -> None:
+    """Pass `GITHUB_TOKEN` of config.env to secret `EQUIPAGGIO_TOKEN`.
+
+    It stops if no workflow of the repo reads that secret. `gh secret
+    set` reads the value by stdin, and the log does not show it.
+    """
+    workflows = sorted((ctx.root / ".github" / "workflows").glob("*.yml"))
+    wanted = f"secrets.{EQUIPAGGIO_TOKEN}"
+    if not any(wanted in path.read_text(encoding="utf-8") for path in workflows):
+        raise TaskError(
+            QCoreApplication.translate(
+                "vps_release", "Ningún workflow de .github/workflows/ lee {0}."
+            ).format(wanted)
+        )
+    value = ctx.config.require("GITHUB_TOKEN")
+    ctx.guard(value)
+    repo, _ = _repo(ctx.root)
+    ctx.run([*_gh(), "secret", "set", EQUIPAGGIO_TOKEN, "--repo", repo], stdin_text=value)
+    ctx.ok(
+        QCoreApplication.translate("vps_release", "{0} está en los secretos de {1}.").format(
+            EQUIPAGGIO_TOKEN, repo
+        )
+    )
+
+
 def bind_all() -> None:
     """Register the group's functions in the catalog."""
     registry.bind("publish_release", publish_release)
     registry.bind("deploy_version", deploy_version)
     registry.bind("upload_signing", upload_signing)
+    registry.bind("upload_token", upload_token)

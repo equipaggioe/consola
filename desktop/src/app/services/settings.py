@@ -419,13 +419,14 @@ SETTINGS: tuple[Setting, ...] = (
         required_by=("load_credentials",),
     ),
     # The read-only token the VPS downloads a private repo's release
-    # with.
+    # with, and CI installs Equipaggio's packages with (ADR-0105).
     Setting(
         "GITHUB_TOKEN",
         QT_TRANSLATE_NOOP("settings", "Credenciales"),
         QT_TRANSLATE_NOOP("settings", "Token de GitHub"),
         secret=True,
         used_by=("load_credentials",),
+        required_by=("upload_token",),
     ),
     # The upload key that signs the Android apps, as CI receives it in
     # its secrets of the same names (ADR-0103): the .jks in base64.
