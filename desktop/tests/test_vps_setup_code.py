@@ -162,6 +162,22 @@ def test_the_chosen_secrets_get_a_value_of_their_format(
     assert again == sent
 
 
+def test_the_webhook_key_has_the_format_of_canone(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """`whpk_` and 32 bytes in base64, as canone's Settings asks."""
+    _repo(tmp_path)
+    config_py = tmp_path / "server" / "src" / "app" / "config.py"
+    config_py.write_text(CONFIG_PY + "    equipaggio_webhook_key: str\n", encoding="utf-8")
+    sent = _vps(monkeypatch)
+    vps_setup.load_credentials(_context(tmp_path, [], **VALUES), ["equipaggio_webhook_key"])
+    key = envfile.load_config(str(tmp_path))["EQUIPAGGIO_WEBHOOK_KEY"]
+    # The pattern of `equipaggio_webhook_key` in canone's config.py.
+    assert re.fullmatch(r"whpk_[A-Za-z0-9+/]{43}=", key)
+    assert len(base64.b64decode(key.removeprefix("whpk_"))) == 32
+    assert f"equipaggio_webhook_key={key}\n" in sent[0]
+
+
 def test_replacing_changes_only_the_chosen(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:

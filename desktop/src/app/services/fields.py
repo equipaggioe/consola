@@ -51,6 +51,7 @@ LABELS = {
     "email_bounce_domain": QT_TRANSLATE_NOOP("settings", "Dominio de rebotes"),
     "email_from": QT_TRANSLATE_NOOP("settings", "Remitente del correo"),
     "equipaggio_key": QT_TRANSLATE_NOOP("settings", "Clave de Equipaggio"),
+    "equipaggio_webhook_key": QT_TRANSLATE_NOOP("settings", "Llave de webhooks de Equipaggio"),
     "firebase_credentials": QT_TRANSLATE_NOOP("settings", "Cuenta de Firebase"),
     "health_token": QT_TRANSLATE_NOOP("settings", "Token de salud"),
     "license_signing_key": QT_TRANSLATE_NOOP("settings", "Firma de licencias"),

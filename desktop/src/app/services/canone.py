@@ -744,10 +744,20 @@ def _token() -> str:
     return secrets.token_urlsafe(32)
 
 
+def _webhook_key() -> str:
+    """Return `whpk_` and 32 random bytes in base64, with padding.
+
+    No private key signs with it: a server that receives Equipaggio's
+    webhooks writes the one the panel gives instead.
+    """
+    return "whpk_" + base64.b64encode(secrets.token_bytes(32)).decode("ascii")
+
+
 # The secrets of canone's `Settings` that are only random, and their
 # format (autenticacion.md and fastapi.md of canone). `equipaggio_key`
 # is not here: Equipaggio gives it.
 GENERATED: dict[str, Callable[[], str]] = {
+    "equipaggio_webhook_key": _webhook_key,
     "health_token": _token,
     "page_token_key": _fernet_key,
     "refresh_key": _token,

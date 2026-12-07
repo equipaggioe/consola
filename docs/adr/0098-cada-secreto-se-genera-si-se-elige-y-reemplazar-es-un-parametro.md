@@ -1,6 +1,6 @@
 # ADR-0098 · Cada secreto se genera si se elige, y reemplazar los que tienen valor es un parámetro
 
-- **Estado:** Aceptada
+- **Estado:** Aceptada. El punto 2 lo reemplaza el [ADR-0104](0104-consola-genera-la-llave-de-webhooks-de-equipaggio.md)
 - **Fecha:** 2026-11-25
 - **Alcance:** `services/tasks/vps_setup.py`, `services/canone.py`, `services/catalog.py`,
   `widgets/env_panel.py`
