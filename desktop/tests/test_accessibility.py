@@ -240,12 +240,13 @@ def test_glyphs_contrast(screen: Screen) -> None:
 
     The color that covers most of it is its background, and the one of
     its pixels that contrasts most with it, the glyph. A field's outline
-    is `outline`, which `tokens.py --check` checks.
+    is `outline`, which `tokens.py --check` checks. The grip of a
+    splitter is no glyph: the gap between the panels shows it.
     """
     failures = []
     for widget in both_sizes(screen.window):
         text = widget.text() if isinstance(widget, QAbstractButton) else ""
-        if isinstance(widget, QLineEdit) or len(text.strip()) > 2:
+        if isinstance(widget, QLineEdit) or len(text.strip()) > 2 or grabs(widget):
             continue
         image = drawn(widget)
         under = background(image)

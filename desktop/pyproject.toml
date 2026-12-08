@@ -3,29 +3,29 @@ name = "consola-desktop"
 version = "0.1.0"
 requires-python = "==3.13.*"
 dependencies = [
-  "pillow>=13.0.0",
+  "pillow==13.0.0",
   "psycopg[binary]>=3.2",
-  "pydantic>=2.14.4",
-  "pyside6>=6.12.0",
+  "pydantic==2.14.4",
+  "pyside6==6.12.0",
 ]
 
 [dependency-groups]
 dev = [
-  "deptry>=0.25.1",
-  "pip-audit>=2.10.1",
-  "pyrefly>=1.5.0",
-  "pytest>=9.2.0",
-  "pytest-qt>=4.5.0",
-  "ruff>=0.17.6",
+  "deptry==0.25.1",
+  "pip-audit==2.10.1",
+  "pyrefly==1.5.0",
+  "pytest==9.2.0",
+  "pytest-qt==4.5.0",
+  "ruff==0.17.6",
 ]
 deploy = [
-  "imageio>=2.38.2",
-  "nuitka[onefile]>=4.3.5",
-  "patchelf>=0.19.3.0; sys_platform == 'linux'",
+  "imageio==2.38.2",
+  "nuitka[onefile]==4.3.5",
+  "patchelf==0.19.3.0; sys_platform == 'linux'",
 ]
 
 [build-system]
-requires = ["uv_build>=0.13.10,<0.14"]
+requires = ["uv_build==0.13.10"]
 build-backend = "uv_build"
 
 [tool.uv]
