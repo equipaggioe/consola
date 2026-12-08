@@ -56,7 +56,6 @@ LABELS = {
     "health_token": QT_TRANSLATE_NOOP("settings", "Token de salud"),
     "license_signing_key": QT_TRANSLATE_NOOP("settings", "Firma de licencias"),
     "min_client_versions": QT_TRANSLATE_NOOP("settings", "Versiones mínimas"),
-    "page_token_key": QT_TRANSLATE_NOOP("settings", "Clave de paginación"),
     "probe_token_key": QT_TRANSLATE_NOOP("settings", "Clave de sondas"),
     "refresh_key": QT_TRANSLATE_NOOP("settings", "Clave de sesión"),
     "review_codes": QT_TRANSLATE_NOOP("settings", "Códigos de revisión"),

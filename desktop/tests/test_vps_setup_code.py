@@ -128,7 +128,7 @@ def test_the_credentials_carry_the_domain_unmasked(
     assert files["app_domain"] == "ejemplo.net"
 
 
-SECRETS = ("page_token_key", "refresh_key", "vapid_key")
+SECRETS = ("refresh_key", "vapid_key")
 VALUES = {"HEALTH_TOKEN": "mine", "RESTIC_PASSWORD": "restic", "SETUP_CODE": "123456"}
 
 
@@ -148,8 +148,7 @@ def test_the_chosen_secrets_get_a_value_of_their_format(
     every = list(canone.GENERATED)
     vps_setup.load_credentials(_context(tmp_path, [], **VALUES), every)
     kept = envfile.load_config(str(tmp_path))
-    # 32 bytes each; Fernet reads its key with padding.
-    assert len(base64.urlsafe_b64decode(kept["PAGE_TOKEN_KEY"])) == 32
+    # 32 bytes each.
     for key in ("REFRESH_KEY", "VAPID_KEY"):
         assert len(base64.urlsafe_b64decode(kept[key] + "=")) == 32
     assert "health_token=mine\n" in sent[0]
@@ -197,9 +196,9 @@ def test_replacing_changes_only_the_chosen(
     ("stored", "chosen", "reason"),
     [
         # Nothing chosen: the empty ones are required.
-        ([], [], "PAGE_TOKEN_KEY, REFRESH_KEY, VAPID_KEY"),
+        ([], [], "REFRESH_KEY, VAPID_KEY"),
         # One chosen: the others are.
-        ([], ["refresh_key"], "PAGE_TOKEN_KEY, VAPID_KEY"),
+        ([], ["refresh_key"], "VAPID_KEY"),
         # Its value is on the VPS and not here.
         (["refresh_key"], list(SECRETS), "El VPS ya tiene refresh_key"),
     ],

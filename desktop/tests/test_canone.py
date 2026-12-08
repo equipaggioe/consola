@@ -26,7 +26,7 @@ class Settings(BaseSettings):
 
     database_url: str
     health_token: str
-    page_token_key: str
+    refresh_key: str
     valkey_url: str
 '''
 
@@ -456,9 +456,9 @@ def test_without_packages_py_it_says_so(tmp_path: Path) -> None:
 
 def test_credentials_by_source(tmp_path: Path) -> None:
     """Credentials come by source."""
-    root, config = repo(tmp_path, HEALTH_TOKEN="h", PAGE_TOKEN_KEY="p", RESTIC_PASSWORD="r")
+    root, config = repo(tmp_path, HEALTH_TOKEN="h", REFRESH_KEY="p", RESTIC_PASSWORD="r")
     assert canone.credential_lines(root, config) == (
-        "health_token=h\npage_token_key=p\nrestic_password=r\n"
+        "health_token=h\nrefresh_key=p\nrestic_password=r\n"
     )
 
 
@@ -468,7 +468,7 @@ def test_valkey_url_is_local_only(tmp_path: Path) -> None:
         tmp_path,
         DATABASE_URL="d",
         HEALTH_TOKEN="h",
-        PAGE_TOKEN_KEY="p",
+        REFRESH_KEY="p",
         RESTIC_PASSWORD="r",
         VALKEY_URL="v",
     )
@@ -483,7 +483,7 @@ def test_turn_secret_is_local_only(tmp_path: Path) -> None:
         tmp_path,
         DATABASE_URL="d",
         HEALTH_TOKEN="h",
-        PAGE_TOKEN_KEY="p",
+        REFRESH_KEY="p",
         RESTIC_PASSWORD="r",
         VALKEY_URL="v",
         TURN_SECRET="t",
@@ -500,7 +500,7 @@ def test_mail_secret_is_local_only(tmp_path: Path) -> None:
         tmp_path,
         DATABASE_URL="d",
         HEALTH_TOKEN="h",
-        PAGE_TOKEN_KEY="p",
+        REFRESH_KEY="p",
         RESTIC_PASSWORD="r",
         VALKEY_URL="v",
         MAIL_SECRET="m",
@@ -513,7 +513,7 @@ def test_mail_secret_is_local_only(tmp_path: Path) -> None:
 
 def test_a_foreign_key_stops_before_sending(tmp_path: Path) -> None:
     """A key in no source stops before sending."""
-    root, _ = repo(tmp_path, HEALTH_TOKEN="h", PAGE_TOKEN_KEY="p", RESTIC_PASSWORD="r")
+    root, _ = repo(tmp_path, HEALTH_TOKEN="h", REFRESH_KEY="p", RESTIC_PASSWORD="r")
     # Written by hand: Consola's save writes no key without a source.
     with Path(envfile.config_path(str(root))).open("a", encoding="utf-8") as fh:
         fh.write("SECRET_FILES=viejo\n")
@@ -525,7 +525,7 @@ def test_a_foreign_key_stops_before_sending(tmp_path: Path) -> None:
 
 def test_the_config_it_receives_is_checked_not_the_file(tmp_path: Path) -> None:
     """The foreign keys are those of the config the task runs with."""
-    root, config = repo(tmp_path, HEALTH_TOKEN="h", PAGE_TOKEN_KEY="p", RESTIC_PASSWORD="r")
+    root, config = repo(tmp_path, HEALTH_TOKEN="h", REFRESH_KEY="p", RESTIC_PASSWORD="r")
     with Path(envfile.config_path(str(root))).open("a", encoding="utf-8") as fh:
         fh.write("SECRET_FILES=viejo\n")
     assert "SECRET_FILES" not in canone.credential_lines(root, config)
@@ -540,7 +540,7 @@ def test_an_empty_field_stops(tmp_path: Path) -> None:
     root, config = repo(tmp_path, HEALTH_TOKEN="h", RESTIC_PASSWORD="r", PRIVATE="si")
     with pytest.raises(TaskError) as error:
         canone.credential_lines(root, config)
-    assert "PAGE_TOKEN_KEY" in str(error.value)
+    assert "REFRESH_KEY" in str(error.value)
     assert "Token de GitHub" in str(error.value)
 
 
@@ -630,14 +630,14 @@ def test_the_development_files_come_from_config_env(tmp_path: Path) -> None:
         {
             "DATABASE_URL": "postgresql://app@h/app",
             "HEALTH_TOKEN": "t",
-            "PAGE_TOKEN_KEY": "k",
+            "REFRESH_KEY": "k",
             "VALKEY_URL": "v",
         }
     )
     assert canone.credential_files(_server(tmp_path), config) == {
         "app_database_url": "postgresql://app@h/app",
         "app_health_token": "t",
-        "app_page_token_key": "k",
+        "app_refresh_key": "k",
         "app_valkey_url": "v",
     }
 
@@ -648,7 +648,7 @@ def test_alembic_enters_as_the_owner(tmp_path: Path) -> None:
         {
             "DATABASE_URL": "postgresql://app@h/app",
             "HEALTH_TOKEN": "t",
-            "PAGE_TOKEN_KEY": "k",
+            "REFRESH_KEY": "k",
             "VALKEY_URL": "v",
         }
     )
@@ -659,7 +659,7 @@ def test_alembic_enters_as_the_owner(tmp_path: Path) -> None:
 
 def test_the_development_files_stop_if_a_field_is_missing(tmp_path: Path) -> None:
     """The development files stop if a field is missing."""
-    with pytest.raises(TaskError, match="Base de desarrollo, PAGE_TOKEN_KEY"):
+    with pytest.raises(TaskError, match="Base de desarrollo, REFRESH_KEY"):
         canone.credential_files(_server(tmp_path), Config({"HEALTH_TOKEN": "t"}))
 
 

@@ -735,10 +735,6 @@ def credential_files(server: Path, config: Config, *, owner: bool = False) -> di
     return files
 
 
-def _fernet_key() -> str:
-    return base64.urlsafe_b64encode(secrets.token_bytes(32)).decode("ascii")
-
-
 def _token() -> str:
     """Return 32 random bytes in base64url, without padding."""
     return secrets.token_urlsafe(32)
@@ -759,7 +755,6 @@ def _webhook_key() -> str:
 GENERATED: dict[str, Callable[[], str]] = {
     "equipaggio_webhook_key": _webhook_key,
     "health_token": _token,
-    "page_token_key": _fernet_key,
     "refresh_key": _token,
     "vapid_key": _token,
 }

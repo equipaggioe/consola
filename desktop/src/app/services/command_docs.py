@@ -1018,7 +1018,7 @@ DOCS: dict[str, CommandDoc] = {
             QT_TRANSLATE_NOOP(
                 "command_docs",
                 "Crea los secretos marcados que no tienen valor, de health_token, "
-                "page_token_key, refresh_key y vapid_key que declara Settings. Corta si "
+                "refresh_key y vapid_key que declara Settings. Corta si "
                 "config.env tiene uno vacío y el VPS ya lo tiene.",
             ),
             QT_TRANSLATE_NOOP(
@@ -1026,8 +1026,7 @@ DOCS: dict[str, CommandDoc] = {
                 "Con «Reemplazar los que ya tienen valor», crea todos los marcados, aunque tengan "
                 "valor en config.env o en el VPS, y el anterior se pierde. Con otra refresh_key "
                 "las apps vuelven a entrar; con otra vapid_key la web se vuelve a suscribir al "
-                "push; con otro health_token hay que dárselo a quien vigila la salud, y con "
-                "otra page_token_key una lista abierta se vuelve a pedir desde el principio.",
+                "push, y con otro health_token hay que dárselo a quien vigila la salud.",
             ),
             QT_TRANSLATE_NOOP(
                 "command_docs",
