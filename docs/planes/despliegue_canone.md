@@ -270,7 +270,7 @@ confirmar)*:
 | `scripts/` | Salió (pregunta 16, ADR-0075) |
 
 El repo piloto es `equipaggio`. Ningún repo con `server/` puede publicar hoy una versión
-(verificado el 2026-10-31): ninguno tiene `release.yml`, solo banditore, comande y concordia tienen
+(verificado el 2026-10-31): ninguno tiene `release.yml`, solo banditore, servizio y concordia tienen
 `ci.yml`, siete siguen con `requirements.txt` en vez de uv, ninguno compila catálogos con `babel`,
 y casi ninguno tiene `pnpm-lock.yaml` en cada pieza web. La plantilla de `release.yml` construye
 una sola pieza web (`PIEZA`), y `equipaggio` tiene `panel/` y `landing/`. El piloto se lleva a la
@@ -330,7 +330,7 @@ resuelven está en el 30, «Sin decidir».
 Verificado el 2026-10-31, salvo lo que se dice: ningún repo con `server/` fuera de `equipaggio` puede
 publicar una versión. Visto el 2026-11-25 en las carpetas de `E:\Git`: tienen `release.yml` y `uv.lock`
 `banditore`, `bot`, `cadenza`, `concordia`, `equipaggio`, `posta`, `presenze` y `raccolta` (con tags `v*` en todos menos
-`bot`); `comande` tiene `ci.yml` y no `release.yml`; `navetta` tiene `uv.lock` y nada más;
+`bot`); `servizio` tiene `ci.yml` y no `release.yml`; `navetta` tiene `uv.lock` y nada más;
 `consegne` y `vettore` siguen con `requirements.txt`, y `parametri` y `spazio` no tienen ninguna de las
 dos cosas. `SERVICES` o `UVICORN_APP` siguen en el `config.env` de `banditore`, `concordia`, `navetta` y
 `vettore`. Que tengan el archivo no dice que sigan la plantilla: eso lo mide «Verificar con canone».
