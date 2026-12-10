@@ -336,3 +336,18 @@ def health(remote: Remote, service: str) -> dict[str, str]:
             remote, "free -h | awk 'NR==2 {print $3\" / \"$2}'", check=False
         ),
     }
+
+
+def command_task(app: str, task: str, argument: str) -> str:
+    """Return a task of `COMMANDS` with its argument, without `sudo`.
+
+    The line of «Procesos» of canone's despliegue.md: the server's
+    account and credentials, and its output back to whoever runs it.
+    """
+    server = f"/srv/{app}/current/server"
+    return (
+        "systemd-run --pipe --wait --quiet --collect "
+        f"-p User={app} -p Group={app} -p WorkingDirectory={server} "
+        f"-p LoadCredentialEncrypted=app:/etc/credstore.encrypted/{app} "
+        f"{server}/.venv/bin/python -m app.tasks {quote(task)} {quote(argument)}"
+    )

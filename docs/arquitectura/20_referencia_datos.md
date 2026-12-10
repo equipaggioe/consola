@@ -205,6 +205,7 @@ Archivo INI: `%APPDATA%\Equipaggio\Consola.ini` en Windows y `~/.config/Equipagg
 |  | `install_software` | Instalar paquetes base | A |  |
 |  | `load_credentials` | Cargar credenciales | A | `writes_config` |
 |  | `load_setup_code` | Código de instalación | A | `writes_config` |
+|  | `reset_passkeys` | Restablecer passkeys | A | destructiva |
 |  | `refresh_known_host` | Refrescar known_hosts | A |  |
 |  | `update_cloudflare` | Actualizar Cloudflare | A |  |
 |  | `health_check` | Health check | A |  |

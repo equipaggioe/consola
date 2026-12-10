@@ -1059,6 +1059,27 @@ DOCS: dict[str, CommandDoc] = {
             QT_TRANSLATE_NOOP("command_docs", "Borra /tmp/consola-canone."),
         ],
     ),
+    "reset_passkeys": CommandDoc(
+        summary=QT_TRANSLATE_NOOP(
+            "command_docs",
+            "El último recurso de una cuenta que perdió sus passkeys, como un "
+            "superadministrador al que le robaron la única: el servidor las borra, cierra sus "
+            "sesiones, avisa a sus direcciones y da un código de recuperación de 10 minutos.",
+        ),
+        steps=[
+            QT_TRANSLATE_NOOP("command_docs", "Pregunta el correo o el teléfono de la cuenta."),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Entra como VPS_USER y corre con sudo y systemd-run python -m app.tasks "
+                "reset-passkeys <dirección>, con la cuenta y las credenciales del servidor.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Muestra el código. El titular lo escribe en «Tengo un código de recuperación» "
+                "del panel y crea una passkey nueva.",
+            ),
+        ],
+    ),
     "load_setup_code": CommandDoc(
         summary=QT_TRANSLATE_NOOP(
             "command_docs",

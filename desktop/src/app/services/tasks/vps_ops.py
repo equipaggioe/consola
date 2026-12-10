@@ -1,7 +1,7 @@
 """VPS group: ops.
 
-Diagnostics, a loose command and removing this machine's key. None of
-them writes the VPS configuration.
+Diagnostics, a loose command, resetting the passkeys of an account and
+removing this machine's key. None of them writes the VPS configuration.
 """
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ from app.services import canone, ssh, vps
 from app.services.context import TaskContext
 from app.services.errors import TaskError
 from app.services.registry import registry
-from app.services.tasks.vps_setup import access
+from app.services.tasks.vps_setup import access, admin
 
 
 def _remote(ctx: TaskContext) -> ssh.Remote:
@@ -81,6 +81,34 @@ def run_command(ctx: TaskContext, command: str = "") -> int:
     return ssh.run(ctx, _remote(ctx), command, check=False)
 
 
+# --- recovery ---
+
+
+def reset_passkeys(ctx: TaskContext) -> str:
+    """Run canone's `reset-passkeys` on the VPS and show its code.
+
+    The last resort of an account that lost its passkeys («Recuperación»
+    of canone's autenticacion.md): the server deletes them and closes
+    the sessions, and writes a recovery code for that address, which
+    the holder types in «Tengo un código de recuperación» of the panel.
+    The address is asked, since each run has its own.
+    """
+    address = ctx.ask(
+        QCoreApplication.translate("vps_ops", "Correo o teléfono de la cuenta")
+    ).strip()
+    if not address:
+        raise TaskError(
+            QCoreApplication.translate(
+                "vps_ops", "Sin el correo o el teléfono no hay cuenta que restablecer."
+            )
+        )
+    _, app = canone.origin(ctx.root)
+    entry = admin(ctx)
+    written = entry.capture(vps.command_task(app, "reset-passkeys", address)).strip()
+    ctx.ok(written)
+    return written
+
+
 # --- revocation ---
 
 
@@ -142,4 +170,5 @@ def bind_all() -> None:
     registry.bind("health_check", health_check)
     registry.bind("view_events", view_events)
     registry.bind("run_command", run_command)
+    registry.bind("reset_passkeys", reset_passkeys)
     registry.bind("revoke_ssh", revoke_ssh_key)

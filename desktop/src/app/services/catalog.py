@@ -1996,6 +1996,21 @@ def load_catalog() -> None:
     )
     registry.register(
         Capability(
+            id="reset_passkeys",
+            name=QT_TRANSLATE_NOOP("catalog", "Restablecer passkeys"),
+            group=QT_TRANSLATE_NOOP("catalog", "VPS"),
+            kind="destructive",
+            icon="🗝️",
+            description=QT_TRANSLATE_NOOP(
+                "catalog",
+                "Borra en el VPS las passkeys y las sesiones de una cuenta y muestra el código "
+                "con que su titular crea una nueva.",
+            ),
+            stub=True,
+        )
+    )
+    registry.register(
+        Capability(
             id="refresh_known_host",
             name=QT_TRANSLATE_NOOP("catalog", "Refrescar known_hosts"),
             group=QT_TRANSLATE_NOOP("catalog", "VPS"),

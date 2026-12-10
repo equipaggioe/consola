@@ -138,6 +138,9 @@ class Rule:
 
 RULES: dict[str, Rule] = {
     "revoke_ssh": Rule(always=("vps",)),
+    # It deletes rows of the VPS's database: the passkeys and the
+    # sessions of an account.
+    "reset_passkeys": Rule(always=("vps", "db")),
     # Every level drops the VPS's database.
     "clean_vps": Rule(always=("vps", "db")),
     "teardown_db": Rule(always=("db",)),
