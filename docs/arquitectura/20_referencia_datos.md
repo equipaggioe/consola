@@ -4,7 +4,7 @@ Formatos, claves y archivos. Lo que **significa** cada uno está en el documento
 
 ## 1. Claves de `.consola/config.env`
 
-49 claves declaradas en `services/settings.py`, 44 del repo y cinco de la máquina, más una por campo de `Settings` del repo, en el grupo «Credenciales» ([13](13_configuracion_y_persistencia.md) §2). «Exige» significa que alguna acción no puede correr sin ella (su botón queda en ámbar); «usa» que la miran pero corren igual; «—», que no la lee ninguna acción.
+51 claves declaradas en `services/settings.py`, 46 del repo y cinco de la máquina, más una por campo de `Settings` del repo, en el grupo «Credenciales» ([13](13_configuracion_y_persistencia.md) §2). «Exige» significa que alguna acción no puede correr sin ella (su botón queda en ámbar); «usa» que la miran pero corren igual; «—», que no la lee ninguna acción.
 
 | Clave | Grupo | Etiqueta | Tipo | Default | |
 |---|---|---|---|---|---|
@@ -24,6 +24,8 @@ Formatos, claves y archivos. Lo que **significa** cada uno está en el documento
 | `VALKEY_PERCENT` | VPS | % de RAM para Valkey | | `12.5` | usa |
 | `TURN_IP` | VPS | IP pública para TURN | `needs='turn_secret'` | | usa |
 | `LOGS_IP` | VPS | IP del túnel de logs | | | usa |
+| `VPS_SSH_PORT` | VPS | Puerto SSH | | `22` | usa |
+| `VPS_PROXY` | VPS | Proxy TCP del proveedor | lista | | usa |
 | `DB_USER` | Base de datos | Rol de la base | | nombre del repo | exige |
 | `DB_NAME` | Base de datos | Base de datos | | `<repo>_db` | exige |
 | `DB_PASSWORD` | Base de datos | Password de la base | secreto | | exige |

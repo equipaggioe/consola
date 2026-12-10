@@ -577,6 +577,9 @@ def install_args(
                 "{0} sin {1} en Settings: --turn-ip necesita --turn. Bórrala de config.env.",
             ).format(names(["TURN_IP"]), fields.TURN)
         )
+    # `nat.md` of canone: the PROXY header of the provider's TCP proxy.
+    for proxy in envfile.split_list(config.get("VPS_PROXY")):
+        args += ["--proxy", proxy]
     host = mail_host(root, config)
     if host is not None:
         args += ["--mail", host]

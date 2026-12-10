@@ -178,7 +178,7 @@ def refresh_known_host(ctx: TaskContext) -> str:
     capability records the new one.
     """
     host = ctx.config.require("VPS_IP")
-    ssh.forget_host(ctx, host)
+    ssh.forget_host(ctx, host, ssh.ssh_port(ctx.config))
     return host
 
 
@@ -332,6 +332,16 @@ def install_infra(ctx: TaskContext) -> None:
     arguments = canone.install_args(
         ctx.root, ctx.config, app, owner, (key, outside), memory, variables(ctx)
     )
+    # `nat.md` of canone: behind a NAT, TURN has no way in. It warns and
+    # goes on: whoever deploys decides.
+    if "--proxy" in arguments and "--turn" in arguments:
+        ctx.warn(
+            QCoreApplication.translate(
+                "vps_setup",
+                "{0} y llamadas: detrás de NAT, TURN no tiene por dónde entrar, "
+                "y canone no usa --proxy con --turn.",
+            ).format(names(["VPS_PROXY"]))
+        )
     destination = _upload(ctx, entry)
     command = " ".join(ssh.quote(a) for a in ("python3", f"{destination}/install.py", *arguments))
     try:

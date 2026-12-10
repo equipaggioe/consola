@@ -356,6 +356,19 @@ def test_turn_comes_from_turn_secret(tmp_path: Path) -> None:
     assert args[args.index("--turn") :][:3] == ["--turn", "--turn-ip", "203.0.113.5"]
 
 
+def test_each_proxy_goes_as_its_own_flag(tmp_path: Path) -> None:
+    """Each address of VPS_PROXY is a `--proxy` (`nat.md` of canone)."""
+    (tmp_path / "con").mkdir()
+    (tmp_path / "sin").mkdir()
+    root, config = repo(tmp_path / "con", VPS_PROXY="10.0.0.57,10.0.0.58")
+    args = canone.install_args(root, config, "demo", "equipaggio", KEYS, "256mb", {})
+    proxies = [args[i + 1] for i, a in enumerate(args) if a == "--proxy"]
+    assert proxies == ["10.0.0.57", "10.0.0.58"]
+    root, config = repo(tmp_path / "sin")
+    args = canone.install_args(root, config, "demo", "equipaggio", KEYS, "256mb", {})
+    assert "--proxy" not in args
+
+
 def _with_mail(root: Path) -> None:
     """Declare `mail_secret` in Settings: the app that sends email."""
     config_py = root / "server" / "src" / "app" / "config.py"

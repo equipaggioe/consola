@@ -248,6 +248,25 @@ SETTINGS: tuple[Setting, ...] = (
         QT_TRANSLATE_NOOP("settings", "IP del túnel de logs"),
         used_by=("bootstrap_vps", "install_software"),
     ),
+    # Behind the NAT of the provider (`nat.md` of canone): the port it
+    # forwards to the VPS's 22, and the addresses its TCP proxy reaches
+    # the VPS from, one `--proxy` of `install.py` each. Empty, Consola
+    # does what it does on a VPS with its own IPv4. Two keys and not one
+    # «NAT» flag: another provider may forward the port without a proxy.
+    Setting(
+        "VPS_SSH_PORT",
+        QT_TRANSLATE_NOOP("settings", "VPS"),
+        QT_TRANSLATE_NOOP("settings", "Puerto SSH"),
+        default="22",
+        used_by=(*_VPS_REACH, *_VPS_STEPS, "refresh_known_host"),
+    ),
+    Setting(
+        "VPS_PROXY",
+        QT_TRANSLATE_NOOP("settings", "VPS"),
+        QT_TRANSLATE_NOOP("settings", "Proxy TCP del proveedor"),
+        kind="list",
+        used_by=("bootstrap_vps",),
+    ),
     # --- Database ---
     #
     # The local database's, save `DB_EXTENSIONS`, which is also the

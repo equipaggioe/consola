@@ -2074,73 +2074,73 @@ shows here</translation>
         <translation>{0} without {1} in Settings: --turn-ip needs --turn. Delete it from config.env.</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="600"/>
+        <location filename="../services/canone.py" line="603"/>
         <source>No se sube {0!r}: es una de {1}.</source>
         <translation>{0!r} is not uploaded: it is one of {1}.</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="660"/>
+        <location filename="../services/canone.py" line="663"/>
         <source>No es una firma SSH.</source>
         <translation>It is not an SSH signature.</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="669"/>
+        <location filename="../services/canone.py" line="672"/>
         <source>ninguno</source>
         <translation>none</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="671"/>
+        <location filename="../services/canone.py" line="674"/>
         <source>último evento</source>
         <translation>last event</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="672"/>
+        <location filename="../services/canone.py" line="675"/>
         <source>último crítico</source>
         <translation>last critical</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="673"/>
+        <location filename="../services/canone.py" line="676"/>
         <source>último respaldo</source>
         <translation>last backup</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="674"/>
+        <location filename="../services/canone.py" line="677"/>
         <source>disco libre</source>
         <translation>free disk</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="674"/>
+        <location filename="../services/canone.py" line="677"/>
         <source>{0:.1f} GB de {1:.1f} GB</source>
         <translation>{0:.1f} GB of {1:.1f} GB</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="687"/>
+        <location filename="../services/canone.py" line="690"/>
         <source>{0!r} no es un tag como v1.4.0.</source>
         <translation>{0!r} is not a tag like v1.4.0.</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="708"/>
+        <location filename="../services/canone.py" line="711"/>
         <source>DATABASE_URL no nombra su rol: hace falta para entrar como el dueño.</source>
         <translation>DATABASE_URL does not name its role: it is needed to log in as the owner.</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="728"/>
-        <location filename="../services/canone.py" line="816"/>
+        <location filename="../services/canone.py" line="731"/>
+        <location filename="../services/canone.py" line="819"/>
         <source>Faltan en config.env: {0}.</source>
         <translation>Missing in config.env: {0}.</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="791"/>
+        <location filename="../services/canone.py" line="794"/>
         <source>No hay campos de Settings en {0}.</source>
         <translation>There are no Settings fields in {0}.</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="799"/>
+        <location filename="../services/canone.py" line="802"/>
         <source>Estas claves de config.env no son de Consola ni campos de Settings: {0}. Bórralas antes de cargar las credenciales.</source>
         <translation>These config.env keys are neither Consola&apos;s nor Settings fields: {0}. Delete them before loading the credentials.</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="823"/>
+        <location filename="../services/canone.py" line="826"/>
         <source>{0} tiene un salto de linea: credentials.py lee una por linea.</source>
         <translation>{0} has a line break: credentials.py reads one per line.</translation>
     </message>
@@ -6708,8 +6708,8 @@ Commit them, or check «Discard uncommitted changes».</translation>
     <name>settings</name>
     <message>
         <location filename="../services/settings.py" line="112"/>
-        <location filename="../services/settings.py" line="467"/>
-        <location filename="../services/settings.py" line="654"/>
+        <location filename="../services/settings.py" line="486"/>
+        <location filename="../services/settings.py" line="673"/>
         <source>Server</source>
         <translation>Server</translation>
     </message>
@@ -6721,7 +6721,7 @@ Commit them, or check «Discard uncommitted changes».</translation>
     <message>
         <location filename="../services/settings.py" line="120"/>
         <location filename="../services/settings.py" line="127"/>
-        <location filename="../services/settings.py" line="655"/>
+        <location filename="../services/settings.py" line="674"/>
         <source>Cloudflare</source>
         <translation>Cloudflare</translation>
     </message>
@@ -6749,7 +6749,9 @@ Commit them, or check «Discard uncommitted changes».</translation>
         <location filename="../services/settings.py" line="228"/>
         <location filename="../services/settings.py" line="238"/>
         <location filename="../services/settings.py" line="247"/>
-        <location filename="../services/settings.py" line="656"/>
+        <location filename="../services/settings.py" line="258"/>
+        <location filename="../services/settings.py" line="265"/>
+        <location filename="../services/settings.py" line="675"/>
         <source>VPS</source>
         <translation>VPS</translation>
     </message>
@@ -6814,300 +6816,310 @@ Commit them, or check «Discard uncommitted changes».</translation>
         <translation>Logs tunnel IP</translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="261"/>
-        <location filename="../services/settings.py" line="267"/>
-        <location filename="../services/settings.py" line="268"/>
-        <location filename="../services/settings.py" line="273"/>
-        <location filename="../services/settings.py" line="290"/>
-        <location filename="../services/settings.py" line="301"/>
-        <location filename="../services/settings.py" line="308"/>
-        <location filename="../services/settings.py" line="315"/>
-        <location filename="../services/settings.py" line="332"/>
-        <location filename="../services/settings.py" line="657"/>
+        <location filename="../services/settings.py" line="259"/>
+        <source>Puerto SSH</source>
+        <translation>SSH port</translation>
+    </message>
+    <message>
+        <location filename="../services/settings.py" line="266"/>
+        <source>Proxy TCP del proveedor</source>
+        <translation>Provider&apos;s TCP proxy</translation>
+    </message>
+    <message>
+        <location filename="../services/settings.py" line="280"/>
+        <location filename="../services/settings.py" line="286"/>
+        <location filename="../services/settings.py" line="287"/>
+        <location filename="../services/settings.py" line="292"/>
+        <location filename="../services/settings.py" line="309"/>
+        <location filename="../services/settings.py" line="320"/>
+        <location filename="../services/settings.py" line="327"/>
+        <location filename="../services/settings.py" line="334"/>
+        <location filename="../services/settings.py" line="351"/>
+        <location filename="../services/settings.py" line="676"/>
         <source>Base de datos</source>
         <translation>Database</translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="262"/>
+        <location filename="../services/settings.py" line="281"/>
         <source>Rol de la base</source>
         <translation>Database role</translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="274"/>
+        <location filename="../services/settings.py" line="293"/>
         <source>Password de la base</source>
         <translation>Database password</translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="291"/>
+        <location filename="../services/settings.py" line="310"/>
         <source>Carpeta de respaldos</source>
         <translation>Backups folder</translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="302"/>
+        <location filename="../services/settings.py" line="321"/>
         <source>Respaldos a conservar</source>
         <translation>Backups to keep</translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="309"/>
+        <location filename="../services/settings.py" line="328"/>
         <source>Superusuario Postgres</source>
         <translation>Postgres superuser</translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="316"/>
+        <location filename="../services/settings.py" line="335"/>
         <source>Password del superusuario</source>
         <translation>Superuser password</translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="333"/>
+        <location filename="../services/settings.py" line="352"/>
         <source>Extensiones de Postgres</source>
         <translation>Postgres extensions</translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="344"/>
-        <location filename="../services/settings.py" line="352"/>
-        <location filename="../services/settings.py" line="658"/>
+        <location filename="../services/settings.py" line="363"/>
+        <location filename="../services/settings.py" line="371"/>
+        <location filename="../services/settings.py" line="677"/>
         <source>GitHub</source>
         <translation>GitHub</translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="345"/>
+        <location filename="../services/settings.py" line="364"/>
         <source>URL del repositorio</source>
         <translation>Repository URL</translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="353"/>
+        <location filename="../services/settings.py" line="372"/>
         <source>Repo privado</source>
         <translation>Private repo</translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="367"/>
-        <location filename="../services/settings.py" line="377"/>
-        <location filename="../services/settings.py" line="387"/>
-        <location filename="../services/settings.py" line="398"/>
-        <location filename="../services/settings.py" line="409"/>
-        <location filename="../services/settings.py" line="416"/>
-        <location filename="../services/settings.py" line="425"/>
-        <location filename="../services/settings.py" line="659"/>
+        <location filename="../services/settings.py" line="386"/>
+        <location filename="../services/settings.py" line="396"/>
+        <location filename="../services/settings.py" line="406"/>
+        <location filename="../services/settings.py" line="417"/>
+        <location filename="../services/settings.py" line="428"/>
+        <location filename="../services/settings.py" line="435"/>
+        <location filename="../services/settings.py" line="444"/>
+        <location filename="../services/settings.py" line="678"/>
         <source>Credenciales</source>
         <translation>Credentials</translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="368"/>
+        <location filename="../services/settings.py" line="387"/>
         <source>Base de desarrollo</source>
         <translation>Development database</translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="378"/>
+        <location filename="../services/settings.py" line="397"/>
         <source>Valkey de desarrollo</source>
         <translation>Development Valkey</translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="388"/>
+        <location filename="../services/settings.py" line="407"/>
         <source>Secreto TURN de desarrollo</source>
         <translation>Development TURN secret</translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="399"/>
+        <location filename="../services/settings.py" line="418"/>
         <source>Secreto de correo de desarrollo</source>
         <translation>Development mail secret</translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="410"/>
+        <location filename="../services/settings.py" line="429"/>
         <source>Código de instalación</source>
         <translation>Setup code</translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="417"/>
+        <location filename="../services/settings.py" line="436"/>
         <source>Contraseña de restic</source>
         <translation>restic password</translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="426"/>
+        <location filename="../services/settings.py" line="445"/>
         <source>Token de GitHub</source>
         <translation>GitHub token</translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="435"/>
-        <location filename="../services/settings.py" line="443"/>
-        <location filename="../services/settings.py" line="451"/>
-        <location filename="../services/settings.py" line="458"/>
+        <location filename="../services/settings.py" line="454"/>
+        <location filename="../services/settings.py" line="462"/>
+        <location filename="../services/settings.py" line="470"/>
+        <location filename="../services/settings.py" line="477"/>
         <source>Firma de Android</source>
         <translation>Android signing</translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="436"/>
+        <location filename="../services/settings.py" line="455"/>
         <source>Llave de subida (.jks en base64)</source>
         <translation>Upload key (.jks in base64)</translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="444"/>
+        <location filename="../services/settings.py" line="463"/>
         <source>Contraseña del almacén</source>
         <translation>Keystore password</translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="452"/>
+        <location filename="../services/settings.py" line="471"/>
         <source>Alias de la llave</source>
         <translation>Key alias</translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="459"/>
+        <location filename="../services/settings.py" line="478"/>
         <source>Contraseña de la llave</source>
         <translation>Key password</translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="468"/>
+        <location filename="../services/settings.py" line="487"/>
         <source>Carpeta del server</source>
         <translation>Server folder</translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="482"/>
-        <location filename="../services/settings.py" line="660"/>
+        <location filename="../services/settings.py" line="501"/>
+        <location filename="../services/settings.py" line="679"/>
         <source>Builds</source>
         <translation>Builds</translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="489"/>
+        <location filename="../services/settings.py" line="508"/>
         <source>Carpeta del build APK</source>
         <translation>APK build folder</translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="490"/>
+        <location filename="../services/settings.py" line="509"/>
         <source>build/app/outputs/flutter-apk · en Flet: build/apk</source>
         <translation>build/app/outputs/flutter-apk · in Flet: build/apk</translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="496"/>
+        <location filename="../services/settings.py" line="515"/>
         <source>Carpeta del build AAB</source>
         <translation>AAB build folder</translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="497"/>
+        <location filename="../services/settings.py" line="516"/>
         <source>build/app/outputs/bundle/release · en Flet: build/aab</source>
         <translation>build/app/outputs/bundle/release · in Flet: build/aab</translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="501"/>
+        <location filename="../services/settings.py" line="520"/>
         <source>Carpeta del build web</source>
         <translation>Web build folder</translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="504"/>
+        <location filename="../services/settings.py" line="523"/>
         <source>Carpeta del build Windows</source>
         <translation>Windows build folder</translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="505"/>
+        <location filename="../services/settings.py" line="524"/>
         <source>build/windows/x64/runner/Release · en Flet: build/windows</source>
         <translation>build/windows/x64/runner/Release · in Flet: build/windows</translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="511"/>
+        <location filename="../services/settings.py" line="530"/>
         <source>Carpeta del build Linux</source>
         <translation>Linux build folder</translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="512"/>
+        <location filename="../services/settings.py" line="531"/>
         <source>build/linux/x64/release/bundle · en Flet: build/linux</source>
         <translation>build/linux/x64/release/bundle · in Flet: build/linux</translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="518"/>
+        <location filename="../services/settings.py" line="537"/>
         <source>Carpeta del build macOS</source>
         <translation>macOS build folder</translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="519"/>
+        <location filename="../services/settings.py" line="538"/>
         <source>build/macos/Build/Products/Release · en Flet: build/macos</source>
         <translation>build/macos/Build/Products/Release · in Flet: build/macos</translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="525"/>
+        <location filename="../services/settings.py" line="544"/>
         <source>Carpeta del build iOS</source>
         <translation>iOS build folder</translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="526"/>
+        <location filename="../services/settings.py" line="545"/>
         <source>build/ios/ipa · en Flet: build/ipa</source>
         <translation>build/ios/ipa · in Flet: build/ipa</translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="538"/>
-        <location filename="../services/settings.py" line="549"/>
-        <location filename="../services/settings.py" line="558"/>
-        <location filename="../services/settings.py" line="661"/>
+        <location filename="../services/settings.py" line="557"/>
+        <location filename="../services/settings.py" line="568"/>
+        <location filename="../services/settings.py" line="577"/>
+        <location filename="../services/settings.py" line="680"/>
         <source>Marca</source>
         <translation>Brand</translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="539"/>
+        <location filename="../services/settings.py" line="558"/>
         <source>Logo (SVG)</source>
         <translation>Logo (SVG)</translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="550"/>
+        <location filename="../services/settings.py" line="569"/>
         <source>Capa frontal Android (SVG)</source>
         <translation>Android foreground layer (SVG)</translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="559"/>
+        <location filename="../services/settings.py" line="578"/>
         <source>Ícono maskable de PWA (SVG)</source>
         <translation>PWA maskable icon (SVG)</translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="572"/>
-        <location filename="../services/settings.py" line="578"/>
-        <location filename="../services/settings.py" line="585"/>
-        <location filename="../services/settings.py" line="595"/>
-        <location filename="../services/settings.py" line="662"/>
+        <location filename="../services/settings.py" line="591"/>
+        <location filename="../services/settings.py" line="597"/>
+        <location filename="../services/settings.py" line="604"/>
+        <location filename="../services/settings.py" line="614"/>
+        <location filename="../services/settings.py" line="681"/>
         <source>Capturas</source>
         <translation>Screenshots</translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="573"/>
+        <location filename="../services/settings.py" line="592"/>
         <source>Comando para capturas</source>
         <translation>Screenshot command</translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="579"/>
+        <location filename="../services/settings.py" line="598"/>
         <source>Carpeta de capturas crudas</source>
         <translation>Raw screenshots folder</translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="586"/>
+        <location filename="../services/settings.py" line="605"/>
         <source>Carpeta de la landing</source>
         <translation>Landing folder</translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="596"/>
+        <location filename="../services/settings.py" line="615"/>
         <source>Carpeta de los demás destinos</source>
         <translation>Folder for the other destinations</translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="611"/>
-        <location filename="../services/settings.py" line="621"/>
-        <location filename="../services/settings.py" line="639"/>
-        <location filename="../services/settings.py" line="646"/>
-        <location filename="../services/settings.py" line="663"/>
+        <location filename="../services/settings.py" line="630"/>
+        <location filename="../services/settings.py" line="640"/>
+        <location filename="../services/settings.py" line="658"/>
+        <location filename="../services/settings.py" line="665"/>
+        <location filename="../services/settings.py" line="682"/>
         <source>Máquina</source>
         <translation>Machine</translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="612"/>
+        <location filename="../services/settings.py" line="631"/>
         <source>Llave externa</source>
         <translation>External key</translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="622"/>
+        <location filename="../services/settings.py" line="641"/>
         <source>Carpeta de canone</source>
         <translation>canone folder</translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="640"/>
+        <location filename="../services/settings.py" line="659"/>
         <source>Destino de logs</source>
         <translation>Logs destination</translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="647"/>
+        <location filename="../services/settings.py" line="666"/>
         <source>Llave de logs</source>
         <translation>Logs key</translation>
     </message>
@@ -7290,32 +7302,37 @@ Commit them, or check «Discard uncommitted changes».</translation>
 <context>
     <name>ssh</name>
     <message>
-        <location filename="../services/ssh.py" line="38"/>
+        <location filename="../services/ssh.py" line="39"/>
         <source>No existe la llave privada local: {0}</source>
         <translation>The local private key does not exist: {0}</translation>
     </message>
     <message>
-        <location filename="../services/ssh.py" line="246"/>
+        <location filename="../services/ssh.py" line="167"/>
+        <source>{0} no es un puerto: {1!r}.</source>
+        <translation>{0} is not a port: {1!r}.</translation>
+    </message>
+    <message>
+        <location filename="../services/ssh.py" line="275"/>
         <source>Falló como {0} con la contraseña: puede estar mal, el VPS no acepta contraseñas o el comando falló (arriba).</source>
         <translation>Failed as {0} with the password: it may be wrong, the VPS does not accept passwords or the command failed (above).</translation>
     </message>
     <message>
-        <location filename="../services/ssh.py" line="300"/>
+        <location filename="../services/ssh.py" line="344"/>
         <source>No existe la ruta local: {0}</source>
         <translation>The local path does not exist: {0}</translation>
     </message>
     <message>
-        <location filename="../services/ssh.py" line="306"/>
+        <location filename="../services/ssh.py" line="350"/>
         <source>La carpeta local {0!r} no coincide con el destino remoto {1!r}: scp -r no renombra, la dejaria en {2}/{3}.</source>
         <translation>The local folder {0!r} does not match the remote destination {1!r}: scp -r does not rename, it would leave it in {2}/{3}.</translation>
     </message>
     <message>
-        <location filename="../services/ssh.py" line="402"/>
+        <location filename="../services/ssh.py" line="447"/>
         <source>La llave local ya existe: {0}</source>
         <translation>The local key already exists: {0}</translation>
     </message>
     <message>
-        <location filename="../services/ssh.py" line="427"/>
+        <location filename="../services/ssh.py" line="472"/>
         <source>No existe la llave publica: {0}</source>
         <translation>The public key does not exist: {0}</translation>
     </message>
@@ -8338,52 +8355,57 @@ Commit them, or check «Ignore uncommitted changes».</translation>
         <translation>{0} is the same key as {1}: another one is needed, kept outside this machine.</translation>
     </message>
     <message>
-        <location filename="../services/tasks/vps_setup.py" line="351"/>
+        <location filename="../services/tasks/vps_setup.py" line="339"/>
+        <source>{0} y llamadas: detrás de NAT, TURN no tiene por dónde entrar, y canone no usa --proxy con --turn.</source>
+        <translation>{0} and calls: behind a NAT, TURN has no way in, and canone does not use --proxy with --turn.</translation>
+    </message>
+    <message>
+        <location filename="../services/tasks/vps_setup.py" line="361"/>
         <source>{0} instalado en {1}.</source>
         <translation>{0} installed on {1}.</translation>
     </message>
     <message>
-        <location filename="../services/tasks/vps_setup.py" line="396"/>
+        <location filename="../services/tasks/vps_setup.py" line="406"/>
         <source>{0} credenciales cargadas.</source>
         <translation>{0} credentials loaded.</translation>
     </message>
     <message>
-        <location filename="../services/tasks/vps_setup.py" line="388"/>
+        <location filename="../services/tasks/vps_setup.py" line="398"/>
         <source>Secretos generados y guardados en config.env: {0}.</source>
         <translation>Secrets generated and saved in config.env: {0}.</translation>
     </message>
     <message>
-        <location filename="../services/tasks/vps_setup.py" line="424"/>
+        <location filename="../services/tasks/vps_setup.py" line="434"/>
         <source>Ya tienen valor y se conservan: {0}.</source>
         <translation>Already have a value and are kept: {0}.</translation>
     </message>
     <message>
-        <location filename="../services/tasks/vps_setup.py" line="432"/>
+        <location filename="../services/tasks/vps_setup.py" line="442"/>
         <source>El VPS ya tiene {0}, y config.env no: escribe su valor o marca «Reemplazar los que ya tienen valor».</source>
         <translation>The VPS already has {0}, and config.env does not: write its value or check «Replace those that already have a value».</translation>
     </message>
     <message>
-        <location filename="../services/tasks/vps_setup.py" line="455"/>
+        <location filename="../services/tasks/vps_setup.py" line="465"/>
         <source>Código de instalación: {0}</source>
         <translation>Setup code: {0}</translation>
     </message>
     <message>
-        <location filename="../services/tasks/vps_setup.py" line="478"/>
+        <location filename="../services/tasks/vps_setup.py" line="488"/>
         <source>Código de instalación cargado en {0}: el servidor se reinició.</source>
         <translation>Setup code loaded on {0}: the server restarted.</translation>
     </message>
     <message>
-        <location filename="../services/tasks/vps_setup.py" line="502"/>
+        <location filename="../services/tasks/vps_setup.py" line="512"/>
         <source>VPS vaciado: {0}.</source>
         <translation>VPS emptied: {0}.</translation>
     </message>
     <message>
-        <location filename="../services/tasks/vps_setup.py" line="504"/>
+        <location filename="../services/tasks/vps_setup.py" line="514"/>
         <source>VPS {0} vaciado: {1}.</source>
         <translation>VPS {0} emptied: {1}.</translation>
     </message>
     <message>
-        <location filename="../services/tasks/vps_setup.py" line="557"/>
+        <location filename="../services/tasks/vps_setup.py" line="567"/>
         <source>VPS {0} configurado.</source>
         <translation>VPS {0} configured.</translation>
     </message>

@@ -17,6 +17,7 @@ from app.services.context import TaskContext
 from app.services.envfile import Config
 from app.services.errors import TaskError
 from app.services.host import ASKPASS_VARIABLE, HOST
+from app.services.settings import names
 
 # `accept-new`: the first connection to a VPS records its fingerprint,
 # and a changed one still stops. Without this, `BatchMode` rejects a new
@@ -40,7 +41,7 @@ def resolve_identity(key_name: str) -> Path:
     return path
 
 
-def _control_args(identity: Path, target: str) -> list[str]:
+def _control_args(identity: Path, target: str, port: int) -> list[str]:
     """Return the multiplexing options, where the system supports them.
 
     One TCP connection for a burst of ssh and scp. Without it, uploading
@@ -50,7 +51,7 @@ def _control_args(identity: Path, target: str) -> list[str]:
     if not HOST.ssh_multiplex:
         return []
     digest = hashlib.sha1(
-        f"{target}:{identity}".encode("utf-8"), usedforsecurity=False
+        f"{target}:{port}:{identity}".encode("utf-8"), usedforsecurity=False
     ).hexdigest()[:16]
     control_dir = Path(tempfile.gettempdir()) / "consola_ssh"
     control_dir.mkdir(parents=True, exist_ok=True)
@@ -76,18 +77,29 @@ class Remote:
     host: str
     user: str
     identity: Path
+    # The port of sshd as the client sees it: another one when the
+    # provider forwards it from a shared IPv4 (`VPS_SSH_PORT`, `nat.md`
+    # of canone).
+    port: int = 22
 
     @property
     def target(self) -> str:
         """Return `user@host`."""
         return f"{self.user}@{self.host}"
 
+    def port_args(self, flag: str = "-p") -> list[str]:
+        """Return the port option, none for 22.
+
+        `flag` is `-p` for ssh and `-P` for scp.
+        """
+        return [] if self.port == 22 else [flag, str(self.port)]
+
     def as_user(self, user: str) -> "Remote":
         """Return the same server with another account.
 
         Root at provisioning.
         """
-        return Remote(self.host, user, self.identity)
+        return Remote(self.host, user, self.identity, self.port)
 
     def argv(
         self, command: str, *, tty: bool = False, stdin: bool = False, extra: Sequence[str] = ()
@@ -102,7 +114,8 @@ class Remote:
         return [
             "ssh",
             *CONNECT_TIMEOUT,
-            *_control_args(self.identity, self.target),
+            *_control_args(self.identity, self.target, self.port),
+            *self.port_args(),
             *mode,
             *extra,
             "-i",
@@ -120,7 +133,8 @@ class Remote:
             "scp",
             *(["-r"] if recursive else []),
             *CONNECT_TIMEOUT,
-            *_control_args(self.identity, self.target),
+            *_control_args(self.identity, self.target, self.port),
+            *self.port_args("-P"),
             "-i",
             str(self.identity),
         ]
@@ -139,7 +153,22 @@ def resolve_remote(config: Config, *, user: str = "") -> Remote:
         host=config.require("VPS_IP"),
         user=user or config.require("VPS_USER"),
         identity=resolve_identity(config.require("VPS_KEY_NAME")),
+        port=ssh_port(config),
     )
+
+
+def ssh_port(config: Config) -> int:
+    """Return `VPS_SSH_PORT`, or 22 when it is empty."""
+    value = config.get("VPS_SSH_PORT").strip()
+    if not value:
+        return 22
+    if not value.isdigit() or not 0 < int(value) < 65536:
+        raise TaskError(
+            QCoreApplication.translate("ssh", "{0} no es un puerto: {1!r}.").format(
+                names(["VPS_SSH_PORT"]), value
+            )
+        )
+    return int(value)
 
 
 def quote(value: str) -> str:
@@ -255,13 +284,28 @@ def upload_with_password(
     ctx: TaskContext, remote: Remote, source: Path, destination: str, password: str
 ) -> None:
     """Copy a file to the VPS, entering with the password of remote."""
-    argv = ["scp", *CONNECT_TIMEOUT, *PASSWORD_ONLY, str(source), f"{remote.target}:{destination}"]
+    argv = [
+        "scp",
+        *CONNECT_TIMEOUT,
+        *PASSWORD_ONLY,
+        *remote.port_args("-P"),
+        str(source),
+        f"{remote.target}:{destination}",
+    ]
     _with_password(ctx, argv, remote, password)
 
 
 def run_with_password(ctx: TaskContext, remote: Remote, command: str, password: str) -> None:
     """Run a command on the VPS, entering with remote's password."""
-    argv = ["ssh", *CONNECT_TIMEOUT, "-n", *PASSWORD_ONLY, remote.target, command]
+    argv = [
+        "ssh",
+        *CONNECT_TIMEOUT,
+        "-n",
+        *PASSWORD_ONLY,
+        *remote.port_args(),
+        remote.target,
+        command,
+    ]
     _with_password(ctx, argv, remote, password)
 
 
@@ -379,6 +423,7 @@ def open_tunnel(remote: Remote, *, local_port: int, destination: str) -> Tunnel:
         *CONNECT_TIMEOUT,
         "-o",
         "ExitOnForwardFailure=yes",
+        *remote.port_args(),
         "-i",
         str(remote.identity),
         "-N",
@@ -429,15 +474,19 @@ def read_public_key(pub: Path) -> str:
     return pub.read_text(encoding="utf-8").strip()
 
 
-def forget_host(ctx: TaskContext, host: str) -> None:
+def forget_host(ctx: TaskContext, host: str, port: int = 22) -> None:
     """Remove the old entry from known_hosts.
 
     After reinstalling the VPS its fingerprint changes, and the client
-    rejects the connection until the old entry is cleared.
+    rejects the connection until the old entry is cleared. On another
+    port than 22, known_hosts names it `[host]:port`, and `-R host`
+    does not find it.
     """
-    ctx.run(["ssh-keygen", "-R", host], check=False)
+    ctx.run(["ssh-keygen", "-R", host if port == 22 else f"[{host}]:{port}"], check=False)
 
 
 def terminal_argv(remote: Remote) -> list[str]:
     """Return a session for an external terminal (ADR-0005)."""
-    return HOST.terminal_argv(["ssh", "-i", str(remote.identity), remote.target])
+    return HOST.terminal_argv(
+        ["ssh", *remote.port_args(), "-i", str(remote.identity), remote.target]
+    )
