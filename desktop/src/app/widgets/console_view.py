@@ -15,11 +15,12 @@ from PySide6.QtGui import (
     QPalette,
     QResizeEvent,
     QShortcut,
+    QTextBlockFormat,
     QTextCharFormat,
     QTextCursor,
     QTextDocument,
 )
-from PySide6.QtWidgets import QLineEdit, QMenu, QPlainTextEdit, QWidget
+from PySide6.QtWidgets import QLineEdit, QMenu, QTextEdit, QWidget
 
 from app import theme
 from app.services import motion
@@ -28,10 +29,17 @@ from app.theme import Colors, Fonts, Spacing, mono
 
 # The time zone of a QLocale time format, with its parentheses.
 _ZONE = re.compile(r"\s*\(?t+\)?")
+# A line break inside a logged text.
+_LINE_BREAK = re.compile(r"\r\n|\r|\n")
 
 
-class ConsoleView(QPlainTextEdit):
+class ConsoleView(QTextEdit):
     """Console like a terminal: colored levels and a blinking cursor.
+
+    A line that does not fit wraps under its level and text, not under
+    its date: the date stays alone at the left. It is a `QTextEdit`
+    and not a `QPlainTextEdit` for that, whose layout ignores the
+    margins of a paragraph.
 
     The cursor blinks only while «Animaciones» of the Ver menu is on
     (`services/motion.py`); off, there is none.
@@ -47,6 +55,8 @@ class ConsoleView(QPlainTextEdit):
         """Build the read-only view."""
         super().__init__(parent)
         self.setReadOnly(True)
+        self.setAcceptRichText(False)
+        self.setUndoRedoEnabled(False)
         theme.focus_frame(self)
         self.setViewportMargins(Spacing.MD, Spacing.MD - 2, Spacing.MD, Spacing.MD - 2)
         self.setAccessibleName(QCoreApplication.translate("ConsoleView", "Consola"))
@@ -174,18 +184,27 @@ class ConsoleView(QPlainTextEdit):
         cursor.movePosition(cursor.MoveOperation.End)
         self.setTextCursor(cursor)
 
-        fmt.setForeground(QBrush(Colors.ON_SURFACE_VARIANT))
-        self.setCurrentCharFormat(fmt)
-        self.insertPlainText(f"[{now}] ")
+        # The date, then the level and the text; what wraps starts at
+        # the left margin, which is as wide as the date: a negative
+        # first line takes it out of it.
+        stamp = f"[{now}] "
+        level_str = f"[{level.upper()}]".ljust(7) + " "
+        indent = self.fontMetrics().horizontalAdvance(stamp)
+        block = QTextBlockFormat()
+        block.setLeftMargin(indent)
+        block.setTextIndent(-indent)
+        cursor.setBlockFormat(block)
 
+        fmt.setForeground(QBrush(Colors.ON_SURFACE_VARIANT))
+        cursor.insertText(stamp, fmt)
         fmt.setForeground(QBrush(level_color))
-        self.setCurrentCharFormat(fmt)
-        level_str = f"[{level.upper()}]".ljust(7)
-        self.insertPlainText(level_str)
-
+        cursor.insertText(level_str, fmt)
         fmt.setForeground(QBrush(Colors.ON_SURFACE_VARIANT))
-        self.setCurrentCharFormat(fmt)
-        self.insertPlainText(f" {text}\n")
+        # A line break of the text stays in its paragraph, under it.
+        cursor.insertText(_LINE_BREAK.sub("\u2028", text), fmt)
+        # The next line, or the cursor, starts with no margin.
+        cursor.insertBlock(QTextBlockFormat(), fmt)
+        self.setTextCursor(cursor)
 
         self.verticalScrollBar().setValue(self.verticalScrollBar().maximum())
 
