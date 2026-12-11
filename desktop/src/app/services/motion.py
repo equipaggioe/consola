@@ -3,9 +3,10 @@
 WCAG 2.2.2 asks that what moves for more than five seconds, and what
 refreshes by itself, can be paused, stopped or hidden. In Consola that
 is the cursor of the console and the pulse of a green LED, which stop
-with «Animaciones» in the Ver menu, the available RAM of the status
-bar, which hides with «RAM disponible», and its disks, which hide with
-«Almacenamiento disponible». All are preferences of the app,
+with «Animaciones» in the Ver menu. The available RAM of the VPS on
+the status bar, which hides with «RAM disponible», and its disks, which
+hide with «Almacenamiento disponible», do not refresh by themselves but
+on entering the repo or clicking them. All are preferences of the app,
 not of the repo, in QSettings like «Solo favoritos»
 (`services/favorites.py`), and start on.
 

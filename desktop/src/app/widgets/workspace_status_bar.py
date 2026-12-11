@@ -5,13 +5,16 @@ from __future__ import annotations
 from functools import partial
 from typing import Any, override
 
-from PySide6.QtCore import QCoreApplication, QSize, Qt, QTimer, Signal, Slot
-from PySide6.QtGui import QResizeEvent
+from PySide6.QtCore import QCoreApplication, QRect, QRectF, QSize, Qt, QTimer, Signal, Slot
+from PySide6.QtGui import QPainter, QPaintEvent, QPalette, QResizeEvent
 from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
     QLabel,
     QPushButton,
+    QStyle,
+    QStyleOptionButton,
+    QStylePainter,
     QWidget,
 )
 
@@ -19,10 +22,14 @@ from app import theme
 from app.services import (
     motion,
     protection,
+    ssh,
     sysinfo,
     toolstatus,
 )
+from app.services.envfile import Config
+from app.services.errors import TaskError
 from app.services.palettes import Palette
+from app.services.settings import names
 from app.services.toolstatus import Tool
 from app.theme import Colors, Fonts
 from app.widgets.led_indicator import LedIndicator
@@ -71,28 +78,211 @@ class _PadlockChip(QPushButton):
         )
 
 
+def amounts(available: float, total: float) -> tuple[str, str]:
+    """Return free and total space, with a point and one decimal.
+
+    In GB, or both in TB when the total reaches 1000 GB. The point and
+    not the locale's comma, in every language.
+    """
+    if total >= 1000:
+        return f"{available / 1024:.1f}", f"{total / 1024:.1f} TB"
+    return f"{available:.1f}", f"{total:.1f} GB"
+
+
+def size(gb: float, total: float) -> str:
+    """Return `gb` with its unit: TB when `total` reaches 1000 GB."""
+    if total >= 1000:
+        return f"{gb / 1024:.1f} TB"
+    return f"{gb:.1f} GB"
+
+
+def ram_tip(available: float, total: float) -> str:
+    """Return the tooltip of the RAM, one datum per line.
+
+    Total, used and free, each with its share, as a disk's; and that a
+    click refreshes.
+    """
+    used = total - available
+    return "\n".join(
+        [
+            QCoreApplication.translate("WorkspaceStatusBar", "RAM del VPS"),
+            QCoreApplication.translate("WorkspaceStatusBar", "Total: {0}").format(
+                size(total, total)
+            ),
+            QCoreApplication.translate("WorkspaceStatusBar", "Usada: {0} ({1} %)").format(
+                size(used, total), f"{used / total * 100:.0f}"
+            ),
+            QCoreApplication.translate("WorkspaceStatusBar", "Libre: {0} ({1} %)").format(
+                size(available, total), f"{available / total * 100:.0f}"
+            ),
+            QCoreApplication.translate("WorkspaceStatusBar", "Clic para actualizar."),
+        ]
+    )
+
+
+def disk_tip(disk: sysinfo.Volume) -> str:
+    """Return the tooltip of a disk, one datum per line.
+
+    Its name, file system, mount point, total, used and free, each
+    with its share, the same units as the bar; and that a click
+    refreshes.
+    """
+    used = disk.total - disk.available
+    lines = [
+        disk.device or disk.name,
+        QCoreApplication.translate("WorkspaceStatusBar", "Sistema de archivos: {0}").format(
+            disk.file_system
+        ),
+        QCoreApplication.translate("WorkspaceStatusBar", "Montado en: {0}").format(disk.name),
+        QCoreApplication.translate("WorkspaceStatusBar", "Total: {0}").format(
+            size(disk.total, disk.total)
+        ),
+        QCoreApplication.translate("WorkspaceStatusBar", "Usado: {0} ({1} %)").format(
+            size(used, disk.total), f"{used / disk.total * 100:.0f}"
+        ),
+        QCoreApplication.translate("WorkspaceStatusBar", "Libre: {0} ({1} %)").format(
+            size(disk.available, disk.total), f"{disk.available / disk.total * 100:.0f}"
+        ),
+        QCoreApplication.translate("WorkspaceStatusBar", "Clic para actualizar."),
+    ]
+    return "\n".join(lines)
+
+
+class _TextButton(QPushButton):
+    """A button that reads as text of the bar: it asks the VPS.
+
+    As wide as its text and `_PAD` on each side, not a push button's
+    margins, so the figures keep the spacing of the bar; 24 px high,
+    the target of WCAG 2.5.8. Tab reaches it and a click does not give
+    it the focus.
+    """
+
+    _PAD = 3
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        """Build it with no text."""
+        super().__init__(parent)
+        self.setFont(theme.font(Fonts.SIZE_XS))
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.setFocusPolicy(Qt.FocusPolicy.TabFocus)
+
+    @override
+    def sizeHint(self) -> QSize:
+        """Return its text's width and the padding, 24 px high."""
+        width = self.fontMetrics().horizontalAdvance(self.text())
+        return QSize(width + 2 * self._PAD, max(24, self.fontMetrics().height()))
+
+    @override
+    def minimumSizeHint(self) -> QSize:
+        """Return the same: the text does not shrink."""
+        return self.sizeHint()
+
+
+class _MeterButton(_TextButton):
+    """A figure of the VPS: its name, a bar of what is used, and words.
+
+    «RAM: ▕████░░░░▏ 1.9 libres de 3.8 GB»: the bar says the used part
+    at a glance, and the words the free part and the total. The bar
+    goes in the color of the text, faint for what is free. Its text,
+    which the screen reader and the tests read, is the name and the
+    words; the bar is painted between them.
+    """
+
+    _BAR = QSize(36, 6)
+    _GAP = 6  # between the bar and each text
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        """Build it with no figure."""
+        super().__init__(parent)
+        self._head = ""
+        self._tail = ""
+        self.used = 0.0
+
+    def set_meter(self, head: str, used: float, tail: str, color: str) -> None:
+        """Show `head`, a bar `used` full (0 to 1) and `tail`."""
+        self._head, self._tail = head, tail
+        self.used = min(1.0, max(0.0, used))
+        self.setText(f"{head} {tail}")
+        theme.glyph(self, color, "transparent")
+        self.updateGeometry()
+        self.update()
+
+    @override
+    def sizeHint(self) -> QSize:
+        """Return the two texts, the bar, the gaps and the padding."""
+        metrics = self.fontMetrics()
+        width = metrics.horizontalAdvance(self._head) + metrics.horizontalAdvance(self._tail)
+        width += self._BAR.width() + 2 * self._GAP + 2 * self._PAD
+        return QSize(width, max(24, metrics.height()))
+
+    @override
+    def paintEvent(self, event: QPaintEvent) -> None:
+        """Paint the button with no text, then the texts and the bar."""
+        painter = QStylePainter(self)
+        option = QStyleOptionButton()
+        self.initStyleOption(option)
+        option.text = ""  # pyrefly: ignore[bad-assignment]
+        painter.drawControl(QStyle.ControlElement.CE_PushButton, option)
+        ink = self.palette().color(QPalette.ColorRole.ButtonText)
+        metrics = self.fontMetrics()
+        height = self.height()
+        middle = Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft
+        x = self._PAD
+        painter.setPen(ink)
+        head = metrics.horizontalAdvance(self._head)
+        painter.drawText(QRect(x, 0, head, height), middle, self._head)
+        x += head + self._GAP
+        bar = QRectF(x, (height - self._BAR.height()) / 2, self._BAR.width(), self._BAR.height())
+        radius = self._BAR.height() / 2
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setPen(Qt.PenStyle.NoPen)
+        # a copy of the palette's color, faint
+        track = self.palette().color(QPalette.ColorRole.ButtonText)
+        track.setAlphaF(0.25)
+        painter.setBrush(track)
+        painter.drawRoundedRect(bar, radius, radius)
+        if self.used > 0:
+            painter.setBrush(ink)
+            painter.drawRoundedRect(
+                QRectF(bar.x(), bar.y(), bar.width() * self.used, bar.height()), radius, radius
+            )
+        x += self._BAR.width() + self._GAP
+        painter.setPen(ink)
+        tail = metrics.horizontalAdvance(self._tail)
+        painter.drawText(QRect(x, 0, tail, height), middle, self._tail)
+
+
+def _free_of(free: str, total: str) -> str:
+    """Return «1.9 libres de 3.8 GB»."""
+    return QCoreApplication.translate("WorkspaceStatusBar", "{0} libres de {1}").format(
+        free, total
+    )
+
+
 class _DiskRow(QWidget):
     """The disks of the status bar: as many as fit, from the left.
 
     Its minimum width is zero, so the disks never stop the window from
     narrowing: at 960 px, the width of a 1920 px screen at 200 %
     (`test_text_at_200`), those that do not fit hide, and they come
-    back on widening it. The line that separates it from the RAM and
-    the «Disco» title show only with at least one disk.
+    back on widening it. The line that separates it from the RAM shows
+    only with at least one disk. Each disk is its name and a colon, as
+    «RAM:», and a button that looks like text: a click, or Space with
+    the focus on it, asks the VPS again (`clicked`).
     """
 
-    _GAP = 12  # between the line and the title, as between bar sections
-    _SPACING = 8  # between the title and each disk
+    clicked = Signal()
+
+    _GAP = 12  # between the line and the first disk, as between sections
+    # between two disks; each adds its padding
+    _SPACING = 6
 
     def __init__(self, line: QFrame, parent: QWidget | None = None) -> None:
         """Build the row with no disks yet."""
         super().__init__(parent)
         self._line = line
         line.setParent(self)
-        self._title = QLabel(QCoreApplication.translate("WorkspaceStatusBar", "Disco"), self)
-        self._title.setFont(theme.font(Fonts.SIZE_XS))
-        theme.ink(self._title, Colors.ON_SURFACE_VARIANT)
-        self.labels: dict[str, QLabel] = {}
+        self.labels: dict[str, _MeterButton] = {}
 
     def set_disks(self, disks: list[sysinfo.Volume]) -> None:
         """Show these disks, one label each, remade if they change."""
@@ -102,33 +292,29 @@ class _DiskRow(QWidget):
                 label.deleteLater()
             self.labels = {}
             for name in names:
-                label = QLabel(self)
-                label.setFont(theme.font(Fonts.SIZE_XS))
+                label = _MeterButton(self)
+                label.clicked.connect(self.clicked)
                 self.labels[name] = label
         for disk in disks:
             label = self.labels[disk.name]
-            free = self._amount(disk.available)
-            label.setText(f"{disk.name} {free}")
-            detail = disk.label if disk.label == disk.name else f"{disk.label} ({disk.name})"
-            tip = QCoreApplication.translate(
-                "WorkspaceStatusBar", "Disco {0}, {1}: {2} libres de {3}"
-            ).format(detail, disk.file_system, free, self._amount(disk.total))
+            free, total = amounts(disk.available, disk.total)
+            # The name is the text of the button; the tooltip, its
+            # description.
+            tip = disk_tip(disk)
             label.setToolTip(tip)
-            label.setAccessibleName(tip)
+            label.setAccessibleDescription(tip)
             low = disk.available < disk.total * 0.10
-            theme.ink(label, Colors.WARNING if low else Colors.ON_SURFACE_VARIANT)
+            label.set_meter(
+                f"{disk.device or disk.name}:",
+                1 - disk.available / disk.total,
+                _free_of(free, total),
+                Colors.WARNING if low else Colors.ON_SURFACE_VARIANT,
+            )
         self.updateGeometry()
         self._place()
 
-    def _amount(self, gb: float) -> str:
-        """Return a size in whole GB, or in TB from 1000 GB."""
-        locale = self.locale()
-        if gb >= 1000:
-            return f"{locale.toString(gb / 1024, 'f', 1)} TB"
-        return f"{locale.toString(gb, 'f', 0)} GB"
-
     def _items(self) -> list[QWidget]:
-        return [self._line, self._title, *self.labels.values()]
+        return [self._line, *self.labels.values()]
 
     def _size(self, item: QWidget) -> QSize:
         # The line has a fixed size and no size hint of its own.
@@ -157,7 +343,7 @@ class _DiskRow(QWidget):
     def _place(self) -> None:
         """Place from the left what fits, and hide the rest.
 
-        The line and the title only go with the first disk.
+        The line only goes with the first disk.
         """
         x = 0
         placed: list[tuple[QWidget, int, QSize]] = []
@@ -167,7 +353,7 @@ class _DiskRow(QWidget):
                 break
             placed.append((item, x, size))
             x += size.width() + (self._GAP if n == 0 else self._SPACING)
-        if len(placed) < 3:
+        if len(placed) < 2:
             placed = []
         shown = {id(item) for item, _, _ in placed}
         for item in self._items():
@@ -178,12 +364,12 @@ class _DiskRow(QWidget):
 
 
 class WorkspaceStatusBar(QFrame):
-    """The window's bottom bar: the repo at left, the machine at right.
+    """The window's bottom bar: the repo at left, the machines at right.
 
     At left, what belongs to the active repo: its guards, and the
-    background services when someone reports them. At right, what
-    belongs to this machine and holds for every repo: the tools, the
-    RAM and the disks.
+    background services when someone reports them. At right, the tools
+    of this machine, which hold for every repo, and the RAM and the
+    disks of the active repo's VPS.
     """
 
     # a padlock was clicked: the id of its target
@@ -219,7 +405,7 @@ class WorkspaceStatusBar(QFrame):
 
         layout.addStretch()
 
-        # --- the machine ---
+        # --- this machine and the VPS ---
         #
         # Environment state: it checks itself, not with a button.
         self.tools_layout = QHBoxLayout()
@@ -231,31 +417,44 @@ class WorkspaceStatusBar(QFrame):
         self._sep_ram = self._divider()
         layout.addWidget(self._sep_ram)
 
-        # Available RAM: unlike the SDKs, it changes all the time and
-        # not only after an install, so it has its own timer. It hides
-        # with «RAM disponible» of the Ver menu: what refreshes by
-        # itself can be hidden (`services/motion.py`).
-        self.ram_label = QLabel()
-        self.ram_label.setFont(theme.font(Fonts.SIZE_XS))
+        # The active repo's VPS, not this machine: what fills up while
+        # deploying is the server. A title says the state it is in when
+        # there are no figures («Sin VPS», asking, no answer); with an
+        # answer, the available RAM and, past another line, the space
+        # left on each disk, free and total (`services/sysinfo.py`).
+        # It asks on entering the repo and on clicking the title, the
+        # RAM or a disk; never by itself. «RAM disponible» and
+        # «Almacenamiento disponible» of Ver hide them
+        # (`services/motion.py`), and with both hidden nothing asks.
+        self.vps_button = _TextButton()
+        self.vps_button.clicked.connect(self.refresh_vps)
+        layout.addWidget(self.vps_button)
+        self.ram_label = _MeterButton()
+        self.ram_label.clicked.connect(self.refresh_vps)
         layout.addWidget(self.ram_label)
-        self._ram_timer = QTimer(self)
-        self._ram_timer.setInterval(5000)
-        self._ram_timer.timeout.connect(self.refresh_ram)
-        motion.notifier.changed.connect(self._show_ram)
-        self._show_ram()
-
-        # The space left on each disk of the machine, one label per
-        # disk: a build or an emulator image can fill one and not the
-        # others. It changes slower than the RAM, so its timer is
-        # longer, and it hides with «Almacenamiento disponible» of Ver.
         self._sep_storage = self._divider()
         self.storage_box = _DiskRow(self._sep_storage)
+        self.storage_box.clicked.connect(self.refresh_vps)
         layout.addWidget(self.storage_box)
-        self._storage_timer = QTimer(self)
-        self._storage_timer.setInterval(30000)
-        self._storage_timer.timeout.connect(self.refresh_storage)
-        motion.notifier.changed.connect(self._show_storage)
-        self._show_storage()
+
+        self._config: Config | None = None
+        self._remote: ssh.Remote | None = None
+        self._probe: sysinfo.VpsProbe | None = None
+        # Whether the next look at the config asks the VPS even if it
+        # is the same: entering the repo asks, saving the config not.
+        self._ask = False
+        # off (no repo, or both hidden), none, asking, failed, live
+        self._vps_state = "off"
+        self._vps_reason = ""
+        self._sample: sysinfo.Sample | None = None
+        # Each keystroke in the repo's config saves it: the burst
+        # looks at it once.
+        self._vps_timer = QTimer(self)
+        self._vps_timer.setSingleShot(True)
+        self._vps_timer.setInterval(800)
+        self._vps_timer.timeout.connect(self._update_vps)
+        motion.notifier.changed.connect(self._update_vps)
+        self._paint_vps()
 
         self._restyle()
 
@@ -291,61 +490,158 @@ class WorkspaceStatusBar(QFrame):
                 label, Colors.ON_SURFACE_VARIANT if tool.found else Colors.ON_SURFACE_VARIANT
             )
 
-    @Slot()
-    def _show_ram(self) -> None:
-        """Show the RAM and refresh it, or hide it and stop asking."""
-        if motion.ram_shown():
-            self.refresh_ram()
-            self._ram_timer.start()
-            return
-        self._ram_timer.stop()
-        self.ram_label.setVisible(False)
-        self._sep_ram.setVisible(False)
+    def set_vps(self, config: Config | None, *, ask: bool = True) -> None:
+        """Show the VPS the active repo's config names.
 
-    @Slot()
-    def refresh_ram(self) -> None:
-        """Show available and total RAM, rounded to the GB.
-
-        Enough to see at a glance whether to close something before
-        launching a heavy build.
+        `None` is no repo open: nothing of a VPS shows. With `ask`, the
+        VPS is asked again even if it is the same; without it, only if
+        the config now names another.
         """
-        ram = sysinfo.available_ram()
-        self.ram_label.setVisible(ram is not None)
-        self._sep_ram.setVisible(ram is not None)
-        if ram is None:
-            return
-        available, total = ram
-        locale = self.locale()
-        free, size = locale.toString(available, "f", 1), locale.toString(total, "f", 1)
-        self.ram_label.setText(
-            QCoreApplication.translate("WorkspaceStatusBar", "RAM {0}/{1} GB").format(free, size)
-        )
-        threshold = total * 0.15
-        color = Colors.ON_SURFACE_VARIANT if available > threshold else Colors.WARNING
-        theme.ink(self.ram_label, color)
+        self._config = config
+        self._ask = self._ask or ask
+        self._vps_timer.start()
+
+    def shutdown(self) -> None:
+        """Cut a query in progress: Consola is closing."""
+        self._vps_timer.stop()
+        probe = self._stop_probe()
+        if probe is not None:
+            probe.wait(3000)
 
     @Slot()
-    def _show_storage(self) -> None:
-        """Show the disks and refresh them, or hide them and stop."""
-        if motion.storage_shown():
-            self.refresh_storage()
-            self._storage_timer.start()
-            return
-        self._storage_timer.stop()
-        self.storage_box.setVisible(False)
+    def refresh_vps(self) -> None:
+        """Ask the VPS again: its title, RAM or a disk was clicked."""
+        self._ask = True
+        self._vps_timer.stop()
+        self._update_vps()
+
+    def _resolve_vps(self) -> tuple[str, ssh.Remote | None, str]:
+        """Return the VPS's state, its `Remote` and why it has none."""
+        config = self._config
+        if config is None or not (motion.ram_shown() or motion.storage_shown()):
+            return "off", None, ""
+        if not config.get("VPS_IP"):
+            return "none", None, ""
+        try:
+            return "asking", ssh.resolve_remote(config), ""
+        except TaskError as exc:
+            return "failed", None, str(exc)
 
     @Slot()
-    def refresh_storage(self) -> None:
-        """Show the free space of each disk; its total, on hovering it.
+    def _update_vps(self) -> None:
+        """Ask the VPS the config names, if it must, or show why not."""
+        ask, self._ask = self._ask, False
+        state, remote, reason = self._resolve_vps()
+        if remote is None:
+            self._stop_probe()
+            self._remote = None
+            self._vps_state, self._vps_reason, self._sample = state, reason, None
+            self._paint_vps()
+            return
+        if remote != self._remote:
+            self._remote, self._sample, ask = remote, None, True
+        if not ask:
+            self._paint_vps()
+            return
+        # The figures of the same VPS stay until the answer replaces
+        # them; those of another went above.
+        self._stop_probe()
+        self._vps_state = "asking"
+        self._probe = sysinfo.VpsProbe(remote, self)
+        self._probe.sampled.connect(self._on_sample)
+        self._probe.failed.connect(self._on_failed)
+        self._probe.finished.connect(self._probe.deleteLater)
+        self._probe.start()
+        self._paint_vps()
 
-        Only the free space, so that more disks fit beside the tools
-        (`_DiskRow`). A disk plugged in or removed since the last look
-        appears or goes. One with less than a tenth free is painted as
-        a warning: it is where Windows starts to warn too.
+    def _stop_probe(self) -> sysinfo.VpsProbe | None:
+        """Cut the query in progress, if any, and return it."""
+        probe, self._probe = self._probe, None
+        if probe is not None:
+            probe.stop()
+        return probe
+
+    @Slot(object)
+    def _on_sample(self, sample: sysinfo.Sample) -> None:
+        # A query already cut may still have one queued.
+        if self.sender() is not self._probe:
+            return
+        self._probe = None
+        self._vps_state, self._sample = "live", sample
+        self._paint_vps()
+
+    @Slot(str)
+    def _on_failed(self, reason: str) -> None:
+        if self.sender() is not self._probe:
+            return
+        self._probe = None
+        self._vps_state, self._vps_reason, self._sample = "failed", reason, None
+        self._paint_vps()
+
+    def _paint_vps(self) -> None:
+        """Show the VPS's state and, with an answer, its RAM and disks.
+
+        No old figure stays when the VPS does not answer: the title says
+        so, and its tooltip, why.
         """
-        disks = sysinfo.volumes()
+        state = self._vps_state
+        target = self._remote.target if self._remote else ""
+        again = QCoreApplication.translate("WorkspaceStatusBar", "Clic para actualizar.")
+        color = Colors.ON_SURFACE_VARIANT
+        if state == "none":
+            title = QCoreApplication.translate("WorkspaceStatusBar", "Sin VPS")
+            tip = QCoreApplication.translate(
+                "WorkspaceStatusBar", "La configuración del repo no tiene {0}."
+            ).format(names(["VPS_IP"]))
+        elif state == "asking":
+            title = QCoreApplication.translate("WorkspaceStatusBar", "Consultando el VPS")
+            tip = target
+        elif state == "failed":
+            title = QCoreApplication.translate("WorkspaceStatusBar", "VPS sin respuesta")
+            tip = f"{self._vps_reason} {again}".strip()
+            color = Colors.WARNING
+        else:
+            # live, or off: the figures say it
+            title = tip = ""
+        sample = self._sample if state in ("live", "asking") else None
+        ram = sample.ram if sample and motion.ram_shown() else None
+        disks = sample.disks if sample and motion.storage_shown() else []
+        # While asking again the same VPS, its figures stay and so does
+        # the title that says it is asking.
+        self.vps_button.setVisible(bool(title))
+        self._sep_ram.setVisible(bool(title) or ram is not None)
+        self.vps_button.setText(title)
+        self.vps_button.setToolTip(tip)
+        self.vps_button.setAccessibleName(title)
+        self.vps_button.setAccessibleDescription(tip)
+        theme.glyph(self.vps_button, color, "transparent")
+
+        self._paint_ram(ram)
         self.storage_box.setVisible(bool(disks))
         self.storage_box.set_disks(disks)
+
+    def _paint_ram(self, ram: tuple[float, float] | None) -> None:
+        """Show the VPS's available and total RAM, to a tenth of a GB.
+
+        Enough to see at a glance whether the server is short of it.
+        """
+        self.ram_label.setVisible(ram is not None)
+        if ram is None:
+            return
+        free, total = amounts(*ram)
+        # The name is the text of the button; the tooltip, its
+        # description.
+        tip = ram_tip(*ram)
+        self.ram_label.setToolTip(tip)
+        self.ram_label.setAccessibleDescription(tip)
+        available, size = ram
+        color = Colors.ON_SURFACE_VARIANT if available > size * 0.15 else Colors.WARNING
+        self.ram_label.set_meter(
+            QCoreApplication.translate("WorkspaceStatusBar", "RAM:"),
+            1 - available / size,
+            _free_of(free, total),
+            color,
+        )
 
     def _build_tool(self, tool: Tool) -> tuple[LedIndicator, QLabel]:
         container = QWidget()

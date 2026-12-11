@@ -40,6 +40,7 @@ from app.services import (
     section_visibility,
 )
 from app.services.catalog import applicable_ids
+from app.services.envfile import Config
 from app.services.palettes import NEUTRAL, Palette
 from app.services.projects import Project
 from app.services.registry import registry
@@ -408,6 +409,7 @@ class MainWindow(QMainWindow):
         self._refresh_readiness()
         self._apply_palette(NEUTRAL)
         self.status_bar.clear()
+        self.status_bar.set_vps(None)
         self.setWindowTitle("Consola")
 
     # --- shortcuts ---
@@ -634,6 +636,7 @@ class MainWindow(QMainWindow):
         settings.setValue(_STATE_KEY, self.saveState())
         for workspace in self.workspaces.values():
             workspace.shutdown()
+        self.status_bar.shutdown()
         super().closeEvent(event)
 
     @Slot(object)
@@ -647,6 +650,7 @@ class MainWindow(QMainWindow):
         self._refresh_readiness()
         self._apply_palette(palettes.get(project.theme))
         self._refresh_protection(workspace)
+        self.status_bar.set_vps(Config.for_project(project.path))
         self.setWindowTitle(
             QCoreApplication.translate("MainWindow", "Consola — {0}").format(project.name)
         )
@@ -772,6 +776,10 @@ class MainWindow(QMainWindow):
         """React to saved configuration changing.
 
         There may be new actions ready to run without opening the tab,
-        or some no longer ready.
+        or some no longer ready, and the status bar asks the VPS only
+        if the config now names another.
         """
         self._refresh_readiness()
+        project = self.project_tabs.active_project
+        if project is not None:
+            self.status_bar.set_vps(Config.for_project(project.path), ask=False)

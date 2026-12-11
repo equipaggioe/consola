@@ -292,52 +292,52 @@ Install «PySide6-Addons» to see the page in here.</translation>
 <context>
     <name>ConsoleView</name>
     <message>
-        <location filename="../widgets/console_view.py" line="52"/>
+        <location filename="../widgets/console_view.py" line="62"/>
         <source>Consola</source>
         <translation>Console</translation>
     </message>
     <message>
-        <location filename="../widgets/console_view.py" line="74"/>
+        <location filename="../widgets/console_view.py" line="84"/>
         <source>Buscar…</source>
         <translation>Search…</translation>
     </message>
     <message>
-        <location filename="../widgets/console_view.py" line="76"/>
+        <location filename="../widgets/console_view.py" line="86"/>
         <source>Buscar en la consola</source>
         <translation>Search the console</translation>
     </message>
     <message>
-        <location filename="../widgets/console_view.py" line="216"/>
+        <location filename="../widgets/console_view.py" line="235"/>
         <source>Esta capacidad aún no está implementada.</source>
         <translation>This capability is not implemented yet.</translation>
     </message>
     <message>
-        <location filename="../widgets/console_view.py" line="220"/>
+        <location filename="../widgets/console_view.py" line="239"/>
         <source>El esqueleto de UI está funcionando correctamente.</source>
         <translation>The UI skeleton is working correctly.</translation>
     </message>
     <message>
-        <location filename="../widgets/console_view.py" line="225"/>
+        <location filename="../widgets/console_view.py" line="244"/>
         <source>Stub ejecutado</source>
         <translation>Stub run</translation>
     </message>
     <message>
-        <location filename="../widgets/console_view.py" line="305"/>
+        <location filename="../widgets/console_view.py" line="324"/>
         <source>Sin resultados</source>
         <translation>No results</translation>
     </message>
     <message>
-        <location filename="../widgets/console_view.py" line="312"/>
+        <location filename="../widgets/console_view.py" line="331"/>
         <source>Copy</source>
         <translation>Copy</translation>
     </message>
     <message>
-        <location filename="../widgets/console_view.py" line="314"/>
+        <location filename="../widgets/console_view.py" line="333"/>
         <source>Select All</source>
         <translation>Select All</translation>
     </message>
     <message>
-        <location filename="../widgets/console_view.py" line="316"/>
+        <location filename="../widgets/console_view.py" line="335"/>
         <source>Clear</source>
         <translation>Clear</translation>
     </message>
@@ -865,22 +865,22 @@ and queries the parameter catalogs again</translation>
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="../windows/main_window.py" line="376"/>
+        <location filename="../windows/main_window.py" line="377"/>
         <source>SIN REPOSITORIOS ABIERTOS</source>
         <translation>NO OPEN REPOSITORIES</translation>
     </message>
     <message>
-        <location filename="../windows/main_window.py" line="383"/>
+        <location filename="../windows/main_window.py" line="384"/>
         <source>Añade la carpeta de un proyecto para empezar</source>
         <translation>Add a project folder to get started</translation>
     </message>
     <message>
-        <location filename="../windows/main_window.py" line="390"/>
+        <location filename="../windows/main_window.py" line="391"/>
         <source>+  Añadir repositorio</source>
         <translation>+  Add repository</translation>
     </message>
     <message>
-        <location filename="../windows/main_window.py" line="651"/>
+        <location filename="../windows/main_window.py" line="655"/>
         <source>Consola — {0}</source>
         <translation>Consola — {0}</translation>
     </message>
@@ -1025,12 +1025,12 @@ and queries the parameter catalogs again</translation>
 <context>
     <name>PosixHost</name>
     <message>
-        <location filename="../services/host.py" line="502"/>
+        <location filename="../services/host.py" line="472"/>
         <source>No se encontro {0}: instala una terminal (gnome-terminal, konsole, xterm) o configura la alternativa con update-alternatives --config {1}.</source>
         <translation>{0} was not found: install a terminal (gnome-terminal, konsole, xterm) or set the alternative with update-alternatives --config {1}.</translation>
     </message>
     <message>
-        <location filename="../services/host.py" line="517"/>
+        <location filename="../services/host.py" line="487"/>
         <source>No se encontro {0} en {1}: instala PostgreSQL en esta maquina (apt install postgresql).</source>
         <translation>{0} was not found in {1}: install PostgreSQL on this machine (apt install postgresql).</translation>
     </message>
@@ -1594,7 +1594,7 @@ shows here</translation>
 <context>
     <name>WindowsHost</name>
     <message>
-        <location filename="../services/host.py" line="362"/>
+        <location filename="../services/host.py" line="358"/>
         <source>No se encontro {0}.exe en {1}: instala PostgreSQL en esta maquina.</source>
         <translation>{0}.exe was not found in {1}: install PostgreSQL on this machine.</translation>
     </message>
@@ -1602,19 +1602,78 @@ shows here</translation>
 <context>
     <name>WorkspaceStatusBar</name>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="92"/>
-        <source>Disco</source>
-        <translation>Disk</translation>
+        <location filename="../widgets/workspace_status_bar.py" line="257"/>
+        <source>{0} libres de {1}</source>
+        <translation>{0} free of {1}</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="113"/>
-        <source>Disco {0}, {1}: {2} libres de {3}</source>
-        <translation>Disk {0}, {1}: {2} free of {3}</translation>
+        <location filename="../widgets/workspace_status_bar.py" line="118"/>
+        <location filename="../widgets/workspace_status_bar.py" line="146"/>
+        <location filename="../widgets/workspace_status_bar.py" line="589"/>
+        <source>Clic para actualizar.</source>
+        <translation>Click to refresh.</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="321"/>
-        <source>RAM {0}/{1} GB</source>
-        <translation>RAM {0}/{1} GB</translation>
+        <location filename="../widgets/workspace_status_bar.py" line="108"/>
+        <source>RAM del VPS</source>
+        <translation>VPS RAM</translation>
+    </message>
+    <message>
+        <location filename="../widgets/workspace_status_bar.py" line="112"/>
+        <source>Usada: {0} ({1} %)</source>
+        <translation>Used: {0} ({1} %)</translation>
+    </message>
+    <message>
+        <location filename="../widgets/workspace_status_bar.py" line="115"/>
+        <location filename="../widgets/workspace_status_bar.py" line="143"/>
+        <source>Libre: {0} ({1} %)</source>
+        <translation>Free: {0} ({1} %)</translation>
+    </message>
+    <message>
+        <location filename="../widgets/workspace_status_bar.py" line="592"/>
+        <source>Sin VPS</source>
+        <translation>No VPS</translation>
+    </message>
+    <message>
+        <location filename="../widgets/workspace_status_bar.py" line="593"/>
+        <source>La configuración del repo no tiene {0}.</source>
+        <translation>The repo&apos;s configuration has no {0}.</translation>
+    </message>
+    <message>
+        <location filename="../widgets/workspace_status_bar.py" line="597"/>
+        <source>Consultando el VPS</source>
+        <translation>Asking the VPS</translation>
+    </message>
+    <message>
+        <location filename="../widgets/workspace_status_bar.py" line="640"/>
+        <source>RAM:</source>
+        <translation>RAM:</translation>
+    </message>
+    <message>
+        <location filename="../widgets/workspace_status_bar.py" line="133"/>
+        <source>Sistema de archivos: {0}</source>
+        <translation>File system: {0}</translation>
+    </message>
+    <message>
+        <location filename="../widgets/workspace_status_bar.py" line="136"/>
+        <source>Montado en: {0}</source>
+        <translation>Mounted on: {0}</translation>
+    </message>
+    <message>
+        <location filename="../widgets/workspace_status_bar.py" line="109"/>
+        <location filename="../widgets/workspace_status_bar.py" line="137"/>
+        <source>Total: {0}</source>
+        <translation>Total: {0}</translation>
+    </message>
+    <message>
+        <location filename="../widgets/workspace_status_bar.py" line="140"/>
+        <source>Usado: {0} ({1} %)</source>
+        <translation>Used: {0} ({1} %)</translation>
+    </message>
+    <message>
+        <location filename="../widgets/workspace_status_bar.py" line="600"/>
+        <source>VPS sin respuesta</source>
+        <translation>VPS not answering</translation>
     </message>
 </context>
 <context>
@@ -1663,22 +1722,22 @@ shows here</translation>
 <context>
     <name>_PadlockChip</name>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="58"/>
+        <location filename="../widgets/workspace_status_bar.py" line="65"/>
         <source>protegido</source>
         <translation>protected</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="60"/>
+        <location filename="../widgets/workspace_status_bar.py" line="67"/>
         <source>sin proteger</source>
         <translation>unprotected</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="63"/>
+        <location filename="../widgets/workspace_status_bar.py" line="70"/>
         <source>{0}: {1}. Clic para cambiarlo.</source>
         <translation>{0}: {1}. Click to change it.</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="70"/>
+        <location filename="../widgets/workspace_status_bar.py" line="77"/>
         <source>Protege o desprotege este objetivo</source>
         <translation>Protects or unprotects this target</translation>
     </message>
@@ -6765,7 +6824,6 @@ Commit them, or check «Discard uncommitted changes».</translation>
         <location filename="../services/settings.py" line="238"/>
         <location filename="../services/settings.py" line="247"/>
         <location filename="../services/settings.py" line="258"/>
-        <location filename="../services/settings.py" line="265"/>
         <location filename="../services/settings.py" line="675"/>
         <source>VPS</source>
         <translation>VPS</translation>
@@ -6856,7 +6914,7 @@ Commit them, or check «Discard uncommitted changes».</translation>
         <location filename="../services/settings.py" line="327"/>
         <location filename="../services/settings.py" line="334"/>
         <location filename="../services/settings.py" line="351"/>
-        <location filename="../services/settings.py" line="676"/>
+        <location filename="../services/settings.py" line="677"/>
         <source>Base de datos</source>
         <translation>Database</translation>
     </message>
@@ -6898,7 +6956,7 @@ Commit them, or check «Discard uncommitted changes».</translation>
     <message>
         <location filename="../services/settings.py" line="363"/>
         <location filename="../services/settings.py" line="371"/>
-        <location filename="../services/settings.py" line="677"/>
+        <location filename="../services/settings.py" line="678"/>
         <source>GitHub</source>
         <translation>GitHub</translation>
     </message>
@@ -6920,7 +6978,7 @@ Commit them, or check «Discard uncommitted changes».</translation>
         <location filename="../services/settings.py" line="428"/>
         <location filename="../services/settings.py" line="435"/>
         <location filename="../services/settings.py" line="444"/>
-        <location filename="../services/settings.py" line="678"/>
+        <location filename="../services/settings.py" line="679"/>
         <source>Credenciales</source>
         <translation>Credentials</translation>
     </message>
@@ -6994,7 +7052,7 @@ Commit them, or check «Discard uncommitted changes».</translation>
     </message>
     <message>
         <location filename="../services/settings.py" line="501"/>
-        <location filename="../services/settings.py" line="679"/>
+        <location filename="../services/settings.py" line="680"/>
         <source>Builds</source>
         <translation>Builds</translation>
     </message>
@@ -7067,7 +7125,7 @@ Commit them, or check «Discard uncommitted changes».</translation>
         <location filename="../services/settings.py" line="557"/>
         <location filename="../services/settings.py" line="568"/>
         <location filename="../services/settings.py" line="577"/>
-        <location filename="../services/settings.py" line="680"/>
+        <location filename="../services/settings.py" line="681"/>
         <source>Marca</source>
         <translation>Brand</translation>
     </message>
@@ -7091,7 +7149,7 @@ Commit them, or check «Discard uncommitted changes».</translation>
         <location filename="../services/settings.py" line="597"/>
         <location filename="../services/settings.py" line="604"/>
         <location filename="../services/settings.py" line="614"/>
-        <location filename="../services/settings.py" line="681"/>
+        <location filename="../services/settings.py" line="682"/>
         <source>Capturas</source>
         <translation>Screenshots</translation>
     </message>
@@ -7120,7 +7178,7 @@ Commit them, or check «Discard uncommitted changes».</translation>
         <location filename="../services/settings.py" line="640"/>
         <location filename="../services/settings.py" line="658"/>
         <location filename="../services/settings.py" line="665"/>
-        <location filename="../services/settings.py" line="682"/>
+        <location filename="../services/settings.py" line="683"/>
         <source>Máquina</source>
         <translation>Machine</translation>
     </message>
@@ -7356,6 +7414,19 @@ Commit them, or check «Discard uncommitted changes».</translation>
         <location filename="../services/ssh.py" line="472"/>
         <source>No existe la llave publica: {0}</source>
         <translation>The public key does not exist: {0}</translation>
+    </message>
+</context>
+<context>
+    <name>sysinfo</name>
+    <message>
+        <location filename="../services/sysinfo.py" line="175"/>
+        <source>El VPS no contestó en {0} s.</source>
+        <translation>The VPS did not answer in {0} s.</translation>
+    </message>
+    <message>
+        <location filename="../services/sysinfo.py" line="185"/>
+        <source>ssh terminó con el código {0}.</source>
+        <translation>ssh ended with code {0}.</translation>
     </message>
 </context>
 <context>

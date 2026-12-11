@@ -200,10 +200,6 @@ class Host(ABC):
         secret.
         """
 
-    @abstractmethod
-    def memory(self) -> tuple[int, int] | None:
-        """Return available and total RAM in bytes, or `None`."""
-
 
 class WindowsHost(Host):
     """The answers on Windows."""
@@ -393,32 +389,6 @@ class WindowsHost(Host):
         )
         return helper
 
-    def memory(self) -> tuple[int, int] | None:
-        """Return RAM from `GlobalMemoryStatusEx`."""
-        import ctypes
-
-        class _MEMORYSTATUSEX(ctypes.Structure):
-            _fields_ = [
-                ("dwLength", ctypes.c_ulong),
-                ("dwMemoryLoad", ctypes.c_ulong),
-                ("ullTotalPhys", ctypes.c_ulonglong),
-                ("ullAvailPhys", ctypes.c_ulonglong),
-                ("ullTotalPageFile", ctypes.c_ulonglong),
-                ("ullAvailPageFile", ctypes.c_ulonglong),
-                ("ullTotalVirtual", ctypes.c_ulonglong),
-                ("ullAvailVirtual", ctypes.c_ulonglong),
-                ("sullAvailExtendedVirtual", ctypes.c_ulonglong),
-            ]
-
-        status = _MEMORYSTATUSEX()
-        status.dwLength = ctypes.sizeof(_MEMORYSTATUSEX)
-        if sys.platform == "win32":
-            if not ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status)):
-                return None
-            return status.ullAvailPhys, status.ullTotalPhys
-        else:
-            raise OSError("Only exists on Windows.")
-
 
 class PosixHost(Host):
     # Debian and Ubuntu's paths: `postgresql-common` installs each
@@ -541,19 +511,6 @@ class PosixHost(Host):
         helper.write_text(f'#!/bin/sh\nprintf "%s\\n" "${ASKPASS_VARIABLE}"\n', encoding="utf-8")
         helper.chmod(0o700)
         return helper
-
-    def memory(self) -> tuple[int, int] | None:
-        """Return RAM from `/proc/meminfo`."""
-        try:
-            with Path("/proc/meminfo").open(encoding="utf-8") as f:
-                data: dict[str, int] = {}
-                for line in f:
-                    key, _, rest = line.partition(":")
-                    if key in ("MemAvailable", "MemTotal"):
-                        data[key] = int(rest.strip().split()[0]) * 1024
-            return data["MemAvailable"], data["MemTotal"]
-        except OSError:
-            return None
 
 
 HOST: Host = WindowsHost() if os.name == "nt" else PosixHost()
