@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 from functools import partial
-from typing import Any
+from typing import Any, override
 
-from PySide6.QtCore import QCoreApplication, Qt, QTimer, Signal, Slot
+from PySide6.QtCore import QCoreApplication, QSize, Qt, QTimer, Signal, Slot
+from PySide6.QtGui import QResizeEvent
 from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
@@ -70,13 +71,119 @@ class _PadlockChip(QPushButton):
         )
 
 
+class _DiskRow(QWidget):
+    """The disks of the status bar: as many as fit, from the left.
+
+    Its minimum width is zero, so the disks never stop the window from
+    narrowing: at 960 px, the width of a 1920 px screen at 200 %
+    (`test_text_at_200`), those that do not fit hide, and they come
+    back on widening it. The line that separates it from the RAM and
+    the «Disco» title show only with at least one disk.
+    """
+
+    _GAP = 12  # between the line and the title, as between bar sections
+    _SPACING = 8  # between the title and each disk
+
+    def __init__(self, line: QFrame, parent: QWidget | None = None) -> None:
+        """Build the row with no disks yet."""
+        super().__init__(parent)
+        self._line = line
+        line.setParent(self)
+        self._title = QLabel(QCoreApplication.translate("WorkspaceStatusBar", "Disco"), self)
+        self._title.setFont(theme.font(Fonts.SIZE_XS))
+        theme.ink(self._title, Colors.ON_SURFACE_VARIANT)
+        self.labels: dict[str, QLabel] = {}
+
+    def set_disks(self, disks: list[sysinfo.Volume]) -> None:
+        """Show these disks, one label each, remade if they change."""
+        names = [disk.name for disk in disks]
+        if names != list(self.labels):
+            for label in self.labels.values():
+                label.deleteLater()
+            self.labels = {}
+            for name in names:
+                label = QLabel(self)
+                label.setFont(theme.font(Fonts.SIZE_XS))
+                self.labels[name] = label
+        for disk in disks:
+            label = self.labels[disk.name]
+            free = self._amount(disk.available)
+            label.setText(f"{disk.name} {free}")
+            detail = disk.label if disk.label == disk.name else f"{disk.label} ({disk.name})"
+            tip = QCoreApplication.translate(
+                "WorkspaceStatusBar", "Disco {0}, {1}: {2} libres de {3}"
+            ).format(detail, disk.file_system, free, self._amount(disk.total))
+            label.setToolTip(tip)
+            label.setAccessibleName(tip)
+            low = disk.available < disk.total * 0.10
+            theme.ink(label, Colors.WARNING if low else Colors.ON_SURFACE_VARIANT)
+        self.updateGeometry()
+        self._place()
+
+    def _amount(self, gb: float) -> str:
+        """Return a size in whole GB, or in TB from 1000 GB."""
+        locale = self.locale()
+        if gb >= 1000:
+            return f"{locale.toString(gb / 1024, 'f', 1)} TB"
+        return f"{locale.toString(gb, 'f', 0)} GB"
+
+    def _items(self) -> list[QWidget]:
+        return [self._line, self._title, *self.labels.values()]
+
+    def _size(self, item: QWidget) -> QSize:
+        # The line has a fixed size and no size hint of its own.
+        return item.maximumSize() if item is self._line else item.sizeHint()
+
+    @override
+    def sizeHint(self) -> QSize:
+        """Return the width of all, though not all of it shows."""
+        items = self._items()
+        width = sum(self._size(item).width() for item in items)
+        width += self._GAP + self._SPACING * (len(items) - 2)
+        height = max(self._size(item).height() for item in items)
+        return QSize(width, height)
+
+    @override
+    def minimumSizeHint(self) -> QSize:
+        """Return no width: the disks give way to the rest."""
+        return QSize(0, self.sizeHint().height())
+
+    @override
+    def resizeEvent(self, event: QResizeEvent) -> None:
+        """Show again the disks that fit in the new width."""
+        super().resizeEvent(event)
+        self._place()
+
+    def _place(self) -> None:
+        """Place from the left what fits, and hide the rest.
+
+        The line and the title only go with the first disk.
+        """
+        x = 0
+        placed: list[tuple[QWidget, int, QSize]] = []
+        for n, item in enumerate(self._items()):
+            size = self._size(item)
+            if x + size.width() > self.width():
+                break
+            placed.append((item, x, size))
+            x += size.width() + (self._GAP if n == 0 else self._SPACING)
+        if len(placed) < 3:
+            placed = []
+        shown = {id(item) for item, _, _ in placed}
+        for item in self._items():
+            item.setVisible(id(item) in shown)
+        for item, left, size in placed:
+            top = (self.height() - size.height()) // 2
+            item.setGeometry(left, top, size.width(), size.height())
+
+
 class WorkspaceStatusBar(QFrame):
     """The window's bottom bar: the repo at left, the machine at right.
 
     At left, what belongs to the active repo: its guards, and the
     background services when someone reports them. At right, what
-    belongs to this machine and holds for every repo: the tools and the
-    RAM.
+    belongs to this machine and holds for every repo: the tools, the
+    RAM and the disks.
     """
 
     # a padlock was clicked: the id of its target
@@ -136,6 +243,19 @@ class WorkspaceStatusBar(QFrame):
         self._ram_timer.timeout.connect(self.refresh_ram)
         motion.notifier.changed.connect(self._show_ram)
         self._show_ram()
+
+        # The space left on each disk of the machine, one label per
+        # disk: a build or an emulator image can fill one and not the
+        # others. It changes slower than the RAM, so its timer is
+        # longer, and it hides with «Almacenamiento disponible» of Ver.
+        self._sep_storage = self._divider()
+        self.storage_box = _DiskRow(self._sep_storage)
+        layout.addWidget(self.storage_box)
+        self._storage_timer = QTimer(self)
+        self._storage_timer.setInterval(30000)
+        self._storage_timer.timeout.connect(self.refresh_storage)
+        motion.notifier.changed.connect(self._show_storage)
+        self._show_storage()
 
         self._restyle()
 
@@ -203,6 +323,29 @@ class WorkspaceStatusBar(QFrame):
         threshold = total * 0.15
         color = Colors.ON_SURFACE_VARIANT if available > threshold else Colors.WARNING
         theme.ink(self.ram_label, color)
+
+    @Slot()
+    def _show_storage(self) -> None:
+        """Show the disks and refresh them, or hide them and stop."""
+        if motion.storage_shown():
+            self.refresh_storage()
+            self._storage_timer.start()
+            return
+        self._storage_timer.stop()
+        self.storage_box.setVisible(False)
+
+    @Slot()
+    def refresh_storage(self) -> None:
+        """Show the free space of each disk; its total, on hovering it.
+
+        Only the free space, so that more disks fit beside the tools
+        (`_DiskRow`). A disk plugged in or removed since the last look
+        appears or goes. One with less than a tenth free is painted as
+        a warning: it is where Windows starts to warn too.
+        """
+        disks = sysinfo.volumes()
+        self.storage_box.setVisible(bool(disks))
+        self.storage_box.set_disks(disks)
 
     def _build_tool(self, tool: Tool) -> tuple[LedIndicator, QLabel]:
         container = QWidget()
@@ -297,3 +440,4 @@ class WorkspaceStatusBar(QFrame):
         bar = theme.STATUS_BAR.on(self.pal)
         bar.band(self, "top")
         bar.band(self._sep_ram, "left")
+        bar.band(self._sep_storage, "left")

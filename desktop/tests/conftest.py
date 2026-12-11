@@ -70,9 +70,9 @@ class ConsolaScreen:
         ]
 
     def stop_motion(self) -> None:
-        """Uncheck «Animaciones» and «RAM disponible» in Ver."""
+        """Uncheck what moves in Ver: animations, RAM and storage."""
         menu = self._window.action_menu
-        for action in (menu.animations_action, menu.ram_action):
+        for action in (menu.animations_action, menu.ram_action, menu.storage_action):
             if action.isChecked():
                 action.trigger()
 

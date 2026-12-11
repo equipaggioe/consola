@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from app.services import host, process
+from app.services import host, process, sysinfo
 from app.services.errors import TaskError
 
 ROOT = Path(__file__).resolve().parents[1] / "src" / "app"
@@ -174,3 +174,25 @@ def test_spawn_starts_on_this_system() -> None:
         assert proc.stdout is not None
         assert proc.stdout.readline().strip() == "ok"
         assert proc.wait(timeout=10) == 0
+
+
+@pytest.mark.parametrize(
+    ("device", "root", "expected"),
+    [
+        (r"\\?\Volume{8a93acf2-382c-4420-a5a9-c0754268dc9f}" "\\", "C:/", True),
+        ("", "A:/", False),
+        (r"\\server\share", "Z:/", False),
+        ("/dev/nvme0n1p2", "/", True),
+        ("/dev/sdb1", "/home", True),
+        ("/dev/nvme0n1p1", "/boot/efi", False),
+        ("/dev/sda1", "/boot", False),
+        ("/dev/loop3", "/snap/core22/1380", False),
+        ("tmpfs", "/run", False),
+        ("overlay", "/var/lib/docker/overlay2/x/merged", False),
+    ],
+)
+def test_the_status_bar_shows_only_the_machines_disks(
+    device: str, root: str, expected: bool
+) -> None:
+    """Local disks show; network, empty and pseudo drives do not."""
+    assert sysinfo.shown(device, root) is expected

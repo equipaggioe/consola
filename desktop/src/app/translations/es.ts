@@ -24,17 +24,22 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/action_menu_bar.py" line="248"/>
+        <location filename="../widgets/action_menu_bar.py" line="218"/>
+        <source>Almacenamiento disponible</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../widgets/action_menu_bar.py" line="255"/>
         <source>Idioma</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/action_menu_bar.py" line="231"/>
+        <location filename="../widgets/action_menu_bar.py" line="238"/>
         <source>El del sistema</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/action_menu_bar.py" line="249"/>
+        <location filename="../widgets/action_menu_bar.py" line="256"/>
         <source>El idioma cambia la próxima vez que se abra Consola.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1591,7 +1596,17 @@ aparece aquí</source>
 <context>
     <name>WorkspaceStatusBar</name>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="201"/>
+        <location filename="../widgets/workspace_status_bar.py" line="92"/>
+        <source>Disco</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../widgets/workspace_status_bar.py" line="113"/>
+        <source>Disco {0}, {1}: {2} libres de {3}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../widgets/workspace_status_bar.py" line="321"/>
         <source>RAM {0}/{1} GB</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1642,22 +1657,22 @@ aparece aquí</source>
 <context>
     <name>_PadlockChip</name>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="57"/>
+        <location filename="../widgets/workspace_status_bar.py" line="58"/>
         <source>protegido</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="59"/>
+        <location filename="../widgets/workspace_status_bar.py" line="60"/>
         <source>sin proteger</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="62"/>
+        <location filename="../widgets/workspace_status_bar.py" line="63"/>
         <source>{0}: {1}. Clic para cambiarlo.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="69"/>
+        <location filename="../widgets/workspace_status_bar.py" line="70"/>
         <source>Protege o desprotege este objetivo</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1704,22 +1719,22 @@ aparece aquí</source>
 <context>
     <name>action_menu_bar</name>
     <message>
-        <location filename="../widgets/action_menu_bar.py" line="348"/>
+        <location filename="../widgets/action_menu_bar.py" line="355"/>
         <source>Compuesta · encadena varias atómicas</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/action_menu_bar.py" line="350"/>
+        <location filename="../widgets/action_menu_bar.py" line="357"/>
         <source>Atómica · un solo paso</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/action_menu_bar.py" line="353"/>
+        <location filename="../widgets/action_menu_bar.py" line="360"/>
         <source> · de la máquina, no del repo</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/action_menu_bar.py" line="359"/>
+        <location filename="../widgets/action_menu_bar.py" line="366"/>
         <source>&lt;span style=&apos;color:{0};&apos;&gt;Clic para abrir&lt;/span&gt;</source>
         <translation type="unfinished"></translation>
     </message>

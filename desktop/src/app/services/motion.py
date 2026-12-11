@@ -3,8 +3,9 @@
 WCAG 2.2.2 asks that what moves for more than five seconds, and what
 refreshes by itself, can be paused, stopped or hidden. In Consola that
 is the cursor of the console and the pulse of a green LED, which stop
-with «Animaciones» in the Ver menu, and the available RAM of the status
-bar, which hides with «RAM disponible». Both are preferences of the app,
+with «Animaciones» in the Ver menu, the available RAM of the status
+bar, which hides with «RAM disponible», and its disks, which hide with
+«Almacenamiento disponible». All are preferences of the app,
 not of the repo, in QSettings like «Solo favoritos»
 (`services/favorites.py`), and start on.
 
@@ -17,6 +18,7 @@ from PySide6.QtCore import QObject, QSettings, Signal
 
 _ANIMATIONS_KEY = "ui/animations"
 _RAM_KEY = "ui/ram"
+_STORAGE_KEY = "ui/storage"
 
 
 class _Notifier(QObject):
@@ -52,4 +54,15 @@ def ram_shown() -> bool:
 def set_ram_shown(value: bool) -> None:
     """Save whether the RAM shows, and tell the status bar."""
     QSettings().setValue(_RAM_KEY, bool(value))
+    notifier.changed.emit()
+
+
+def storage_shown() -> bool:
+    """Return whether the status bar shows the disks' free space."""
+    return _read(_STORAGE_KEY)
+
+
+def set_storage_shown(value: bool) -> None:
+    """Save whether the disks show, and tell the status bar."""
+    QSettings().setValue(_STORAGE_KEY, bool(value))
     notifier.changed.emit()

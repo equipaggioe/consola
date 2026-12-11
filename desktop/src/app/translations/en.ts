@@ -24,17 +24,22 @@
         <translation>Available RAM</translation>
     </message>
     <message>
-        <location filename="../widgets/action_menu_bar.py" line="248"/>
+        <location filename="../widgets/action_menu_bar.py" line="218"/>
+        <source>Almacenamiento disponible</source>
+        <translation>Available storage</translation>
+    </message>
+    <message>
+        <location filename="../widgets/action_menu_bar.py" line="255"/>
         <source>Idioma</source>
         <translation>Language</translation>
     </message>
     <message>
-        <location filename="../widgets/action_menu_bar.py" line="231"/>
+        <location filename="../widgets/action_menu_bar.py" line="238"/>
         <source>El del sistema</source>
         <translation>The system&apos;s</translation>
     </message>
     <message>
-        <location filename="../widgets/action_menu_bar.py" line="249"/>
+        <location filename="../widgets/action_menu_bar.py" line="256"/>
         <source>El idioma cambia la próxima vez que se abra Consola.</source>
         <translation>The language changes the next time Consola opens.</translation>
     </message>
@@ -1597,7 +1602,17 @@ shows here</translation>
 <context>
     <name>WorkspaceStatusBar</name>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="201"/>
+        <location filename="../widgets/workspace_status_bar.py" line="92"/>
+        <source>Disco</source>
+        <translation>Disk</translation>
+    </message>
+    <message>
+        <location filename="../widgets/workspace_status_bar.py" line="113"/>
+        <source>Disco {0}, {1}: {2} libres de {3}</source>
+        <translation>Disk {0}, {1}: {2} free of {3}</translation>
+    </message>
+    <message>
+        <location filename="../widgets/workspace_status_bar.py" line="321"/>
         <source>RAM {0}/{1} GB</source>
         <translation>RAM {0}/{1} GB</translation>
     </message>
@@ -1648,22 +1663,22 @@ shows here</translation>
 <context>
     <name>_PadlockChip</name>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="57"/>
+        <location filename="../widgets/workspace_status_bar.py" line="58"/>
         <source>protegido</source>
         <translation>protected</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="59"/>
+        <location filename="../widgets/workspace_status_bar.py" line="60"/>
         <source>sin proteger</source>
         <translation>unprotected</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="62"/>
+        <location filename="../widgets/workspace_status_bar.py" line="63"/>
         <source>{0}: {1}. Clic para cambiarlo.</source>
         <translation>{0}: {1}. Click to change it.</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="69"/>
+        <location filename="../widgets/workspace_status_bar.py" line="70"/>
         <source>Protege o desprotege este objetivo</source>
         <translation>Protects or unprotects this target</translation>
     </message>
@@ -1710,22 +1725,22 @@ shows here</translation>
 <context>
     <name>action_menu_bar</name>
     <message>
-        <location filename="../widgets/action_menu_bar.py" line="348"/>
+        <location filename="../widgets/action_menu_bar.py" line="355"/>
         <source>Compuesta · encadena varias atómicas</source>
         <translation>Composite · chains several atomic actions</translation>
     </message>
     <message>
-        <location filename="../widgets/action_menu_bar.py" line="350"/>
+        <location filename="../widgets/action_menu_bar.py" line="357"/>
         <source>Atómica · un solo paso</source>
         <translation>Atomic · a single step</translation>
     </message>
     <message>
-        <location filename="../widgets/action_menu_bar.py" line="353"/>
+        <location filename="../widgets/action_menu_bar.py" line="360"/>
         <source> · de la máquina, no del repo</source>
         <translation> · of the machine, not of the repo</translation>
     </message>
     <message>
-        <location filename="../widgets/action_menu_bar.py" line="359"/>
+        <location filename="../widgets/action_menu_bar.py" line="366"/>
         <source>&lt;span style=&apos;color:{0};&apos;&gt;Clic para abrir&lt;/span&gt;</source>
         <translation>&lt;span style=&apos;color:{0};&apos;&gt;Click to open&lt;/span&gt;</translation>
     </message>

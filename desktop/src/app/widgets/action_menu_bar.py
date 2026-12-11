@@ -214,6 +214,13 @@ class ActionMenuBar(QMenuBar):
         self.ram_action.setChecked(motion.ram_shown())
         self.ram_action.toggled.connect(motion.set_ram_shown)
         menu.addAction(self.ram_action)
+        self.storage_action = QAction(
+            QCoreApplication.translate("ActionMenuBar", "Almacenamiento disponible"), self
+        )
+        self.storage_action.setCheckable(True)
+        self.storage_action.setChecked(motion.storage_shown())
+        self.storage_action.toggled.connect(motion.set_storage_shown)
+        menu.addAction(self.storage_action)
         menu.addSeparator()
         self._build_language_options(menu)
         menu.aboutToShow.connect(self._sync_view_checks)
