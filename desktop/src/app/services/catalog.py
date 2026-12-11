@@ -717,6 +717,7 @@ BOOTSTRAP_VPS_STEPS = [
     Step("key", QT_TRANSLATE_NOOP("catalog", "Poner la llave")),
     Step("software", QT_TRANSLATE_NOOP("catalog", "Instalar paquetes y uv")),
     Step("swap", QT_TRANSLATE_NOOP("catalog", "Crear swap")),
+    Step("proxy", QT_TRANSLATE_NOOP("catalog", "Buscar el proxy del proveedor")),
     Step(
         "infra",
         QT_TRANSLATE_NOOP("catalog", "Instalar infraestructura"),

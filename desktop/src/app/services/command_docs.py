@@ -936,6 +936,14 @@ DOCS: dict[str, CommandDoc] = {
                 "activa y lo agrega a /etc/fstab.",
             ),
             QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Corre proxies.py de canone, que durante unos segundos anota la dirección "
+                "de cada conexión al 80 o al 443 que abre con un encabezado PROXY: los "
+                "chequeos del proxy del proveedor, uno por región. Con el 443 libre escucha "
+                "ahí, y con Caddy en el 443 lee los paquetes. Lo que encuentra reemplaza "
+                "VPS_PROXY; sin nada, la deja como está.",
+            ),
+            QT_TRANSLATE_NOOP(
                 "command_docs", "Lee de git remote el dueño y el nombre del repo en GitHub."
             ),
             QT_TRANSLATE_NOOP(

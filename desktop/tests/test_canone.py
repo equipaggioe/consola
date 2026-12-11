@@ -358,13 +358,13 @@ def test_turn_comes_from_turn_secret(tmp_path: Path) -> None:
 
 def test_each_proxy_goes_as_its_own_flag(tmp_path: Path) -> None:
     """Each address of VPS_PROXY is a `--proxy` (`nat.md` of canone)."""
-    (tmp_path / "con").mkdir()
-    (tmp_path / "sin").mkdir()
-    root, config = repo(tmp_path / "con", VPS_PROXY="10.0.0.57,10.0.0.58")
+    (tmp_path / "con_proxy").mkdir()
+    (tmp_path / "sin_proxy").mkdir()
+    root, config = repo(tmp_path / "con_proxy", VPS_PROXY="10.0.0.57,10.0.0.58")
     args = canone.install_args(root, config, "demo", "equipaggio", KEYS, "256mb", {})
     proxies = [args[i + 1] for i, a in enumerate(args) if a == "--proxy"]
     assert proxies == ["10.0.0.57", "10.0.0.58"]
-    root, config = repo(tmp_path / "sin")
+    root, config = repo(tmp_path / "sin_proxy")
     args = canone.install_args(root, config, "demo", "equipaggio", KEYS, "256mb", {})
     assert "--proxy" not in args
 

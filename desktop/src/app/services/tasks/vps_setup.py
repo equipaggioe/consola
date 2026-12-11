@@ -302,6 +302,53 @@ def _valkey_memory(ctx: TaskContext, entry: Access) -> str:
     return memory
 
 
+def measure_proxy(ctx: TaskContext) -> None:
+    """Run canone's `proxies.py`, and keep the proxies in `VPS_PROXY`.
+
+    `nat.md` of canone: each address that opens a connection with a
+    PROXY header is a proxy of the provider, which checks the VPS every
+    few seconds, one address per region. Those found replace
+    `VPS_PROXY` in `config.env`: a new region goes in and a removed one
+    goes out. Nothing found leaves `VPS_PROXY` as it is.
+    """
+    entry = access(ctx)
+    destination = _upload(ctx, entry)
+    try:
+        _ensure_python(ctx, entry)
+        output = entry.capture(f"python3 {destination}/proxies.py")
+    finally:
+        _cleanup(ctx, entry)
+    found = canone.proxies(output)
+    written = envfile.split_list(ctx.config.get("VPS_PROXY"))
+    if found and sorted(found) != sorted(written):
+        _keep(ctx, {"VPS_PROXY": ",".join(found)})
+        ctx.ok(
+            QCoreApplication.translate(
+                "vps_setup", "Proxy del proveedor: {0}. Queda en {1}."
+            ).format(", ".join(found), names(["VPS_PROXY"]))
+        )
+    elif found:
+        ctx.ok(
+            QCoreApplication.translate("vps_setup", "El proxy del proveedor sigue en {0}.").format(
+                ", ".join(found)
+            )
+        )
+    elif written:
+        ctx.warn(
+            QCoreApplication.translate(
+                "vps_setup",
+                "No llegó ningún proxy, y {0} dice {1}: revisa el host del proxy en el panel "
+                "del proveedor.",
+            ).format(names(["VPS_PROXY"]), ", ".join(written))
+        )
+    else:
+        ctx.info(
+            QCoreApplication.translate(
+                "vps_setup", "No llegó ningún proxy: el VPS tiene IPv4 propia."
+            )
+        )
+
+
 def install_infra(ctx: TaskContext) -> None:
     """Upload canone's `plantilla/infra/` and run `install.py`.
 
@@ -527,11 +574,12 @@ def bootstrap_vps(
     key: bool = True,
     software: bool = True,
     swap: bool = True,
+    proxy: bool = True,
     infra: bool = True,
     credentials: bool = True,
     deploy: bool = True,
 ) -> None:
-    """Run packages and uv, swap, `install.py`, credentials, release.
+    """Run packages, swap, proxy, `install.py`, credentials, release.
 
     Each step detects what is there, so the composite can run again:
     that is what adding an installable or going private needs, since
@@ -554,6 +602,9 @@ def bootstrap_vps(
     if swap:
         ctx.step("swap")
         create_swap(ctx)
+    if proxy:
+        ctx.step("proxy")
+        measure_proxy(ctx)
     if infra:
         ctx.step("infra")
         install_infra(ctx)

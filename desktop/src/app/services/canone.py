@@ -327,6 +327,14 @@ def valkey_memory(meminfo: str, percent: str) -> str:
     return f"{max(1, int(int(found.group(1)) * share / 100 / 1024))}mb"
 
 
+def proxies(output: str) -> list[str]:
+    """Return the addresses canone's `proxies.py` printed, one per line.
+
+    `nat.md` of canone: each opened a connection with a PROXY header.
+    """
+    return [line.strip() for line in output.splitlines() if line.strip()]
+
+
 def _dictionary(path: Path, name: str) -> ast.Dict | None:
     """Return the literal dictionary `name` of the module at `path`.
 
