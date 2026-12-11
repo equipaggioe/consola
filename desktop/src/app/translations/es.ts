@@ -8285,7 +8285,7 @@ Commitéalos, o marca «Ignorar cambios sin commitear».</source>
     </message>
     <message>
         <location filename="../services/tasks/vps_release.py" line="223"/>
-        <location filename="../services/tasks/vps_release.py" line="417"/>
+        <location filename="../services/tasks/vps_release.py" line="428"/>
         <source>{0} publicado.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -8320,37 +8320,37 @@ Commitéalos, o marca «Ignorar cambios sin commitear».</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/vps_release.py" line="354"/>
+        <location filename="../services/tasks/vps_release.py" line="372"/>
         <source>{0} desplegado en {1}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/vps_release.py" line="372"/>
+        <location filename="../services/tasks/vps_release.py" line="390"/>
         <source>El último release, {0}, no tiene {1}: fírmalo con «Publicar versión» sin «Crear tag».</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/vps_release.py" line="383"/>
+        <location filename="../services/tasks/vps_release.py" line="367"/>
         <source>{0} ya está desplegado.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/vps_release.py" line="430"/>
+        <location filename="../services/tasks/vps_release.py" line="441"/>
         <source>Elige la versión que se despliega.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/vps_release.py" line="450"/>
+        <location filename="../services/tasks/vps_release.py" line="461"/>
         <source>La llave de subida está en los secretos de {0}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/vps_release.py" line="471"/>
+        <location filename="../services/tasks/vps_release.py" line="482"/>
         <source>Ningún workflow de .github/workflows/ lee {0}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/vps_release.py" line="480"/>
+        <location filename="../services/tasks/vps_release.py" line="491"/>
         <source>{0} está en los secretos de {1}.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -8396,122 +8396,128 @@ Commitéalos, o marca «Ignorar cambios sin commitear».</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/vps_setup.py" line="199"/>
+        <location filename="../services/tasks/vps_setup.py" line="200"/>
         <source>La llave ya entra al VPS.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/vps_setup.py" line="202"/>
+        <location filename="../services/tasks/vps_setup.py" line="203"/>
         <source>Contraseña de {0} (la del proveedor)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/vps_setup.py" line="209"/>
+        <location filename="../services/tasks/vps_setup.py" line="210"/>
         <source>Sin la contraseña de root no se puede poner la llave en el VPS.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/vps_setup.py" line="225"/>
+        <location filename="../services/tasks/vps_setup.py" line="226"/>
+        <source>{0} no entró con la contraseña. Puede estar mal, o el VPS no deja entrar a root con contraseña, que es lo que OpenSSH hace por defecto. Agrega esta línea a /root/.ssh/authorized_keys desde la consola web del proveedor y vuelve a correr «Configurar VPS»:
+{1}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/tasks/vps_setup.py" line="242"/>
         <source>La llave quedó en {0}, pero no entra con ella.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/vps_setup.py" line="230"/>
+        <location filename="../services/tasks/vps_setup.py" line="247"/>
         <source>La llave {0} entra como {1}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/vps_setup.py" line="250"/>
+        <location filename="../services/tasks/vps_setup.py" line="267"/>
         <source>Paquetes de canone para este repo: {0}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/vps_setup.py" line="263"/>
+        <location filename="../services/tasks/vps_setup.py" line="280"/>
         <source>Paquetes y uv listos: {0}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/vps_setup.py" line="298"/>
+        <location filename="../services/tasks/vps_setup.py" line="315"/>
         <source>Memoria de Valkey: {0}, el {1} % de la RAM del VPS.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/vps_setup.py" line="326"/>
+        <location filename="../services/tasks/vps_setup.py" line="343"/>
         <source>Proxy del proveedor: {0}. Queda en {1}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/vps_setup.py" line="332"/>
+        <location filename="../services/tasks/vps_setup.py" line="349"/>
         <source>El proxy del proveedor sigue en {0}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/vps_setup.py" line="338"/>
+        <location filename="../services/tasks/vps_setup.py" line="355"/>
         <source>No llegó ningún proxy, y {0} dice {1}: revisa el host del proxy en el panel del proveedor.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/vps_setup.py" line="346"/>
+        <location filename="../services/tasks/vps_setup.py" line="363"/>
         <source>No llegó ningún proxy: el VPS tiene IPv4 propia.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/vps_setup.py" line="368"/>
+        <location filename="../services/tasks/vps_setup.py" line="385"/>
         <source>{0} es la misma llave que {1}: hace falta otra, guardada fuera de esta máquina.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/vps_setup.py" line="386"/>
+        <location filename="../services/tasks/vps_setup.py" line="403"/>
         <source>{0} y llamadas: detrás de NAT, TURN no tiene por dónde entrar, y canone no usa --proxy con --turn.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/vps_setup.py" line="408"/>
+        <location filename="../services/tasks/vps_setup.py" line="425"/>
         <source>{0} instalado en {1}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/vps_setup.py" line="453"/>
+        <location filename="../services/tasks/vps_setup.py" line="470"/>
         <source>{0} credenciales cargadas.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/vps_setup.py" line="445"/>
+        <location filename="../services/tasks/vps_setup.py" line="462"/>
         <source>Secretos generados y guardados en config.env: {0}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/vps_setup.py" line="481"/>
+        <location filename="../services/tasks/vps_setup.py" line="498"/>
         <source>Ya tienen valor y se conservan: {0}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/vps_setup.py" line="489"/>
+        <location filename="../services/tasks/vps_setup.py" line="506"/>
         <source>El VPS ya tiene {0}, y config.env no: escribe su valor o marca «Reemplazar los que ya tienen valor».</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/vps_setup.py" line="512"/>
+        <location filename="../services/tasks/vps_setup.py" line="529"/>
         <source>Código de instalación: {0}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/vps_setup.py" line="535"/>
+        <location filename="../services/tasks/vps_setup.py" line="552"/>
         <source>Código de instalación cargado en {0}: el servidor se reinició.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/vps_setup.py" line="559"/>
+        <location filename="../services/tasks/vps_setup.py" line="576"/>
         <source>VPS vaciado: {0}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/vps_setup.py" line="561"/>
+        <location filename="../services/tasks/vps_setup.py" line="578"/>
         <source>VPS {0} vaciado: {1}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/vps_setup.py" line="618"/>
+        <location filename="../services/tasks/vps_setup.py" line="635"/>
         <source>VPS {0} configurado.</source>
         <translation type="unfinished"></translation>
     </message>

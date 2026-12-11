@@ -8301,7 +8301,7 @@ Commit them, or check «Ignore uncommitted changes».</translation>
     </message>
     <message>
         <location filename="../services/tasks/vps_release.py" line="223"/>
-        <location filename="../services/tasks/vps_release.py" line="417"/>
+        <location filename="../services/tasks/vps_release.py" line="428"/>
         <source>{0} publicado.</source>
         <translation>{0} published.</translation>
     </message>
@@ -8336,37 +8336,37 @@ Commit them, or check «Ignore uncommitted changes».</translation>
         <translation>{0} is signed with a key other than {1}, which {2} does not have in {3}: sign it again with «Publish version» without «Create tag».</translation>
     </message>
     <message>
-        <location filename="../services/tasks/vps_release.py" line="354"/>
+        <location filename="../services/tasks/vps_release.py" line="372"/>
         <source>{0} desplegado en {1}.</source>
         <translation>{0} deployed on {1}.</translation>
     </message>
     <message>
-        <location filename="../services/tasks/vps_release.py" line="372"/>
+        <location filename="../services/tasks/vps_release.py" line="390"/>
         <source>El último release, {0}, no tiene {1}: fírmalo con «Publicar versión» sin «Crear tag».</source>
         <translation>The latest release, {0}, does not have {1}: sign it with «Publish version» without «Create tag».</translation>
     </message>
     <message>
-        <location filename="../services/tasks/vps_release.py" line="383"/>
+        <location filename="../services/tasks/vps_release.py" line="367"/>
         <source>{0} ya está desplegado.</source>
         <translation>{0} is already deployed.</translation>
     </message>
     <message>
-        <location filename="../services/tasks/vps_release.py" line="430"/>
+        <location filename="../services/tasks/vps_release.py" line="441"/>
         <source>Elige la versión que se despliega.</source>
         <translation>Choose the version to deploy.</translation>
     </message>
     <message>
-        <location filename="../services/tasks/vps_release.py" line="450"/>
+        <location filename="../services/tasks/vps_release.py" line="461"/>
         <source>La llave de subida está en los secretos de {0}.</source>
         <translation>The upload key is in the secrets of {0}.</translation>
     </message>
     <message>
-        <location filename="../services/tasks/vps_release.py" line="471"/>
+        <location filename="../services/tasks/vps_release.py" line="482"/>
         <source>Ningún workflow de .github/workflows/ lee {0}.</source>
         <translation>No workflow of .github/workflows/ reads {0}.</translation>
     </message>
     <message>
-        <location filename="../services/tasks/vps_release.py" line="480"/>
+        <location filename="../services/tasks/vps_release.py" line="491"/>
         <source>{0} está en los secretos de {1}.</source>
         <translation>{0} is in the secrets of {1}.</translation>
     </message>
@@ -8412,122 +8412,129 @@ Commit them, or check «Ignore uncommitted changes».</translation>
         <translation>The administering account does not exist yet: run «Set up VPS» with «Install infrastructure» first.</translation>
     </message>
     <message>
-        <location filename="../services/tasks/vps_setup.py" line="199"/>
+        <location filename="../services/tasks/vps_setup.py" line="200"/>
         <source>La llave ya entra al VPS.</source>
         <translation>The key already logs in to the VPS.</translation>
     </message>
     <message>
-        <location filename="../services/tasks/vps_setup.py" line="202"/>
+        <location filename="../services/tasks/vps_setup.py" line="203"/>
         <source>Contraseña de {0} (la del proveedor)</source>
         <translation>Password of {0} (the provider&apos;s)</translation>
     </message>
     <message>
-        <location filename="../services/tasks/vps_setup.py" line="209"/>
+        <location filename="../services/tasks/vps_setup.py" line="210"/>
         <source>Sin la contraseña de root no se puede poner la llave en el VPS.</source>
         <translation>Without the root password the key cannot be installed on the VPS.</translation>
     </message>
     <message>
-        <location filename="../services/tasks/vps_setup.py" line="225"/>
+        <location filename="../services/tasks/vps_setup.py" line="226"/>
+        <source>{0} no entró con la contraseña. Puede estar mal, o el VPS no deja entrar a root con contraseña, que es lo que OpenSSH hace por defecto. Agrega esta línea a /root/.ssh/authorized_keys desde la consola web del proveedor y vuelve a correr «Configurar VPS»:
+{1}</source>
+        <translation>{0} did not enter with the password. It may be wrong, or the VPS does not let root enter with a password, which is what OpenSSH does by default. Add this line to /root/.ssh/authorized_keys from the provider&apos;s web console and run «Configurar VPS» again:
+{1}</translation>
+    </message>
+    <message>
+        <location filename="../services/tasks/vps_setup.py" line="242"/>
         <source>La llave quedó en {0}, pero no entra con ella.</source>
         <translation>The key was left in {0}, but it does not log in with it.</translation>
     </message>
     <message>
-        <location filename="../services/tasks/vps_setup.py" line="230"/>
+        <location filename="../services/tasks/vps_setup.py" line="247"/>
         <source>La llave {0} entra como {1}.</source>
         <translation>The key {0} logs in as {1}.</translation>
     </message>
     <message>
-        <location filename="../services/tasks/vps_setup.py" line="250"/>
+        <location filename="../services/tasks/vps_setup.py" line="267"/>
         <source>Paquetes de canone para este repo: {0}</source>
         <translation>canone packages for this repo: {0}</translation>
     </message>
     <message>
-        <location filename="../services/tasks/vps_setup.py" line="263"/>
+        <location filename="../services/tasks/vps_setup.py" line="280"/>
         <source>Paquetes y uv listos: {0}</source>
         <translation>Packages and uv ready: {0}</translation>
     </message>
     <message>
-        <location filename="../services/tasks/vps_setup.py" line="298"/>
+        <location filename="../services/tasks/vps_setup.py" line="315"/>
         <source>Memoria de Valkey: {0}, el {1} % de la RAM del VPS.</source>
         <translation>Valkey memory: {0}, {1} % of the VPS&apos;s RAM.</translation>
     </message>
     <message>
-        <location filename="../services/tasks/vps_setup.py" line="326"/>
+        <location filename="../services/tasks/vps_setup.py" line="343"/>
         <source>Proxy del proveedor: {0}. Queda en {1}.</source>
         <translation>Provider&apos;s proxy: {0}. Saved in {1}.</translation>
     </message>
     <message>
-        <location filename="../services/tasks/vps_setup.py" line="332"/>
+        <location filename="../services/tasks/vps_setup.py" line="349"/>
         <source>El proxy del proveedor sigue en {0}.</source>
         <translation>The provider&apos;s proxy is still at {0}.</translation>
     </message>
     <message>
-        <location filename="../services/tasks/vps_setup.py" line="338"/>
+        <location filename="../services/tasks/vps_setup.py" line="355"/>
         <source>No llegó ningún proxy, y {0} dice {1}: revisa el host del proxy en el panel del proveedor.</source>
         <translation>No proxy arrived, and {0} says {1}: check the proxy host in the provider&apos;s panel.</translation>
     </message>
     <message>
-        <location filename="../services/tasks/vps_setup.py" line="346"/>
+        <location filename="../services/tasks/vps_setup.py" line="363"/>
         <source>No llegó ningún proxy: el VPS tiene IPv4 propia.</source>
         <translation>No proxy arrived: the VPS has its own IPv4.</translation>
     </message>
     <message>
-        <location filename="../services/tasks/vps_setup.py" line="368"/>
+        <location filename="../services/tasks/vps_setup.py" line="385"/>
         <source>{0} es la misma llave que {1}: hace falta otra, guardada fuera de esta máquina.</source>
         <translation>{0} is the same key as {1}: another one is needed, kept outside this machine.</translation>
     </message>
     <message>
-        <location filename="../services/tasks/vps_setup.py" line="386"/>
+        <location filename="../services/tasks/vps_setup.py" line="403"/>
         <source>{0} y llamadas: detrás de NAT, TURN no tiene por dónde entrar, y canone no usa --proxy con --turn.</source>
         <translation>{0} and calls: behind a NAT, TURN has no way in, and canone does not use --proxy with --turn.</translation>
     </message>
     <message>
-        <location filename="../services/tasks/vps_setup.py" line="408"/>
+        <location filename="../services/tasks/vps_setup.py" line="425"/>
         <source>{0} instalado en {1}.</source>
         <translation>{0} installed on {1}.</translation>
     </message>
     <message>
-        <location filename="../services/tasks/vps_setup.py" line="453"/>
+        <location filename="../services/tasks/vps_setup.py" line="470"/>
         <source>{0} credenciales cargadas.</source>
         <translation>{0} credentials loaded.</translation>
     </message>
     <message>
-        <location filename="../services/tasks/vps_setup.py" line="445"/>
+        <location filename="../services/tasks/vps_setup.py" line="462"/>
         <source>Secretos generados y guardados en config.env: {0}.</source>
         <translation>Secrets generated and saved in config.env: {0}.</translation>
     </message>
     <message>
-        <location filename="../services/tasks/vps_setup.py" line="481"/>
+        <location filename="../services/tasks/vps_setup.py" line="498"/>
         <source>Ya tienen valor y se conservan: {0}.</source>
         <translation>Already have a value and are kept: {0}.</translation>
     </message>
     <message>
-        <location filename="../services/tasks/vps_setup.py" line="489"/>
+        <location filename="../services/tasks/vps_setup.py" line="506"/>
         <source>El VPS ya tiene {0}, y config.env no: escribe su valor o marca «Reemplazar los que ya tienen valor».</source>
         <translation>The VPS already has {0}, and config.env does not: write its value or check «Replace those that already have a value».</translation>
     </message>
     <message>
-        <location filename="../services/tasks/vps_setup.py" line="512"/>
+        <location filename="../services/tasks/vps_setup.py" line="529"/>
         <source>Código de instalación: {0}</source>
         <translation>Setup code: {0}</translation>
     </message>
     <message>
-        <location filename="../services/tasks/vps_setup.py" line="535"/>
+        <location filename="../services/tasks/vps_setup.py" line="552"/>
         <source>Código de instalación cargado en {0}: el servidor se reinició.</source>
         <translation>Setup code loaded on {0}: the server restarted.</translation>
     </message>
     <message>
-        <location filename="../services/tasks/vps_setup.py" line="559"/>
+        <location filename="../services/tasks/vps_setup.py" line="576"/>
         <source>VPS vaciado: {0}.</source>
         <translation>VPS emptied: {0}.</translation>
     </message>
     <message>
-        <location filename="../services/tasks/vps_setup.py" line="561"/>
+        <location filename="../services/tasks/vps_setup.py" line="578"/>
         <source>VPS {0} vaciado: {1}.</source>
         <translation>VPS {0} emptied: {1}.</translation>
     </message>
     <message>
-        <location filename="../services/tasks/vps_setup.py" line="618"/>
+        <location filename="../services/tasks/vps_setup.py" line="635"/>
         <source>VPS {0} configurado.</source>
         <translation>VPS {0} configured.</translation>
     </message>

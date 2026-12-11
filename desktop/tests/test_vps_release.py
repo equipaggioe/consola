@@ -2,6 +2,7 @@
 
 import subprocess
 from pathlib import Path
+from typing import cast
 
 import pytest
 
@@ -9,6 +10,7 @@ from app.services.context import TaskContext
 from app.services.errors import TaskError
 from app.services.projects import Project
 from app.services.tasks import vps_release
+from app.services.tasks.vps_setup import Access
 
 
 def test_the_run_is_found_by_the_path_of_its_workflow() -> None:
@@ -154,3 +156,45 @@ def test_a_repo_whose_workflows_do_not_read_it_stops(
     with pytest.raises(TaskError, match="secrets.EQUIPAGGIO_TOKEN"):
         vps_release.upload_token(ctx)
     assert calls == []
+
+
+def _deployed(monkeypatch: pytest.MonkeyPatch, live: str, tag: str) -> tuple[list[str], list[str]]:
+    """Run `_deploy` with `current` at `live`: commands and log."""
+    import types
+
+    from app.services import ssh
+
+    def capture(remote: object, command: str, **kwargs: object) -> str:
+        return f"/srv/demo/releases/{live}\n" if live else ""
+
+    def check_signer(ctx: TaskContext, entry: object, tag: str) -> None:
+        pass
+
+    monkeypatch.setattr(ssh, "capture", capture)
+    monkeypatch.setattr(vps_release, "_check_signer", check_signer)
+    commands: list[str] = []
+
+    def run(ctx: TaskContext, command: str) -> int:
+        commands.append(command)
+        return 0
+
+    entry = types.SimpleNamespace(run=run, remote=types.SimpleNamespace(host="vps"))
+    messages: list[str] = []
+    ctx = TaskContext("publish_release", log_sink=lambda msg, level: messages.append(msg))
+    vps_release._deploy(ctx, cast(Access, entry), "demo", tag)
+    return commands, messages
+
+
+def test_a_version_already_live_is_not_deployed_again(monkeypatch: pytest.MonkeyPatch) -> None:
+    """`deploy.py` would stop with «already live»: it is reported."""
+    commands, messages = _deployed(monkeypatch, "v0.1.3", "v0.1.3")
+    assert commands == []
+    assert messages == ["v0.1.3 ya está desplegado."]
+
+
+@pytest.mark.parametrize("live", ["v0.1.2", ""])
+def test_another_version_is_deployed(monkeypatch: pytest.MonkeyPatch, live: str) -> None:
+    """Another version live, or none yet, runs `deploy.py`."""
+    commands, _ = _deployed(monkeypatch, live, "v0.1.3")
+    assert len(commands) == 1
+    assert "v0.1.3" in commands[0]

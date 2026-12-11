@@ -347,7 +347,25 @@ def deploy_release(ctx: TaskContext, tag: str) -> None:
     _deploy(ctx, admin(ctx), app, tag)
 
 
+def _live(entry: Access, app: str) -> str:
+    """Return the version `/srv/<app>/current` points at, or empty."""
+    current = ssh.capture(
+        entry.remote, f"readlink {ssh.quote(f'/srv/{app}/current')}", check=False
+    )
+    return current.strip().rpartition("/")[2]
+
+
 def _deploy(ctx: TaskContext, entry: Access, app: str, tag: str) -> None:
+    """Run `deploy.py` with the tag, unless it is already live.
+
+    `deploy.py` stops with «is already live» on the current version.
+    Deploying it again, as «Publicar versión» without «Crear tag» does
+    when it resumes a publication that already got there, is reported
+    and is not an error.
+    """
+    if _live(entry, app) == tag:
+        ctx.ok(QCoreApplication.translate("vps_release", "{0} ya está desplegado.").format(tag))
+        return
     _check_signer(ctx, entry, tag)
     entry.run(ctx, canone.deploy_command(app, tag))
     ctx.ok(
@@ -375,14 +393,7 @@ def deploy_latest(ctx: TaskContext) -> str:
                 "sin «Crear tag».",
             ).format(tag, canone.signature(app, tag))
         )
-    entry = admin(ctx)
-    current = ssh.capture(
-        entry.remote, f"readlink {ssh.quote(f'/srv/{app}/current')}", check=False
-    )
-    if current.rpartition("/")[2] == tag:
-        ctx.ok(QCoreApplication.translate("vps_release", "{0} ya está desplegado.").format(tag))
-        return tag
-    _deploy(ctx, entry, app, tag)
+    _deploy(ctx, admin(ctx), app, tag)
     return tag
 
 

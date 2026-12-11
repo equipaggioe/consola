@@ -189,7 +189,8 @@ def install_key(ctx: TaskContext) -> None:
     it enters with it once, from `ROOT_PASSWORD` or asked, and canone's
     `authorize.py` adds the key. Then every step enters with the key.
     If the key already enters, as root or as the admin account, it does
-    nothing.
+    nothing. If root does not enter with the password, the error carries
+    the public key to add by hand.
     """
     _, app = canone.origin(ctx.root)
     private = ssh.ensure_local_keypair(ctx, ctx.config.require("VPS_KEY_NAME"), comment=app)
@@ -212,12 +213,28 @@ def install_key(ctx: TaskContext) -> None:
         )
     # canone's `authorize.py` writes the key, not Consola (ADR-0084).
     script = f"/tmp/consola-{AUTHORIZE}"
-    ssh.upload_with_password(ctx, root, canone.infra_dir(ctx.config) / AUTHORIZE, script, password)
+    public = ssh.public_key(private)
+    try:
+        ssh.upload_with_password(
+            ctx, root, canone.infra_dir(ctx.config) / AUTHORIZE, script, password
+        )
+    except TaskError:
+        # OpenSSH's default, which Debian keeps, is `PermitRootLogin
+        # prohibit-password`: root does not enter with a password even
+        # when it is right, and ssh says the same as for a wrong one.
+        raise TaskError(
+            QCoreApplication.translate(
+                "vps_setup",
+                "{0} no entró con la contraseña. Puede estar mal, o el VPS no deja entrar a "
+                "root con contraseña, que es lo que OpenSSH hace por defecto. Agrega esta "
+                "línea a /root/.ssh/authorized_keys desde la consola web del proveedor y "
+                "vuelve a correr «Configurar VPS»:\n{1}",
+            ).format(root.target, public)
+        ) from None
     ssh.run_with_password(
         ctx,
         root,
-        f"{PYTHON}; python3 {script} {ssh.quote(ssh.public_key(private))}; "
-        f"status=$?; rm -f {script}; exit $status",
+        f"{PYTHON}; python3 {script} {ssh.quote(public)}; status=$?; rm -f {script}; exit $status",
         password,
     )
     if not ssh.reachable(root):
