@@ -6836,6 +6836,12 @@ Commit them, or check «Discard uncommitted changes».</translation>
         <translation>SSH port</translation>
     </message>
     <message>
+        <location filename="../services/settings.py" line="265"/>
+        <location filename="../services/settings.py" line="676"/>
+        <source>NAT</source>
+        <translation>NAT</translation>
+    </message>
+    <message>
         <location filename="../services/settings.py" line="266"/>
         <source>Proxy TCP del proveedor</source>
         <translation>Provider&apos;s TCP proxy</translation>

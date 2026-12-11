@@ -262,7 +262,7 @@ SETTINGS: tuple[Setting, ...] = (
     ),
     Setting(
         "VPS_PROXY",
-        QT_TRANSLATE_NOOP("settings", "VPS"),
+        QT_TRANSLATE_NOOP("settings", "NAT"),
         QT_TRANSLATE_NOOP("settings", "Proxy TCP del proveedor"),
         kind="list",
         used_by=("bootstrap_vps",),
@@ -673,6 +673,7 @@ GROUP_ORDER = (
     QT_TRANSLATE_NOOP("settings", "Server"),
     QT_TRANSLATE_NOOP("settings", "Cloudflare"),
     QT_TRANSLATE_NOOP("settings", "VPS"),
+    QT_TRANSLATE_NOOP("settings", "NAT"),
     QT_TRANSLATE_NOOP("settings", "Base de datos"),
     QT_TRANSLATE_NOOP("settings", "GitHub"),
     QT_TRANSLATE_NOOP("settings", "Credenciales"),

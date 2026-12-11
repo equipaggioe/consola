@@ -25,7 +25,7 @@ Formatos, claves y archivos. Lo que **significa** cada uno está en el documento
 | `TURN_IP` | VPS | IP pública para TURN | `needs='turn_secret'` | | usa |
 | `LOGS_IP` | VPS | IP del túnel de logs | | | usa |
 | `VPS_SSH_PORT` | VPS | Puerto SSH | | `22` | usa |
-| `VPS_PROXY` | VPS | Proxy TCP del proveedor | lista | | usa |
+| `VPS_PROXY` | NAT | Proxy TCP del proveedor | lista | | usa |
 | `DB_USER` | Base de datos | Rol de la base | | nombre del repo | exige |
 | `DB_NAME` | Base de datos | Base de datos | | `<repo>_db` | exige |
 | `DB_PASSWORD` | Base de datos | Password de la base | secreto | | exige |

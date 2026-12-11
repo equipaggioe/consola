@@ -6827,6 +6827,12 @@ Commitéalos, o marca «Descartar cambios sin commitear».</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <location filename="../services/settings.py" line="265"/>
+        <location filename="../services/settings.py" line="676"/>
+        <source>NAT</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <location filename="../services/settings.py" line="266"/>
         <source>Proxy TCP del proveedor</source>
         <translation type="unfinished"></translation>
