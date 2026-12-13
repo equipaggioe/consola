@@ -15,7 +15,7 @@ jobs:
   # A draft until checksums: a failed job leaves no half release.
   draft:
     needs: ci
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.RUNNER_DRAFT) }}
     permissions:
       contents: write
     env:
@@ -27,21 +27,24 @@ jobs:
   # failed if a variable is missing. ADR-0081: macOS is not published, and nothing here signs it.
   systems:
     needs: ci
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.RUNNER_SYSTEMS) }}
     outputs:
       desktop: ${{ steps.desktop.outputs.include }}
     steps:
       - id: desktop
         env:
           LINUX: ${{ vars.RELEASE_DESKTOP_LINUX }}
+          LINUX_RUNNER: ${{ vars.RUNNER_DESKTOP_LINUX }}
           WINDOWS: ${{ vars.RELEASE_DESKTOP_WINDOWS }}
+          WINDOWS_RUNNER: ${{ vars.RUNNER_DESKTOP_WINDOWS }}
           MACOS: ${{ vars.RELEASE_DESKTOP_MACOS }}
+          MACOS_RUNNER: ${{ vars.RUNNER_DESKTOP_MACOS }}
         run: |
           if [ "$MACOS" = true ]; then echo "ADR-0081: Consola is not published for macOS" >&2; exit 1; fi
           include='[]'
-          add() { include=$(echo "$include" | jq -c --argjson entry "$1" '. + [$entry]'); }
-          if [ "$LINUX" = true ]; then add '{"os":"ubuntu-latest","ext":"bin","archivo":"desktop-linux.bin"}'; fi
-          if [ "$WINDOWS" = true ]; then add '{"os":"windows-latest","ext":"exe","archivo":"desktop-windows.exe"}'; fi
+          add() { include=$(echo "$include" | jq -c --argjson os "$1" --argjson entry "$2" '. + [$entry + {os: $os}]'); }
+          if [ "$LINUX" = true ]; then add "$LINUX_RUNNER" '{"ext":"bin","archivo":"desktop-linux.bin"}'; fi
+          if [ "$WINDOWS" = true ]; then add "$WINDOWS_RUNNER" '{"ext":"exe","archivo":"desktop-windows.exe"}'; fi
           echo "include=$include" >> "$GITHUB_OUTPUT"
 
   desktop:
@@ -62,7 +65,8 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - if: runner.environment == 'github-hosted'
+        uses: actions/setup-python@v7
         with:
           python-version: "3.13"
       - uses: astral-sh/setup-uv@v10.4.0
@@ -101,7 +105,7 @@ jobs:
   checksums:
     needs: [draft, desktop]
     if: ${{ !failure() && !cancelled() }}
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.RUNNER_CHECKSUMS) }}
     permissions:
       contents: write
     env:

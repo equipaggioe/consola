@@ -15,7 +15,7 @@ permissions:
 
 jobs:
   canone:
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.RUNNER_CANONE) }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/checkout@v7
@@ -26,10 +26,18 @@ jobs:
       # platform, so a missing one fails instead of leaving the platform out.
       - env:
           VARIABLES: ${{ toJSON(vars) }}
-        run: python3 .canone/scripts/verificar.py --repo . --variables "$VARIABLES"
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          private=$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY" | jq -r .private)
+          case "$private" in
+            true) visibility= ;;
+            false) visibility=--publico ;;
+            *) echo "GitHub did not say whether $GITHUB_REPOSITORY is private" >&2; exit 1 ;;
+          esac
+          python3 .canone/scripts/verificar.py --repo . --variables "$VARIABLES" $visibility
 
   desktop:
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.RUNNER_DESKTOP) }}
     defaults:
       run:
         working-directory: desktop
@@ -38,8 +46,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       # Qt loads libEGL, which the runner image does not have.
-      - run: sudo apt-get update && sudo apt-get install -y libegl1
-      - uses: actions/setup-python@v7
+      - if: runner.environment == 'github-hosted'
+        run: sudo apt-get update && sudo apt-get install -y libegl1
+      - if: runner.environment == 'github-hosted'
+        uses: actions/setup-python@v7
         with:
           python-version: "3.13"
       - uses: astral-sh/setup-uv@v10.4.0
