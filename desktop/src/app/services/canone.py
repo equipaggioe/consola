@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import ast
 import base64
+import json
 import re
 import secrets
 from collections.abc import Callable, Mapping, Sequence
@@ -263,6 +264,79 @@ def published(variables: Mapping[str, str], piece: str, platform: str) -> bool:
     release does not bring.
     """
     return variables.get(f"RELEASE_{piece.upper().replace('-', '_')}_{platform}") == "true"
+
+
+# repositorio.md of canone, «CI»: each job reads its runs-on from
+# RUNNER_<JOB>, and the desktop matrix of release.yml takes the runner
+# of each system from RUNNER_DESKTOP_<SISTEMA>.
+CI = Path(".github") / "workflows" / "ci.yml"
+_JOB = re.compile(r"^  ([\w-]+):\s*$")
+_RUNS_ON = re.compile(r"^    runs-on:\s*(.+?)\s*$")
+_FROM_VARIABLE = re.compile(r"^\$\{\{ fromJSON\(vars\.(RUNNER_\w+)\) \}\}$")
+MATRIX = "${{ matrix.os }}"
+SYSTEMS = ("LINUX", "WINDOWS", "MACOS")
+# The values canone accepts, as GitHub stores them: a machine of
+# GitHub, or a runner of its own.
+RUNNER_VALUES = (
+    '"ubuntu-latest"',
+    '"windows-latest"',
+    '"macos-latest"',
+    '["self-hosted", "linux"]',
+    '["self-hosted", "windows"]',
+    '["self-hosted", "macos"]',
+)
+
+
+def runner_variables(root: Path) -> dict[str, list[str]]:
+    """Return each RUNNER_ variable of the workflows, with its jobs.
+
+    A job is `<name> (<workflow>)`; two jobs with one name in `ci.yml`
+    and `release.yml` share the variable. The desktop matrix gives one
+    variable per system, `<job> <system> (release.yml)`.
+    """
+    found: dict[str, list[str]] = {}
+    for workflow in (CI, RELEASE):
+        path = root / workflow
+        if not path.is_file():
+            continue
+        job = ""
+        for line in path.read_text(encoding="utf-8").splitlines():
+            if named := _JOB.match(line):
+                job = named[1]
+            elif job and (runs_on := _RUNS_ON.match(line)):
+                if runs_on[1] == MATRIX:
+                    for system in SYSTEMS:
+                        found.setdefault(f"RUNNER_DESKTOP_{system}", []).append(
+                            f"{job} {system.lower()} ({workflow.name})"
+                        )
+                elif variable := _FROM_VARIABLE.match(runs_on[1]):
+                    found.setdefault(variable[1], []).append(f"{job} ({workflow.name})")
+    return found
+
+
+def runner_labels(value: str) -> list[str]:
+    """Return the labels a runner of its own needs, none for GitHub."""
+    parsed = json.loads(value)
+    return [str(label) for label in parsed] if isinstance(parsed, list) else []
+
+
+def waiting(values: Mapping[str, str], runners: Sequence[Mapping[str, Any]]) -> list[str]:
+    """Return the variables whose runner of its own is not connected.
+
+    `runners` is `GET /repos/{repo}/actions/runners`'s list. A job takes
+    a runner online that has every label it asks for, in any case.
+    """
+    online = [
+        {str(label["name"]).casefold() for label in runner["labels"]}
+        for runner in runners
+        if runner["status"] == "online"
+    ]
+    stuck = []
+    for variable, value in values.items():
+        wanted = {label.casefold() for label in runner_labels(value)}
+        if wanted and not any(wanted <= labels for labels in online):
+            stuck.append(variable)
+    return stuck
 
 
 def desktops(root: Path) -> list[str]:

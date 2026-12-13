@@ -76,6 +76,8 @@ Un tag `vX.Y.Z` hace que el `release.yml` del repo publique el artefacto y su `.
 | Firmar release (`sign_release`) | Baja `<app>-<tag>.sha256`, lo firma con `ssh-keygen -Y sign -n deploy` y `VPS_KEY_NAME`, y sube la `.sig` con `--clobber`. Si ya hay una `.sig` hecha con `VPS_KEY_NAME`, no firma; si la hizo otra llave, avisa y firma de nuevo. La llave que firmó se lee de la propia firma (`canone.signer`) |
 | Desplegar (`deploy_release`) | Si `/srv/<app>/current` ya es esa versión, dice que ya está desplegada y no corre `deploy.py`, que cortaría con «is already live»: pasa al retomar sin «Crear tag» una publicación que ya llegó al VPS. Corta si la llave que firmó el release no está en `/etc/<app>/allowed_signers` del VPS (`canone.signers`, `canone.public_keys`): si es la de `VPS_KEY_NAME`, dice que se agrega con «Instalar infraestructura»; si no, que se firme de nuevo. `deploy.py` solo diría «No principal matched». Después, `sudo /usr/local/sbin/<app>-deploy <tag>` desde la cuenta que administra (`canone.deploy_command`) |
 
+Antes de crear el tag, «Crear tag» avisa por cada job de `ci.yml` o `release.yml` cuyo `RUNNER_<JOB>` pide un runner propio que no está conectado: el job esperaría en la cola de GitHub. De la matriz de escritorio cuentan solo los sistemas que el repo publica. Pregunta a `GET /repos/{dueño}/{app}/actions/runners` (`runners.runners_ready`, `canone.waiting`). Avisa y sigue.
+
 Sin «Crear tag», firma y despliega el último release publicado.
 
 «Desplegar versión» (`deploy_version`) corre `deploy_release` con un tag del eje `version`, que lista los releases publicados con su firma (`catalog.RELEASES`, `canone.signed`), sin cache. Una versión que sigue en `/srv/<app>/releases/`, donde quedan las cinco más nuevas, `deploy.py` la vuelve a poner activa sin instalarla, si sus migraciones son las de la activa; si no, corta. Pedir la que ya está activa corta con `already live`, y el botón termina con error. Probado el 2026-11-26 en el VPS de prueba con `v0.1.5` y `v0.1.6`, sin migraciones entre las dos: de `v0.1.6` a `v0.1.5` y de vuelta, `current` cambia, el servidor sigue activo y `/api/health` responde 204. El corte por migraciones distintas está sin probar.
@@ -141,7 +143,25 @@ Sin túnel de registros, `systemctl disable` avisa que `wg-quick@logs.service` n
 
 `revoke_ssh` muestra la huella exacta que va a sacar antes de tocar nada: revocar la llave equivocada deja el servidor inalcanzable. Sus dos lados son desmarcables por separado. Si no se puede sacar la llave del VPS —no entra, la línea no está o es la última—, corta y deja el par local.
 
-## 7. Diagnóstico
+## 7. Runners
+
+Los runners propios de GitHub Actions los instala canone: `runner.py` en un Debian 13 y `runner.ps1` en Windows (`runner.md` de canone). Consola los corre desde `plantilla/runner/` de `CANONE_DIR`, y le da a cada uno, por stdin, un token de GitHub por repositorio, que pide con `gh api -X POST repos/<dueño>/<repo>/actions/runners/registration-token` o `remove-token` (`runners._tokens`). El dueño es la cuenta de `gh`.
+
+«Instalar runner» (`install_runner`) y «Quitar runner» (`remove_runner`) son de la máquina, no del repo: un runner sirve a cada repositorio elegido. «Repositorios privados» lista los privados de la cuenta (`runners.private_repositories`): un repo público corre solo en GitHub. «Máquina» elige dónde:
+
+| Máquina | Cómo corre el programa |
+|---|---|
+| Por SSH | Entra con «Host», «Cuenta», «Llave» y «Puerto»; con una cuenta que no es root, `sudo -S` con la contraseña que pide. Instala `python3` si falta, sube `runner.py` a `/tmp/consola-runner.py`, lo corre y lo borra |
+| Esta PC, Windows | Corre `runner.ps1` elevado: Windows pide el administrador. Un proceso elevado no toma el stdin de Consola, así que `cmd` le da los tokens desde un archivo temporal de la cuenta y deja su salida en otro, que Consola muestra al terminar; los dos se borran. Con las horas activas, «Solo cuando Consola lo arranca» (`-Manual`) y «Toma tareas de release» (`-Release`) |
+| Esta PC, WSL | Corre `runner.py` como root en «Distro». Si la distro arranca sin systemd, lo enciende en `wsl.conf` y la reinicia. El programa entra por stdin y no por `/mnt`: `runner.py` deja los discos de Windows sin montar, desde el siguiente arranque, y Consola reinicia la distro al terminar |
+
+«Runners de esta PC» (`run_runners`) es `live`: arranca los servicios `actions.runner.*` de Windows y, con una distro, mantiene viva la WSL siguiendo el journal de sus runners. WSL apaga una distro cuando termina su última sesión, aunque el runner corra como servicio. Cerrar la pestaña los detiene.
+
+«Dónde corre» (`runner_jobs`) es del repo: muestra cada `RUNNER_` de sus workflows con su valor y sus jobs (`canone.runner_variables`), y pone en los marcados en «Jobs a mover» el valor de «A», con `gh variable set`. En un repo público, un runner propio corta.
+
+Sin probar contra GitHub: el registro y la baja, en los tres lugares, y «Runners de esta PC».
+
+## 8. Diagnóstico
 
 «Health check» (`health_check`) entra con `vps_setup.access`, que corta si no se llega por SSH. Muestra el estado de `<app>`, `GET /api/health`, el uptime, la carga, el disco y la memoria, y después los últimos errores del journal. Falla al final si la API no responde 204, para que el resumen y los errores queden a la vista.
 

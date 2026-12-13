@@ -594,6 +594,7 @@ GROUP_ICONS = {
     "Base de datos": "🗄️",
     "Despliegue": "🖥️",
     "VPS": "🔧",
+    "Runners": "🏃",
     "Emuladores": "📱",
     "SDKs": "🧰",
 }

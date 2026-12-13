@@ -131,6 +131,7 @@ Archivo INI: `%APPDATA%\Equipaggio\Consola.ini` en Windows y `~/.config/Equipagg
 | `/swapfile` y su línea de `/etc/fstab`, de `swap.py` | `create_swap` |
 | Lo que instalan `install.py` y `credentials.py` | `install_infra`, `load_credentials`, `load_setup_code` |
 | `/tmp/consola-canone/` | `install_software`, `create_swap`, `install_infra`, `load_credentials` y `load_setup_code`; se borra al terminar |
+| Lo que instala `runner.py` de canone, en la máquina de un runner | `install_runner` y `remove_runner`, que suben `/tmp/consola-runner.py` y lo borran al terminar |
 
 ### En esta máquina
 
@@ -216,6 +217,10 @@ Archivo INI: `%APPDATA%\Equipaggio\Consola.ini` en Windows y `~/.config/Equipagg
 |  | `ssh_login` | Abrir sesión SSH | A | interactiva |
 |  | `revoke_ssh` | Quitar acceso SSH | C | destructiva |
 |  | `clean_vps` | Vaciar VPS | A | destructiva |
+| Runners | `install_runner` | Instalar runner | A | ⌂ |
+|  | `remove_runner` | Quitar runner | A | ⌂ |
+|  | `run_runners` | Runners de esta PC | A | `live`, ⌂ |
+|  | `runner_jobs` | Dónde corre | A |  |
 | Emuladores | `install_system_image` | Instalar imagen de sistema | A | ⌂ |
 |  | `create_avd` | Crear AVD | A | ⌂ |
 |  | `launch_emulator` | Abrir emulador | A | `live`, ⌂ |

@@ -210,9 +210,14 @@ def create_tag(ctx: TaskContext, part: str = "patch", ignore_changes: bool = Fal
     """Create the tag after origin's last, push it and wait for CI.
 
     The number comes from origin's tags and not the local ones: an
-    unpushed tag does not move the version forward.
+    unpushed tag does not move the version forward. Before, it warns
+    about each job whose runner of its own is not connected.
     """
     _pushed(ctx, ignore_changes)
+    # circular: runners imports this module
+    from app.services.tasks.runners import runners_ready
+
+    runners_ready(ctx)
     repo, _ = _repo(ctx.root)
     remote = ctx.capture(["git", "ls-remote", "--tags", "--refs", "origin", "v*"])
     tags = [line.rpartition("refs/tags/")[2] for line in remote.splitlines()]
