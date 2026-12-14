@@ -50,6 +50,11 @@ Modificadores que resuelven casos concretos:
 | `defaults` / `checked_by_default` | Cuáles arrancan marcadas. Declarar el default como dato evita partir un eje en dos secciones |
 | `allow_empty` | No elegir nada es una elección válida, no un olvido |
 | `remembered` | Con `False`, lo marcado no se guarda para la próxima corrida: los secretos a generar y si se reemplazan |
+| `marks` | Lo llena el panel desde la fuente consultada (`catalog.queried_marks`): qué casillas están marcadas hoy y cuáles no se pueden cambiar, con su motivo en el tooltip (`registry.Marks`). Gana sobre los defaults y sobre lo marcado antes. Solo lo usa «Jobs en el runner propio» |
+| `section` | Un eje de opciones va en una sección propia, con este título gris en lugar de «Opciones» y sin rótulo encima: «Máquinas» de los runners |
+| `heading` | Con `False`, un eje de opciones no lleva rótulo encima, cuando el nombre del botón ya dice qué se elige: «Encender o apagar runners» |
+| `enabled_by` | Una casilla se habilita solo mientras otra está marcada, y se desmarca al desmarcarla: «Desinstalar la máquina» con «Quitar los runners de todos los repos» |
+| `enabled_if` | Una casilla se habilita también si lo dice una comprobación de `catalog.box_check`, que el panel corre en un hilo (`BoxCheck`) con las demás opciones elegidas y vuelve a correr cuando cambian: «Desinstalar la máquina» cuando ningún otro repo tiene su runner en ella |
 | `required` | Solo en `field`: vacío **no** es una elección (la URL a clonar) |
 | `cast='int'` | El campo devuelve texto y la función hace aritmética |
 | `combine` + `truthy` | Un booleano: una sola casilla, sin etiqueta encima, cuyo texto lo dice todo, como «Reemplazar los que ya tienen valor» (`AxisDef.is_box`). Un booleano nunca es un segmentado de dos valores, y `truthy` va solo así ([ADR-0099](../adr/0099-un-booleano-es-una-sola-casilla.md)); `tests/test_boxes.py` lo comprueba en todo el catálogo. Arranca sin marcar, o marcada con `default` igual a su valor. Se declara con `catalog._box` |

@@ -26,6 +26,8 @@ from PySide6.QtCore import QCoreApplication
 from app.services import envfile, fields, process, toolchain
 from app.services.envfile import Config
 from app.services.errors import TaskError
+from app.services.language import QT_TRANSLATE_NOOP
+from app.services.registry import Marks
 from app.services.settings import get_setting, names
 
 # The web pieces `install.py --without` leaves out, by their folder.
@@ -277,14 +279,40 @@ MATRIX = "${{ matrix.os }}"
 SYSTEMS = ("LINUX", "WINDOWS", "MACOS")
 # The values canone accepts, as GitHub stores them: a machine of
 # GitHub, or a runner of its own.
-RUNNER_VALUES = (
-    '"ubuntu-latest"',
-    '"windows-latest"',
-    '"macos-latest"',
-    '["self-hosted", "linux"]',
-    '["self-hosted", "windows"]',
-    '["self-hosted", "macos"]',
-)
+RUNNERS = {
+    "linux": ('"ubuntu-latest"', '["self-hosted", "linux"]'),
+    "windows": ('"windows-latest"', '["self-hosted", "windows"]'),
+    "macos": ('"macos-latest"', '["self-hosted", "macos"]'),
+}
+SYSTEM_NAMES = {
+    "linux": QT_TRANSLATE_NOOP("canone", "Linux"),
+    "windows": QT_TRANSLATE_NOOP("canone", "Windows"),
+    "macos": QT_TRANSLATE_NOOP("canone", "macOS"),
+}
+# What each job of canone's workflows does, by its variable: a box
+# reads by it and not by the variable (12_interfaz.md, §5). The desktop
+# matrix has one variable per system, for the installers of `desktop`
+# and `flet-desktop`.
+JOB_NAMES = {
+    "RUNNER_CANONE": QT_TRANSLATE_NOOP("canone", "Comprobación de canone"),
+    "RUNNER_SERVER": QT_TRANSLATE_NOOP("canone", "Servidor"),
+    "RUNNER_DESKTOP": QT_TRANSLATE_NOOP("canone", "Escritorio"),
+    "RUNNER_FLET": QT_TRANSLATE_NOOP("canone", "Flet"),
+    "RUNNER_WEB": QT_TRANSLATE_NOOP("canone", "Web"),
+    "RUNNER_FLUTTER": QT_TRANSLATE_NOOP("canone", "Flutter"),
+    "RUNNER_IOS": QT_TRANSLATE_NOOP("canone", "iOS"),
+    "RUNNER_ANDROID": QT_TRANSLATE_NOOP("canone", "Android"),
+    "RUNNER_ARTIFACT": QT_TRANSLATE_NOOP("canone", "Artefacto del servidor"),
+    "RUNNER_SYSTEMS": QT_TRANSLATE_NOOP("canone", "Sistemas que se publican"),
+    "RUNNER_DESKTOP_LINUX": QT_TRANSLATE_NOOP("canone", "Instaladores de escritorio"),
+    "RUNNER_DESKTOP_WINDOWS": QT_TRANSLATE_NOOP("canone", "Instaladores de escritorio"),
+    "RUNNER_DESKTOP_MACOS": QT_TRANSLATE_NOOP("canone", "Instaladores de escritorio"),
+    "RUNNER_MOBILE": QT_TRANSLATE_NOOP("canone", "App móvil, Android"),
+    "RUNNER_MOBILE_IOS": QT_TRANSLATE_NOOP("canone", "App móvil, iOS"),
+    "RUNNER_FLET_MOBILE": QT_TRANSLATE_NOOP("canone", "App móvil de Flet, Android"),
+    "RUNNER_FLET_IOS": QT_TRANSLATE_NOOP("canone", "App móvil de Flet, iOS"),
+    "RUNNER_CHECKSUMS": QT_TRANSLATE_NOOP("canone", "Sumas de verificación"),
+}
 
 
 def runner_variables(root: Path) -> dict[str, list[str]]:
@@ -318,6 +346,124 @@ def runner_labels(value: str) -> list[str]:
     """Return the labels a runner of its own needs, none for GitHub."""
     parsed = json.loads(value)
     return [str(label) for label in parsed] if isinstance(parsed, list) else []
+
+
+def runner_system(value: str) -> str:
+    """Return the system of a runs-on of canone, or empty if not one.
+
+    It compares the JSON and not the text: GitHub keeps what was
+    written, with or without spaces.
+    """
+    try:
+        parsed = json.loads(value)
+    except json.JSONDecodeError:
+        return ""
+    for system, pair in RUNNERS.items():
+        if any(parsed == json.loads(option) for option in pair):
+            return system
+    return ""
+
+
+def job_label(variable: str, jobs: Sequence[str], system: str = "") -> str:
+    """Return how a RUNNER_ variable reads: what its jobs do.
+
+    «Android · Linux»: the box goes under its workflow, «CI» or
+    «Release» (`job_workflow`). A variable of both goes under «CI» and
+    says it moves the release's job too. A job canone does not name
+    reads by its own name.
+    """
+    name = JOB_NAMES.get(variable)
+    text = (
+        QCoreApplication.translate("canone", name)
+        if name
+        else ", ".join(dict.fromkeys(job.rsplit(" (", 1)[0] for job in jobs))
+    )
+    if variable.startswith("RUNNER_DESKTOP_"):
+        system = variable.removeprefix("RUNNER_DESKTOP_").lower()
+    parts = [text]
+    if system in SYSTEM_NAMES:
+        parts.append(QCoreApplication.translate("canone", SYSTEM_NAMES[system]))
+    if {job_workflow([job]) for job in jobs} == {"ci", "release"}:
+        parts.append(QCoreApplication.translate("canone", "también el del release"))
+    return " · ".join(parts)
+
+
+def job_workflow(jobs: Sequence[str]) -> str:
+    """Return «ci» if one of its jobs is in ci.yml, else «release»."""
+    return "ci" if any(job.endswith("(ci.yml)") for job in jobs) else "release"
+
+
+def job_marks(
+    found: Mapping[str, Sequence[str]],
+    values: Mapping[str, str],
+    *,
+    private: bool,
+    registered: Sequence[Mapping[str, Any]],
+    build_tools: bool | None,
+) -> Marks:
+    """Return where each job runs and which can move, with why not.
+
+    A box checked is a job on a runner of its own. A job cannot go to
+    it when the repo is public, its system is macOS (canone has no
+    runner for it), the repo has no runner of its system or, for the
+    Windows installers, this PC lacks the Build Tools: its box is
+    disabled if on GitHub, and only unchecks if not, since GitHub is
+    always a way back. A job whose variable is missing or is no runs-on
+    of canone cannot change at all. `build_tools` is None when it is not
+    known.
+    """
+    checked: set[str] = set()
+    disabled: set[str] = set()
+    reasons: dict[str, str] = {}
+    labels: dict[str, str] = {}
+    systems = {
+        str(label["name"]).lower()
+        for runner in registered
+        if "self-hosted" in {str(label["name"]).lower() for label in runner.get("labels", [])}
+        for label in runner.get("labels", [])
+    }
+    for variable, jobs in found.items():
+        value = values.get(variable)
+        system = runner_system(value) if value else ""
+        labels[variable] = job_label(variable, jobs, system)
+        if value is None:
+            disabled.add(variable)
+            reasons[variable] = QCoreApplication.translate(
+                "canone", "Falta la variable {0} en GitHub."
+            ).format(variable)
+            continue
+        if not system:
+            disabled.add(variable)
+            reasons[variable] = QCoreApplication.translate(
+                "canone", "{0} vale {1}, que no es un runs-on de canone."
+            ).format(variable, value)
+            continue
+        if runner_labels(value):
+            checked.add(variable)
+        system_name = QCoreApplication.translate("canone", SYSTEM_NAMES[system])
+        if not private:
+            reasons[variable] = QCoreApplication.translate(
+                "canone",
+                "El repo es público: corre solo en GitHub, porque el pull request de cualquiera "
+                "correría en la máquina.",
+            )
+        elif system == "macos":
+            reasons[variable] = QCoreApplication.translate(
+                "canone", "canone no tiene runner propio de macOS."
+            )
+        elif system not in systems:
+            reasons[variable] = QCoreApplication.translate(
+                "canone", "Este repo no tiene runner propio de {0}: se pone con «Instalar runner»."
+            ).format(system_name)
+        elif variable == "RUNNER_DESKTOP_WINDOWS" and build_tools is False:
+            reasons[variable] = QCoreApplication.translate(
+                "canone",
+                "Esta PC no tiene las Build Tools con MSVC x64, que el instalador de Windows "
+                "necesita.",
+            )
+        if variable in reasons and variable not in checked:
+            disabled.add(variable)
+    return Marks(frozenset(checked), frozenset(disabled), reasons, labels)
 
 
 def waiting(values: Mapping[str, str], runners: Sequence[Mapping[str, Any]]) -> list[str]:

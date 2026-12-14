@@ -4,7 +4,7 @@ Formatos, claves y archivos. Lo que **significa** cada uno está en el documento
 
 ## 1. Claves de `.consola/config.env`
 
-51 claves declaradas en `services/settings.py`, 46 del repo y cinco de la máquina, más una por campo de `Settings` del repo, en el grupo «Credenciales» ([13](13_configuracion_y_persistencia.md) §2). «Exige» significa que alguna acción no puede correr sin ella (su botón queda en ámbar); «usa» que la miran pero corren igual; «—», que no la lee ninguna acción.
+61 claves declaradas en `services/settings.py`, 46 del repo y 15 de la máquina, más una por campo de `Settings` del repo, en el grupo «Credenciales» ([13](13_configuracion_y_persistencia.md) §2). «Exige» significa que alguna acción no puede correr sin ella (su botón queda en ámbar); «usa» que la miran pero corren igual; «—», que no la lee ninguna acción.
 
 | Clave | Grupo | Etiqueta | Tipo | Default | |
 |---|---|---|---|---|---|
@@ -57,10 +57,21 @@ Formatos, claves y archivos. Lo que **significa** cada uno está en el documento
 | `SHOTS_RAW` | Capturas | Carpeta de capturas crudas | | `.consola/screenshots` | usa |
 | `SHOTS_PUBLISH` | Capturas | Carpeta de la landing | | `landing/static/screenshots` | usa |
 | `SHOTS_DIST` | Capturas | Carpeta de los demás destinos | | `.consola/publishable` | usa |
-| `OFFLINE_KEY` | Máquina | Llave externa | `scope='machine'`; ruta al `.pub`, que «Configurar VPS» lee al correr (`ssh.read_public_key`) | `~/.ssh/vps_offline.pub` | usa |
-| `CANONE_DIR` | Máquina | Carpeta de canone | `scope='machine'` | | exige |
-| `LOGS` | Máquina | Destino de logs | `scope='machine'` | | usa |
-| `LOGS_KEY` | Máquina | Llave de logs | `scope='machine'` | | usa |
+| `OFFLINE_KEY` | General | Llave externa | `scope='machine'`; ruta al `.pub`, que «Configurar VPS» lee al correr (`ssh.read_public_key`) | `~/.ssh/vps_offline.pub` | usa |
+| `CANONE_DIR` | General | Carpeta de canone | `scope='machine'` | | exige |
+| `LOGS` | General | Destino de logs | `scope='machine'` | | usa |
+| `LOGS_KEY` | General | Llave de logs | `scope='machine'` | | usa |
+| `LINUX_RUNNER_HOST` | Runner de Linux | Host SSH | `scope='machine'` | | usa |
+| `LINUX_RUNNER_PORT` | Runner de Linux | Puerto SSH | `scope='machine'` | `22` | usa |
+| `LINUX_RUNNER_USER` | Runner de Linux | Cuenta SSH | `scope='machine'` | `root` | usa |
+| `LINUX_RUNNER_KEY` | Runner de Linux | Llave SSH de ~/.ssh | `scope='machine'` | | usa |
+| `LINUX_RUNNER_JOBS` | Runner de Linux | Jobs a la vez por SSH | `scope='machine'`; `runner.py --jobs` | `1` | usa |
+| `WSL_RUNNER_DISTRO` | Runner de Linux | Distro de WSL | `scope='machine'` | | usa |
+| `WSL_RUNNER_JOBS` | Runner de Linux | Jobs a la vez en WSL | `scope='machine'`; `runner.py --jobs` | `1` | usa |
+| `WINDOWS_RUNNER_HOST` | Runner de Windows | Host SSH | `scope='machine'` | | usa |
+| `WINDOWS_RUNNER_PORT` | Runner de Windows | Puerto SSH | `scope='machine'` | `22` | usa |
+| `WINDOWS_RUNNER_USER` | Runner de Windows | Cuenta SSH | `scope='machine'`; de un administrador | | usa |
+| `WINDOWS_RUNNER_KEY` | Runner de Windows | Llave SSH de ~/.ssh | `scope='machine'` | | usa |
 
 Una clave `kind='list'` se edita multilínea y se guarda separada por comas; al leerla, `envfile.split_list` acepta comas y saltos de línea.
 
@@ -217,10 +228,10 @@ Archivo INI: `%APPDATA%\Equipaggio\Consola.ini` en Windows y `~/.config/Equipagg
 |  | `ssh_login` | Abrir sesión SSH | A | interactiva |
 |  | `revoke_ssh` | Quitar acceso SSH | C | destructiva |
 |  | `clean_vps` | Vaciar VPS | A | destructiva |
-| Runners | `install_runner` | Instalar runner | A | ⌂ |
-|  | `remove_runner` | Quitar runner | A | ⌂ |
-|  | `run_runners` | Runners de esta PC | A | `live`, ⌂ |
-|  | `runner_jobs` | Dónde corre | A |  |
+| Runners | `install_runner` | Instalar runner propio | A |  |
+|  | `remove_runner` | Quitar runner propio | A |  |
+|  | `runner_jobs` | Jobs en el runner propio | A |  |
+|  | `runners_power` | Encender o apagar runners | A | ⌂ |
 | Emuladores | `install_system_image` | Instalar imagen de sistema | A | ⌂ |
 |  | `create_avd` | Crear AVD | A | ⌂ |
 |  | `launch_emulator` | Abrir emulador | A | `live`, ⌂ |

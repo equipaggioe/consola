@@ -12,6 +12,7 @@ from PySide6.QtCore import QCoreApplication, Qt, Signal, Slot
 from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
+    QLabel,
     QPushButton,
     QVBoxLayout,
     QWidget,
@@ -20,8 +21,8 @@ from PySide6.QtWidgets import (
 from app import theme
 from app.services import params_store
 from app.services.palettes import Palette
-from app.services.settings import machine_settings
-from app.theme import Fonts
+from app.services.settings import machine_settings, settings_by_group
+from app.theme import Fonts, Spacing
 from app.widgets.env_row import EnvRow
 
 
@@ -51,8 +52,22 @@ class MachinePanel(QWidget):
             s.key: EnvRow(s, "", pal, default_display=s.default, label_width=label_width)
             for s in machine_settings()
         }
-        for row in self.rows.values():
-            body.addWidget(row)
+        # One block per group under its title, as in «Configuración del
+        # repo»: General, Runner de Linux, Runner de Windows.
+        body.setSpacing(Spacing.XL)
+        for group, every in settings_by_group().items():
+            keys = [s.key for s in every if s.key in self.rows]
+            if not keys:
+                continue
+            block = QVBoxLayout()
+            block.setSpacing(6)
+            header = QLabel(QCoreApplication.translate("settings", group).upper())
+            header.setFont(theme.caption())
+            theme.HINT.on(pal).dress(header)
+            block.addWidget(header)
+            for key in keys:
+                block.addWidget(self.rows[key])
+            body.addLayout(block)
         root.addWidget(self._body)
 
         self.footer = QFrame()

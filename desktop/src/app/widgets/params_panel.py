@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from dataclasses import replace
 from typing import Any
 
@@ -26,7 +27,7 @@ from PySide6.QtWidgets import (
 
 from app import theme
 from app.services import envfile, favorites, fields, palettes, params_store
-from app.services.axes_loader import ERRORS, LIVE, PREVIEW, AxesLoader
+from app.services.axes_loader import ERRORS, LIVE, MARKS, PREVIEW, AxesLoader, BoxCheck
 from app.services.catalog import (
     PREVIEW_HINTS,
     PREVIEW_TITLES,
@@ -128,7 +129,13 @@ class ParamsPanel(QWidget):
         self._step_rows: dict[str, QWidget] = {}
         # axis -> its row in «Opciones», hidden while it has one value
         self._option_rows: dict[str, QWidget] = {}
-        self._options_box: QWidget | None = None
+        # Each section of options with its axes: «Opciones», and
+        # one per axis with its own `section`.
+        self._options_boxes: list[tuple[QWidget, list[str]]] = []
+        # The answers of the checks of `enabled_if`, by box and by the
+        # other options they depend on, and those being asked.
+        self._checked: dict[tuple[str, str], str] = {}
+        self._checking: set[tuple[str, str]] = set()
         # what «Deducido» lists, to rebuild it only when it changes
         self._shown_fixed: list[tuple[str, str]] = []
         self._restoring = True  # while building, no change saves
@@ -192,6 +199,9 @@ class ParamsPanel(QWidget):
                     continue
                 axis.values, axis.labels = resolved[axis.name]
                 axis.query_error = resolved[ERRORS].get(axis.name, "")
+                axis.marks = resolved.get(MARKS, {}).get(axis.name)
+                if axis.marks is not None:
+                    axis.labels = {**axis.labels, **axis.marks.labels}
                 if axis.name in self._facets:
                     self._fill_facets(axis)
                 elif axis.name in self._picks:
@@ -263,9 +273,18 @@ class ParamsPanel(QWidget):
         # nobody has been asked yet, and discarding it here left it
         # nowhere to appear when the answer came.
         singles = [a for a in self.capability.single_axes if a.values or a.is_queried]
-        if singles:
-            self._options_box = self._build_options(singles)
-            lay.addWidget(self._options_box)
+        groups = [
+            ([a], QCoreApplication.translate("catalog", a.section)) for a in singles if a.section
+        ]
+        rest = [a for a in singles if not a.section]
+        if rest:
+            groups.append((rest, QCoreApplication.translate("ParamsPanel", "Opciones")))
+        for axes, title in groups:
+            box = self._build_options(axes, title)
+            self._options_boxes.append((box, [a.name for a in axes]))
+            lay.addWidget(box)
+        if groups:
+            self._link_boxes()
             self._sync_fixed()
 
         # The written fields go last, under the choices: «Otra IP» reads
@@ -478,11 +497,23 @@ class ParamsPanel(QWidget):
             lay.removeWidget(note)
             note.deleteLater()
         # What is not saved has only its boxes to keep what is checked.
-        kept: list[str] = [] if axis.remembered else self.selection(axis.name)
+        # What the source says is true now wins over both.
+        kept: list[str] = (
+            [] if axis.remembered or axis.marks is not None else self.selection(axis.name)
+        )
+        disabled = axis.marks.disabled if axis.marks is not None else frozenset()
+        reasons = axis.marks.reasons if axis.marks is not None else {}
         self._checks[axis.name] = {}
         for value in axis.values:
             check = QCheckBox(axis.text_of(value))
             check.setChecked(axis.starts_checked(value) or value in kept)
+            # The value goes in the tooltip, and why the box cannot
+            # change before it (12_interfaz.md, §5).
+            hint = [reasons[value]] if value in reasons else []
+            if axis.text_of(value) != value:
+                hint.append(value)
+            check.setToolTip("\n".join(hint))
+            check.setEnabled(value not in disabled)
             check.setCursor(Qt.CursorShape.PointingHandCursor)
             check.stateChanged.connect(self._refresh_summary)
             self._checks[axis.name][value] = check
@@ -700,12 +731,90 @@ class ParamsPanel(QWidget):
             lay.addWidget(row)
         return box
 
-    def _build_options(self, axes: list[AxisDef]) -> QWidget:
+    def _link_boxes(self) -> None:
+        """Enable each linked box only when its box or check allow."""
+        linked = [a for a in self.capability.single_axes if a.enabled_by or a.enabled_if]
+        for axis in linked:
+            for checks in self._options.values():
+                for check in checks.values():
+                    check.toggled.connect(lambda _=False, axis=axis: self._sync_linked(axis))
+            self._sync_linked(axis)
+
+    def _check_key(self, axis: AxisDef) -> str:
+        """Return what a check of `enabled_if` depends on."""
+        return json.dumps(
+            {
+                name: self.option_value(name)
+                for name in self._options
+                if name != axis.name and not (self._axis(name) or axis).is_box
+            },
+            sort_keys=True,
+        )
+
+    def _sync_linked(self, axis: AxisDef) -> None:
+        """Enable or disable a linked box, asking its check."""
+        mine = self._options.get(axis.name, {}).get(axis.truthy)
+        if mine is None:
+            return
+        other_axis = self._axis(axis.enabled_by) if axis.enabled_by else None
+        other = (
+            self._options.get(other_axis.name, {}).get(other_axis.truthy) if other_axis else None
+        )
+        by_other = other is not None and other.isChecked()
+        reason = QCoreApplication.translate("ParamsPanel", "Consultando la máquina…")
+        if axis.enabled_if:
+            key = self._check_key(axis)
+            if (axis.name, key) in self._checked:
+                reason = self._checked[axis.name, key]
+            elif (axis.name, key) not in self._checking:
+                self._ask_check(axis, key)
+        else:
+            reason = ""
+        enabled = by_other or (bool(axis.enabled_if) and not reason)
+        if not enabled:
+            mine.setChecked(False)
+        mine.setEnabled(enabled)
+        hints = []
+        if other_axis is not None:
+            hints.append(
+                QCoreApplication.translate("ParamsPanel", "Se habilita con «{0}».").format(
+                    other_axis.text_of(other_axis.truthy)
+                )
+            )
+        if axis.enabled_if and reason:
+            hints.append(reason)
+        mine.setToolTip("" if enabled else "\n".join(hints))
+
+    def _ask_check(self, axis: AxisDef, key: str) -> None:
+        """Ask `enabled_if` in a thread; its answer syncs the box."""
+        self._checking.add((axis.name, key))
+        thread = BoxCheck(
+            axis.name,
+            key,
+            axis.enabled_if,
+            self.capability.kwargs_from(self.payload()),
+            params_store.task_config(self.project.path),
+            self.project.path,
+            self,
+        )
+        thread.ready.connect(self._on_checked)
+        thread.finished.connect(thread.deleteLater)
+        thread.start()
+
+    @Slot(str, str, str)
+    def _on_checked(self, axis_name: str, key: str, reason: str) -> None:
+        self._checking.discard((axis_name, key))
+        self._checked[axis_name, key] = reason
+        axis = self._axis(axis_name)
+        if axis is not None:
+            self._sync_linked(axis)
+
+    def _build_options(self, axes: list[AxisDef], title: str) -> QWidget:
         box = QWidget()
         lay = QVBoxLayout(box)
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setSpacing(9)
-        lay.addWidget(_SectionLabel(QCoreApplication.translate("ParamsPanel", "Opciones")))
+        lay.addWidget(_SectionLabel(title))
 
         for axis in axes:
             row_widget = QWidget()
@@ -713,7 +822,7 @@ class ParamsPanel(QWidget):
             row.setContentsMargins(0, 0, 0, 0)
             row.setSpacing(4)
             self._option_rows[axis.name] = row_widget
-            if not axis.is_box:
+            if not axis.is_box and axis.heading and not axis.section:
                 label = QLabel(axis.display)
                 label.setFont(theme.font(Fonts.SIZE_SM))
                 row.addWidget(label)
@@ -892,8 +1001,8 @@ class ParamsPanel(QWidget):
             row.setVisible(not locked)
             if locked:
                 fixed.append((axis.display, axis.text_of(axis.values[0])))
-        if self._options_box is not None:
-            self._options_box.setVisible(any(not r.isHidden() for r in self._option_rows.values()))
+        for box, shown in self._options_boxes:
+            box.setVisible(any(not self._option_rows[name].isHidden() for name in shown))
         if fixed != self._shown_fixed:
             self._shown_fixed = fixed
             self._fill_lines(self._fixed_box, self._fixed_lines, fixed)

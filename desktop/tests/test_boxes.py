@@ -7,11 +7,13 @@ from PySide6.QtCore import QSettings
 from PySide6.QtWidgets import QLabel
 from pytestqt.qtbot import QtBot
 
-from app.services import palettes, params_store, protection
+from app.services import axes_loader, palettes, params_store, protection
 from app.services.catalog import load_catalog
 from app.services.projects import Project
 from app.services.registry import Capability, registry
+from app.services.settings import names
 from app.widgets.env_panel import EnvPanel
+from app.widgets.machine_panel import MachinePanel
 from app.widgets.params_panel import ParamsPanel
 
 
@@ -98,3 +100,54 @@ def test_two_alternatives_stay_two_values() -> None:
     chosen = cap.kwargs_from({"options": {"packaging": "folder", "runs_in": "window"}})
     assert chosen["packaging"] == "folder"
     assert chosen["runs_in"] == "window"
+
+
+def test_uninstalling_the_machine_waits_for_every_repo(tmp_path: Path, qtbot: QtBot) -> None:
+    """«Desinstalar la máquina» is off until «todos los repos» is on."""
+    panel = opened("remove_runner", tmp_path, qtbot)
+    (every,) = panel._options["every"].values()
+    (uninstall,) = panel._options["uninstall"].values()
+    assert not uninstall.isEnabled()
+    every.setChecked(True)
+    assert uninstall.isEnabled()
+    uninstall.setChecked(True)
+    every.setChecked(False)
+    assert not uninstall.isEnabled()
+    assert not uninstall.isChecked()
+    params_store.flush()
+
+
+def test_uninstalling_the_machine_alone_when_no_other_repo_has_a_runner(
+    tmp_path: Path, qtbot: QtBot, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The check of the machine enables it without «todos los repos»."""
+
+    def alone(check: str, kwargs: dict[str, object], **_: object) -> str:
+        del check, kwargs
+        return ""
+
+    monkeypatch.setattr(axes_loader, "box_check", alone)
+    panel = opened("remove_runner", tmp_path, qtbot)
+    (uninstall,) = panel._options["uninstall"].values()
+    qtbot.waitUntil(uninstall.isEnabled, timeout=5000)
+    params_store.flush()
+
+
+def test_the_machines_go_under_their_own_title(tmp_path: Path, qtbot: QtBot) -> None:
+    """«Máquinas» in place of «Opciones», with no title above them."""
+    panel = opened("install_runner", tmp_path, qtbot)
+    titles = [label.text() for label in panel.findChildren(QLabel)]
+    assert "MÁQUINAS" in titles
+    assert "OPCIONES" not in titles
+    assert panel._option_rows["machine"].findChildren(QLabel) == []
+    params_store.flush()
+
+
+def test_the_machine_keys_go_under_their_groups(qtbot: QtBot) -> None:
+    """General, Runner de Linux and Runner de Windows, short labels."""
+    panel = MachinePanel(palettes.NEUTRAL, 160)
+    qtbot.addWidget(panel)
+    titles = [label.text() for label in panel.findChildren(QLabel)]
+    assert {"GENERAL", "RUNNER DE LINUX", "RUNNER DE WINDOWS"} <= set(titles)
+    assert names(["WINDOWS_RUNNER_HOST"]) == "Runner de Windows: Host SSH"
+    assert names(["WSL_RUNNER_DISTRO"]) == "Distro de WSL"

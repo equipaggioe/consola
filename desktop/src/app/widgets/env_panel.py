@@ -22,7 +22,7 @@ from app.services.errors import TaskError
 from app.services.palettes import Palette
 from app.services.projects import Project
 from app.services.settings import Setting, settings_by_group
-from app.theme import Fonts
+from app.theme import Fonts, Spacing
 from app.widgets.env_row import EnvRow
 
 
@@ -206,7 +206,9 @@ class EnvPanel(QWidget):
         content = QWidget()
         lay = QVBoxLayout(content)
         lay.setContentsMargins(16, 12, 16, 12)
-        lay.setSpacing(14)
+        # Between groups: the header of one stands apart from the
+        # inputs of the one before.
+        lay.setSpacing(Spacing.XL)
         lay.setAlignment(Qt.AlignmentFlag.AlignTop)
 
         # Width of the labels column: what the longest of the WHOLE

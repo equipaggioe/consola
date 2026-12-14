@@ -5,25 +5,32 @@ runner.md of canone.
 A machine takes the jobs of the private repos in place of GitHub's.
 canone's `runner.py` prepares a Debian 13 machine, by SSH or in WSL,
 and `runner.ps1` a Windows PC; Consola gets from GitHub the token of
-each repo and gives it to them by stdin. Where each job runs is the
-repo's RUNNER_<JOB> variable (repositorio.md of canone, «CI»), which
-«Dónde corre» changes.
+the open repo and gives it to them by stdin. Each button chooses the
+machine: Linux by SSH or in WSL, Windows on this PC or by SSH; their
+data are the machine's settings, kept for all of them. Where each job
+runs is the repo's RUNNER_<JOB> variable (repositorio.md of canone,
+«CI»), which «Jobs en el runner propio» changes.
 """
 
 from __future__ import annotations
 
 import json
+import os
+import socket
 import subprocess
 import tempfile
+from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 from PySide6.QtCore import QCoreApplication
 
-from app.services import canone, process, ssh
+from app.services import canone, own_runners, process, ssh
 from app.services.context import TaskContext
+from app.services.envfile import Config
 from app.services.errors import TaskError
 from app.services.host import HOST
-from app.services.registry import registry
+from app.services.registry import Marks, registry
 from app.services.tasks.vps_release import _gh, _repo
 from app.services.tasks.vps_setup import PYTHON, Access
 
@@ -36,7 +43,6 @@ $process = Start-Process -FilePath cmd.exe -Verb RunAs -Wait -PassThru -WindowSt
     -ArgumentList "/c $Command < `"$Tokens`" > `"$Log`" 2>&1"
 exit $process.ExitCode
 """
-MACHINES = ("ssh", "windows", "wsl")
 
 
 def program(ctx: TaskContext, name: str) -> Path:
@@ -54,23 +60,6 @@ def program(ctx: TaskContext, name: str) -> Path:
 def owner(ctx: TaskContext) -> str:
     """Return the GitHub account whose repos the runners serve."""
     return ctx.capture([*_gh(), "api", "user", "--jq", ".login"], timeout=30.0).strip()
-
-
-def private_repositories() -> list[str]:
-    """Return the private repos of the account.
-
-    A runner of its own serves only them: a public repo runs only on
-    GitHub, since anyone's pull request would run on the machine
-    (repositorio.md of canone, «CI»).
-    """
-    gh = _gh()
-    login = process.capture([*gh, "api", "user", "--jq", ".login"], timeout=30.0).strip()
-    listed = process.capture(
-        [*gh, "repo", "list", login, "--visibility", "private", "--limit", "200"]
-        + ["--json", "name", "--jq", ".[].name"],
-        timeout=30.0,
-    )
-    return sorted(listed.split())
 
 
 def _tokens(ctx: TaskContext, login: str, repositories: list[str], kind: str) -> str:
@@ -91,12 +80,6 @@ def _tokens(ctx: TaskContext, login: str, repositories: list[str], kind: str) ->
         ctx.guard(token)
         tokens.append(token)
     return "\n".join(tokens) + "\n"
-
-
-def _chosen(repositories: list[str]) -> list[str]:
-    if not repositories:
-        raise TaskError(QCoreApplication.translate("runners", "No hay repositorios elegidos."))
-    return repositories
 
 
 # --- by SSH ---
@@ -220,134 +203,359 @@ def _on_windows(ctx: TaskContext, arguments: list[str], tokens: str) -> None:
             )
 
 
+# --- Windows by SSH ---
+
+# Where `runner.ps1` goes on the PC: the account's folder, where a
+# session of OpenSSH starts. Deleted at the end.
+REMOTE_PS1 = "consola-runner.ps1"
+
+
+def _windows_remote(config: Config) -> ssh.Remote:
+    """Return the Windows PC of the machine's settings."""
+    return ssh.Remote(
+        config.require("WINDOWS_RUNNER_HOST"),
+        config.require("WINDOWS_RUNNER_USER"),
+        ssh.resolve_identity(config.require("WINDOWS_RUNNER_KEY")),
+        config.port("WINDOWS_RUNNER_PORT", 22),
+    )
+
+
+def _windows_by_ssh(ctx: TaskContext, arguments: list[str], tokens: str) -> None:
+    """Run `runner.ps1` on a Windows PC with OpenSSH, tokens by stdin.
+
+    The account is an administrator's: OpenSSH gives it its elevated
+    session, which `runner.ps1` needs. The shell is `cmd`, the default
+    of OpenSSH on Windows.
+    """
+    remote = _windows_remote(ctx.config)
+    if not ssh.reachable(remote):
+        raise TaskError(
+            QCoreApplication.translate("runners", "No se entra a {0} con la llave {1}.").format(
+                remote.target, remote.identity
+            )
+        )
+    ssh.upload(ctx, remote, program(ctx, "runner.ps1"), REMOTE_PS1, make_parent=False)
+    command = subprocess.list2cmdline(
+        ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", REMOTE_PS1, *arguments]
+    )
+    try:
+        ssh.run(ctx, remote, command, stdin_text=tokens)
+    finally:
+        ssh.run(ctx, remote, f"del {REMOTE_PS1}", check=False, echo=False)
+
+
+def _remote_build_tools(config: Config) -> bool | None:
+    """Return whether the Windows PC of the settings has Build Tools.
+
+    None if it is not reached.
+    """
+    vswhere = r"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe"
+    # `cmd /c` drops the first and the last quote of a line with a
+    # parenthesis between them: the outer pair is for it.
+    command = (
+        f'""{vswhere}" -latest -products * -requires '
+        'Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath"'
+    )
+    try:
+        remote = _windows_remote(config)
+        if not ssh.reachable(remote):
+            return None
+        return bool(ssh.capture(remote, command, check=False).strip())
+    except TaskError:
+        return None
+
+
 # --- atomic ---
 
 
-def install_runner(
-    ctx: TaskContext,
-    machine: str = "ssh",
-    host: str = "",
-    user: str = "root",
-    key: str = "",
-    port: int = 22,
-    distro: str = "",
-    repositories: list[str] | None = None,
-    jobs: int = 1,
-    active_start: int = 8,
-    active_end: int = 23,
-    manual: bool = False,
-    release: bool = False,
-) -> None:
-    """Register a runner of the machine in each chosen repo.
+def _repository(ctx: TaskContext, *, private: bool) -> tuple[str, str]:
+    """Return the owner and the name of the open repo on GitHub.
 
-    On Linux, `jobs` is how many jobs the machine runs at a time, for
-    every repo: the others wait. Run again, it sets it again.
+    With `private`, a public repo stops: anyone's pull request would run
+    on the machine (repositorio.md of canone, «CI»).
     """
-    chosen = _chosen(list(repositories or []))
-    if jobs < 1:
-        raise TaskError(
-            QCoreApplication.translate("runners", "La máquina corre al menos un job a la vez.")
-        )
-    login = owner(ctx)
-    tokens = _tokens(ctx, login, chosen, "registration")
-    linux = ["install", login, *chosen, "--jobs", str(jobs)]
-    if machine == "windows":
-        arguments = ["install", "-Owner", login, "-Repositories", ",".join(chosen)]
-        arguments += ["-ActiveStart", str(active_start), "-ActiveEnd", str(active_end)]
-        arguments += ["-Manual"] * manual + ["-Release"] * release
-        _on_windows(ctx, arguments, tokens)
-    elif machine == "wsl":
-        _in_wsl(ctx, distro, linux, tokens)
-    else:
-        _by_ssh(ctx, _ssh_entry(ctx, host, user, key, port), linux, tokens)
-    ctx.ok(
-        QCoreApplication.translate("runners", "Runner registrado en {0}.").format(
-            ", ".join(chosen)
-        )
+    repo, _ = _repo(ctx.root)
+    if private:
+        answer = ctx.capture([*_gh(), "api", f"repos/{repo}", "--jq", ".private"], timeout=30.0)
+        if answer.strip() != "true":
+            raise TaskError(
+                QCoreApplication.translate(
+                    "runners",
+                    "{0} es público: corre solo en GitHub, porque el pull request de cualquiera "
+                    "correría en la máquina.",
+                ).format(repo)
+            )
+    login, name = repo.split("/", 1)
+    return login, name
+
+
+def _linux_entry(ctx: TaskContext) -> Access:
+    """Enter the machine of «Runner de Linux por SSH»."""
+    return _ssh_entry(
+        ctx,
+        ctx.config.require("LINUX_RUNNER_HOST"),
+        ctx.config.get("LINUX_RUNNER_USER") or "root",
+        ctx.config.require("LINUX_RUNNER_KEY"),
+        ctx.config.port("LINUX_RUNNER_PORT", 22),
     )
+
+
+def _on_linux(
+    ctx: TaskContext,
+    machine: str,
+    arguments: list[str],
+    tokens: str,
+    entry: Access | None = None,
+) -> None:
+    """Run `runner.py` by SSH or in the distro of WSL of this PC."""
+    if machine == "wsl":
+        _in_wsl(ctx, ctx.config.require("WSL_RUNNER_DISTRO"), arguments, tokens)
+        return
+    _by_ssh(ctx, entry or _linux_entry(ctx), arguments, tokens)
+
+
+def runner_name(config: Config, machine: str) -> str:
+    """Return the name of the runners of the machine: `<host>-linux`.
+
+    It asks the machine, with no sudo: `runner.py` names them by its
+    `hostname`, and `runner.ps1` by its COMPUTERNAME.
+    """
+    if machine == "ssh":
+        remote = ssh.Remote(
+            config.require("LINUX_RUNNER_HOST"),
+            config.get("LINUX_RUNNER_USER") or "root",
+            ssh.resolve_identity(config.require("LINUX_RUNNER_KEY")),
+            config.port("LINUX_RUNNER_PORT", 22),
+        )
+        return f"{ssh.capture(remote, 'hostname').strip()}-linux"
+    if machine == "wsl":
+        distro = config.require("WSL_RUNNER_DISTRO")
+        return f"{process.capture(_wsl(distro, 'hostname'), timeout=60.0).strip()}-linux"
+    if machine == "windows_ssh":
+        remote = _windows_remote(config)
+        return f"{ssh.capture(remote, 'echo %COMPUTERNAME%').strip()}-windows"
+    return f"{_computer()}-windows"
+
+
+def _computer() -> str:
+    """Return the name runner.ps1 gives this PC: its COMPUTERNAME."""
+    return os.environ.get("COMPUTERNAME") or socket.gethostname()
+
+
+def repositories_on(capture: Callable[..., str], login: str, runner: str) -> list[str]:
+    """Return the repos of the account with a runner of that name."""
+    gh = _gh()
+    listed = capture(
+        [*gh, "repo", "list", login, "--limit", "200", "--json", "name", "--jq", ".[].name"],
+        timeout=60.0,
+    ).split()
+    found = []
+    for repository in sorted(listed):
+        try:
+            names = capture(
+                [*gh, "api", f"repos/{login}/{repository}/actions/runners"]
+                + ["--jq", ".runners[].name"],
+                timeout=30.0,
+            ).split()
+        except TaskError:
+            continue
+        if runner.lower() in {name.lower() for name in names}:
+            found.append(repository)
+    return found
+
+
+def others_on(config: Config, root: Path, machine: str) -> list[str]:
+    """Return the other repos with their runner on the machine.
+
+    Only without them can the machine be uninstalled, unless their
+    runners are removed too.
+    """
+    repo, _ = _repo(root)
+    login, name = repo.split("/", 1)
+    found = repositories_on(process.capture, login, runner_name(config, machine))
+    return [repository for repository in found if repository != name]
+
+
+def _jobs(ctx: TaskContext, machine: str) -> int:
+    """Return how many jobs the machine of Linux runs at a time."""
+    raw = ctx.config.get("WSL_RUNNER_JOBS" if machine == "wsl" else "LINUX_RUNNER_JOBS") or "1"
+    if not raw.isdigit() or int(raw) < 1:
+        raise TaskError(
+            QCoreApplication.translate(
+                "runners", "La máquina corre al menos un job a la vez, no {0}."
+            ).format(raw)
+        )
+    return int(raw)
+
+
+def install_runner(ctx: TaskContext, machine: str = "ssh") -> None:
+    """Prepare the machine and register the runner of the open repo.
+
+    Both are idempotent: run again, it prepares again and registers only
+    what is missing. On Linux it also sets again how many jobs the
+    machine runs at a time. `windows_manual` is this PC with a service
+    that runs only while Consola is open (`services/own_runners.py`).
+    """
+    login, name = _repository(ctx, private=True)
+    tokens = _tokens(ctx, login, [name], "registration")
+    windows = ["install", "-Owner", login, "-Repositories", name]
+    if machine == "windows":
+        _on_windows(ctx, windows, tokens)
+    elif machine == "windows_manual":
+        _on_windows(ctx, [*windows, "-Manual"], tokens)
+    elif machine == "windows_ssh":
+        _windows_by_ssh(ctx, windows, tokens)
+    else:
+        jobs = _jobs(ctx, machine)
+        _on_linux(ctx, machine, ["install", login, name, "--jobs", str(jobs)], tokens)
+    # The new runner starts now if it follows Consola, not on the next
+    # start: `-Manual` leaves it stopped, and WSL was just terminated.
+    if machine in ("wsl", "windows_manual"):
+        own_runners.start(ctx.config.get("WSL_RUNNER_DISTRO"))
+    ctx.ok(QCoreApplication.translate("runners", "Runner registrado en {0}.").format(name))
 
 
 def remove_runner(
-    ctx: TaskContext,
-    machine: str = "ssh",
-    host: str = "",
-    user: str = "root",
-    key: str = "",
-    port: int = 22,
-    distro: str = "",
-    repositories: list[str] | None = None,
+    ctx: TaskContext, machine: str = "ssh", every: bool = False, uninstall: bool = False
 ) -> None:
-    """Unregister the runner of the machine from each chosen repo."""
-    chosen = _chosen(list(repositories or []))
-    login = owner(ctx)
-    tokens = _tokens(ctx, login, chosen, "remove")
-    if machine == "windows":
-        _on_windows(ctx, ["remove", "-Owner", login, "-Repositories", ",".join(chosen)], tokens)
-    elif machine == "wsl":
-        _in_wsl(ctx, distro, ["remove", login, *chosen], tokens)
-    else:
-        _by_ssh(ctx, _ssh_entry(ctx, host, user, key, port), ["remove", login, *chosen], tokens)
-    ctx.ok(
-        QCoreApplication.translate("runners", "Runner quitado de {0}.").format(", ".join(chosen))
-    )
+    """Unregister the runner of the open repo from the machine.
 
-
-def _services(ctx: TaskContext) -> list[str]:
-    """Return the services of the runners of this Windows."""
-    listed = ctx.capture(
-        ["powershell", "-NoProfile", "-Command", "(Get-Service 'actions.runner.*').Name"],
-        timeout=60.0,
-    )
-    return listed.split()
-
-
-def run_runners(ctx: TaskContext, distro: str = "") -> None:
-    """Keep the runners of this PC on while the tab is open.
-
-    On the PC of development they run only while Consola starts them
-    (runner.md of canone, «Windows»): it starts the services of
-    `runner.ps1 -Manual` and, with a distro, keeps WSL alive by
-    following the journal of its runners. WSL stops a distro when its
-    last session ends, even with the runner running as a service.
-    Closing the tab stops them.
+    With `every`, the runners of every repo of the account that GitHub
+    sees on that machine, by its name. With `uninstall`, the program
+    then takes the runners off the machine; it fails, and removes
+    nothing, if another repo keeps its runner there. A public repo can
+    remove the runner it should not have had.
     """
-    services = _services(ctx) if HOST.system == "Windows" else []
-    if not services and not distro:
-        raise TaskError(QCoreApplication.translate("runners", "Esta PC no tiene runners."))
-
-    def stop() -> None:
-        for service in services:
-            subprocess.run(["sc.exe", "stop", service], check=False, capture_output=True)
-
-    ctx.on_cancel(stop)
-    try:
-        for service in services:
-            ctx.run(["sc.exe", "start", service])
-        if distro:
-            ctx.run(
-                _wsl(
-                    distro, "journalctl", "--follow", "--no-hostname", "--unit", "actions.runner.*"
-                ),
-                check=False,
+    login, name = _repository(ctx, private=False)
+    entry = _linux_entry(ctx) if machine == "ssh" else None
+    repositories = [name]
+    if every or uninstall:
+        runner = runner_name(ctx.config, machine)
+        found = repositories_on(ctx.capture, login, runner)
+        ctx.info(
+            QCoreApplication.translate("runners", "{0} sirve a: {1}.").format(
+                runner, ", ".join(found) or QCoreApplication.translate("runners", "ninguno")
             )
-        else:
-            ctx.info(
+        )
+        others = [repository for repository in found if repository != name]
+        if every:
+            repositories = found
+        elif others:
+            raise TaskError(
                 QCoreApplication.translate(
-                    "runners", "Los runners corren hasta cerrar la pestaña."
-                )
+                    "runners",
+                    "La máquina no se desinstala: quedan los runners de {0}. Marca «Quitar los "
+                    "runners de todos los repos».",
+                ).format(", ".join(others))
             )
-            ctx.wait_cancelled()
-    finally:
-        stop()
+        elif name not in found:
+            repositories = list[str]()
+    if not repositories and not uninstall:
+        ctx.ok(QCoreApplication.translate("runners", "La máquina no tiene runners que quitar."))
+        return
+    tokens = _tokens(ctx, login, repositories, "remove") if repositories else ""
+    windows = ["remove", "-Owner", login]
+    windows += ["-Repositories", ",".join(repositories)] if repositories else []
+    windows += ["-Uninstall"] if uninstall else []
+    if machine in ("windows", "windows_manual"):
+        _on_windows(ctx, windows, tokens)
+    elif machine == "windows_ssh":
+        _windows_by_ssh(ctx, windows, tokens)
+    else:
+        linux = ["remove", login, *repositories] + (["--uninstall"] if uninstall else [])
+        _on_linux(ctx, machine, linux, tokens, entry)
+    if repositories:
+        ctx.ok(
+            QCoreApplication.translate("runners", "Runner quitado de {0}.").format(
+                ", ".join(repositories)
+            )
+        )
+    if uninstall:
+        ctx.ok(QCoreApplication.translate("runners", "Máquina desinstalada."))
 
 
-def runner_jobs(ctx: TaskContext, jobs: list[str] | None = None, runner: str = "") -> None:
-    """Show where each job of the repo runs, and move the chosen ones.
+def runners_power(ctx: TaskContext, state: str = "on") -> None:
+    """Start or stop the runners of this PC that follow Consola.
 
-    A public repo runs only on GitHub.
+    Those of Windows that do not start with Windows, and the session
+    that keeps alive the distro of WSL. Stopped, they stay so until they
+    are started again or Consola opens again; a running job is cut.
     """
-    repo, _ = _repo(ctx.root)
-    found = canone.runner_variables(ctx.root)
+    if state == "on":
+        started = own_runners.start_now(ctx.config.get("WSL_RUNNER_DISTRO"))
+        if not started:
+            raise TaskError(
+                QCoreApplication.translate("runners", "Esta PC no tiene runners que arrancar.")
+            )
+        ctx.ok(
+            QCoreApplication.translate("runners", "Encendidos: {0}.").format(", ".join(started))
+        )
+    else:
+        stopped = own_runners.stop()
+        ctx.ok(
+            QCoreApplication.translate("runners", "Apagados: {0}.").format(
+                ", ".join(stopped) or QCoreApplication.translate("runners", "ninguno")
+            )
+        )
+
+
+def _build_tools() -> bool | None:
+    """Return whether this PC has the Build Tools with MSVC x64.
+
+    The installers of Windows need them (runner.md of canone,
+    «Windows»). None outside Windows, where it is not known.
+    """
+    if HOST.system != "Windows":
+        return None
+    vswhere = (
+        Path(os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)"))
+        / "Microsoft Visual Studio"
+        / "Installer"
+        / "vswhere.exe"
+    )
+    if not vswhere.is_file():
+        return False
+    found = subprocess.run(
+        [str(vswhere), "-latest", "-products", "*", "-requires"]
+        + ["Microsoft.VisualStudio.Component.VC.Tools.x86.x64", "-property", "installationPath"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    return bool(found.stdout.strip())
+
+
+def _windows_build_tools(registered: list[dict[str, Any]], config: Config) -> bool | None:
+    """Return whether the PC of the repo's Windows runner has them.
+
+    `runner.ps1` names it `<PC>-windows`: if it is this PC's, they are
+    looked for here; if it is another's, on the Windows PC of the
+    machine's settings, by SSH. None when it is not known.
+    """
+    names = {
+        str(runner.get("name", "")).lower()
+        for runner in registered
+        if "windows" in {str(label["name"]).lower() for label in runner.get("labels", [])}
+    }
+    if not names:
+        return None
+    if f"{_computer()}-windows".lower() in names:
+        return _build_tools()
+    if config.get("WINDOWS_RUNNER_HOST"):
+        return _remote_build_tools(config)
+    return None
+
+
+def job_state(
+    capture: Callable[..., str], root: Path, config: Config
+) -> tuple[str, dict[str, list[str]], dict[str, str], Marks]:
+    """Return the repo, its jobs, its GitHub variables and their boxes.
+
+    The same for the panel, which draws the boxes, and for the task,
+    which moves only those that can change.
+    """
+    repo, _ = _repo(root)
+    found = canone.runner_variables(root)
     if not found:
         raise TaskError(
             QCoreApplication.translate(
@@ -356,30 +564,56 @@ def runner_jobs(ctx: TaskContext, jobs: list[str] | None = None, runner: str = "
         )
     gh = _gh()
     listed = json.loads(
-        ctx.capture(
-            [*gh, "variable", "list", "--repo", repo, "--json", "name,value"], timeout=30.0
-        )
+        capture([*gh, "variable", "list", "--repo", repo, "--json", "name,value"], timeout=30.0)
     )
     values = {item["name"]: item["value"] for item in listed}
-    chosen = list(jobs or [])
-    if chosen:
-        if runner not in canone.RUNNER_VALUES:
-            raise TaskError(QCoreApplication.translate("runners", "Elige dónde corren."))
-        private = ctx.capture([*gh, "api", f"repos/{repo}", "--jq", ".private"], timeout=30.0)
-        if private.strip() != "true" and canone.runner_labels(runner):
-            raise TaskError(
-                QCoreApplication.translate(
-                    "runners",
-                    "{0} es público: corre solo en GitHub, porque el pull request de cualquiera "
-                    "correría en la máquina.",
-                ).format(repo)
-            )
-        for variable in chosen:
-            ctx.run([*gh, "variable", "set", variable, "--repo", repo, "--body", runner])
-            values[variable] = runner
-    for variable, names in found.items():
-        value = values.get(variable) or QCoreApplication.translate("runners", "falta")
-        ctx.info(f"{variable}  {value}  ←  {', '.join(names)}")
+    private = capture([*gh, "api", f"repos/{repo}", "--jq", ".private"], timeout=30.0)
+    registered = json.loads(
+        capture([*gh, "api", f"repos/{repo}/actions/runners", "--jq", ".runners"], timeout=30.0)
+    )
+    marks = canone.job_marks(
+        found,
+        values,
+        private=private.strip() == "true",
+        registered=registered,
+        build_tools=(
+            _windows_build_tools(registered, config) if "RUNNER_DESKTOP_WINDOWS" in found else None
+        ),
+    )
+    return repo, found, values, marks
+
+
+def runner_jobs(
+    ctx: TaskContext, ci: list[str] | None = None, release: list[str] | None = None
+) -> None:
+    """Put each checked job on its own runner, the rest on GitHub.
+
+    Each job keeps its system: the box only chooses between GitHub's
+    machine and the runner of its own. A job that cannot move
+    (`canone.job_marks`) is left as it is.
+    """
+    repo, found, values, marks = job_state(ctx.capture, ctx.root, ctx.config)
+    chosen = set(ci or []) | set(release or [])
+    for variable in found:
+        # A job that cannot go to its runner stays where it is if
+        # checked (`canone.job_marks`): only GitHub is always open.
+        if variable in marks.disabled or (variable in chosen and variable in marks.reasons):
+            continue
+        system = canone.runner_system(values[variable])
+        wanted = canone.RUNNERS[system][1 if variable in chosen else 0]
+        if json.loads(values[variable]) == json.loads(wanted):
+            continue
+        ctx.run([*_gh(), "variable", "set", variable, "--repo", repo, "--body", wanted])
+        values[variable] = wanted
+    for variable in found:
+        value = values.get(variable)
+        where = (
+            QCoreApplication.translate("runners", "runner propio")
+            if value and canone.runner_labels(value)
+            else QCoreApplication.translate("runners", "GitHub")
+        )
+        reason = marks.reasons.get(variable, "")
+        ctx.info(f"{marks.labels[variable]}: {where}" + (f"  ({reason})" if reason else ""))
     for variable in sorted(set(values) - set(found)):
         if variable.startswith("RUNNER_"):
             ctx.warn(
@@ -432,5 +666,5 @@ def bind_all() -> None:
     """Register the group's functions in the catalog."""
     registry.bind("install_runner", install_runner)
     registry.bind("remove_runner", remove_runner)
-    registry.bind("run_runners", run_runners)
     registry.bind("runner_jobs", runner_jobs)
+    registry.bind("runners_power", runners_power)

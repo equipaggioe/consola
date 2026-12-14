@@ -35,6 +35,23 @@ class Facet:
     part: int
 
 
+@dataclass(frozen=True)
+class Marks:
+    """What a queried source says of each box: what is true now.
+
+    The boxes of «Dónde corre» show where each job runs today, as
+    GitHub says, and not what was checked last time. A box in
+    `disabled` cannot change; `reasons` says why a box cannot change or
+    cannot be checked, in its tooltip. `labels` add to those of the
+    values what only the source knows, like the job's system.
+    """
+
+    checked: frozenset[str] = frozenset()
+    disabled: frozenset[str] = frozenset()
+    reasons: dict[str, str] = field(default_factory=dict)
+    labels: dict[str, str] = field(default_factory=dict)
+
+
 @dataclass
 class AxisDef:
     """An axis that generates options in the parameters panel.
@@ -137,6 +154,23 @@ class AxisDef:
         # feature instead of a long one with all the combinations.
     )
     facet_sep: str = ";"  # what splits the value to get its features
+    # only select='many' with a `source`: what the source says is
+    # checked now and what cannot change (`Marks`). The panel fills it,
+    # and it wins over the defaults and over what was checked before.
+    marks: Marks | None = None
+    # only an option axis: False draws no title above its options, when
+    # the button's name already says what they choose.
+    heading: bool = True
+    # only an option axis: its options go in a section of their own,
+    # with this title in place of «Opciones» and none above them.
+    section: str = ""
+    # only a box: the name of another box. Checked, this one is enabled.
+    enabled_by: str = ""
+    # only a box: a check of `catalog.box_check` that also enables it,
+    # asked in a thread with the other options chosen: «Desinstalar la
+    # máquina» when no other repo keeps its runner there. Neither the
+    # other box nor the check, this one is disabled and unchecked.
+    enabled_if: str = ""
 
     uses_env: dict[str, set[str]] = field(
         default_factory=dict
@@ -257,8 +291,11 @@ class AxisDef:
     def starts_checked(self, value: str) -> bool:
         """Return whether this box starts checked.
 
-        `defaults` wins over the flag.
+        What the source says (`marks`) wins; then `defaults`, then the
+        flag.
         """
+        if self.marks is not None:
+            return value in self.marks.checked
         if self.defaults:
             return value in self.defaults
         return self.checked_by_default

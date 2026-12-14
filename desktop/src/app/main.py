@@ -12,7 +12,7 @@ from PySide6.QtWidgets import QApplication
 import app.rc_resources  # noqa: F401
 from app import theme
 from app.api import http
-from app.services import language
+from app.services import language, own_runners, params_store
 from app.services.catalog import load_catalog
 from app.services.tasks import bind_all
 from app.windows.main_window import MainWindow
@@ -49,6 +49,12 @@ def main() -> None:
     # Show main window
     window = MainWindow()
     window.show()
+
+    # The runners of this PC that run only while Consola is open
+    # (`services/own_runners.py`).
+    machine = params_store.machine_env()
+    own_runners.start(machine["WSL_RUNNER_DISTRO"])
+    app.aboutToQuit.connect(own_runners.stop)
 
     sys.exit(app.exec())
 

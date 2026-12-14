@@ -7,12 +7,14 @@ from typing import Any, override
 from PySide6.QtCore import QObject, QThread, Signal
 
 from app.services.catalog import (
+    box_check,
     preview_checks,
+    queried_marks,
     queried_values,
 )
 from app.services.envfile import Config
 from app.services.errors import TaskError
-from app.services.registry import Capability
+from app.services.registry import Capability, Marks
 
 
 class AxesLoader(QThread):
@@ -54,6 +56,7 @@ class AxesLoader(QThread):
     def run(self) -> None:
         resolved: dict[str, Any] = {}
         errors: dict[str, str] = {}
+        marked: dict[str, Marks] = {}
         for axis in self._capability.axes:
             if not axis.is_queried:
                 continue
@@ -61,6 +64,9 @@ class AxesLoader(QThread):
                 resolved[axis.name] = queried_values(
                     axis.source, refresh=self._refresh, config=self._config, root=self._root
                 )
+                marks = queried_marks(axis.source, root=self._root, config=self._config)
+                if marks is not None:
+                    marked[axis.name] = marks
             except TaskError as exc:
                 # The axis stays empty and the panel says why
                 # (ADR-0076).
@@ -85,7 +91,38 @@ class AxesLoader(QThread):
                 resolved[PREVIEW] = nothing
                 errors[PREVIEW] = str(exc)
         resolved[ERRORS] = errors
+        resolved[MARKS] = marked
         self.ready.emit(resolved)
+
+
+class BoxCheck(QThread):
+    """Ask `catalog.box_check` without freezing the window."""
+
+    ready = Signal(str, str, str)
+
+    def __init__(
+        self,
+        axis: str,
+        key: str,
+        check: str,
+        kwargs: dict[str, Any],
+        config: Config,
+        root: str,
+        parent: QObject | None = None,
+    ) -> None:
+        """Keep what the check needs, and where its answer goes."""
+        super().__init__(parent)
+        self._axis = axis
+        self._key = key
+        self._check = check
+        self._kwargs = kwargs
+        self._config = config
+        self._root = root
+
+    @override
+    def run(self) -> None:
+        reason = box_check(self._check, self._kwargs, config=self._config, root=self._root)
+        self.ready.emit(self._axis, self._key, reason)
 
 
 # The key the inventory of «what is running» travels under in the
@@ -96,3 +133,5 @@ LIVE = "@live"
 PREVIEW = "@preview"
 # And that of the axes whose query failed, each with its reason.
 ERRORS = "@errors"
+# And that of what the source says is checked now (`Marks`).
+MARKS = "@marks"

@@ -63,6 +63,8 @@ class Setting:
         return QCoreApplication.translate("settings", self.default_hint)
 
 
+# The buttons that install a runner of its own or remove it.
+_RUNNER = ("install_runner", "remove_runner", "runners_power", "runner_jobs")
 # VPS keys any operation reaching the server needs.
 _VPS_REACH = (
     "ssh_login",
@@ -627,7 +629,7 @@ SETTINGS: tuple[Setting, ...] = (
     # VPSs, and its file sits in `~/.ssh` like the local key's.
     Setting(
         "OFFLINE_KEY",
-        QT_TRANSLATE_NOOP("settings", "Máquina"),
+        QT_TRANSLATE_NOOP("settings", "General"),
         QT_TRANSLATE_NOOP("settings", "Llave externa"),
         default="~/.ssh/vps_offline.pub",
         scope="machine",
@@ -637,7 +639,7 @@ SETTINGS: tuple[Setting, ...] = (
     # come from its `plantilla/infra/` (ADR-0059).
     Setting(
         "CANONE_DIR",
-        QT_TRANSLATE_NOOP("settings", "Máquina"),
+        QT_TRANSLATE_NOOP("settings", "General"),
         QT_TRANSLATE_NOOP("settings", "Carpeta de canone"),
         scope="machine",
         required_by=(
@@ -655,17 +657,105 @@ SETTINGS: tuple[Setting, ...] = (
     # journal.
     Setting(
         "LOGS",
-        QT_TRANSLATE_NOOP("settings", "Máquina"),
+        QT_TRANSLATE_NOOP("settings", "General"),
         QT_TRANSLATE_NOOP("settings", "Destino de logs"),
         scope="machine",
         used_by=("bootstrap_vps", "install_software"),
     ),
     Setting(
         "LOGS_KEY",
-        QT_TRANSLATE_NOOP("settings", "Máquina"),
+        QT_TRANSLATE_NOOP("settings", "General"),
         QT_TRANSLATE_NOOP("settings", "Llave de logs"),
         scope="machine",
         used_by=("bootstrap_vps",),
+    ),
+    # runner.md of canone: the machines of the runners of their own.
+    # The data of each are kept, and each button chooses which. «Jobs a
+    # la vez» is `runner.py --jobs`: it belongs to the machine, since it
+    # holds for every repo and depends on its cores and memory, and each
+    # install sets it again.
+    Setting(
+        "LINUX_RUNNER_HOST",
+        QT_TRANSLATE_NOOP("settings", "Runner de Linux"),
+        QT_TRANSLATE_NOOP("settings", "Host SSH"),
+        scope="machine",
+        used_by=_RUNNER,
+    ),
+    Setting(
+        "LINUX_RUNNER_PORT",
+        QT_TRANSLATE_NOOP("settings", "Runner de Linux"),
+        QT_TRANSLATE_NOOP("settings", "Puerto SSH"),
+        default="22",
+        scope="machine",
+        used_by=_RUNNER,
+    ),
+    Setting(
+        "LINUX_RUNNER_USER",
+        QT_TRANSLATE_NOOP("settings", "Runner de Linux"),
+        QT_TRANSLATE_NOOP("settings", "Cuenta SSH"),
+        default="root",
+        scope="machine",
+        used_by=_RUNNER,
+    ),
+    Setting(
+        "LINUX_RUNNER_KEY",
+        QT_TRANSLATE_NOOP("settings", "Runner de Linux"),
+        QT_TRANSLATE_NOOP("settings", "Llave SSH de ~/.ssh"),
+        scope="machine",
+        used_by=_RUNNER,
+    ),
+    Setting(
+        "LINUX_RUNNER_JOBS",
+        QT_TRANSLATE_NOOP("settings", "Runner de Linux"),
+        QT_TRANSLATE_NOOP("settings", "Jobs a la vez por SSH"),
+        default="1",
+        scope="machine",
+        used_by=_RUNNER,
+    ),
+    Setting(
+        "WSL_RUNNER_DISTRO",
+        QT_TRANSLATE_NOOP("settings", "Runner de Linux"),
+        QT_TRANSLATE_NOOP("settings", "Distro de WSL"),
+        scope="machine",
+        used_by=_RUNNER,
+    ),
+    Setting(
+        "WSL_RUNNER_JOBS",
+        QT_TRANSLATE_NOOP("settings", "Runner de Linux"),
+        QT_TRANSLATE_NOOP("settings", "Jobs a la vez en WSL"),
+        default="1",
+        scope="machine",
+        used_by=_RUNNER,
+    ),
+    # A Windows PC with OpenSSH, entered with an administrator account.
+    Setting(
+        "WINDOWS_RUNNER_HOST",
+        QT_TRANSLATE_NOOP("settings", "Runner de Windows"),
+        QT_TRANSLATE_NOOP("settings", "Host SSH"),
+        scope="machine",
+        used_by=_RUNNER,
+    ),
+    Setting(
+        "WINDOWS_RUNNER_PORT",
+        QT_TRANSLATE_NOOP("settings", "Runner de Windows"),
+        QT_TRANSLATE_NOOP("settings", "Puerto SSH"),
+        default="22",
+        scope="machine",
+        used_by=_RUNNER,
+    ),
+    Setting(
+        "WINDOWS_RUNNER_USER",
+        QT_TRANSLATE_NOOP("settings", "Runner de Windows"),
+        QT_TRANSLATE_NOOP("settings", "Cuenta SSH"),
+        scope="machine",
+        used_by=_RUNNER,
+    ),
+    Setting(
+        "WINDOWS_RUNNER_KEY",
+        QT_TRANSLATE_NOOP("settings", "Runner de Windows"),
+        QT_TRANSLATE_NOOP("settings", "Llave SSH de ~/.ssh"),
+        scope="machine",
+        used_by=_RUNNER,
     ),
 )
 
@@ -680,7 +770,9 @@ GROUP_ORDER = (
     QT_TRANSLATE_NOOP("settings", "Builds"),
     QT_TRANSLATE_NOOP("settings", "Marca"),
     QT_TRANSLATE_NOOP("settings", "Capturas"),
-    QT_TRANSLATE_NOOP("settings", "Máquina"),
+    QT_TRANSLATE_NOOP("settings", "General"),
+    QT_TRANSLATE_NOOP("settings", "Runner de Linux"),
+    QT_TRANSLATE_NOOP("settings", "Runner de Windows"),
 )
 
 # The repo's guards (`PROTECT_*`) are NOT here and are no `Setting`:
@@ -726,9 +818,21 @@ def get_setting(key: str) -> Setting | None:
 def names(keys: list[str] | tuple[str, ...]) -> str:
     """Return the keys as the form labels them, comma separated.
 
-    A key with no declaration reads as it is.
+    A label two keys share goes after its group, as the form shows it
+    under its title: «Runner de Windows: Host SSH». A key with no
+    declaration reads as it is.
     """
-    return ", ".join(s.display if (s := get_setting(k)) else k for k in keys)
+    return ", ".join(_named(k) for k in keys)
+
+
+def _named(key: str) -> str:
+    setting = get_setting(key)
+    if setting is None:
+        return key
+    if sum(s.label == setting.label for s in SETTINGS) > 1:
+        group = QCoreApplication.translate("settings", setting.group)
+        return f"{group}: {setting.display}"
+    return setting.display
 
 
 def required_keys_for(capability_id: str) -> list[str]:

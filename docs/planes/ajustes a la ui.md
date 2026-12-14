@@ -1,9 +1,12 @@
-crear yba forma pra  guardar los setting de maquira y demas datos globales
+crear una forma para  guardar los setting de maquira y demas datos globales
 
 cuando no hay  datos nuevos,  mostrar guardar como dehabilitado, lo similar con recargar cuando los datos cambiaron
 
-cambiar publicar sin preguntar si hay cambios sin comitear
-quitar el porpmt quitar igual sin eso cambios
+que los candado en barra de estado no estn tan separados
+
+que indican los indicadores de los paquetes en  la barra de estado?
+
+un instaldor pra el fluter y flet base
 
 
 Ejecutar ahora borra o aplica de verdad, y el ▶ del buscador también
@@ -13,7 +16,6 @@ quitar informacion innecesaria como : Todavía no hay un superadministrador. Reg
 
 
 
-separar mas los encabezados
 
 
 

@@ -44,6 +44,7 @@ La dirección es estricta: la interfaz (`windows/`, `dialogs/`, `widgets/` y `mo
 | `vps.py` | Rutas del repo desplegado, los servicios systemd y su journal |
 | `database.py` | Resolver la base local o la remota por túnel, y el canal de superusuario |
 | `runner.py` | Corre el código del repo con el venv de aquí, contra la base local |
+| `own_runners.py` | Los runners de esta PC que corren solo mientras Consola está abierta: los arranca al abrirse y los detiene al cerrarse |
 | `db_explorer.py` | Introspección de solo lectura sobre `pg_catalog` |
 | `db_models.py` | Los modelos del repo, importados con su propio Python, para comparar contra la base |
 | `versioning.py` | Leer y subir la versión de `pubspec.yaml`, `package.json` o `pyproject.toml` |
@@ -78,7 +79,7 @@ Un módulo por grupo del catálogo. `bind_all()` recorre los doce y reemplaza ca
 | `vps_server.py` | `systemd_action`, `view_logs` |
 | `vps_setup.py` | `refresh_known_host`, `install_software`, `load_credentials`, `load_setup_code`, `bootstrap_vps` |
 | `vps_release.py` | `publish_release`, `deploy_version` |
-| `runners.py` | `install_runner`, `remove_runner`, `run_runners`, `runner_jobs` |
+| `runners.py` | `install_runner`, `remove_runner`, `runner_jobs`, `runners_power` |
 | `database.py` | Los doce del grupo Base de datos |
 | `utils.py` | Limpieza, Cloudflare, `verify_canone`, `update_copies`, sincronización y los cinco de SDK |
 | `payloads.py` | La excepción deliberada: programas Python que viajan por `-c` al intérprete del proyecto |
@@ -110,4 +111,4 @@ El icono de la app es `icon.png`, de 1024 × 1024 px: el rombo de la barra de t�
 
 ## 6. Arranque
 
-`main.py` registra los recursos compilados al importar `rc_resources`, y después hace siete cosas, en orden: fija el escalado de alta densidad, crea la `QApplication`, aplica el idioma con `language.install()` ([04](04_conceptos_transversales.md) §10), crea el único `QNetworkAccessManager` con `http.start()`, llama a `load_catalog()` y a `bind_all()`, aplica el tema con `theme.apply()` y muestra la ventana. El catálogo se arma una sola vez por proceso; lo que depende del repo se resuelve después, cada vez que se dibuja un panel ([10](10_catalogo_de_capacidades.md)).
+`main.py` registra los recursos compilados al importar `rc_resources`, y después hace ocho cosas, en orden: fija el escalado de alta densidad, crea la `QApplication`, aplica el idioma con `language.install()` ([04](04_conceptos_transversales.md) §10), crea el único `QNetworkAccessManager` con `http.start()`, llama a `load_catalog()` y a `bind_all()`, aplica el tema con `theme.apply()`, muestra la ventana y arranca los runners de esta PC que siguen a Consola (`own_runners.start`), que detiene al salir. El catálogo se arma una sola vez por proceso; lo que depende del repo se resuelve después, cada vez que se dibuja un panel ([10](10_catalogo_de_capacidades.md)).
