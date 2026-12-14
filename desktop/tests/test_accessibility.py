@@ -43,11 +43,15 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QAbstractButton,
     QAbstractScrollArea,
+    QAbstractSpinBox,
     QApplication,
     QCheckBox,
+    QComboBox,
     QLabel,
     QLineEdit,
     QMenuBar,
+    QPlainTextEdit,
+    QTextEdit,
     QToolButton,
     QWidget,
 )
@@ -64,6 +68,10 @@ SCREEN_200 = (960, 500)
 TARGET = 24
 # The thin side of the grip of a splitter.
 GRIP = 5
+# The fields: what one writes in or chooses from, unless read only.
+FIELDS = (QLineEdit, QAbstractSpinBox, QComboBox, QTextEdit, QPlainTextEdit)
+# The pixels each way across the side of a field.
+SIDE = 4
 # The roles of what one presses, checks or writes in.
 INTERACTIVE = {
     QAccessible.Role.Button,
@@ -240,8 +248,8 @@ def test_glyphs_contrast(screen: Screen) -> None:
 
     The color that covers most of it is its background, and the one of
     its pixels that contrasts most with it, the glyph. A field's outline
-    is `outline`, which `tokens.py --check` checks. The grip of a
-    splitter is no glyph: the gap between the panels shows it.
+    is measured by `test_fields_outlined`. The grip of a splitter is no
+    glyph: the gap between the panels shows it.
     """
     failures = []
     for widget in both_sizes(screen.window):
@@ -258,6 +266,70 @@ def test_glyphs_contrast(screen: Screen) -> None:
         best = max((ratio(pixel, under) for pixel in pixels), default=1.0)
         if best < 3:
             failures.append(f"{name(widget)} {best:.2f}")
+    assert not failures
+
+
+def writes(widget: QWidget) -> bool:
+    """Return whether one writes in it or chooses from it.
+
+    Read only, it shows a text: a log, for example.
+    """
+    if isinstance(widget, (QLineEdit, QAbstractSpinBox, QTextEdit, QPlainTextEdit)):
+        return not widget.isReadOnly()
+    return isinstance(widget, QComboBox)
+
+
+def side(widget: QWidget) -> tuple[list[QColor], QColor | None]:
+    """Return the pixels of a field's side, and the color just outside.
+
+    A row of `SIDE` px each way across its left side at mid height, or
+    across its right side if the left one touches the window. The
+    pixels go from outside in; there is no outside past the window.
+    """
+    window = widget.window()
+    middle = widget.height() // 2
+    left = widget.mapTo(window, QPoint(0, middle))
+    right = widget.mapTo(window, QPoint(widget.width(), middle))
+    across = left.x() - SIDE if left.x() >= SIDE else right.x() - SIDE
+    row = QRect(across, left.y(), 2 * SIDE, 1)
+    image = window.grab(row.intersected(window.rect())).toImage()
+    pixels = [QColor(image.pixel(x, 0)) for x in range(image.width())]
+    if left.x() < SIDE:
+        pixels.reverse()
+    whole = window.rect().contains(row)
+    half = len(pixels) // 2
+    return pixels[half:] if whole else pixels, pixels[0] if whole else None
+
+
+def test_fields_outlined(screen: Screen) -> None:
+    """1.4.11: a field shows where it is at 3:1.
+
+    A pixel of its side contrasts 3:1 with its inside and with what is
+    outside, or its inside does with what is outside. Its inside is the
+    color that covers most of it. A field inside another one, such as
+    the editor of a spin box, is the other one; one scrolled out of
+    view is measured when it shows.
+    """
+    failures = []
+    for widget in shown(screen.window):
+        if not writes(widget) or isinstance(widget.parentWidget(), FIELDS):
+            continue
+        if widget.visibleRegion().boundingRect() != widget.rect():
+            continue
+        inside = background(drawn(widget))
+        if inside is None:
+            continue
+        pixels, outside = side(widget)
+        filled = outside is not None and ratio(inside, outside) >= 3
+        edge = max(
+            (
+                min(ratio(p, inside), ratio(p, outside) if outside is not None else math.inf)
+                for p in pixels
+            ),
+            default=1.0,
+        )
+        if not filled and edge < 3:
+            failures.append(f"{name(widget)} {edge:.2f}")
     assert not failures
 
 

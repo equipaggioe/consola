@@ -12,8 +12,8 @@ Ejecutar ahora borra o aplica de verdad, y el ▶ del buscador también
 quitar informacion innecesaria como : Todavía no hay un superadministrador. Regístrate como el primero con el código que dio Consola al instalar: creas la passkey de tu cuenta en este dispositivo.
 
 
-que el wrap en consola empiece abajo del texto, dejando la fecha y el tipo
 
+separar mas los encabezados
 
 
 
