@@ -994,7 +994,7 @@ class TabPanel(ReorderableBar):
             self.params_stack.setCurrentIndex(0)
             self.deduced_stack.setCurrentIndex(0)
             self.run_footer.setCurrentIndex(0)
-            self.env_panel.filter_for(None)
+            self._filter_config(None)
             self.info_panel.set_capability(None)
             self.info_section.set_expanded(False, announce=False)
             # Parameters stays open: it is its default state, even if it
@@ -1099,7 +1099,7 @@ class TabPanel(ReorderableBar):
             # `refresh`, so what expires fast is asked again and the
             # SDK's large catalogs stay from the cache.
             panel.reload_catalogs()
-            self.env_panel.filter_for(panel.relevant_keys())
+            self._filter_config(panel.relevant_keys())
             self.info_panel.set_capability(panel.capability)
             # Opening an action opens its parameters; if it was folded
             # by hand, it opens again: it is what the click went looking
@@ -1110,8 +1110,13 @@ class TabPanel(ReorderableBar):
             self.params_stack.setCurrentIndex(0)
             self.deduced_stack.setCurrentIndex(0)
             self.run_footer.setCurrentIndex(0)
-            self.env_panel.filter_for(None)
+            self._filter_config(None)
             self.info_panel.set_capability(None)
+
+    def _filter_config(self, keys: set[str] | None) -> None:
+        """Filter both configurations by what the open action reads."""
+        self.env_panel.filter_for(keys)
+        self.machine_panel.filter_for(keys)
 
     def _refilter_env(self, panel: ParamsPanel) -> None:
         """Refilter the settings when a value is marked or unmarked.
@@ -1121,7 +1126,7 @@ class TabPanel(ReorderableBar):
         looked at.
         """
         if self.current_params() is panel:
-            self.env_panel.filter_for(panel.relevant_keys())
+            self._filter_config(panel.relevant_keys())
 
     def reload_machine(self) -> None:
         """Reread the machine keys that another form saved."""

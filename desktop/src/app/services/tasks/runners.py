@@ -376,6 +376,44 @@ def others_on(config: Config, root: Path, machine: str) -> list[str]:
     return [repository for repository in found if repository != name]
 
 
+# The machines «Quitar runner propio» can offer, with the keys each
+# needs.
+_MACHINES = {
+    "wsl": ("WSL_RUNNER_DISTRO",),
+    "ssh": ("LINUX_RUNNER_HOST", "LINUX_RUNNER_KEY"),
+    "windows": (),
+    "windows_ssh": ("WINDOWS_RUNNER_HOST", "WINDOWS_RUNNER_USER", "WINDOWS_RUNNER_KEY"),
+}
+
+
+def installed_machines(config: Config, root: Path) -> list[str]:
+    """Return the machines where the open repo has its runner.
+
+    GitHub says the names of the repo's runners, and each machine its
+    own (`runner_name`). A machine without its data, or that does not
+    answer, is left out: removing from it would fail too.
+    """
+    repo, _ = _repo(root)
+    names = process.capture(
+        [*_gh(), "api", f"repos/{repo}/actions/runners", "--jq", ".runners[].name"],
+        timeout=30.0,
+    )
+    registered = set(names.lower().split())
+    found = []
+    for machine, keys in _MACHINES.items():
+        if machine == "windows" and HOST.system != "Windows":
+            continue
+        if not all(config.get(key) for key in keys):
+            continue
+        try:
+            name = runner_name(config, machine)
+        except TaskError:
+            continue
+        if name.lower() in registered:
+            found.append(machine)
+    return found
+
+
 def _jobs(ctx: TaskContext, machine: str) -> int:
     """Return how many jobs the machine of Linux runs at a time."""
     raw = ctx.config.get("WSL_RUNNER_JOBS" if machine == "wsl" else "LINUX_RUNNER_JOBS") or "1"
@@ -393,24 +431,24 @@ def install_runner(ctx: TaskContext, machine: str = "ssh") -> None:
 
     Both are idempotent: run again, it prepares again and registers only
     what is missing. On Linux it also sets again how many jobs the
-    machine runs at a time. `windows_manual` is this PC with a service
-    that runs only while Consola is open (`services/own_runners.py`).
+    machine runs at a time. On this PC the runner takes the mode of its
+    system, «Runners de esta PC» (`services/own_runners.py`): with
+    `-Manual` unless it is `always`.
     """
     login, name = _repository(ctx, private=True)
     tokens = _tokens(ctx, login, [name], "registration")
     windows = ["install", "-Owner", login, "-Repositories", name]
     if machine == "windows":
-        _on_windows(ctx, windows, tokens)
-    elif machine == "windows_manual":
-        _on_windows(ctx, [*windows, "-Manual"], tokens)
+        always = own_runners.mode(own_runners.WINDOWS) == "always"
+        _on_windows(ctx, windows if always else [*windows, "-Manual"], tokens)
     elif machine == "windows_ssh":
         _windows_by_ssh(ctx, windows, tokens)
     else:
         jobs = _jobs(ctx, machine)
         _on_linux(ctx, machine, ["install", login, name, "--jobs", str(jobs)], tokens)
-    # The new runner starts now if it follows Consola, not on the next
-    # start: `-Manual` leaves it stopped, and WSL was just terminated.
-    if machine in ("wsl", "windows_manual"):
+    # The new runner starts now as its mode says, not on the next start:
+    # `-Manual` leaves it stopped, and WSL was just terminated.
+    if machine in ("wsl", "windows"):
         own_runners.start(ctx.config.get("WSL_RUNNER_DISTRO"))
     ctx.ok(QCoreApplication.translate("runners", "Runner registrado en {0}.").format(name))
 
@@ -457,13 +495,16 @@ def remove_runner(
     windows = ["remove", "-Owner", login]
     windows += ["-Repositories", ",".join(repositories)] if repositories else []
     windows += ["-Uninstall"] if uninstall else []
-    if machine in ("windows", "windows_manual"):
+    if machine == "windows":
         _on_windows(ctx, windows, tokens)
     elif machine == "windows_ssh":
         _windows_by_ssh(ctx, windows, tokens)
     else:
         linux = ["remove", login, *repositories] + (["--uninstall"] if uninstall else [])
         _on_linux(ctx, machine, linux, tokens, entry)
+    # Without runners, nothing keeps the distro alive.
+    if machine == "wsl" and uninstall:
+        own_runners.forget_wsl(ctx.config.require("WSL_RUNNER_DISTRO"))
     if repositories:
         ctx.ok(
             QCoreApplication.translate("runners", "Runner quitado de {0}.").format(
@@ -474,27 +515,32 @@ def remove_runner(
         ctx.ok(QCoreApplication.translate("runners", "Máquina desinstalada."))
 
 
-def runners_power(ctx: TaskContext, state: str = "on") -> None:
-    """Start or stop the runners of this PC that follow Consola.
+def runners_power(ctx: TaskContext, windows: str = "", wsl: str = "") -> None:
+    """Put the runners of this PC of each system in its mode.
 
-    Those of Windows that do not start with Windows, and the session
-    that keeps alive the distro of WSL. Stopped, they stay so until they
-    are started again or Consola opens again; a running job is cut.
+    `services/own_runners.py`. An empty mode is a system without runner,
+    which the panel does not show. Changing the start of the services of
+    Windows, to or from `always`, is `runner.ps1 mode`, and Windows asks
+    for the administrator; the rest needs no administrator. Stopping
+    cuts a running job.
     """
-    if state == "on":
-        started = own_runners.start_now(ctx.config.get("WSL_RUNNER_DISTRO"))
-        if not started:
-            raise TaskError(
-                QCoreApplication.translate("runners", "Esta PC no tiene runners que arrancar.")
+    if windows in own_runners.MODES:
+        if (windows == "always") != (own_runners.mode(own_runners.WINDOWS) == "always"):
+            _on_windows(ctx, ["mode"] if windows == "always" else ["mode", "-Manual"], "")
+        own_runners.save_mode(own_runners.WINDOWS, windows)
+        if windows != "always":
+            own_runners.windows_now(windows)
+        ctx.ok(
+            QCoreApplication.translate("runners", "Runners de Windows: {0}.").format(
+                QCoreApplication.translate("catalog", own_runners.MODE_LABELS[windows])
             )
-        ctx.ok(
-            QCoreApplication.translate("runners", "Encendidos: {0}.").format(", ".join(started))
         )
-    else:
-        stopped = own_runners.stop()
+    if wsl in own_runners.MODES:
+        own_runners.wsl_mode(ctx.config.require("WSL_RUNNER_DISTRO"), wsl)
+        own_runners.save_mode(own_runners.WSL, wsl)
         ctx.ok(
-            QCoreApplication.translate("runners", "Apagados: {0}.").format(
-                ", ".join(stopped) or QCoreApplication.translate("runners", "ninguno")
+            QCoreApplication.translate("runners", "Runners de WSL: {0}.").format(
+                QCoreApplication.translate("catalog", own_runners.MODE_LABELS[wsl])
             )
         )
 

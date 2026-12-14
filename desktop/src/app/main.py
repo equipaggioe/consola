@@ -50,8 +50,8 @@ def main() -> None:
     window = MainWindow()
     window.show()
 
-    # The runners of this PC that run only while Consola is open
-    # (`services/own_runners.py`).
+    # The runners of this PC as their mode says: those of `consola` run
+    # only while Consola is open (`services/own_runners.py`).
     machine = params_store.machine_env()
     own_runners.start(machine["WSL_RUNNER_DISTRO"])
     app.aboutToQuit.connect(own_runners.stop)

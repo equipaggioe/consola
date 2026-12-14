@@ -16,6 +16,9 @@ quitar informacion innecesaria como : Todavía no hay un superadministrador. Reg
 
 
 
+Máquina sin ningún runner: una máquina preparada pero sin runners ya no se puede desinstalar desde Consola sin instalarle uno antes.
+
+
 
 
 

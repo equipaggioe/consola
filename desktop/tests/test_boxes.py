@@ -10,7 +10,7 @@ from pytestqt.qtbot import QtBot
 from app.services import axes_loader, palettes, params_store, protection
 from app.services.catalog import load_catalog
 from app.services.projects import Project
-from app.services.registry import Capability, registry
+from app.services.registry import Capability, Marks, registry
 from app.services.settings import names
 from app.widgets.env_panel import EnvPanel
 from app.widgets.machine_panel import MachinePanel
@@ -133,6 +133,74 @@ def test_uninstalling_the_machine_alone_when_no_other_repo_has_a_runner(
     params_store.flush()
 
 
+def test_removing_shows_only_the_machines_with_a_runner(
+    tmp_path: Path, qtbot: QtBot, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The machine axis is what the query says, not the four."""
+
+    def queried(source: str, **_: object) -> tuple[list[str], dict[str, str]]:
+        assert source == "runner_machines"
+        return ["wsl"], {"wsl": "Linux en esta PC"}
+
+    monkeypatch.setattr(axes_loader, "queried_values", queried)
+    panel = opened("remove_runner", tmp_path, qtbot)
+    qtbot.waitUntil(lambda: list(panel._options["machine"]) == ["wsl"], timeout=5000)
+    params_store.flush()
+
+
+@pytest.mark.parametrize(
+    ("error", "said"),
+    [("", "no hay ninguno con el runner de este repo"), ("gh falló", "gh falló")],
+)
+def test_an_empty_machine_axis_says_why_once_read(
+    tmp_path: Path, qtbot: QtBot, monkeypatch: pytest.MonkeyPatch, error: str, said: str
+) -> None:
+    """Once read, it says there is none, or the error."""
+
+    def queried(source: str, **_: object) -> tuple[list[str], dict[str, str]]:
+        del source
+        if error:
+            raise axes_loader.TaskError(error)
+        return [], {}
+
+    monkeypatch.setattr(axes_loader, "queried_values", queried)
+    panel = opened("remove_runner", tmp_path, qtbot)
+    qtbot.waitUntil(lambda: not panel._loading, timeout=5000)
+    assert panel._empty_notes["machine"].text() == said
+    params_store.flush()
+
+
+@pytest.mark.parametrize("wsl", [True, False])
+def test_the_runners_of_this_pc_show_only_the_systems_with_one(
+    tmp_path: Path, qtbot: QtBot, monkeypatch: pytest.MonkeyPatch, wsl: bool
+) -> None:
+    """A system without runner hides; with none, the text says why."""
+    modes = ["always", "consola", "off"]
+
+    def queried(source: str, **_: object) -> tuple[list[str], dict[str, str]]:
+        return (modes, {}) if wsl and source == "pc_runners_wsl" else ([], {})
+
+    def marks(source: str, **_: object) -> Marks:
+        del source
+        return Marks(checked=frozenset({"off"}))
+
+    monkeypatch.setattr(axes_loader, "queried_values", queried)
+    monkeypatch.setattr(axes_loader, "queried_marks", marks)
+    panel = opened("runners_power", tmp_path, qtbot)
+    qtbot.waitUntil(lambda: not panel._loading, timeout=5000)
+    assert panel._option_rows["windows"].isHidden()
+    none = "Esta PC no tiene runners: se ponen con «Instalar runner propio»."
+    if wsl:
+        assert not panel._option_rows["wsl"].isHidden()
+        assert panel._options["wsl"]["off"].isChecked()
+        assert none not in panel.blockers()
+        assert panel.capability.kwargs_from(panel.payload())["wsl"] == "off"
+    else:
+        assert panel._option_rows["wsl"].isHidden()
+        assert none in panel.blockers()
+    params_store.flush()
+
+
 def test_the_machines_go_under_their_own_title(tmp_path: Path, qtbot: QtBot) -> None:
     """«Máquinas» in place of «Opciones», with no title above them."""
     panel = opened("install_runner", tmp_path, qtbot)
@@ -140,6 +208,36 @@ def test_the_machines_go_under_their_own_title(tmp_path: Path, qtbot: QtBot) -> 
     assert "MÁQUINAS" in titles
     assert "OPCIONES" not in titles
     assert panel._option_rows["machine"].findChildren(QLabel) == []
+    params_store.flush()
+
+
+def test_the_machine_keys_follow_the_chosen_machine(tmp_path: Path, qtbot: QtBot) -> None:
+    """Like the repo's: only what the chosen machine reads, or all."""
+    panel = opened("install_runner", tmp_path, qtbot)
+    machine = MachinePanel(palettes.NEUTRAL, 160)
+    qtbot.addWidget(machine)
+
+    def shown() -> set[str]:
+        return {key for key, row in machine.rows.items() if not row.isHidden()}
+
+    panel._options["machine"]["ssh"].setChecked(True)
+    machine.filter_for(panel.relevant_keys())
+    assert shown() == {
+        "CANONE_DIR",
+        "LINUX_RUNNER_HOST",
+        "LINUX_RUNNER_PORT",
+        "LINUX_RUNNER_USER",
+        "LINUX_RUNNER_KEY",
+        "LINUX_RUNNER_JOBS",
+    }
+    panel._options["machine"]["wsl"].setChecked(True)
+    machine.filter_for(panel.relevant_keys())
+    assert shown() == {"CANONE_DIR", "WSL_RUNNER_DISTRO", "WSL_RUNNER_JOBS"}
+    panel._options["machine"]["windows"].setChecked(True)
+    machine.filter_for(panel.relevant_keys())
+    assert shown() == {"CANONE_DIR"}
+    machine.filter_for(None)
+    assert shown() == set(machine.rows)
     params_store.flush()
 
 

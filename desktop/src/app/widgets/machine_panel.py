@@ -1,7 +1,8 @@
 """The keys of this machine (`Setting.scope='machine'`).
 
 The only place they edit: the repo's form leaves them out. This section
-shows all of them and saves them where they live, QSettings
+shows those the open tab may read, all of them with no tab, and saves
+them where they live, QSettings
 (`services/params_store.py::machine_env`). It starts hidden: it shows
 from the Ver menu (`services/section_visibility.py`).
 """
@@ -55,11 +56,15 @@ class MachinePanel(QWidget):
         # One block per group under its title, as in «Configuración del
         # repo»: General, Runner de Linux, Runner de Windows.
         body.setSpacing(Spacing.XL)
+        # Each row's block, to hide a title left with no rows.
+        self._row_group: dict[str, QWidget] = {}
         for group, every in settings_by_group().items():
             keys = [s.key for s in every if s.key in self.rows]
             if not keys:
                 continue
-            block = QVBoxLayout()
+            block_widget = QWidget()
+            block = QVBoxLayout(block_widget)
+            block.setContentsMargins(0, 0, 0, 0)
             block.setSpacing(6)
             header = QLabel(QCoreApplication.translate("settings", group).upper())
             header.setFont(theme.caption())
@@ -67,7 +72,8 @@ class MachinePanel(QWidget):
             block.addWidget(header)
             for key in keys:
                 block.addWidget(self.rows[key])
-            body.addLayout(block)
+                self._row_group[key] = block_widget
+            body.addWidget(block_widget)
         root.addWidget(self._body)
 
         self.footer = QFrame()
@@ -114,6 +120,23 @@ class MachinePanel(QWidget):
         """Write the form's values to QSettings."""
         params_store.save_machine_env({key: row.value() for key, row in self.rows.items()})
         self.saved.emit()
+
+    def filter_for(self, keys: set[str] | None) -> None:
+        """Show only the keys the active action claims.
+
+        The same rule as «Configuración del repo»
+        (`EnvPanel.filter_for`): what it may read with what is checked
+        now, so «Linux por SSH» shows only its keys. `None` = no filter,
+        when no tab is open: this is the only place they edit.
+        """
+        shown: set[QWidget] = set()
+        for key, row in self.rows.items():
+            visible = keys is None or key in keys
+            row.setVisible(visible)
+            if visible:
+                shown.add(self._row_group[key])
+        for block in set(self._row_group.values()):
+            block.setVisible(block in shown)
 
     def set_palette(self, pal: Palette) -> None:
         """Repaint with the palette of the repo."""

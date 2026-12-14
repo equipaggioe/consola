@@ -61,17 +61,17 @@ Formatos, claves y archivos. Lo que **significa** cada uno está en el documento
 | `CANONE_DIR` | General | Carpeta de canone | `scope='machine'` | | exige |
 | `LOGS` | General | Destino de logs | `scope='machine'` | | usa |
 | `LOGS_KEY` | General | Llave de logs | `scope='machine'` | | usa |
-| `LINUX_RUNNER_HOST` | Runner de Linux | Host SSH | `scope='machine'` | | usa |
+| `LINUX_RUNNER_HOST` | Runner de Linux | Host SSH | `scope='machine'` | | exige |
 | `LINUX_RUNNER_PORT` | Runner de Linux | Puerto SSH | `scope='machine'` | `22` | usa |
 | `LINUX_RUNNER_USER` | Runner de Linux | Cuenta SSH | `scope='machine'` | `root` | usa |
-| `LINUX_RUNNER_KEY` | Runner de Linux | Llave SSH de ~/.ssh | `scope='machine'` | | usa |
+| `LINUX_RUNNER_KEY` | Runner de Linux | Llave SSH de ~/.ssh | `scope='machine'` | | exige |
 | `LINUX_RUNNER_JOBS` | Runner de Linux | Jobs a la vez por SSH | `scope='machine'`; `runner.py --jobs` | `1` | usa |
-| `WSL_RUNNER_DISTRO` | Runner de Linux | Distro de WSL | `scope='machine'` | | usa |
+| `WSL_RUNNER_DISTRO` | Runner de Linux | Distro de WSL | `scope='machine'` | | exige |
 | `WSL_RUNNER_JOBS` | Runner de Linux | Jobs a la vez en WSL | `scope='machine'`; `runner.py --jobs` | `1` | usa |
-| `WINDOWS_RUNNER_HOST` | Runner de Windows | Host SSH | `scope='machine'` | | usa |
+| `WINDOWS_RUNNER_HOST` | Runner de Windows | Host SSH | `scope='machine'` | | exige |
 | `WINDOWS_RUNNER_PORT` | Runner de Windows | Puerto SSH | `scope='machine'` | `22` | usa |
-| `WINDOWS_RUNNER_USER` | Runner de Windows | Cuenta SSH | `scope='machine'`; de un administrador | | usa |
-| `WINDOWS_RUNNER_KEY` | Runner de Windows | Llave SSH de ~/.ssh | `scope='machine'` | | usa |
+| `WINDOWS_RUNNER_USER` | Runner de Windows | Cuenta SSH | `scope='machine'`; de un administrador | | exige |
+| `WINDOWS_RUNNER_KEY` | Runner de Windows | Llave SSH de ~/.ssh | `scope='machine'` | | exige |
 
 Una clave `kind='list'` se edita multilínea y se guarda separada por comas; al leerla, `envfile.split_list` acepta comas y saltos de línea.
 
@@ -231,7 +231,7 @@ Archivo INI: `%APPDATA%\Equipaggio\Consola.ini` en Windows y `~/.config/Equipagg
 | Runners | `install_runner` | Instalar runner propio | A |  |
 |  | `remove_runner` | Quitar runner propio | A |  |
 |  | `runner_jobs` | Jobs en el runner propio | A |  |
-|  | `runners_power` | Encender o apagar runners | A | ⌂ |
+|  | `runners_power` | Runners de esta PC | A | ⌂ |
 | Emuladores | `install_system_image` | Instalar imagen de sistema | A | ⌂ |
 |  | `create_avd` | Crear AVD | A | ⌂ |
 |  | `launch_emulator` | Abrir emulador | A | `live`, ⌂ |

@@ -17,6 +17,7 @@ from app.services import (
     fields,
     files,
     icons,
+    own_runners,
     process,
     shots,
     ssh,
@@ -239,6 +240,18 @@ PACKAGES = "packages"
 # of the CI, and those only of the release
 RUNNER_CI_JOBS = "runner_ci_jobs"
 RUNNER_RELEASE_JOBS = "runner_release_jobs"
+# the machines where the open repo has its runner
+RUNNER_MACHINES = "runner_machines"
+# The machines of a runner of its own, kept for all their buttons.
+_RUNNER_MACHINES = {
+    "wsl": QT_TRANSLATE_NOOP("catalog", "Linux en esta PC"),
+    "ssh": QT_TRANSLATE_NOOP("catalog", "Linux por SSH"),
+    "windows": QT_TRANSLATE_NOOP("catalog", "Windows en esta PC"),
+    "windows_ssh": QT_TRANSLATE_NOOP("catalog", "Windows por SSH"),
+}
+# the modes of the runners of each system of this PC, if it has one
+PC_RUNNERS_WINDOWS = "pc_runners_windows"
+PC_RUNNERS_WSL = "pc_runners_wsl"
 # the title each preview goes under in the panel, and what decides it
 PREVIEW_TITLES = {PACKAGES: QT_TRANSLATE_NOOP("catalog", "Paquetes")}
 PREVIEW_HINTS = {
@@ -301,6 +314,10 @@ def queried_values(
         return _random_secrets(config, root)
     if source in (RUNNER_CI_JOBS, RUNNER_RELEASE_JOBS):
         return _runner_jobs(root, "ci" if source == RUNNER_CI_JOBS else "release")
+    if source == RUNNER_MACHINES:
+        return _runner_machines(config, root, refresh=refresh)
+    if source in (PC_RUNNERS_WINDOWS, PC_RUNNERS_WSL):
+        return _pc_runners(source, config)
     sdk = android.resolve_sdk()
     if source == ANDROID_DEVICES:
         catalog = android.device_catalog(sdk, refresh=refresh)
@@ -422,6 +439,41 @@ def _runner_jobs(root: Path | str | None, workflow: str) -> tuple[list[str], dic
     return list(chosen), {name: canone.job_label(name, jobs) for name, jobs in chosen.items()}
 
 
+def _runner_machines(
+    config: Config | None, root: Path | str | None, *, refresh: bool = False
+) -> tuple[list[str], dict[str, str]]:
+    """Return the machines where the open repo has its runner.
+
+    Cached for a minute per repo, like the VPS's services: it asks
+    GitHub and each machine. The end of a removal asks again.
+    """
+    if config is None or not root:
+        return [], {}
+    # circular: tasks imports the registry
+    from app.services.tasks.runners import installed_machines
+
+    key = "".join(c if c.isalnum() else "-" for c in str(root))
+    found = cache.cached(
+        f"runner-machines-{key}",
+        lambda: installed_machines(config, Path(root)),
+        max_age=_FRESH,
+        refresh=refresh,
+    )
+    return list(found), {machine: _RUNNER_MACHINES[machine] for machine in found}
+
+
+def _pc_runners(source: str, config: Config | None) -> tuple[list[str], dict[str, str]]:
+    """Return the modes of a system of this PC, none without runner.
+
+    Uncached: it is state, and asking it is a second.
+    """
+    system = own_runners.WINDOWS if source == PC_RUNNERS_WINDOWS else own_runners.WSL
+    distro = config.get("WSL_RUNNER_DISTRO") if config is not None else ""
+    if not own_runners.installed(system, distro):
+        return [], {}
+    return list(own_runners.MODES), dict(own_runners.MODE_LABELS)
+
+
 # `AxisDef.enabled_if`: no other repo keeps its runner on the machine.
 RUNNERS_ALONE = "runners_alone"
 
@@ -459,9 +511,13 @@ def queried_marks(
 ) -> Marks | None:
     """Return what a queried source says is checked now, or None.
 
-    Only «Jobs en el runner propio» has it: each box shows where its job
-    runs today, as GitHub says (`runners.job_state`).
+    «Jobs en el runner propio»: each box shows where its job runs today,
+    as GitHub says (`runners.job_state`). «Runners de esta PC»: the mode
+    each system is in.
     """
+    if source in (PC_RUNNERS_WINDOWS, PC_RUNNERS_WSL):
+        system = own_runners.WINDOWS if source == PC_RUNNERS_WINDOWS else own_runners.WSL
+        return Marks(checked=frozenset({own_runners.mode(system)}))
     if source not in (RUNNER_CI_JOBS, RUNNER_RELEASE_JOBS) or not root:
         return None
     # circular: tasks imports the registry
@@ -2238,22 +2294,21 @@ def load_catalog() -> None:
     # personal account registers one runner per repo. Each chooses the
     # machine; its data are the machine's settings (`LINUX_RUNNER_*`),
     # kept for all of them.
-    machines = {
-        "ssh": QT_TRANSLATE_NOOP("catalog", "Linux por SSH"),
-        "wsl": QT_TRANSLATE_NOOP("catalog", "Linux en WSL, esta PC"),
-        "windows": QT_TRANSLATE_NOOP("catalog", "Windows, esta PC"),
-        "windows_manual": QT_TRANSLATE_NOOP(
-            "catalog", "Windows, esta PC, solo con Consola abierta"
-        ),
-        "windows_ssh": QT_TRANSLATE_NOOP("catalog", "Windows por SSH"),
-    }
+    machines = _RUNNER_MACHINES
     needs = {
         "ssh": {"LINUX_RUNNER_HOST", "LINUX_RUNNER_KEY"},
         "wsl": {"WSL_RUNNER_DISTRO"},
         "windows_ssh": {"WINDOWS_RUNNER_HOST", "WINDOWS_RUNNER_USER", "WINDOWS_RUNNER_KEY"},
     }
+    # What each machine reads without requiring it: they have a default.
+    # The jobs at a time, only on installing (`runner.py --jobs`).
+    reads = {
+        "ssh": {"LINUX_RUNNER_PORT", "LINUX_RUNNER_USER"},
+        "windows_ssh": {"WINDOWS_RUNNER_PORT"},
+    }
+    jobs = {"ssh": {"LINUX_RUNNER_JOBS"}, "wsl": {"WSL_RUNNER_JOBS"}}
 
-    def machine_axis(*values: str) -> AxisDef:
+    def machine_axis(*values: str, installs: bool = False) -> AxisDef:
         return AxisDef(
             "machine",
             list(values),
@@ -2263,6 +2318,10 @@ def load_catalog() -> None:
             default="ssh",
             labels={value: machines[value] for value in values},
             requires_env={value: needs[value] for value in values if value in needs},
+            uses_env={
+                value: reads.get(value, set()) | (jobs.get(value, set()) if installs else set())
+                for value in values
+            },
         )
 
     registry.register(
@@ -2277,7 +2336,7 @@ def load_catalog() -> None:
                 "Prepara la máquina con runner.py o runner.ps1 de canone y registra en ella el "
                 "runner de este repo. Se puede repetir.",
             ),
-            axes=[machine_axis(*machines)],
+            axes=[machine_axis(*machines, installs=True)],
             stub=True,
         )
     )
@@ -2293,8 +2352,15 @@ def load_catalog() -> None:
                 "Da de baja de la máquina el runner de este repo, o los de todos, y puede "
                 "desinstalar la máquina.",
             ),
+            # Only the machines where the repo has its runner, as
+            # GitHub and each machine say
+            # (`runners.installed_machines`).
             axes=[
-                machine_axis("ssh", "wsl", "windows", "windows_ssh"),
+                replace(
+                    machine_axis("wsl", "ssh", "windows", "windows_ssh"),
+                    values=[],
+                    source=RUNNER_MACHINES,
+                ),
                 _box(
                     "every",
                     QT_TRANSLATE_NOOP("catalog", "Quitar los runners de todos los repos"),
@@ -2352,26 +2418,34 @@ def load_catalog() -> None:
     registry.register(
         Capability(
             id="runners_power",
-            name=QT_TRANSLATE_NOOP("catalog", "Encender o apagar runners"),
+            name=QT_TRANSLATE_NOOP("catalog", "Runners de esta PC"),
             group=QT_TRANSLATE_NOOP("catalog", "Runners"),
             kind="once",
             icon="⏻",
             scope="machine",
             description=QT_TRANSLATE_NOOP(
                 "catalog",
-                "Los de Windows que corren solo mientras Consola está abierta, y el de WSL. "
-                "Apagados, siguen así hasta encenderlos o abrir Consola de nuevo.",
+                "Cuándo corren los runners de Linux y de Windows de esta PC: siempre, solo con "
+                "Consola abierta o nunca.",
             ),
+            # Each system only with a runner on this PC, marked in the
+            # mode it is in (`services/own_runners.py`).
             axes=[
                 AxisDef(
-                    "state",
-                    ["on", "off"],
+                    name,
+                    [],
                     "scope",
-                    heading=False,
-                    labels={
-                        "on": QT_TRANSLATE_NOOP("catalog", "Encender"),
-                        "off": QT_TRANSLATE_NOOP("catalog", "Apagar"),
-                    },
+                    label=label,
+                    source=source,
+                    remembered=False,
+                    hidden_empty=QT_TRANSLATE_NOOP(
+                        "catalog",
+                        "Esta PC no tiene runners: se ponen con «Instalar runner propio».",
+                    ),
+                )
+                for name, label, source in (
+                    ("wsl", QT_TRANSLATE_NOOP("catalog", "Linux"), PC_RUNNERS_WSL),
+                    ("windows", QT_TRANSLATE_NOOP("catalog", "Windows"), PC_RUNNERS_WINDOWS),
                 )
             ],
             stub=True,

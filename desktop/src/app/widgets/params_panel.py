@@ -192,6 +192,9 @@ class ParamsPanel(QWidget):
     def _on_machine_ready(self, resolved: dict[str, Any]) -> None:
         """Fill the lists the query feeds, keeping what was chosen."""
         saved = params_store.load(self.project.path, self.capability.id)
+        # Before filling: an axis left empty says «no hay ninguno», not
+        # «leyendo el catálogo…», which nothing would replace.
+        self._loading = False
         self._restoring = True
         try:
             for axis in self.capability.axes:
@@ -214,7 +217,6 @@ class ParamsPanel(QWidget):
             self._fill_preview(resolved.get(PREVIEW, ([], [])), resolved[ERRORS].get(PREVIEW, ""))
         finally:
             self._restoring = False
-        self._loading = False
         self.apply_state(saved)
         self._refresh_summary()
 
@@ -822,7 +824,7 @@ class ParamsPanel(QWidget):
             row.setContentsMargins(0, 0, 0, 0)
             row.setSpacing(4)
             self._option_rows[axis.name] = row_widget
-            if not axis.is_box and axis.heading and not axis.section:
+            if not axis.is_box and not axis.section:
                 label = QLabel(axis.display)
                 label.setFont(theme.font(Fonts.SIZE_SM))
                 row.addWidget(label)
@@ -905,14 +907,15 @@ class ParamsPanel(QWidget):
 
         if not axis.values:
             # The same text as an empty long list's watermark: the gap
-            # has to say why it is empty, not stay mute.
-            note = QLabel(
-                QCoreApplication.translate("ParamsPanel", "leyendo el catálogo…")
-                if self._loading
-                else QCoreApplication.translate("ParamsPanel", "no hay ninguno {0}").format(
-                    axis.query_place
-                )
-            )
+            # has to say why it is empty, not stay mute. A failed query
+            # says why it failed, as the boxes do.
+            if self._loading:
+                text = QCoreApplication.translate("ParamsPanel", "leyendo el catálogo…")
+            else:
+                text = axis.query_error or QCoreApplication.translate(
+                    "ParamsPanel", "no hay ninguno {0}"
+                ).format(axis.query_place)
+            note = QLabel(text)
             note.setFont(theme.font(Fonts.SIZE_XS))
             theme.ink(note, Colors.ON_SURFACE_VARIANT)
             self._empty_notes[axis.name] = note
@@ -998,7 +1001,7 @@ class ParamsPanel(QWidget):
             if row is None:
                 continue
             locked = len(axis.values) == 1 and not axis.combine
-            row.setVisible(not locked)
+            row.setVisible(not locked and not self._hidden_empty(axis))
             if locked:
                 fixed.append((axis.display, axis.text_of(axis.values[0])))
         for box, shown in self._options_boxes:
@@ -1006,6 +1009,18 @@ class ParamsPanel(QWidget):
         if fixed != self._shown_fixed:
             self._shown_fixed = fixed
             self._fill_lines(self._fixed_box, self._fixed_lines, fixed)
+
+    def _hidden_empty(self, axis: AxisDef) -> bool:
+        """Return whether an empty axis hides (`AxisDef.hidden_empty`).
+
+        Once read, and not if the query failed: the error is shown.
+        """
+        return (
+            bool(axis.hidden_empty)
+            and not axis.values
+            and not self._loading
+            and not axis.query_error
+        )
 
     def _dress_field(self, field: QWidget) -> None:
         """Paint a written field as a field of the repo."""
@@ -1409,8 +1424,12 @@ class ParamsPanel(QWidget):
         if self._loading:
             return [QCoreApplication.translate("ParamsPanel", "leyendo el catálogo…")]
         vacios = {a.name for a in self.capability.axes if a.is_discovered and not a.values}
+        # Hidden empty axes block only all together, with their text.
+        hiding = [a for a in self.capability.axes if a.hidden_empty]
+        if hiding and all(self._hidden_empty(a) for a in hiding):
+            reasons.append(QCoreApplication.translate("catalog", hiding[0].hidden_empty))
         for axis in self.capability.axes:
-            if axis.name not in vacios:
+            if axis.name not in vacios or self._hidden_empty(axis):
                 continue
             if axis.query_error:
                 # The camera's three axes fail with the same message:

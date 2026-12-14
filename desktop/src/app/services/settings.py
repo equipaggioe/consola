@@ -63,8 +63,12 @@ class Setting:
         return QCoreApplication.translate("settings", self.default_hint)
 
 
-# The buttons that install a runner of its own or remove it.
-_RUNNER = ("install_runner", "remove_runner", "runners_power", "runner_jobs")
+# The runner keys are claimed by the machine chosen in «Instalar runner
+# propio» and «Quitar runner propio» (`AxisDef.requires_env` and
+# `uses_env` of the catalog): only those of that machine show. These two
+# buttons read some without choosing a machine.
+_RUNNERS_POWER = ("runners_power",)
+_RUNNER_JOBS = ("runner_jobs",)
 # VPS keys any operation reaching the server needs.
 _VPS_REACH = (
     "ssh_login",
@@ -650,6 +654,8 @@ SETTINGS: tuple[Setting, ...] = (
             "create_spa",
             "verify_canone",
             "update_copies",
+            "install_runner",
+            "remove_runner",
         ),
     ),
     # `--logs` and `--logs-key`: Equipaggio's WireGuard endpoint and its
@@ -679,7 +685,6 @@ SETTINGS: tuple[Setting, ...] = (
         QT_TRANSLATE_NOOP("settings", "Runner de Linux"),
         QT_TRANSLATE_NOOP("settings", "Host SSH"),
         scope="machine",
-        used_by=_RUNNER,
     ),
     Setting(
         "LINUX_RUNNER_PORT",
@@ -687,7 +692,6 @@ SETTINGS: tuple[Setting, ...] = (
         QT_TRANSLATE_NOOP("settings", "Puerto SSH"),
         default="22",
         scope="machine",
-        used_by=_RUNNER,
     ),
     Setting(
         "LINUX_RUNNER_USER",
@@ -695,14 +699,12 @@ SETTINGS: tuple[Setting, ...] = (
         QT_TRANSLATE_NOOP("settings", "Cuenta SSH"),
         default="root",
         scope="machine",
-        used_by=_RUNNER,
     ),
     Setting(
         "LINUX_RUNNER_KEY",
         QT_TRANSLATE_NOOP("settings", "Runner de Linux"),
         QT_TRANSLATE_NOOP("settings", "Llave SSH de ~/.ssh"),
         scope="machine",
-        used_by=_RUNNER,
     ),
     Setting(
         "LINUX_RUNNER_JOBS",
@@ -710,14 +712,13 @@ SETTINGS: tuple[Setting, ...] = (
         QT_TRANSLATE_NOOP("settings", "Jobs a la vez por SSH"),
         default="1",
         scope="machine",
-        used_by=_RUNNER,
     ),
     Setting(
         "WSL_RUNNER_DISTRO",
         QT_TRANSLATE_NOOP("settings", "Runner de Linux"),
         QT_TRANSLATE_NOOP("settings", "Distro de WSL"),
         scope="machine",
-        used_by=_RUNNER,
+        used_by=_RUNNERS_POWER,
     ),
     Setting(
         "WSL_RUNNER_JOBS",
@@ -725,7 +726,6 @@ SETTINGS: tuple[Setting, ...] = (
         QT_TRANSLATE_NOOP("settings", "Jobs a la vez en WSL"),
         default="1",
         scope="machine",
-        used_by=_RUNNER,
     ),
     # A Windows PC with OpenSSH, entered with an administrator account.
     Setting(
@@ -733,7 +733,7 @@ SETTINGS: tuple[Setting, ...] = (
         QT_TRANSLATE_NOOP("settings", "Runner de Windows"),
         QT_TRANSLATE_NOOP("settings", "Host SSH"),
         scope="machine",
-        used_by=_RUNNER,
+        used_by=_RUNNER_JOBS,
     ),
     Setting(
         "WINDOWS_RUNNER_PORT",
@@ -741,21 +741,21 @@ SETTINGS: tuple[Setting, ...] = (
         QT_TRANSLATE_NOOP("settings", "Puerto SSH"),
         default="22",
         scope="machine",
-        used_by=_RUNNER,
+        used_by=_RUNNER_JOBS,
     ),
     Setting(
         "WINDOWS_RUNNER_USER",
         QT_TRANSLATE_NOOP("settings", "Runner de Windows"),
         QT_TRANSLATE_NOOP("settings", "Cuenta SSH"),
         scope="machine",
-        used_by=_RUNNER,
+        used_by=_RUNNER_JOBS,
     ),
     Setting(
         "WINDOWS_RUNNER_KEY",
         QT_TRANSLATE_NOOP("settings", "Runner de Windows"),
         QT_TRANSLATE_NOOP("settings", "Llave SSH de ~/.ssh"),
         scope="machine",
-        used_by=_RUNNER,
+        used_by=_RUNNER_JOBS,
     ),
 )
 

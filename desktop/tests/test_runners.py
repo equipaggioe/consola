@@ -292,17 +292,86 @@ def test_the_runner_of_linux_needs_its_machine_and_one_job(
         runners.install_runner(ctx, machine="wsl")
 
 
-def test_the_runner_of_windows_follows_consola_if_asked(
+def test_the_runner_of_windows_takes_the_mode_of_the_pc(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """`-Manual` only when it runs with Consola; no active hours."""
+    """`-Manual` unless the runners of Windows are always on."""
     ctx, called = _install(monkeypatch, {})
-    runners.install_runner(ctx, machine="windows_manual")
+    modes = iter(["consola", "always"])
+
+    def mode(system: str) -> str:
+        assert system == "windows"
+        return next(modes)
+
+    monkeypatch.setattr(runners.own_runners, "mode", mode)
+    runners.install_runner(ctx, machine="windows")
     runners.install_runner(ctx, machine="windows")
     assert called == [
         ("windows", ["install", "-Owner", "dueno", "-Repositories", "repo", "-Manual"]),
         ("windows", ["install", "-Owner", "dueno", "-Repositories", "repo"]),
     ]
+
+
+def _modes(
+    monkeypatch: pytest.MonkeyPatch, windows: str
+) -> tuple[TaskContext, list[object], dict[str, str]]:
+    """Return a context whose PC is in that mode, and what changed."""
+    done: list[object] = []
+    saved: dict[str, str] = {}
+    ctx = TaskContext(
+        "runners_power",
+        project=Project("repo", ".", ""),
+        config=Config({"WSL_RUNNER_DISTRO": "Runner"}),
+    )
+
+    def on_windows(ctx: TaskContext, arguments: list[str], tokens: str) -> None:
+        del ctx, tokens
+        done.append(arguments)
+
+    def mode(system: str) -> str:
+        del system
+        return windows
+
+    def save_mode(system: str, mode: str) -> None:
+        saved[system] = mode
+
+    def windows_now(wanted: str) -> list[str]:
+        done.append(f"windows {wanted}")
+        return []
+
+    def wsl_mode(distro: str, wanted: str) -> None:
+        done.append(f"{distro} {wanted}")
+
+    monkeypatch.setattr(runners, "_on_windows", on_windows)
+    monkeypatch.setattr(runners.own_runners, "mode", mode)
+    monkeypatch.setattr(runners.own_runners, "save_mode", save_mode)
+    monkeypatch.setattr(runners.own_runners, "windows_now", windows_now)
+    monkeypatch.setattr(runners.own_runners, "wsl_mode", wsl_mode)
+    return ctx, done, saved
+
+
+def test_windows_asks_for_the_administrator_only_to_or_from_always(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Between «con Consola» and «apagados» it only starts or stops."""
+    ctx, done, saved = _modes(monkeypatch, "consola")
+    runners.runners_power(ctx, windows="off")
+    runners.runners_power(ctx, windows="always")
+    assert done == ["windows off", ["mode"]]
+    ctx, done, _ = _modes(monkeypatch, "always")
+    runners.runners_power(ctx, windows="consola")
+    assert done == [["mode", "-Manual"], "windows consola"]
+    assert saved == {"windows": "always"}
+
+
+def test_wsl_takes_its_mode_and_a_system_without_runner_is_left(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The hidden axis of a system without runner changes nothing."""
+    ctx, done, saved = _modes(monkeypatch, "consola")
+    runners.runners_power(ctx, windows="", wsl="always")
+    assert done == ["Runner always"]
+    assert saved == {"wsl": "always"}
 
 
 def test_a_public_repo_gets_no_runner_but_can_remove_one(
@@ -409,6 +478,45 @@ def _machine_serves(monkeypatch: pytest.MonkeyPatch, *repositories: str) -> None
 
     monkeypatch.setattr(runners, "runner_name", name)
     monkeypatch.setattr(runners, "repositories_on", on)
+
+
+def test_removing_offers_only_the_machines_with_the_runner_of_the_repo(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """By the names GitHub gives; without data or answer, left out."""
+    names = {"ssh": "vps-linux", "wsl": "pc-linux", "windows": "PC-windows"}
+
+    def name(config: Config, machine: str) -> str:
+        del config
+        if machine == "windows_ssh":
+            raise TaskError("no contesta")
+        return names[machine]
+
+    def capture(argv: Sequence[str], **_: object) -> str:
+        assert argv[-3] == "repos/dueno/repo/actions/runners"
+        return "pc-windows\nvps-linux\n"
+
+    def repo(root: Path) -> tuple[str, str]:
+        del root
+        return "dueno/repo", "repo"
+
+    monkeypatch.setattr(runners, "_gh", lambda: ["gh"])
+    monkeypatch.setattr(runners, "_repo", repo)
+    monkeypatch.setattr(runners, "runner_name", name)
+    monkeypatch.setattr(runners.process, "capture", capture)
+    monkeypatch.setattr(runners.HOST, "system", "Windows")
+    config = Config(
+        {
+            "LINUX_RUNNER_HOST": "vps",
+            "LINUX_RUNNER_KEY": "llave",
+            "WSL_RUNNER_DISTRO": "Runner",
+            "WINDOWS_RUNNER_HOST": "pc",
+            "WINDOWS_RUNNER_USER": "admin",
+            "WINDOWS_RUNNER_KEY": "llave",
+        }
+    )
+    assert runners.installed_machines(config, Path(".")) == ["ssh", "windows"]
+    assert runners.installed_machines(Config(), Path(".")) == ["windows"]
 
 
 def test_removing_every_runner_and_the_machine(monkeypatch: pytest.MonkeyPatch) -> None:

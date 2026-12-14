@@ -154,13 +154,10 @@ class AxisDef:
         # feature instead of a long one with all the combinations.
     )
     facet_sep: str = ";"  # what splits the value to get its features
-    # only select='many' with a `source`: what the source says is
-    # checked now and what cannot change (`Marks`). The panel fills it,
-    # and it wins over the defaults and over what was checked before.
+    # only an axis with a `source`: what the source says is checked now
+    # and what cannot change (`Marks`). The panel fills it, and it wins
+    # over the defaults and over what was checked before.
     marks: Marks | None = None
-    # only an option axis: False draws no title above its options, when
-    # the button's name already says what they choose.
-    heading: bool = True
     # only an option axis: its options go in a section of their own,
     # with this title in place of «Opciones» and none above them.
     section: str = ""
@@ -171,6 +168,11 @@ class AxisDef:
     # máquina» when no other repo keeps its runner there. Neither the
     # other box nor the check, this one is disabled and unchecked.
     enabled_if: str = ""
+    # only a queried option axis: left empty, it is hidden and does not
+    # block. With every such axis of the button empty, this text is why
+    # it cannot run: «Runners de esta PC» shows only the systems with a
+    # runner.
+    hidden_empty: str = ""
 
     uses_env: dict[str, set[str]] = field(
         default_factory=dict
@@ -269,8 +271,16 @@ class AxisDef:
 
     @property
     def initial(self) -> str:
-        """Return the exclusive value that starts checked."""
+        """Return the exclusive value that starts checked.
+
+        What the source says is true now (`marks`) wins over the
+        default.
+        """
         options = self.exclusive_values
+        if self.marks is not None:
+            marked = [value for value in options if value in self.marks.checked]
+            if marked:
+                return marked[0]
         if self.default in options:
             return self.default
         return options[0] if options else ""
@@ -336,6 +346,8 @@ class AxisDef:
             return QCoreApplication.translate("AxisDef", "compactado en este repo")
         if self.source.startswith("releases"):
             return QCoreApplication.translate("AxisDef", "firmado en GitHub")
+        if self.source.startswith("runner_machines"):
+            return QCoreApplication.translate("AxisDef", "con el runner de este repo")
         return QCoreApplication.translate("AxisDef", "en esta máquina")
 
     @property
