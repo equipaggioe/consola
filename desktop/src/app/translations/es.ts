@@ -3550,6 +3550,11 @@ aparece aquí</source>
     </message>
     <message>
         <location filename="../services/catalog.py" line="2251"/>
+        <source>Jobs a la vez en la máquina (en Linux)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/catalog.py" line="2251"/>
         <source>Horas activas desde (en Windows)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6900,6 +6905,11 @@ Commitéalos, o marca «Descartar cambios sin commitear».</source>
     <message>
         <location filename="../services/tasks/runners.py" line="47"/>
         <source>No hay {0}: «Carpeta de canone» tiene que ser la carpeta de canone.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/tasks/runners.py" line="98"/>
+        <source>La máquina corre al menos un job a la vez.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

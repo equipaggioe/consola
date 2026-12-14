@@ -3556,6 +3556,11 @@ shows here</translation>
     </message>
     <message>
         <location filename="../services/catalog.py" line="2251"/>
+        <source>Jobs a la vez en la máquina (en Linux)</source>
+        <translation>Jobs at a time on the machine (on Linux)</translation>
+    </message>
+    <message>
+        <location filename="../services/catalog.py" line="2251"/>
         <source>Horas activas desde (en Windows)</source>
         <translation>Active hours from (on Windows)</translation>
     </message>
@@ -6910,6 +6915,11 @@ Commit them, or check «Discard uncommitted changes».</translation>
         <location filename="../services/tasks/runners.py" line="47"/>
         <source>No hay {0}: «Carpeta de canone» tiene que ser la carpeta de canone.</source>
         <translation>There is no {0}: «Canone folder» has to be the canone folder.</translation>
+    </message>
+    <message>
+        <location filename="../services/tasks/runners.py" line="98"/>
+        <source>La máquina corre al menos un job a la vez.</source>
+        <translation>The machine runs at least one job at a time.</translation>
     </message>
     <message>
         <location filename="../services/tasks/runners.py" line="98"/>

@@ -2245,6 +2245,13 @@ def load_catalog() -> None:
             axes=[
                 *_runner_machine_axes(),
                 AxisDef(
+                    "jobs",
+                    ["1"],
+                    "field",
+                    label=QT_TRANSLATE_NOOP("catalog", "Jobs a la vez en la máquina (en Linux)"),
+                    cast="int",
+                ),
+                AxisDef(
                     "active_start",
                     ["8"],
                     "field",

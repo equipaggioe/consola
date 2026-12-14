@@ -232,24 +232,34 @@ def install_runner(
     port: int = 22,
     distro: str = "",
     repositories: list[str] | None = None,
+    jobs: int = 1,
     active_start: int = 8,
     active_end: int = 23,
     manual: bool = False,
     release: bool = False,
 ) -> None:
-    """Register a runner of the machine in each chosen repo."""
+    """Register a runner of the machine in each chosen repo.
+
+    On Linux, `jobs` is how many jobs the machine runs at a time, for
+    every repo: the others wait. Run again, it sets it again.
+    """
     chosen = _chosen(list(repositories or []))
+    if jobs < 1:
+        raise TaskError(
+            QCoreApplication.translate("runners", "La máquina corre al menos un job a la vez.")
+        )
     login = owner(ctx)
     tokens = _tokens(ctx, login, chosen, "registration")
+    linux = ["install", login, *chosen, "--jobs", str(jobs)]
     if machine == "windows":
         arguments = ["install", "-Owner", login, "-Repositories", ",".join(chosen)]
         arguments += ["-ActiveStart", str(active_start), "-ActiveEnd", str(active_end)]
         arguments += ["-Manual"] * manual + ["-Release"] * release
         _on_windows(ctx, arguments, tokens)
     elif machine == "wsl":
-        _in_wsl(ctx, distro, ["install", login, *chosen], tokens)
+        _in_wsl(ctx, distro, linux, tokens)
     else:
-        _by_ssh(ctx, _ssh_entry(ctx, host, user, key, port), ["install", login, *chosen], tokens)
+        _by_ssh(ctx, _ssh_entry(ctx, host, user, key, port), linux, tokens)
     ctx.ok(
         QCoreApplication.translate("runners", "Runner registrado en {0}.").format(
             ", ".join(chosen)

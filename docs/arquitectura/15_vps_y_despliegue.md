@@ -155,6 +155,8 @@ Los runners propios de GitHub Actions los instala canone: `runner.py` en un Debi
 | Esta PC, Windows | Corre `runner.ps1` elevado: Windows pide el administrador. Un proceso elevado no toma el stdin de Consola, así que `cmd` le da los tokens desde un archivo temporal de la cuenta y deja su salida en otro, que Consola muestra al terminar; los dos se borran. Con las horas activas, «Solo cuando Consola lo arranca» (`-Manual`) y «Toma tareas de release» (`-Release`) |
 | Esta PC, WSL | Corre `runner.py` como root en «Distro». Si la distro arranca sin systemd, lo enciende en `wsl.conf` y la reinicia. El programa entra por stdin y no por `/mnt`: `runner.py` deja los discos de Windows sin montar, desde el siguiente arranque, y Consola reinicia la distro al terminar |
 
+Por SSH y en WSL, «Jobs a la vez en la máquina» va a `runner.py --jobs`: cuántos jobs corre la máquina a la vez, sumando todos los repositorios, y los demás esperan. Vale 1 si no se cambia, y para cambiarlo se vuelve a correr «Instalar runner» con otro número.
+
 «Runners de esta PC» (`run_runners`) es `live`: arranca los servicios `actions.runner.*` de Windows y, con una distro, mantiene viva la WSL siguiendo el journal de sus runners. WSL apaga una distro cuando termina su última sesión, aunque el runner corra como servicio. Cerrar la pestaña los detiene.
 
 «Dónde corre» (`runner_jobs`) es del repo: muestra cada `RUNNER_` de sus workflows con su valor y sus jobs (`canone.runner_variables`), y pone en los marcados en «Jobs a mover» el valor de «A», con `gh variable set`. En un repo público, un runner propio corta.

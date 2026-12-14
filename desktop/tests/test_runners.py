@@ -143,3 +143,29 @@ def test_a_private_repo_moves_the_chosen_jobs_and_shows_the_missing(
     ]
     assert any(m.startswith('RUNNER_ANDROID  ["self-hosted", "linux"]') for m in messages)
     assert any(m.startswith("RUNNER_DESKTOP_MACOS  falta") for m in messages)
+
+
+def test_runner_py_gets_the_jobs_at_a_time(monkeypatch: pytest.MonkeyPatch) -> None:
+    """In WSL and by SSH, runner.py takes them with --jobs."""
+    called: list[list[str]] = []
+    ctx = TaskContext("install_runner")
+
+    def owner(ctx: TaskContext) -> str:
+        del ctx
+        return "dueno"
+
+    def tokens(ctx: TaskContext, login: str, chosen: list[str], kind: str) -> str:
+        del ctx, login, chosen, kind
+        return "token\n"
+
+    def in_wsl(ctx: TaskContext, distro: str, arguments: list[str], tokens: str) -> None:
+        del ctx, distro, tokens
+        called.append(arguments)
+
+    monkeypatch.setattr(runners, "owner", owner)
+    monkeypatch.setattr(runners, "_tokens", tokens)
+    monkeypatch.setattr(runners, "_in_wsl", in_wsl)
+    runners.install_runner(ctx, machine="wsl", distro="Runner", repositories=["repo"], jobs=2)
+    assert called == [["install", "dueno", "repo", "--jobs", "2"]]
+    with pytest.raises(TaskError, match="al menos un job"):
+        runners.install_runner(ctx, machine="wsl", distro="Runner", repositories=["repo"], jobs=0)
