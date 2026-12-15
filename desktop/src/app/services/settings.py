@@ -724,14 +724,12 @@ SETTINGS: tuple[Setting, ...] = (
         used_by=_RUNNERS_POWER,
     ),
     # Where «Crear la distro» leaves it. Empty, where WSL leaves it, or
-    # /var/lib/machines/<distro> on Linux.
+    # /var/lib/machines/<distro> on Linux; the watermark is the real
+    # folder (`MachinePanel.refresh_defaults`).
     Setting(
         "WSL_RUNNER_DIR",
         QT_TRANSLATE_NOOP("settings", "Runner de Linux"),
         QT_TRANSLATE_NOOP("settings", "Carpeta de la distro"),
-        default_hint=QT_TRANSLATE_NOOP(
-            "settings", "la de WSL · en Linux: /var/lib/machines/<distro>"
-        ),
         scope="machine",
     ),
     Setting(

@@ -7,7 +7,7 @@ from PySide6.QtCore import QSettings
 from PySide6.QtWidgets import QLabel
 from pytestqt.qtbot import QtBot
 
-from app.services import axes_loader, palettes, params_store, protection
+from app.services import axes_loader, own_runners, palettes, params_store, protection
 from app.services.catalog import load_catalog
 from app.services.projects import Project
 from app.services.registry import Capability, Marks, registry
@@ -296,6 +296,20 @@ def test_the_machine_keys_follow_the_chosen_machine(tmp_path: Path, qtbot: QtBot
     machine.filter_for(None)
     assert shown() == set(machine.rows)
     params_store.flush()
+
+
+def test_the_folder_of_the_distro_shows_the_real_one_or_nothing(
+    qtbot: QtBot, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The folder the distro uses, by its name; none if not known."""
+    folders = {"runner": "", "Testing": r"D:\_testing\wsl"}
+    monkeypatch.setattr(own_runners, "folder", lambda distro: folders.get(distro, ""))
+    panel = MachinePanel(palettes.NEUTRAL, 160)
+    qtbot.addWidget(panel)
+    field = panel.rows["WSL_RUNNER_DIR"].field
+    assert field.placeholderText() == ""
+    panel.rows["WSL_RUNNER_DISTRO"].set_value("Testing")
+    assert field.placeholderText() == r"D:\_testing\wsl"
 
 
 def test_the_machine_keys_go_under_their_groups(qtbot: QtBot) -> None:

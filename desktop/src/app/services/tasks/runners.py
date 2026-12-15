@@ -166,7 +166,7 @@ def _in_wsl(ctx: TaskContext, distro: str, arguments: list[str], tokens: str) ->
 # canone tests runner.py, so the runner changes the container and not
 # the developer's machine.
 
-MACHINES = PurePosixPath("/var/lib/machines")
+MACHINES = own_runners.MACHINES
 # Where runner.py goes in the container: not /tmp, which is a tmpfs once
 # it boots.
 REMOTE_IN_CONTAINER = "/var/tmp/consola-runner.py"

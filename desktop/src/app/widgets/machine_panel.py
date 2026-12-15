@@ -20,7 +20,8 @@ from PySide6.QtWidgets import (
 )
 
 from app import theme
-from app.services import params_store
+from app.services import own_runners, params_store
+from app.services.envfile import Config
 from app.services.palettes import Palette
 from app.services.settings import machine_settings, settings_by_group
 from app.theme import Fonts, Spacing
@@ -48,12 +49,13 @@ class MachinePanel(QWidget):
         # without it, a tall section spread them apart.
         body.setAlignment(Qt.AlignmentFlag.AlignTop)
         # The watermark is the key's default, as in «Configuración del
-        # repo»: the fixed one of `Setting`, or what it says of where
-        # the program leaves it (`default_hint`).
+        # repo»: the value that is used if it stays empty
+        # (`refresh_defaults`).
         self.rows = {
-            s.key: EnvRow(s, "", pal, default_display=s.default or s.hint, label_width=label_width)
+            s.key: EnvRow(s, "", pal, default_display=s.default, label_width=label_width)
             for s in machine_settings()
         }
+        self.rows["WSL_RUNNER_DISTRO"].changed.connect(self.refresh_defaults)
         # One block per group under its title, as in «Configuración del
         # repo»: General, Runner de Linux, Runner de Windows.
         body.setSpacing(Spacing.XL)
@@ -115,6 +117,20 @@ class MachinePanel(QWidget):
             row.blockSignals(True)
             row.set_value(values.get(key, ""))
             row.blockSignals(False)
+        self.refresh_defaults()
+
+    @Slot()
+    def refresh_defaults(self) -> None:
+        """Show as watermark the folder the distro really uses.
+
+        It is not fixed: it depends on «Distro de esta PC», and on
+        Windows on where WSL has that distro. Of one that does not exist
+        yet nothing is known, and it stays empty.
+        """
+        distro = Config({key: row.value() for key, row in self.rows.items()}).get(
+            "WSL_RUNNER_DISTRO"
+        )
+        self.rows["WSL_RUNNER_DIR"].set_default_display(own_runners.folder(distro))
 
     @Slot()
     def save(self) -> None:

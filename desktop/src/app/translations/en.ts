@@ -847,22 +847,22 @@ and queries the parameter catalogs again</translation>
 <context>
     <name>MachinePanel</name>
     <message>
-        <location filename="../widgets/machine_panel.py" line="89"/>
+        <location filename="../widgets/machine_panel.py" line="91"/>
         <source>Recargar</source>
         <translation>Reload</translation>
     </message>
     <message>
-        <location filename="../widgets/machine_panel.py" line="91"/>
+        <location filename="../widgets/machine_panel.py" line="93"/>
         <source>Descarta los cambios sin guardar</source>
         <translation>Discards unsaved changes</translation>
     </message>
     <message>
-        <location filename="../widgets/machine_panel.py" line="94"/>
+        <location filename="../widgets/machine_panel.py" line="96"/>
         <source>Guardar</source>
         <translation>Save</translation>
     </message>
     <message>
-        <location filename="../widgets/machine_panel.py" line="96"/>
+        <location filename="../widgets/machine_panel.py" line="98"/>
         <source>Guarda las claves de esta máquina, para todos los repos</source>
         <translation>Saves this machine&apos;s keys, for all repos</translation>
     </message>
@@ -1291,48 +1291,48 @@ shows here</translation>
         <translation>{0}: finished with errors</translation>
     </message>
     <message>
-        <location filename="../widgets/tab_panel.py" line="1559"/>
-        <location filename="../widgets/tab_panel.py" line="1583"/>
+        <location filename="../widgets/tab_panel.py" line="1561"/>
+        <location filename="../widgets/tab_panel.py" line="1585"/>
         <source>Confirmar</source>
         <translation>Confirm</translation>
     </message>
     <message>
-        <location filename="../widgets/tab_panel.py" line="1561"/>
+        <location filename="../widgets/tab_panel.py" line="1563"/>
         <source>Dato requerido</source>
         <translation>Required input</translation>
     </message>
     <message>
-        <location filename="../widgets/tab_panel.py" line="1585"/>
+        <location filename="../widgets/tab_panel.py" line="1587"/>
         <source>Pregunta</source>
         <translation>Question</translation>
     </message>
     <message>
-        <location filename="../widgets/tab_panel.py" line="1589"/>
+        <location filename="../widgets/tab_panel.py" line="1591"/>
         <source>Sí</source>
         <translation>Yes</translation>
     </message>
     <message>
-        <location filename="../widgets/tab_panel.py" line="1592"/>
+        <location filename="../widgets/tab_panel.py" line="1594"/>
         <source>No</source>
         <translation>No</translation>
     </message>
     <message>
-        <location filename="../widgets/tab_panel.py" line="1621"/>
+        <location filename="../widgets/tab_panel.py" line="1623"/>
         <source>{0} paso(s) × {1} variante(s)</source>
         <translation>{0} step(s) × {1} variant(s)</translation>
     </message>
     <message>
-        <location filename="../widgets/tab_panel.py" line="1631"/>
+        <location filename="../widgets/tab_panel.py" line="1633"/>
         <source>paso «{0}» — no implementado (stub)</source>
         <translation>step «{0}» — not implemented (stub)</translation>
     </message>
     <message>
-        <location filename="../widgets/tab_panel.py" line="1638"/>
+        <location filename="../widgets/tab_panel.py" line="1640"/>
         <source>faltan claves: {0}</source>
         <translation>missing keys: {0}</translation>
     </message>
     <message>
-        <location filename="../widgets/tab_panel.py" line="1643"/>
+        <location filename="../widgets/tab_panel.py" line="1645"/>
         <source>Simulación completada</source>
         <translation>Simulation completed</translation>
     </message>
@@ -7255,7 +7255,7 @@ Commit them, or check «Discard uncommitted changes».</translation>
     <message>
         <location filename="../services/settings.py" line="118"/>
         <location filename="../services/settings.py" line="492"/>
-        <location filename="../services/settings.py" line="777"/>
+        <location filename="../services/settings.py" line="775"/>
         <source>Server</source>
         <translation>Server</translation>
     </message>
@@ -7267,7 +7267,7 @@ Commit them, or check «Discard uncommitted changes».</translation>
     <message>
         <location filename="../services/settings.py" line="126"/>
         <location filename="../services/settings.py" line="133"/>
-        <location filename="../services/settings.py" line="778"/>
+        <location filename="../services/settings.py" line="776"/>
         <source>Cloudflare</source>
         <translation>Cloudflare</translation>
     </message>
@@ -7296,7 +7296,7 @@ Commit them, or check «Discard uncommitted changes».</translation>
         <location filename="../services/settings.py" line="244"/>
         <location filename="../services/settings.py" line="253"/>
         <location filename="../services/settings.py" line="264"/>
-        <location filename="../services/settings.py" line="779"/>
+        <location filename="../services/settings.py" line="777"/>
         <source>VPS</source>
         <translation>VPS</translation>
     </message>
@@ -7363,13 +7363,13 @@ Commit them, or check «Discard uncommitted changes».</translation>
     <message>
         <location filename="../services/settings.py" line="265"/>
         <location filename="../services/settings.py" line="692"/>
-        <location filename="../services/settings.py" line="755"/>
+        <location filename="../services/settings.py" line="753"/>
         <source>Puerto SSH</source>
         <translation>SSH port</translation>
     </message>
     <message>
         <location filename="../services/settings.py" line="271"/>
-        <location filename="../services/settings.py" line="780"/>
+        <location filename="../services/settings.py" line="778"/>
         <source>NAT</source>
         <translation>NAT</translation>
     </message>
@@ -7388,7 +7388,7 @@ Commit them, or check «Discard uncommitted changes».</translation>
         <location filename="../services/settings.py" line="333"/>
         <location filename="../services/settings.py" line="340"/>
         <location filename="../services/settings.py" line="357"/>
-        <location filename="../services/settings.py" line="781"/>
+        <location filename="../services/settings.py" line="779"/>
         <source>Base de datos</source>
         <translation>Database</translation>
     </message>
@@ -7430,7 +7430,7 @@ Commit them, or check «Discard uncommitted changes».</translation>
     <message>
         <location filename="../services/settings.py" line="369"/>
         <location filename="../services/settings.py" line="377"/>
-        <location filename="../services/settings.py" line="782"/>
+        <location filename="../services/settings.py" line="780"/>
         <source>GitHub</source>
         <translation>GitHub</translation>
     </message>
@@ -7452,7 +7452,7 @@ Commit them, or check «Discard uncommitted changes».</translation>
         <location filename="../services/settings.py" line="434"/>
         <location filename="../services/settings.py" line="441"/>
         <location filename="../services/settings.py" line="450"/>
-        <location filename="../services/settings.py" line="783"/>
+        <location filename="../services/settings.py" line="781"/>
         <source>Credenciales</source>
         <translation>Credentials</translation>
     </message>
@@ -7526,7 +7526,7 @@ Commit them, or check «Discard uncommitted changes».</translation>
     </message>
     <message>
         <location filename="../services/settings.py" line="507"/>
-        <location filename="../services/settings.py" line="784"/>
+        <location filename="../services/settings.py" line="782"/>
         <source>Builds</source>
         <translation>Builds</translation>
     </message>
@@ -7599,7 +7599,7 @@ Commit them, or check «Discard uncommitted changes».</translation>
         <location filename="../services/settings.py" line="563"/>
         <location filename="../services/settings.py" line="574"/>
         <location filename="../services/settings.py" line="583"/>
-        <location filename="../services/settings.py" line="785"/>
+        <location filename="../services/settings.py" line="783"/>
         <source>Marca</source>
         <translation>Brand</translation>
     </message>
@@ -7623,7 +7623,7 @@ Commit them, or check «Discard uncommitted changes».</translation>
         <location filename="../services/settings.py" line="603"/>
         <location filename="../services/settings.py" line="610"/>
         <location filename="../services/settings.py" line="620"/>
-        <location filename="../services/settings.py" line="786"/>
+        <location filename="../services/settings.py" line="784"/>
         <source>Capturas</source>
         <translation>Screenshots</translation>
     </message>
@@ -7652,7 +7652,7 @@ Commit them, or check «Discard uncommitted changes».</translation>
         <location filename="../services/settings.py" line="646"/>
         <location filename="../services/settings.py" line="666"/>
         <location filename="../services/settings.py" line="673"/>
-        <location filename="../services/settings.py" line="787"/>
+        <location filename="../services/settings.py" line="785"/>
         <source>General</source>
         <translation>General</translation>
     </message>
@@ -7663,27 +7663,27 @@ Commit them, or check «Discard uncommitted changes».</translation>
         <location filename="../services/settings.py" line="705"/>
         <location filename="../services/settings.py" line="711"/>
         <location filename="../services/settings.py" line="720"/>
-        <location filename="../services/settings.py" line="730"/>
-        <location filename="../services/settings.py" line="739"/>
-        <location filename="../services/settings.py" line="788"/>
+        <location filename="../services/settings.py" line="731"/>
+        <location filename="../services/settings.py" line="737"/>
+        <location filename="../services/settings.py" line="786"/>
         <source>Runner de Linux</source>
         <translation>Linux runner</translation>
     </message>
     <message>
         <location filename="../services/settings.py" line="686"/>
-        <location filename="../services/settings.py" line="748"/>
+        <location filename="../services/settings.py" line="746"/>
         <source>Host SSH</source>
         <translation>SSH host</translation>
     </message>
     <message>
         <location filename="../services/settings.py" line="699"/>
-        <location filename="../services/settings.py" line="763"/>
+        <location filename="../services/settings.py" line="761"/>
         <source>Cuenta SSH</source>
         <translation>SSH account</translation>
     </message>
     <message>
         <location filename="../services/settings.py" line="706"/>
-        <location filename="../services/settings.py" line="770"/>
+        <location filename="../services/settings.py" line="768"/>
         <source>Llave SSH de ~/.ssh</source>
         <translation>SSH key in ~/.ssh</translation>
     </message>
@@ -7698,26 +7698,21 @@ Commit them, or check «Discard uncommitted changes».</translation>
         <translation>Distro of this PC</translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="731"/>
+        <location filename="../services/settings.py" line="732"/>
         <source>Carpeta de la distro</source>
         <translation>Distro folder</translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="732"/>
-        <source>la de WSL · en Linux: /var/lib/machines/&lt;distro&gt;</source>
-        <translation>WSL's · on Linux: /var/lib/machines/&lt;distro&gt;</translation>
-    </message>
-    <message>
-        <location filename="../services/settings.py" line="740"/>
+        <location filename="../services/settings.py" line="738"/>
         <source>Jobs a la vez en esta PC</source>
         <translation>Jobs at a time on this PC</translation>
     </message>
     <message>
-        <location filename="../services/settings.py" line="747"/>
-        <location filename="../services/settings.py" line="754"/>
-        <location filename="../services/settings.py" line="762"/>
-        <location filename="../services/settings.py" line="769"/>
-        <location filename="../services/settings.py" line="789"/>
+        <location filename="../services/settings.py" line="745"/>
+        <location filename="../services/settings.py" line="752"/>
+        <location filename="../services/settings.py" line="760"/>
+        <location filename="../services/settings.py" line="767"/>
+        <location filename="../services/settings.py" line="787"/>
         <source>Runner de Windows</source>
         <translation>Windows runner</translation>
     </message>

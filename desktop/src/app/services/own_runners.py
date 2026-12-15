@@ -54,6 +54,8 @@ _RUNNERS = "ls /etc/systemd/system/actions.runner.*"
 # On Linux: the settings of the container, which Consola writes only
 # when it creates it for the runners.
 NSPAWN = PurePosixPath("/etc/systemd/nspawn")
+# Where systemd-nspawn looks for the container.
+MACHINES = PurePosixPath("/var/lib/machines")
 
 # What Consola started, to stop it when it closes.
 _services: set[str] = set()
@@ -129,6 +131,35 @@ def exists(distro: str) -> bool:
     except (OSError, subprocess.TimeoutExpired):
         return False
     return distro.lower() in {line.strip().lower() for line in listed.splitlines()}
+
+
+def folder(distro: str) -> str:
+    """Return the distro's folder if «Carpeta de la distro» is empty.
+
+    On Windows, where WSL has it, from the registry; nothing if it does
+    not exist yet, since WSL chooses it on creating it. On Linux,
+    /var/lib/machines/<distro>.
+    """
+    if not distro:
+        return ""
+    if HOST.system != "Windows":
+        return str(MACHINES / distro)
+    import winreg  # noqa: PLC0415 - only on Windows
+
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, _LXSS) as root:
+            for index in range(winreg.QueryInfoKey(root)[0]):
+                with winreg.OpenKey(root, winreg.EnumKey(root, index)) as entry:
+                    name = winreg.QueryValueEx(entry, "DistributionName")[0]
+                    if str(name).lower() == distro.lower():
+                        path = str(winreg.QueryValueEx(entry, "BasePath")[0])
+                        return path.removeprefix("\\\\?\\")
+    except OSError:
+        return ""
+    return ""
+
+
+_LXSS = r"Software\Microsoft\Windows\CurrentVersion\Lxss"
 
 
 def container(distro: str) -> bool:

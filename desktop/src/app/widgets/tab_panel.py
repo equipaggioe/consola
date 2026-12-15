@@ -1508,19 +1508,21 @@ class TabPanel(ReorderableBar):
                 else:
                     self.env_panel.take_written()
             if capability.is_machine_wide:
-                # Installing an image, creating an AVD or stopping an
-                # emulator changes exactly what this group's panels
-                # list. What is cached is forgotten and they reread:
-                # otherwise a fresh AVD does not appear until reopening
-                # the tab.
+                # What is cached of the machine is forgotten: otherwise
+                # a fresh AVD does not appear until reopening the tab.
                 forget_machine_cache()
-                for other in self._params.values():
-                    if other.capability.group == capability.group:
-                        other.refresh_machine()
                 # Installing an SDK changes the machine's environment:
                 # the bar's indicators have to reflect it now, not on
                 # the next start.
                 self.machine_changed.emit()
+            # A task changes exactly what its group's panels list:
+            # creating an AVD, the AVDs; removing a runner, the machines
+            # that have one. They reread, skipping the cache.
+            for other in self._params.values():
+                if other.capability.group == capability.group:
+                    other.refresh_machine()
+            # Creating or deleting the distro changes where it is.
+            self.machine_panel.refresh_defaults()
 
         runner.finished_ok.connect(_on_done)
         # live reference while the thread runs
