@@ -600,8 +600,10 @@ DOCS: dict[str, CommandDoc] = {
             ),
             QT_TRANSLATE_NOOP(
                 "command_docs",
-                "Corre emulator -accel-check, salvo con -no-accel o -accel off, y corta "
-                "diciendo qué activar si no hay aceleración por hardware.",
+                "Corre emulator -accel-check, salvo con -no-accel o -accel off. Sin "
+                "aceleración por hardware, con «Activar aceleración si falta» la activa "
+                "como administrador o root y pide reiniciar o volver a iniciar sesión; "
+                "sin ella, corta diciendo qué activar.",
             ),
             QT_TRANSLATE_NOOP(
                 "command_docs",
@@ -624,13 +626,13 @@ DOCS: dict[str, CommandDoc] = {
             QT_TRANSLATE_NOOP(
                 "command_docs",
                 "Corre emulator -avd con ese puerto y esos flags, más -read-only y "
-                "-wipe-data si corresponden, y sigue su salida.",
+                "-wipe-data si corresponden, en su propio grupo, con la salida en "
+                "emulators/emulator-<puerto>.log de los datos de Consola, y sigue ese "
+                "archivo.",
             ),
             QT_TRANSLATE_NOOP(
                 "command_docs",
-                "Con «Seguir abierto al cerrar Consola», lo arranca en su propio grupo, con "
-                "la salida en emulators/emulator-<puerto>.log de los datos de Consola, y "
-                "sigue ese archivo; cerrar Consola no le pide que se cierre.",
+                "Con «Seguir abierto al cerrar Consola», cerrar Consola no le pide que se cierre.",
             ),
             QT_TRANSLATE_NOOP("command_docs", "Al cerrarse, olvida el serial publicado."),
         ],

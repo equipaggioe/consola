@@ -2602,6 +2602,9 @@ def load_catalog() -> None:
                 ),
                 # Closing the tab still closes it (ADR-0111).
                 _box("keep", QT_TRANSLATE_NOOP("catalog", "Seguir abierto al cerrar Consola")),
+                # As administrator or root, and it works after
+                # restarting or signing in again (ADR-0110).
+                _box("accelerate", QT_TRANSLATE_NOOP("catalog", "Activar aceleración si falta")),
                 # The three flags truly written. A yes or no choice,
                 # which is exactly a checkbox. The flag's name IS the
                 # value: so no translating table is needed, and

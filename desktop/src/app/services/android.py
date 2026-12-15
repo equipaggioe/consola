@@ -541,6 +541,7 @@ def start(
     flags: list[str] | None = None,
     read_only: bool = False,
     wipe: bool = False,
+    outlives: bool = False,
 ) -> int:
     """Start the emulator on a fixed port and follow its output.
 
@@ -549,40 +550,25 @@ def start(
     second start dies with «another emulator instance is running». The
     second copy writes no changes to the AVD's disk, exactly what is
     wanted when opening two to try something between them.
+
+    Its output goes to `log_path`, which the tab follows
+    (`TaskContext.follow`); with `outlives`, closing Consola lets it go.
     """
-    argv = _start_argv(sdk, avd_name, port, flags, read_only=read_only, wipe=wipe)
-    return ctx.run(argv, check=False)
-
-
-def start_lasting(
-    ctx: TaskContext,
-    sdk: Sdk,
-    avd_name: str,
-    *,
-    port: int,
-    flags: list[str] | None = None,
-    read_only: bool = False,
-    wipe: bool = False,
-) -> int:
-    """Start the emulator so it outlives Consola, and follow its log.
-
-    Its output goes to `<Consola's data>/emulators/emulator-<port>.log`,
-    emptied on each start (`TaskContext.follow`): one file per port,
-    and there are sixteen.
-    """
-    argv = _start_argv(sdk, avd_name, port, flags, read_only=read_only, wipe=wipe)
-    return ctx.follow(argv, HOST.data_dir() / "emulators" / f"emulator-{port}.log")
-
-
-def _start_argv(
-    sdk: Sdk, avd_name: str, port: int, flags: list[str] | None, *, read_only: bool, wipe: bool
-) -> list[str]:
     argv = [sdk.emulator, "-avd", avd_name, "-port", str(port), *(flags or DEFAULT_FLAGS)]
     if read_only:
         argv.append("-read-only")
     if wipe:
         argv.append("-wipe-data")
-    return argv
+    return ctx.follow(argv, log_path(port), outlives=outlives)
+
+
+def log_path(port: int) -> Path:
+    """Return the log of the emulator on that port (ADR-0111).
+
+    In Consola's data, one per port, and there are sixteen: each start
+    empties it, and it stays after closing, to see why an emulator died.
+    """
+    return HOST.data_dir() / "emulators" / f"emulator-{port}.log"
 
 
 def acceleration(sdk: Sdk) -> str:

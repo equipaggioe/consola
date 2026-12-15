@@ -42,12 +42,12 @@ Cambiar una de arriba puede dejar a las de abajo en un valor imposible; esas cae
 
 ## 4. Arrancar
 
-Antes de arrancar, `emulator -accel-check` comprueba la aceleración por hardware (`android.acceleration`), salvo con `-no-accel` o `-accel off` en «Flags extra»: sin ella el emulador corre por software y no se puede usar. Si falta, corta y dice qué activar, sin activarlo ([ADR-0110](../adr/0110-la-aceleracion-del-emulador-se-comprueba-al-abrirlo.md)):
+Antes de arrancar, `emulator -accel-check` comprueba la aceleración por hardware (`android.acceleration`), salvo con `-no-accel` o `-accel off` en «Flags extra»: sin ella el emulador corre por software y no se puede usar ([ADR-0110](../adr/0110-la-aceleracion-del-emulador-se-comprueba-al-abrirlo.md)). Si falta, con «Activar aceleración si falta» marcada la activa y no arranca, porque la activación surte efecto después de reiniciar o de volver a iniciar sesión; sin marcar, corta con un error en la consola que dice qué activar y que la casilla lo hace ([ADR-0112](../adr/0112-abrir-emulador-activa-la-aceleracion-y-siempre-escribe-su-log.md)). La activación pide los permisos al sistema: el aviso de Windows para el administrador, o la contraseña de `sudo` una vez por sesión (`services/elevation.py`).
 
-| Sistema | Qué usa | Qué dice que se active |
+| Sistema | Qué usa | Qué hace la casilla |
 |---|---|---|
-| Windows | WHPX, la «Plataforma del hipervisor de Windows». Con Hyper-V encendido, como lo enciende WSL2, es la única | La característica de Windows, y reiniciar |
-| Linux | KVM, que viene en el kernel | La virtualización en la BIOS, y `sudo usermod -aG kvm $USER` y volver a iniciar sesión |
+| Windows | WHPX, la «Plataforma del hipervisor de Windows». Con Hyper-V encendido, como lo enciende WSL2, es la única | `Enable-WindowsOptionalFeature -Online -FeatureName HypervisorPlatform -All -NoRestart` como administrador, y pide reiniciar. Si ya estaba activa, falta la virtualización en la BIOS |
+| Linux | KVM, que viene en el kernel | Sin `/dev/kvm`, nada: es la BIOS, y lo dice. Con `/dev/kvm`, `usermod -aG kvm <cuenta>` como root, y pide volver a iniciar sesión |
 
 Tres cosas que el script original no hacía:
 
@@ -61,7 +61,9 @@ El nombre de un AVD se pregunta al correr: dos AVD no pueden llamarse igual, as�
 
 ## 5. Apagar
 
-Cerrar Consola apaga los emuladores de sus pestañas, salvo los abiertos con «Seguir abierto al cerrar Consola» ([ADR-0111](../adr/0111-un-emulador-puede-seguir-abierto-al-cerrar-consola.md)). Esos arrancan en su propio grupo de procesos, con la salida en `emulators/emulator-<puerto>.log` de la carpeta de datos de Consola, que se vacía en cada arranque, y la pestaña sigue ese archivo (`TaskContext.follow`). Una tubería no sirve: se cierra con Consola, y en Linux eso termina el emulador. Al cerrar Consola no se les pide `adb emu kill` (`TaskContext.on_cancel` con `on_quit=False`); cerrar su pestaña o Detener los apaga igual que a los demás. Al volver a abrir Consola aparecen en la cabecera de estado, con su ✕; la pestaña y su log no vuelven.
+Todo emulador arranca en su propio grupo de procesos, con la salida en `emulators/emulator-<puerto>.log` de la carpeta de datos de Consola, y la pestaña sigue ese archivo (`TaskContext.follow`, `android.log_path`): una tubería se cierra con Consola, y en Linux eso termina el emulador. Hay un archivo por puerto, dieciséis como mucho; cada arranque vacía el suyo, y queda al cerrar, para ver por qué un emulador se cerró solo ([ADR-0112](../adr/0112-abrir-emulador-activa-la-aceleracion-y-siempre-escribe-su-log.md)).
+
+Cerrar Consola apaga los emuladores de sus pestañas, salvo los abiertos con «Seguir abierto al cerrar Consola» ([ADR-0111](../adr/0111-un-emulador-puede-seguir-abierto-al-cerrar-consola.md)): a esos no se les pide `adb emu kill` ni se les mata (`TaskContext.on_cancel` con `on_quit=False`, `follow` con `outlives`). Cerrar su pestaña o Detener los apaga igual que a los demás. Al volver a abrir Consola aparecen en la cabecera de estado, con su ✕; la pestaña no vuelve, y su log sigue en el archivo.
 
 No hay botón «Apagar emulador» en el menú: cerrar la pestaña ya lo apaga. Para los huérfanos —uno de una sesión anterior, o arrancado desde Android Studio— está el ✕ de la cabecera de estado del panel, que es donde se ven ([ADR-0028](../adr/0028-apagar-es-cerrar-la-pestana.md)).
 

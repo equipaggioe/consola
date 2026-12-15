@@ -1,6 +1,6 @@
 # ADR-0111 · Un emulador puede seguir abierto al cerrar Consola
 
-- **Estado:** Aceptada. El desarrollador pidió el 2026-12-15 una casilla de «Abrir emulador». Los puntos 3 y 4 son *(propuesta)*.
+- **Estado:** Aceptada. El desarrollador pidió el 2026-12-15 una casilla de «Abrir emulador». El punto 4 es *(propuesta)*. La salida en un archivo de los puntos 2 y 3 la reemplaza el [ADR-0112](0112-abrir-emulador-activa-la-aceleracion-y-siempre-escribe-su-log.md), que la extiende a todo emulador.
 - **Fecha:** 2026-12-15
 - **Alcance:** desktop: `services/context.py`, `services/process.py`, `services/android.py`, `services/tasks/emulators.py`, `services/task_runner.py`, `widgets/tab_panel.py`, `services/catalog.py`
 

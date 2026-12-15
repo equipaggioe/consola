@@ -22,7 +22,6 @@ import shlex
 import shutil
 import socket
 import subprocess
-import tempfile
 import time
 from collections.abc import Callable
 from pathlib import Path, PurePosixPath
@@ -30,8 +29,9 @@ from typing import Any
 
 from PySide6.QtCore import QCoreApplication
 
-from app.services import canone, own_runners, process, session, ssh
+from app.services import canone, own_runners, process, ssh
 from app.services.context import TaskContext
+from app.services.elevation import as_admin, as_root
 from app.services.envfile import Config
 from app.services.errors import TaskError
 from app.services.host import HOST
@@ -41,15 +41,10 @@ from app.services.tasks.vps_setup import PYTHON, Access
 
 # Where `runner.py` goes on the machine. Deleted at the end.
 REMOTE = "/tmp/consola-runner.py"
+
+
 # Runs the command elevated, with its stdin and its output in files:
 # an elevated process takes no stdin from here.
-_ELEVATE = r"""param([string] $Command, [string] $Tokens, [string] $Log)
-$process = Start-Process -FilePath cmd.exe -Verb RunAs -Wait -PassThru -WindowStyle Hidden `
-    -ArgumentList "/c $Command < `"$Tokens`" > `"$Log`" 2>&1"
-exit $process.ExitCode
-"""
-
-
 def program(ctx: TaskContext, name: str) -> Path:
     """Return a program of `plantilla/runner/` of the canone copy."""
     path = Path(ctx.config.require("CANONE_DIR")) / "plantilla" / "runner" / name
@@ -170,31 +165,6 @@ MACHINES = own_runners.MACHINES
 # Where runner.py goes in the container: not /tmp, which is a tmpfs once
 # it boots.
 REMOTE_IN_CONTAINER = "/var/tmp/consola-runner.py"
-_SUDO = "LOCAL_SUDO_PASSWORD"
-
-
-def _as_root(
-    ctx: TaskContext, argv: list[str], *, text: str = "", check: bool = True, echo: bool = True
-) -> int:
-    """Run a command as root on this Linux: with `sudo -S` if not root.
-
-    The password goes first in stdin, and `text` after it.
-    """
-    if os.geteuid() == 0:
-        return ctx.run(argv, stdin_text=text or None, check=check, echo=echo)
-    password = session.read(session.MACHINE, _SUDO)
-    if not password:
-        password = ctx.ask(
-            QCoreApplication.translate("runners", "Contraseña de {0} (la de sudo)").format(
-                getpass.getuser()
-            ),
-            secret=True,
-        )
-        session.publish(session.MACHINE, _SUDO, password)
-    ctx.guard(password)
-    return ctx.run(
-        ["sudo", "-S", "-p", "", *argv], stdin_text=f"{password}\n{text}", check=check, echo=echo
-    )
 
 
 def _boot(ctx: TaskContext, distro: str) -> None:
@@ -207,8 +177,8 @@ def _boot(ctx: TaskContext, distro: str) -> None:
     probe = ["systemd-run", f"--machine={distro}", "--wait", "--quiet", "--collect", "true"]
     for attempt in range(120):
         if attempt % 5 == 0:
-            _as_root(ctx, start, check=False, echo=attempt == 0)
-        if _as_root(ctx, probe, check=False, echo=False) == 0:
+            as_root(ctx, start, check=False, echo=attempt == 0)
+        if as_root(ctx, probe, check=False, echo=False) == 0:
             return
         time.sleep(1)
     raise TaskError(
@@ -227,16 +197,16 @@ def _in_container(ctx: TaskContext, distro: str, arguments: list[str], tokens: s
     _boot(ctx, distro)
     script = program(ctx, "runner.py").read_text(encoding="utf-8")
     inside = MACHINES / distro / REMOTE_IN_CONTAINER.lstrip("/")
-    _as_root(ctx, ["sh", "-c", f"cat > {inside}"], text=script, echo=False)
+    as_root(ctx, ["sh", "-c", f"cat > {inside}"], text=script, echo=False)
     try:
-        _as_root(
+        as_root(
             ctx,
             ["systemd-run", f"--machine={distro}", "--pipe", "--wait", "--quiet", "--collect"]
             + ["python3", REMOTE_IN_CONTAINER, *arguments],
             text=tokens,
         )
     finally:
-        _as_root(ctx, ["rm", "-f", str(inside)], check=False, echo=False)
+        as_root(ctx, ["rm", "-f", str(inside)], check=False, echo=False)
 
 
 def _container_files(distro: str) -> dict[str, str]:
@@ -294,34 +264,34 @@ def _create_container(ctx: TaskContext, distro: str, folder: str = "") -> None:
             ).format(folder)
         )
     empty = f'test ! -e {shlex.quote(target)} || test -z "$(ls -A {shlex.quote(target)})"'
-    if _as_root(ctx, ["sh", "-c", empty], check=False, echo=False) != 0:
+    if as_root(ctx, ["sh", "-c", empty], check=False, echo=False) != 0:
         raise TaskError(QCoreApplication.translate("runners", "{0} no está vacía.").format(target))
-    _as_root(
+    as_root(
         ctx,
         ["debootstrap", "--variant=minbase"]
         + ["--include=systemd,systemd-sysv,dbus,ca-certificates,python3", "trixie"]
         + [target, "http://deb.debian.org/debian"],
     )
     if folder:
-        _as_root(ctx, ["sh", "-c", f"mkdir -p {MACHINES} && ln -sfn {shlex.quote(folder)} {home}"])
+        as_root(ctx, ["sh", "-c", f"mkdir -p {MACHINES} && ln -sfn {shlex.quote(folder)} {home}"])
     for path, text in _container_files(distro).items():
         folder = str(PurePosixPath(path).parent)
-        _as_root(ctx, ["sh", "-c", f"mkdir -p {folder} && cat > {path}"], text=text, echo=False)
-    _as_root(ctx, ["systemctl", "daemon-reload"])
+        as_root(ctx, ["sh", "-c", f"mkdir -p {folder} && cat > {path}"], text=text, echo=False)
+    as_root(ctx, ["systemctl", "daemon-reload"])
     # polkit reads its rules on its own; restarted, without waiting.
-    _as_root(ctx, ["systemctl", "try-restart", "polkit.service"], check=False)
+    as_root(ctx, ["systemctl", "try-restart", "polkit.service"], check=False)
 
 
 def _drop_container(ctx: TaskContext, distro: str) -> None:
     """Delete the container and its files."""
-    _as_root(ctx, ["systemctl", "disable", "--now", own_runners.unit(distro)], check=False)
+    as_root(ctx, ["systemctl", "disable", "--now", own_runners.unit(distro)], check=False)
     # Its folder, also if /var/lib/machines/<distro> points to another.
     home = str(MACHINES / distro)
     real = f'target=$(readlink -f {home}) && [ "$target" != / ] && rm -rf "$target" {home}'
-    _as_root(ctx, ["sh", "-c", real])
-    _as_root(ctx, ["rm", "-f", *_container_files(distro)])
-    _as_root(ctx, ["rm", "-rf", f"/etc/systemd/system/{own_runners.unit(distro)}.d"])
-    _as_root(ctx, ["systemctl", "daemon-reload"])
+    as_root(ctx, ["sh", "-c", real])
+    as_root(ctx, ["rm", "-f", *_container_files(distro)])
+    as_root(ctx, ["rm", "-rf", f"/etc/systemd/system/{own_runners.unit(distro)}.d"])
+    as_root(ctx, ["systemctl", "daemon-reload"])
 
 
 def _check_name(distro: str) -> None:
@@ -379,39 +349,12 @@ def _on_windows(ctx: TaskContext, arguments: list[str], tokens: str) -> None:
     if HOST.system != "Windows":
         raise TaskError(QCoreApplication.translate("runners", "Esta máquina no es Windows."))
     script = program(ctx, "runner.ps1")
-    with tempfile.TemporaryDirectory() as folder:
-        launcher = Path(folder) / "elevate.ps1"
-        launcher.write_text(_ELEVATE, encoding="utf-8")
-        secrets = Path(folder) / "tokens"
-        secrets.write_text(tokens, encoding="ascii")
-        log = Path(folder) / "runner.log"
-        # Created here, the log is of this account: `>` of the elevated
-        # cmd empties it and keeps its permissions.
-        log.touch()
-        command = subprocess.list2cmdline(
-            [
-                "powershell",
-                "-NoProfile",
-                "-ExecutionPolicy",
-                "Bypass",
-                "-File",
-                str(script),
-                *arguments,
-            ]
+    command = ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script)]
+    code = as_admin(ctx, [*command, *arguments], text=tokens)
+    if code != 0:
+        raise TaskError(
+            QCoreApplication.translate("runners", "runner.ps1 terminó con {0}.").format(code)
         )
-        ctx.info(QCoreApplication.translate("runners", "Windows pide el administrador."))
-        code = ctx.run(
-            ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(launcher)]
-            + ["-Command", command, "-Tokens", str(secrets), "-Log", str(log)],
-            check=False,
-        )
-        if log.is_file():
-            for line in log.read_text(encoding="utf-8", errors="replace").splitlines():
-                ctx.info(ctx.mask(line))
-        if code != 0:
-            raise TaskError(
-                QCoreApplication.translate("runners", "runner.ps1 terminó con {0}.").format(code)
-            )
 
 
 # --- Windows by SSH ---
@@ -886,11 +829,11 @@ def _container_mode(ctx: TaskContext, distro: str, wanted: str) -> None:
     if wanted == "always":
         # The unit is wanted by machines.target, which Debian enables;
         # not every Linux does.
-        _as_root(ctx, ["systemctl", "enable", "machines.target"])
-        _as_root(ctx, ["systemctl", "enable", "--now", unit])
+        as_root(ctx, ["systemctl", "enable", "machines.target"])
+        as_root(ctx, ["systemctl", "enable", "--now", unit])
         return
     if own_runners.mode(own_runners.WSL, distro) == "always":
-        _as_root(ctx, ["systemctl", "disable", unit])
+        as_root(ctx, ["systemctl", "disable", unit])
     own_runners.container_now(distro, wanted)
 
 

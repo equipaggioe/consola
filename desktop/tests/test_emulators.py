@@ -59,6 +59,34 @@ def test_the_emulator_does_not_start_without_acceleration(
     assert checked == [True]
 
 
+def test_the_box_turns_the_acceleration_on_and_does_not_start(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """On Windows, the feature as administrator; then, restarting."""
+    elevated: list[list[str]] = []
+
+    def as_admin(ctx: TaskContext, argv: list[str], **_: object) -> int:
+        del ctx
+        elevated.append(argv)
+        return 0
+
+    def running(sdk: android.Sdk) -> dict[str, str]:
+        del sdk
+        raise AssertionError("no arranca")
+
+    monkeypatch.setattr(android, "resolve_sdk", lambda: android.Sdk(Path("sdk")))
+    monkeypatch.setattr(android, "list_avds", lambda sdk: ["pixel"])
+    monkeypatch.setattr(android, "acceleration", lambda sdk: "WHPX is not installed.")
+    monkeypatch.setattr(android, "running", running)
+    monkeypatch.setattr(emulators.HOST, "system", "Windows")
+    monkeypatch.setattr(emulators, "as_admin", as_admin)
+    lines: list[str] = []
+    ctx = TaskContext("launch_emulator", log_sink=lambda text, level: lines.append(text))
+    assert emulators.launch_emulator(ctx, avd="pixel", accelerate=True) == ""
+    assert "-FeatureName HypervisorPlatform" in elevated[0][-1]
+    assert any(line.startswith("Reinicia Windows") for line in lines)
+
+
 def test_what_outlives_consola_is_let_go_only_when_it_closes(tmp_path: Path) -> None:
     """Closing Consola skips its shutdown; stopping the task runs it."""
     for quitting in (True, False):
@@ -73,7 +101,9 @@ def test_what_outlives_consola_is_let_go_only_when_it_closes(tmp_path: Path) -> 
 
         def follow(ctx: TaskContext = ctx) -> None:
             try:
-                ctx.follow([sys.executable, "-c", program], tmp_path / "emulator.log")
+                ctx.follow(
+                    [sys.executable, "-c", program], tmp_path / "emulator.log", outlives=True
+                )
             except Cancelled as exc:
                 failed.append(exc)
 
@@ -103,6 +133,29 @@ def test_following_ends_with_the_program(tmp_path: Path) -> None:
     lines: list[str] = []
     ctx.log_sink = lambda text, level: lines.append(text)
     program = "import sys; print('uno'); sys.stdout.write('dos'); sys.exit(3)"
-    code = ctx.follow([sys.executable, "-c", program], tmp_path / "emulator.log")
+    log = tmp_path / "emulator.log"
+    code = ctx.follow([sys.executable, "-c", program], log)
     assert code == 3
     assert lines[1:] == ["uno", "dos"]
+    # The file stays, to read it afterwards.
+    assert log.read_text(encoding="utf-8").split() == ["uno", "dos"]
+
+
+def test_what_does_not_outlive_consola_ends_with_it(tmp_path: Path) -> None:
+    """Without `outlives`, Consola closing kills it."""
+    ctx = TaskContext("launch_emulator")
+    lines: list[str] = []
+    ctx.log_sink = lambda text, level: lines.append(text)
+    program = "import time; print('arranca', flush=True); time.sleep(30)"
+    worker = threading.Thread(
+        target=lambda: pytest.raises(
+            Cancelled, ctx.follow, [sys.executable, "-c", program], tmp_path / "emulator.log"
+        )
+    )
+    worker.start()
+    deadline = time.monotonic() + 20
+    while "arranca" not in lines and time.monotonic() < deadline:
+        time.sleep(0.1)
+    ctx.cancel(quitting=True)
+    worker.join(10)
+    assert ctx._children[0].poll() is not None

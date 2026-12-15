@@ -119,3 +119,4 @@ La serie se escribió de una vez, al reconstruir la documentación desde el cód
 | [0109](0109-la-marca-tiene-un-boton-por-cada-boton-de-runner-del-repo.md) | La marca tiene un botón por cada botón de runner del repo |
 | [0110](0110-la-aceleracion-del-emulador-se-comprueba-al-abrirlo.md) | La aceleración del emulador se comprueba al abrirlo, y no se instala |
 | [0111](0111-un-emulador-puede-seguir-abierto-al-cerrar-consola.md) | Un emulador puede seguir abierto al cerrar Consola |
+| [0112](0112-abrir-emulador-activa-la-aceleracion-y-siempre-escribe-su-log.md) | «Abrir emulador» activa la aceleración con una casilla, y siempre escribe su log en un archivo |

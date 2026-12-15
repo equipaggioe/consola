@@ -1,6 +1,6 @@
 # ADR-0110 · La aceleración del emulador se comprueba al abrirlo, y no se instala
 
-- **Estado:** Aceptada. El desarrollador la confirmó el 2026-12-15. El punto 3 es *(propuesta)*.
+- **Estado:** Aceptada. El desarrollador la confirmó el 2026-12-15. El punto 3 lo reemplaza el [ADR-0112](0112-abrir-emulador-activa-la-aceleracion-y-siempre-escribe-su-log.md).
 - **Fecha:** 2026-12-15
 - **Alcance:** desktop: `services/android.py`, `services/tasks/emulators.py`, `services/tasks/utils.py`, `services/catalog.py`, `services/host.py`
 

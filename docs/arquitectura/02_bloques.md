@@ -31,7 +31,8 @@ La dirección es estricta: la interfaz (`windows/`, `dialogs/`, `widgets/` y `mo
 |---|---|
 | `errors.py` | `TaskError`, `Cancelled`, `MissingConfig`. Nadie imprime ni sale del proceso |
 | `context.py` | `TaskContext`: log, ejecutar, preguntar, publicar un endpoint, cancelar |
-| `process.py` | Correr binarios externos: streaming, captura, alimentar stdin, contestar preguntas, matar el árbol, atar al proceso |
+| `process.py` | Correr binarios externos: streaming, captura, alimentar stdin, contestar preguntas, matar el árbol, atar al proceso, separarlo de Consola con la salida en un archivo |
+| `elevation.py` | Correr como root en este Linux (`sudo -S`, la contraseña una vez por sesión) o como administrador en este Windows (el aviso de Windows, con la entrada y la salida en archivos): los runners y la aceleración del emulador |
 | `envfile.py` | `.consola/config.env`: leer, regenerar, y `Config` con acceso tipado y defaults |
 | `settings.py` | El esquema de claves: quién las exige y quién solo las usa |
 | `fields.py` | Los campos de `Settings` del repo administrado, leídos con `ast` |

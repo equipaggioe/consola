@@ -18,12 +18,15 @@ it launched, and orphans stop from the panel's status header.
 
 from __future__ import annotations
 
+import getpass
 import shlex
+from pathlib import Path
 
 from PySide6.QtCore import QCoreApplication, QLocale
 
 from app.services import android, cache, files, session
 from app.services.context import TaskContext
+from app.services.elevation import as_admin, as_root
 from app.services.errors import TaskError
 from app.services.host import HOST
 from app.services.registry import registry
@@ -104,12 +107,16 @@ def launch_emulator(
     gpu: str = "host",
     flags: str = "",
     keep: bool = False,
+    accelerate: bool = False,
 ) -> str:
     """Start a created AVD and follow its output until it closes.
 
-    With `keep`, it outlives Consola: its output goes to a file the tab
-    follows, and closing Consola lets it go instead of closing it;
-    closing the tab still closes it (ADR-0111).
+    With `keep`, it outlives Consola: closing Consola lets it go instead
+    of closing it; closing the tab still closes it (ADR-0111).
+
+    Without hardware acceleration it does not start: with `accelerate`
+    it turns it on and asks to restart or sign in again; without it,
+    the error says how (ADR-0110).
 
     Three details:
 
@@ -145,7 +152,12 @@ def launch_emulator(
 
     extra = shlex.split(flags)
     if "-no-accel" not in extra and "-accel off" not in " ".join(extra):
-        _require_acceleration(sdk)
+        missing = android.acceleration(sdk)
+        if missing and not accelerate:
+            raise TaskError(_without(missing))
+        if missing:
+            _accelerate(ctx)
+            return ""
 
     alive = android.running(sdk)
     duplicate = avd in alive.values()
@@ -175,9 +187,8 @@ def launch_emulator(
 
     session.publish(session.MACHINE, EMULATOR_SERIAL, serial)
     ctx.on_cancel(lambda: android.stop_quiet(sdk, serial), on_quit=not keep)
-    start = android.start_lasting if keep else android.start
     try:
-        start(
+        android.start(
             ctx,
             sdk,
             avd,
@@ -185,6 +196,7 @@ def launch_emulator(
             flags=[*android.DEFAULT_FLAGS, *chosen, *extra],
             read_only=duplicate,
             wipe=wipe,
+            outlives=keep,
         )
     finally:
         if session.read(session.MACHINE, EMULATOR_SERIAL) == serial:
@@ -193,16 +205,56 @@ def launch_emulator(
     return serial
 
 
-def _require_acceleration(sdk: android.Sdk) -> None:
-    """Stop before starting if it cannot accelerate (ADR-0110).
+def _accelerate(ctx: TaskContext) -> None:
+    """Turn on the emulator's acceleration (ADR-0110).
 
-    Turning it on takes the administrator and restarting Windows, or
-    `sudo` and signing in again on Linux: it does not fit in the
-    launch, so it says what to turn on and how.
+    On Windows, the «Plataforma del hipervisor de Windows» (WHPX), as
+    administrator; it works after restarting. On Linux, this account in
+    the group `kvm`, as root; it works after signing in again. Without
+    /dev/kvm there is nothing to turn on from here: it is the BIOS.
     """
-    missing = android.acceleration(sdk)
-    if not missing:
+    if HOST.system == "Windows":
+        feature = (
+            "Enable-WindowsOptionalFeature -Online -FeatureName HypervisorPlatform -All -NoRestart"
+        )
+        if as_admin(ctx, ["powershell", "-NoProfile", "-Command", feature]) != 0:
+            raise TaskError(
+                QCoreApplication.translate(
+                    "emulators", "No se activó la «Plataforma del hipervisor de Windows»."
+                )
+            )
+        ctx.ok(
+            QCoreApplication.translate(
+                "emulators", "«Plataforma del hipervisor de Windows» activada."
+            )
+        )
+        ctx.warn(
+            QCoreApplication.translate(
+                "emulators",
+                "Reinicia Windows y vuelve a abrir el emulador. Si ya estaba activa, falta la "
+                "virtualización (VT-x o AMD-V) en la BIOS.",
+            )
+        )
         return
+    if not Path("/dev/kvm").exists():
+        raise TaskError(
+            QCoreApplication.translate(
+                "emulators",
+                "No existe /dev/kvm: activa la virtualización (VT-x o AMD-V) en la BIOS. "
+                "Desde Consola no se puede.",
+            )
+        )
+    as_root(ctx, ["usermod", "-aG", "kvm", getpass.getuser()])
+    ctx.ok(QCoreApplication.translate("emulators", "Esta cuenta quedó en el grupo kvm."))
+    ctx.warn(
+        QCoreApplication.translate(
+            "emulators", "Vuelve a iniciar sesión y vuelve a abrir el emulador."
+        )
+    )
+
+
+def _without(missing: str) -> str:
+    """Return the error of an emulator with no acceleration."""
     how = (
         QCoreApplication.translate(
             "emulators",
@@ -216,11 +268,11 @@ def _require_acceleration(sdk: android.Sdk) -> None:
             "sudo usermod -aG kvm $USER y vuelve a iniciar sesión.",
         )
     )
-    raise TaskError(
-        QCoreApplication.translate(
-            "emulators", "El emulador no tiene aceleración por hardware: {0}\n{1}"
-        ).format(missing, how)
-    )
+    return QCoreApplication.translate(
+        "emulators",
+        "El emulador no tiene aceleración por hardware: {0}\n{1}\nO marca «Activar "
+        "aceleración si falta».",
+    ).format(missing, how)
 
 
 def await_emulator(ctx: TaskContext, timeout: float = 180.0, serial: str = "") -> str:

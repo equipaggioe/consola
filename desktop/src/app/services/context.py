@@ -472,22 +472,23 @@ class TaskContext:
             for lasting in list(self._lasting):
                 process.kill_tree(lasting)
 
-    def follow(self, argv: Sequence[str], log: Path) -> int:
-        """Run a program that outlives Consola, and follow its log.
+    def follow(self, argv: Sequence[str], log: Path, *, outlives: bool = False) -> int:
+        """Run a program with its output in a file, and follow it.
 
         Its output goes to `log`, emptied first, and not to a pipe of
-        Consola: closed with Consola, the pipe would end the program. It
-        starts in a group of its own and out of the Job Object
-        (`process.bind_to_app`). Stopping the task kills it; Consola
-        closing lets it go (`cancel`). Returns its code if it ends
-        while followed.
+        Consola: closed with Consola, the pipe would end the program,
+        and the file stays to read it afterwards. It starts in a group
+        of its own and out of the Job Object (`process.bind_to_app`).
+        Stopping the task kills it; with `outlives`, Consola closing
+        lets it go (`cancel`). Returns its code if it ends while
+        followed.
         """
         self.raise_if_cancelled()
         self.log(process.format_argv(argv), Level.CMD)
         log.parent.mkdir(parents=True, exist_ok=True)
         with log.open("wb") as sink:
             proc = process.detach(argv, sink)
-        self._lasting.append(proc)
+        (self._lasting if outlives else self._children).append(proc)
         # A line read before the program ends it waits for the rest.
         pending = ""
         with log.open(encoding="utf-8", errors="replace") as source:

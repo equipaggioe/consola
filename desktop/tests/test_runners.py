@@ -421,7 +421,7 @@ def _root(monkeypatch: pytest.MonkeyPatch) -> list[tuple[list[str], str]]:
         done.append((argv, text))
         return 0
 
-    monkeypatch.setattr(runners, "_as_root", as_root)
+    monkeypatch.setattr(runners, "as_root", as_root)
     return done
 
 
