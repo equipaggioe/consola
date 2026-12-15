@@ -1,0 +1,108 @@
+"""The emulator's acceleration, and what outlives Consola."""
+
+import sys
+import threading
+import time
+from pathlib import Path
+
+import pytest
+
+from app.services import android
+from app.services.context import TaskContext
+from app.services.errors import Cancelled, TaskError
+from app.services.tasks import emulators
+
+_CHECK = "accel:\n{0}\n{1}\naccel\n"
+
+
+def test_the_acceleration_is_read_from_accel_check(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Code 0 is usable; another, its message; something else fails."""
+    answers = iter(
+        [
+            _CHECK.format(0, "WHPX(10.0.19045) is installed and usable."),
+            _CHECK.format(10, "/dev/kvm is not found: VT disabled in BIOS or KVM missing."),
+            "emulator: unknown option",
+        ]
+    )
+    monkeypatch.setattr(android, "capture", lambda argv, **_: next(answers))
+    monkeypatch.setattr(android.Sdk, "emulator", property(lambda self: "emulator"))
+    sdk = android.Sdk(Path("sdk"))
+    assert android.acceleration(sdk) == ""
+    assert android.acceleration(sdk).startswith("/dev/kvm is not found")
+    with pytest.raises(TaskError, match="no contestó lo esperado"):
+        android.acceleration(sdk)
+
+
+def test_the_emulator_does_not_start_without_acceleration(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """It says what to turn on; `-no-accel` skips the check."""
+    checked: list[bool] = []
+
+    def acceleration(sdk: android.Sdk) -> str:
+        del sdk
+        checked.append(True)
+        return "WHPX is not installed."
+
+    def running(sdk: android.Sdk) -> dict[str, str]:
+        del sdk
+        raise TaskError("arranca")
+
+    monkeypatch.setattr(android, "resolve_sdk", lambda: android.Sdk(Path("sdk")))
+    monkeypatch.setattr(android, "list_avds", lambda sdk: ["pixel"])
+    monkeypatch.setattr(android, "acceleration", acceleration)
+    monkeypatch.setattr(android, "running", running)
+    with pytest.raises(TaskError, match="no tiene aceleración por hardware"):
+        emulators.launch_emulator(TaskContext("launch_emulator"), avd="pixel")
+    with pytest.raises(TaskError, match="arranca"):
+        emulators.launch_emulator(TaskContext("launch_emulator"), avd="pixel", flags="-no-accel")
+    assert checked == [True]
+
+
+def test_what_outlives_consola_is_let_go_only_when_it_closes(tmp_path: Path) -> None:
+    """Closing Consola skips its shutdown; stopping the task runs it."""
+    for quitting in (True, False):
+        ctx = TaskContext("launch_emulator")
+        stopped: list[str] = []
+        ctx.on_cancel(lambda: stopped.append("siempre"))
+        ctx.on_cancel(lambda: stopped.append("sin Consola"), on_quit=False)
+        lines: list[str] = []
+        ctx.log_sink = lambda text, level: lines.append(text)
+        program = "import time; print('arranca', flush=True); time.sleep(30)"
+        failed: list[BaseException] = []
+
+        def follow(ctx: TaskContext = ctx) -> None:
+            try:
+                ctx.follow([sys.executable, "-c", program], tmp_path / "emulator.log")
+            except Cancelled as exc:
+                failed.append(exc)
+
+        worker = threading.Thread(target=follow)
+        worker.start()
+        deadline = time.monotonic() + 20
+        while "arranca" not in lines and time.monotonic() < deadline:
+            time.sleep(0.1)
+        assert "arranca" in lines
+        ctx.cancel(quitting=quitting)
+        worker.join(10)
+        assert failed
+        alive = ctx._lasting[0].poll() is None
+        if quitting:
+            assert stopped == ["siempre"]
+            assert alive
+            ctx._lasting[0].kill()
+            ctx._lasting[0].wait()
+        else:
+            assert stopped == ["siempre", "sin Consola"]
+            assert not alive
+
+
+def test_following_ends_with_the_program(tmp_path: Path) -> None:
+    """Every line it wrote, also the last one without a line break."""
+    ctx = TaskContext("launch_emulator")
+    lines: list[str] = []
+    ctx.log_sink = lambda text, level: lines.append(text)
+    program = "import sys; print('uno'); sys.stdout.write('dos'); sys.exit(3)"
+    code = ctx.follow([sys.executable, "-c", program], tmp_path / "emulator.log")
+    assert code == 3
+    assert lines[1:] == ["uno", "dos"]

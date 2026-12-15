@@ -90,20 +90,22 @@ class TaskRunner(QThread):
         self._answer = answer
         self._answered.set()
 
-    def cancel(self) -> None:
+    def cancel(self, *, quitting: bool = False) -> None:
         """Stop the task, even if it is waiting for an answer.
 
         The shutdown runs in a separate thread because the interface
         calls it (closing the tab, pressing Stop) and
         `TaskContext.on_cancel` hooks can take a second or two, such as
         an emulator asking adb to close. None of that should freeze the
-        window.
+        window. `quitting` is Consola closing (`TaskContext.cancel`).
         """
         self._answered.set()
         if self._ctx is None:
             return
         self._ctx._cancel.set()  # immediate: long loops see it already
-        threading.Thread(target=self._ctx.cancel, daemon=True).start()
+        threading.Thread(
+            target=self._ctx.cancel, kwargs={"quitting": quitting}, daemon=True
+        ).start()
 
     @property
     def has_tunnel(self) -> bool:

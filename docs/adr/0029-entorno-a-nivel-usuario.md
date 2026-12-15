@@ -1,6 +1,6 @@
 # ADR-0029 · Las variables y el PATH se escriben a nivel usuario, en un bloque delimitado
 
-- **Estado:** Aceptada
+- **Estado:** Aceptada. El punto 6 lo reemplaza el [ADR-0110](0110-la-aceleracion-del-emulador-se-comprueba-al-abrirlo.md).
 - **Fecha:** 2026-09-21
 - **Alcance:** core/userenv.py, core/tasks/utils.py
 

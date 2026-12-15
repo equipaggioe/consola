@@ -98,6 +98,23 @@ def spawn(
     )
 
 
+def detach(argv: Argv, sink: IO[bytes]) -> subprocess.Popen[str]:
+    """Start a process that outlives Consola, its output to `sink`.
+
+    In a group of its own, and never in Consola's Job Object
+    (`bind_to_app`), so neither Consola's end nor a signal to its group
+    reaches it.
+    """
+    return subprocess.Popen(
+        [str(a) for a in argv],
+        stdout=sink,
+        stderr=subprocess.STDOUT,
+        stdin=subprocess.DEVNULL,
+        text=True,
+        **HOST.spawn_options(detached=True),
+    )
+
+
 def bind_to_app(proc: subprocess.Popen[str]) -> None:
     """Make the process die with Consola, even if Consola crashes.
 

@@ -117,3 +117,5 @@ La serie se escribió de una vez, al reconstruir la documentación desde el cód
 | [0107](0107-la-marca-es-la-pestana-de-los-botones-de-la-maquina.md) | La marca es la pestaña de los botones de la máquina |
 | [0108](0108-la-distro-y-desinstalar-la-maquina-son-botones-de-la-marca.md) | Crear y borrar la distro, y desinstalar la máquina, son también botones de la marca |
 | [0109](0109-la-marca-tiene-un-boton-por-cada-boton-de-runner-del-repo.md) | La marca tiene un botón por cada botón de runner del repo |
+| [0110](0110-la-aceleracion-del-emulador-se-comprueba-al-abrirlo.md) | La aceleración del emulador se comprueba al abrirlo, y no se instala |
+| [0111](0111-un-emulador-puede-seguir-abierto-al-cerrar-consola.md) | Un emulador puede seguir abierto al cerrar Consola |

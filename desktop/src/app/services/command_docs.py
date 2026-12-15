@@ -600,6 +600,11 @@ DOCS: dict[str, CommandDoc] = {
             ),
             QT_TRANSLATE_NOOP(
                 "command_docs",
+                "Corre emulator -accel-check, salvo con -no-accel o -accel off, y corta "
+                "diciendo qué activar si no hay aceleración por hardware.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
                 "Consulta los emuladores vivos; si ese mismo AVD ya corre, marca esta "
                 "copia como -read-only.",
             ),
@@ -620,6 +625,12 @@ DOCS: dict[str, CommandDoc] = {
                 "command_docs",
                 "Corre emulator -avd con ese puerto y esos flags, más -read-only y "
                 "-wipe-data si corresponden, y sigue su salida.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Con «Seguir abierto al cerrar Consola», lo arranca en su propio grupo, con "
+                "la salida en emulators/emulator-<puerto>.log de los datos de Consola, y "
+                "sigue ese archivo; cerrar Consola no le pide que se cierre.",
             ),
             QT_TRANSLATE_NOOP("command_docs", "Al cerrarse, olvida el serial publicado."),
         ],
@@ -1564,42 +1575,10 @@ DOCS: dict[str, CommandDoc] = {
             ),
         ],
     ),
-    "install_android_hypervisor": CommandDoc(
-        summary=QT_TRANSLATE_NOOP(
-            "command_docs",
-            "Deja lista la aceleración por hardware del emulador: instala el driver "
-            "en Windows y verifica /dev/kvm en Linux.",
-        ),
-        steps=[
-            QT_TRANSLATE_NOOP(
-                "command_docs",
-                "En Windows, consulta el servicio gvm y termina si el driver ya está instalado.",
-            ),
-            QT_TRANSLATE_NOOP(
-                "command_docs",
-                "Descarga el driver con sdkmanager y comprueba que aparezca su "
-                "silent_install.bat.",
-            ),
-            QT_TRANSLATE_NOOP(
-                "command_docs", "Lanza ese instalador pidiendo elevación, en una ventana aparte."
-            ),
-            QT_TRANSLATE_NOOP(
-                "command_docs",
-                "En Linux, comprueba que exista /dev/kvm y corta explicando la "
-                "virtualización de la BIOS y el módulo del kernel si falta.",
-            ),
-            QT_TRANSLATE_NOOP(
-                "command_docs",
-                "Comprueba que este usuario tenga lectura y escritura sobre /dev/kvm, y "
-                "escribe el usermod exacto si no las tiene.",
-            ),
-        ],
-    ),
     "install_android_sdk": CommandDoc(
         summary=QT_TRANSLATE_NOOP(
             "command_docs",
-            "Deja esta máquina lista para compilar y emular Android: herramientas, "
-            "paquetes y aceleración.",
+            "Deja esta máquina lista para compilar y emular Android: herramientas y paquetes.",
         ),
         steps=[
             QT_TRANSLATE_NOOP(
@@ -1611,10 +1590,6 @@ DOCS: dict[str, CommandDoc] = {
                 "command_docs",
                 "Acepta las licencias e instala los componentes marcados que falten, con "
                 "el API level y el build-tools escritos.",
-            ),
-            QT_TRANSLATE_NOOP(
-                "command_docs",
-                "Instala el driver del hipervisor en Windows, o verifica /dev/kvm en Linux.",
             ),
         ],
     ),

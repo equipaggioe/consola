@@ -887,12 +887,11 @@ REVOKE_SSH_STEPS = [
     Step("local_side", QT_TRANSLATE_NOOP("catalog", "Borrar clave de esta máquina")),
 ]
 
-# The three steps of `utils.install_android_sdk`, one boolean each
+# The two steps of `utils.install_android_sdk`, one boolean each
 # (ADR-0003).
 INSTALL_ANDROID_SDK_STEPS = [
     Step("tools", QT_TRANSLATE_NOOP("catalog", "Instalar herramientas de línea de comandos")),
     Step("packages", QT_TRANSLATE_NOOP("catalog", "Instalar paquetes del SDK")),
-    Step("hypervisor", QT_TRANSLATE_NOOP("catalog", "Instalar aceleración del emulador")),
 ]
 
 # Deleting the database and leaving the role is what is wanted before a
@@ -2601,6 +2600,8 @@ def load_catalog() -> None:
                     value="wipe_data",
                     danger=True,
                 ),
+                # Closing the tab still closes it (ADR-0111).
+                _box("keep", QT_TRANSLATE_NOOP("catalog", "Seguir abierto al cerrar Consola")),
                 # The three flags truly written. A yes or no choice,
                 # which is exactly a checkbox. The flag's name IS the
                 # value: so no translating table is needed, and
@@ -2742,11 +2743,7 @@ def load_catalog() -> None:
             description=QT_TRANSLATE_NOOP(
                 "catalog", "Deja esta máquina lista para compilar y emular Android."
             ),
-            composed_of=[
-                "install_android_tools",
-                "install_android_packages",
-                "install_android_hypervisor",
-            ],
+            composed_of=["install_android_tools", "install_android_packages"],
             axes=[
                 AxisDef(
                     "install_dir",
@@ -2761,7 +2758,7 @@ def load_catalog() -> None:
         )
     )
     # The SDKs belong to the machine, not the open repo:
-    # `scope='machine'`. The install splits in three atomic capabilities
+    # `scope='machine'`. The install splits in two atomic capabilities
     # because adding packages is what repeats (a new API, another
     # build-tools), and it need not drag the SDK's download or touch the
     # PATH.
@@ -2801,22 +2798,6 @@ def load_catalog() -> None:
                 "catalog", "Acepta las licencias e instala en el SDK los paquetes que falten."
             ),
             axes=list(ANDROID_PACKAGE_AXES),
-            stub=True,
-        )
-    )
-    registry.register(
-        Capability(
-            id="install_android_hypervisor",
-            name=QT_TRANSLATE_NOOP("catalog", "Instalar aceleración del emulador"),
-            group=QT_TRANSLATE_NOOP("catalog", "SDKs"),
-            kind="once",
-            icon="⚡",
-            scope="machine",
-            description=QT_TRANSLATE_NOOP(
-                "catalog",
-                "Verifica la virtualización que el emulador necesita, y en Windows "
-                "instala el driver.",
-            ),
             stub=True,
         )
     )

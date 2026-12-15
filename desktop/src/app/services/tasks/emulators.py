@@ -25,6 +25,7 @@ from PySide6.QtCore import QCoreApplication, QLocale
 from app.services import android, cache, files, session
 from app.services.context import TaskContext
 from app.services.errors import TaskError
+from app.services.host import HOST
 from app.services.registry import registry
 
 # The serial of the last emulator started, so the mobile app need not
@@ -102,8 +103,13 @@ def launch_emulator(
     boot_flags: list[str] | None = None,
     gpu: str = "host",
     flags: str = "",
+    keep: bool = False,
 ) -> str:
     """Start a created AVD and follow its output until it closes.
+
+    With `keep`, it outlives Consola: its output goes to a file the tab
+    follows, and closing Consola lets it go instead of closing it;
+    closing the tab still closes it (ADR-0111).
 
     Three details:
 
@@ -137,6 +143,10 @@ def launch_emulator(
             QCoreApplication.translate("emulators", 'No existe el AVD "{0}".').format(avd)
         )
 
+    extra = shlex.split(flags)
+    if "-no-accel" not in extra and "-accel off" not in " ".join(extra):
+        _require_acceleration(sdk)
+
     alive = android.running(sdk)
     duplicate = avd in alive.values()
     if duplicate:
@@ -164,14 +174,15 @@ def launch_emulator(
     )
 
     session.publish(session.MACHINE, EMULATOR_SERIAL, serial)
-    ctx.on_cancel(lambda: android.stop_quiet(sdk, serial))
+    ctx.on_cancel(lambda: android.stop_quiet(sdk, serial), on_quit=not keep)
+    start = android.start_lasting if keep else android.start
     try:
-        android.start(
+        start(
             ctx,
             sdk,
             avd,
             port=console_port,
-            flags=[*android.DEFAULT_FLAGS, *chosen, *shlex.split(flags)],
+            flags=[*android.DEFAULT_FLAGS, *chosen, *extra],
             read_only=duplicate,
             wipe=wipe,
         )
@@ -180,6 +191,36 @@ def launch_emulator(
             session.forget(session.MACHINE, EMULATOR_SERIAL)
         ctx.info(QCoreApplication.translate("emulators", "{0} se cerro.").format(serial))
     return serial
+
+
+def _require_acceleration(sdk: android.Sdk) -> None:
+    """Stop before starting if it cannot accelerate (ADR-0110).
+
+    Turning it on takes the administrator and restarting Windows, or
+    `sudo` and signing in again on Linux: it does not fit in the
+    launch, so it says what to turn on and how.
+    """
+    missing = android.acceleration(sdk)
+    if not missing:
+        return
+    how = (
+        QCoreApplication.translate(
+            "emulators",
+            "Activa «Plataforma del hipervisor de Windows» en «Activar o desactivar las "
+            "características de Windows» y reinicia.",
+        )
+        if HOST.system == "Windows"
+        else QCoreApplication.translate(
+            "emulators",
+            "Activa la virtualización (VT-x o AMD-V) en la BIOS, y si /dev/kvm existe, corre "
+            "sudo usermod -aG kvm $USER y vuelve a iniciar sesión.",
+        )
+    )
+    raise TaskError(
+        QCoreApplication.translate(
+            "emulators", "El emulador no tiene aceleración por hardware: {0}\n{1}"
+        ).format(missing, how)
+    )
 
 
 def await_emulator(ctx: TaskContext, timeout: float = 180.0, serial: str = "") -> str:

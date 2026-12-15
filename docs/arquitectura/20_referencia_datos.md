@@ -244,7 +244,6 @@ Archivo INI: `%APPDATA%\Equipaggio\Consola.ini` en Windows y `~/.config/Equipagg
 | SDKs | `install_android_sdk` | Instalar SDK de Android | C | ⌂ |
 |  | `install_android_tools` | Instalar command-line tools | A | ⌂ |
 |  | `install_android_packages` | Instalar paquetes del SDK | A | ⌂ |
-|  | `install_android_hypervisor` | Instalar aceleración del emulador | A | ⌂ |
 |  | `install_flutter_sdk` | Instalar SDK de Flutter | A | ⌂ |
 
 ## 8. Características y tipos de subproyecto

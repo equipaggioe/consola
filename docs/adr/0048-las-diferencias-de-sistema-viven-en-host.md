@@ -1,6 +1,6 @@
 # ADR-0048 · Las diferencias entre Windows y Linux viven en un solo módulo, con una clase por sistema
 
-- **Estado:** Propuesta
+- **Estado:** Propuesta. El ejemplo de la aceleración del emulador del punto 3 lo reemplaza el [ADR-0110](0110-la-aceleracion-del-emulador-se-comprueba-al-abrirlo.md).
 - **Fecha:** 2026-09-23
 - **Alcance:** core/host.py, core/process.py, core/ssh.py, core/database.py, core/userenv.py, core/sysinfo.py, core/cache.py, core/catalog.py, core/files.py, core/android.py, core/toolchain.py, core/toolstatus.py, core/db_models.py, core/tasks/utils.py, core/tasks/builders.py, ui/theme.py, ui/console_view.py, ui/db_explorer_view.py, tests/test_host.py
 

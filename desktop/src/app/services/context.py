@@ -81,7 +81,10 @@ class TaskContext:
     _cancel: threading.Event = field(default_factory=threading.Event, repr=False)
     _children: list[subprocess.Popen[str]] = field(default_factory=list, repr=False)
     _secrets: set[str] = field(default_factory=set, repr=False)
-    _stoppers: list[Callable[[], None]] = field(default_factory=list, repr=False)
+    # Each clean shutdown, and whether it also runs when Consola closes.
+    _stoppers: list[tuple[Callable[[], None], bool]] = field(default_factory=list, repr=False)
+    # What outlives Consola (`follow`): only stopping the task kills it.
+    _lasting: list[subprocess.Popen[str]] = field(default_factory=list, repr=False)
     _served: list[tuple[str, str]] = field(default_factory=list, repr=False)
     _published: list[tuple[str, str]] = field(default_factory=list, repr=False)
     _tunnels: list[Tunnel] = field(default_factory=list, repr=False)
@@ -435,21 +438,28 @@ class TaskContext:
         """Return whether the task was stopped."""
         return self._cancel.is_set()
 
-    def on_cancel(self, stopper: Callable[[], None]) -> None:
+    def on_cancel(self, stopper: Callable[[], None], *, on_quit: bool = True) -> None:
         """Register a clean shutdown for when the task is stopped.
 
         Killing the process serves almost everything, but not what saves
         state on closing: the emulator has to be asked with `adb emu
         kill` and given a moment, or the AVD stays half written
         (ADR-0028). The hook runs BEFORE `kill_tree`, which then almost
-        always finds the process already ended.
+        always finds the process already ended. Without `on_quit`, it
+        does not run when Consola closes: what it stops outlives it
+        (ADR-0111).
         """
-        self._stoppers.append(stopper)
+        self._stoppers.append((stopper, on_quit))
 
-    def cancel(self) -> None:
-        """Stop the task: run its hooks and kill its processes."""
+    def cancel(self, *, quitting: bool = False) -> None:
+        """Stop the task: run its hooks and kill its processes.
+
+        `quitting` is Consola closing: what outlives it is let go.
+        """
         self._cancel.set()
-        for stopper in list(self._stoppers):
+        for stopper, on_quit in list(self._stoppers):
+            if quitting and not on_quit:
+                continue
             try:
                 stopper()
             except Exception:
@@ -458,6 +468,45 @@ class TaskContext:
                 pass
         for child in list(self._children):
             process.kill_tree(child)
+        if not quitting:
+            for lasting in list(self._lasting):
+                process.kill_tree(lasting)
+
+    def follow(self, argv: Sequence[str], log: Path) -> int:
+        """Run a program that outlives Consola, and follow its log.
+
+        Its output goes to `log`, emptied first, and not to a pipe of
+        Consola: closed with Consola, the pipe would end the program. It
+        starts in a group of its own and out of the Job Object
+        (`process.bind_to_app`). Stopping the task kills it; Consola
+        closing lets it go (`cancel`). Returns its code if it ends
+        while followed.
+        """
+        self.raise_if_cancelled()
+        self.log(process.format_argv(argv), Level.CMD)
+        log.parent.mkdir(parents=True, exist_ok=True)
+        with log.open("wb") as sink:
+            proc = process.detach(argv, sink)
+        self._lasting.append(proc)
+        # A line read before the program ends it waits for the rest.
+        pending = ""
+        with log.open(encoding="utf-8", errors="replace") as source:
+            while True:
+                # Asked before reading: once ended, all it wrote is
+                # read.
+                ended = proc.poll() is not None
+                pending += source.readline()
+                if pending.endswith("\n") or (pending and ended):
+                    if pending.strip():
+                        self.log(pending.rstrip("\r\n"), _guess_level(pending))
+                    pending = ""
+                    continue
+                if ended:
+                    return proc.returncode
+                if self._cancel.wait(0.2):
+                    raise Cancelled(
+                        QCoreApplication.translate("TaskContext", "Detenido por el usuario.")
+                    )
 
     def kill_children(self) -> None:
         """Kill the task's live processes without stopping it.
@@ -519,6 +568,7 @@ class TaskContext:
             _children=self._children,
             _secrets=self._secrets,
             _stoppers=self._stoppers,
+            _lasting=self._lasting,
             _tunnels=self._tunnels,
         )
 

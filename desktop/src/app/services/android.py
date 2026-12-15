@@ -550,12 +550,59 @@ def start(
     second copy writes no changes to the AVD's disk, exactly what is
     wanted when opening two to try something between them.
     """
+    argv = _start_argv(sdk, avd_name, port, flags, read_only=read_only, wipe=wipe)
+    return ctx.run(argv, check=False)
+
+
+def start_lasting(
+    ctx: TaskContext,
+    sdk: Sdk,
+    avd_name: str,
+    *,
+    port: int,
+    flags: list[str] | None = None,
+    read_only: bool = False,
+    wipe: bool = False,
+) -> int:
+    """Start the emulator so it outlives Consola, and follow its log.
+
+    Its output goes to `<Consola's data>/emulators/emulator-<port>.log`,
+    emptied on each start (`TaskContext.follow`): one file per port,
+    and there are sixteen.
+    """
+    argv = _start_argv(sdk, avd_name, port, flags, read_only=read_only, wipe=wipe)
+    return ctx.follow(argv, HOST.data_dir() / "emulators" / f"emulator-{port}.log")
+
+
+def _start_argv(
+    sdk: Sdk, avd_name: str, port: int, flags: list[str] | None, *, read_only: bool, wipe: bool
+) -> list[str]:
     argv = [sdk.emulator, "-avd", avd_name, "-port", str(port), *(flags or DEFAULT_FLAGS)]
     if read_only:
         argv.append("-read-only")
     if wipe:
         argv.append("-wipe-data")
-    return ctx.run(argv, check=False)
+    return argv
+
+
+def acceleration(sdk: Sdk) -> str:
+    """Return why the emulator cannot accelerate, or empty if it can.
+
+    `emulator -accel-check` answers `accel:`, a code (0 is usable), the
+    message and `accel` again: WHPX or AEHD on Windows, KVM on Linux.
+    Without acceleration the emulator runs by software and is useless.
+    """
+    output = capture([sdk.emulator, "-accel-check"], timeout=60, check=False)
+    lines = [line.strip() for line in output.splitlines() if line.strip()]
+    if "accel:" not in lines or len(lines) < lines.index("accel:") + 3:
+        raise TaskError(
+            QCoreApplication.translate(
+                "android", "emulator -accel-check no contestó lo esperado:\n{0}"
+            ).format(output.strip())
+        )
+    start = lines.index("accel:")
+    code, message = lines[start + 1], lines[start + 2]
+    return "" if code == "0" else message
 
 
 def wait_for_boot(ctx: TaskContext, sdk: Sdk, *, timeout: float = 180.0, serial: str = "") -> str:

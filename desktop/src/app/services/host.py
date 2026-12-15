@@ -179,14 +179,6 @@ class Host(ABC):
         `registry` or `profile` (`services/userenv.py`).
         """
 
-    @property
-    @abstractmethod
-    def emulator_acceleration(self) -> str:
-        """Return `driver` if it installs, `kvm` if it only verifies.
-
-        See `services/tasks/utils.py::install_android_hypervisor`.
-        """
-
     @abstractmethod
     def data_dir(self) -> Path:
         """Return Consola's data folder on this machine."""
@@ -218,7 +210,6 @@ class WindowsHost(Host):
     flutter_dir_default = r"D:\flutter"
     unix_modes = False
     env_store = "registry"
-    emulator_acceleration = "driver"
 
     def __init__(self) -> None:
         """Start with no job object yet."""
@@ -406,7 +397,6 @@ class PosixHost(Host):
     flutter_dir_default = "~/flutter"
     unix_modes = True
     env_store = "profile"
-    emulator_acceleration = "kvm"
 
     @property
     def sdk_key(self) -> str:

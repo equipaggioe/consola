@@ -1004,11 +1004,13 @@ class TabPanel(ReorderableBar):
 
         It waits for their clean shutdowns to end (the tunnel, `adb emu
         kill`). What does not get to close in that time the Job Object
-        kills (`services/process.py::bind_to_app`).
+        kills (`services/process.py::bind_to_app`). What outlives
+        Consola, an emulator with «Seguir abierto al cerrar Consola», is
+        let go (ADR-0111).
         """
         runners = list(self._runners)
         for runner in runners:
-            runner.cancel()
+            runner.cancel(quitting=True)
         for tab in list(self._views):
             self._views[tab].shutdown()
         deadline = time.monotonic() + timeout_ms / 1000

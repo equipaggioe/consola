@@ -42,6 +42,13 @@ Cambiar una de arriba puede dejar a las de abajo en un valor imposible; esas cae
 
 ## 4. Arrancar
 
+Antes de arrancar, `emulator -accel-check` comprueba la aceleración por hardware (`android.acceleration`), salvo con `-no-accel` o `-accel off` en «Flags extra»: sin ella el emulador corre por software y no se puede usar. Si falta, corta y dice qué activar, sin activarlo ([ADR-0110](../adr/0110-la-aceleracion-del-emulador-se-comprueba-al-abrirlo.md)):
+
+| Sistema | Qué usa | Qué dice que se active |
+|---|---|---|
+| Windows | WHPX, la «Plataforma del hipervisor de Windows». Con Hyper-V encendido, como lo enciende WSL2, es la única | La característica de Windows, y reiniciar |
+| Linux | KVM, que viene en el kernel | La virtualización en la BIOS, y `sudo usermod -aG kvm $USER` y volver a iniciar sesión |
+
 Tres cosas que el script original no hacía:
 
 - **El puerto se elige antes de arrancar** (`-port`), así el serial (`emulator-5554`) se conoce desde el principio. Sin eso no hay forma de saber cuál de los emuladores vivos es el de esta pestaña, ni de apagarlo limpio, ni de decirle a la app móvil contra cuál correr.
@@ -53,6 +60,8 @@ Los flags llegan por tres caminos que se **suman**, nunca se reemplazan: los de 
 El nombre de un AVD se pregunta al correr: dos AVD no pueden llamarse igual, así que un nombre guardado solo sirve la primera vez. Vacío es la respuesta normal —se deriva del dispositivo y la API (`pixel_4_api36`)— y se pregunta igual, no solo cuando hay colisión, porque el derivado se muestra ahí mismo: se ve con qué nombre va a quedar antes de que exista.
 
 ## 5. Apagar
+
+Cerrar Consola apaga los emuladores de sus pestañas, salvo los abiertos con «Seguir abierto al cerrar Consola» ([ADR-0111](../adr/0111-un-emulador-puede-seguir-abierto-al-cerrar-consola.md)). Esos arrancan en su propio grupo de procesos, con la salida en `emulators/emulator-<puerto>.log` de la carpeta de datos de Consola, que se vacía en cada arranque, y la pestaña sigue ese archivo (`TaskContext.follow`). Una tubería no sirve: se cierra con Consola, y en Linux eso termina el emulador. Al cerrar Consola no se les pide `adb emu kill` (`TaskContext.on_cancel` con `on_quit=False`); cerrar su pestaña o Detener los apaga igual que a los demás. Al volver a abrir Consola aparecen en la cabecera de estado, con su ✕; la pestaña y su log no vuelven.
 
 No hay botón «Apagar emulador» en el menú: cerrar la pestaña ya lo apaga. Para los huérfanos —uno de una sesión anterior, o arrancado desde Android Studio— está el ✕ de la cabecera de estado del panel, que es donde se ven ([ADR-0028](../adr/0028-apagar-es-cerrar-la-pestana.md)).
 
@@ -68,17 +77,16 @@ Es el único destructivo que no entra en el seguro por repo, porque no es de nin
 
 ## 7. Instalar el SDK
 
-La instalación se parte en tres atómicas, y cada una tiene su botón además del compuesto:
+La instalación se parte en dos atómicas, y cada una tiene su botón además del compuesto:
 
 | Atómica | Por qué va aparte |
 |---|---|
 | `install_android_tools` | Baja las command-line tools y escribe el entorno. Pasa una vez |
 | `install_android_packages` | Es lo que se repite: una API nueva, otro build-tools. No tiene por qué arrastrar la descarga del SDK ni tocar el PATH |
-| `install_android_hypervisor` | Es lo único que necesita permisos elevados, y lo que se rompe solo: una actualización del sistema deja el emulador lentísimo sin que el resto haya cambiado |
 
 La URL y el hash de las cmdline-tools **no** son constantes: se leen de la página oficial, porque Google le cambia el número de build a cada versión y una constante vieja falla con un 404 que no explica nada. Lo mismo con el canal stable de Flutter, que se lee de su índice de releases. Las dos descargas informan el avance, atienden a Detener y verifican la huella publicada antes de descomprimir.
 
-En Linux la aceleración no se instala: se **verifica** y, si falta, se explica el comando exacto. Meter la mano con sudo desde una interfaz gráfica sería peor, y además el cambio de grupo no surte efecto hasta reingresar. En Windows se lanza el instalador pidiendo elevación, con un solo aviso de UAC, en vez de exigir que Consola entera corra como administrador.
+La aceleración del emulador no se instala: la comprueba «Abrir emulador» (§4).
 
 ## 8. El entorno del usuario
 

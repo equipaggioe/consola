@@ -9,7 +9,6 @@ deletion (ADR-0018).
 
 from __future__ import annotations
 
-import getpass
 import os
 import re
 import tempfile
@@ -666,132 +665,6 @@ def install_android_packages(
     return missing
 
 
-def install_android_hypervisor(ctx: TaskContext) -> bool:
-    """Leave the emulator's hardware acceleration ready.
-
-    It goes apart for two reasons. It is the only part of the whole
-    install needing elevated rights (a kernel driver on Windows;
-    belonging to the kvm group on Linux), so separating it means the
-    other two ask for none. And it is what breaks by itself: a system
-    update leaves the emulator very slow with the rest of the SDK
-    unchanged.
-    """
-    return _ACCELERATIONS[HOST.emulator_acceleration](ctx)
-
-
-def _install_hypervisor_driver(ctx: TaskContext) -> bool:
-    """Install the kernel driver that accelerates on Windows."""
-    try:
-        ctx.capture(["sc", "query", "gvm"], timeout=30)
-        ctx.ok(
-            QCoreApplication.translate(
-                "utils", "El Hypervisor Driver ya esta instalado (servicio gvm)."
-            )
-        )
-        return True
-    except TaskError:
-        pass
-
-    sdkmanager, root = _sdkmanager(ctx)
-    ctx.info(
-        QCoreApplication.translate(
-            "utils", "Descargando el Google Android Emulator Hypervisor Driver..."
-        )
-    )
-    ctx.run(
-        [*sdkmanager, f"--sdk_root={root}", "extras;google;Android_Emulator_Hypervisor_Driver"]
-    )
-
-    installer = (
-        root / "extras" / "google" / "Android_Emulator_Hypervisor_Driver" / "silent_install.bat"
-    )
-    if not installer.is_file():
-        raise TaskError(
-            QCoreApplication.translate(
-                "utils", "No aparecio el instalador del driver: {0}"
-            ).format(installer)
-        )
-
-    ctx.warn(
-        QCoreApplication.translate(
-            "utils", "El driver necesita permisos de administrador: acepta el aviso de Windows."
-        )
-    )
-    _run_elevated(ctx, installer)
-    return True
-
-
-def _check_kvm(ctx: TaskContext) -> bool:
-    """On Linux, acceleration is verified and, if missing, explained.
-
-    Reaching in with sudo from a graphical interface would be worse than
-    saying the exact command: the group change also takes no effect
-    until signing in again.
-    """
-    device = Path("/dev/kvm")
-    if not device.exists():
-        raise TaskError(
-            QCoreApplication.translate(
-                "utils",
-                "No existe /dev/kvm: sin el, el emulador corre por software y es "
-                "inusable.\nRevisa que la virtualizacion (VT-x o AMD-V) este activa en la "
-                "BIOS y que el modulo kvm_intel o kvm_amd este cargado.",
-            )
-        )
-    if os.access(device, os.R_OK | os.W_OK):
-        ctx.ok(
-            QCoreApplication.translate(
-                "utils", "/dev/kvm accesible: la aceleracion por hardware esta disponible."
-            )
-        )
-        return True
-
-    user = os.environ.get("USER") or getpass.getuser()
-    ctx.warn(
-        QCoreApplication.translate(
-            "utils", "/dev/kvm existe pero este usuario no tiene permiso para usarlo."
-        )
-    )
-    ctx.warn(QCoreApplication.translate("utils", "Corre:  sudo usermod -aG kvm {0}").format(user))
-    ctx.warn(
-        QCoreApplication.translate(
-            "utils", "Y vuelve a iniciar sesion para que el grupo tome efecto."
-        )
-    )
-    return False
-
-
-# One per value of `HOST.emulator_acceleration`.
-_ACCELERATIONS = {"driver": _install_hypervisor_driver, "kvm": _check_kvm}
-
-
-def _run_elevated(ctx: TaskContext, program: Path) -> None:
-    """Launch a program asking for elevation: a single UAC prompt.
-
-    It beats requiring all of Consola to run as administrator:
-    everything else writes to HKCU and needs no rights.
-    """
-    import ctypes
-
-    ctx.log(str(program), Level.CMD)
-    code = getattr(ctypes, "windll").shell32.ShellExecuteW(
-        None, "runas", str(program), None, str(program.parent), 1
-    )
-    if code <= 32:
-        raise TaskError(
-            QCoreApplication.translate(
-                "utils",
-                "No se pudo lanzar el instalador con permisos de administrador (codigo "
-                "{0}). Si rechazaste el aviso de Windows, vuelve a intentarlo.",
-            ).format(code)
-        )
-    ctx.info(
-        QCoreApplication.translate(
-            "utils", "El instalador quedo corriendo en una ventana aparte; espera a que termine."
-        )
-    )
-
-
 def install_android_sdk(
     ctx: TaskContext,
     install_dir: str = "",
@@ -801,14 +674,15 @@ def install_android_sdk(
     *,
     tools: bool = True,
     packages: bool = True,
-    hypervisor: bool = True,
 ) -> Path:
     """Install the whole Android SDK, end to end.
 
-    Composite: it chains the three atomic capabilities in the only order
+    Composite: it chains the two atomic capabilities in the only order
     that works, and each stays available alone from its own button. One
     boolean per step, like the other composites, because the naming
     contract asks for parameter names and not capability ids (ADR-0003).
+    The emulator's acceleration installs nothing: «Abrir emulador»
+    checks it (ADR-0110).
     """
     root = _android_root(install_dir)
 
@@ -821,10 +695,6 @@ def install_android_sdk(
         install_android_packages(
             ctx.child("install_android_packages"), components, api_level, build_tools
         )
-
-    if hypervisor:
-        ctx.step("hypervisor")
-        install_android_hypervisor(ctx.child("install_android_hypervisor"))
 
     ctx.ok(QCoreApplication.translate("utils", "SDK de Android listo en {0}.").format(root))
     return root
@@ -966,6 +836,5 @@ def bind_all() -> None:
     registry.bind("sync_common_files", sync_common_files)
     registry.bind("install_android_tools", install_android_tools)
     registry.bind("install_android_packages", install_android_packages)
-    registry.bind("install_android_hypervisor", install_android_hypervisor)
     registry.bind("install_android_sdk", install_android_sdk)
     registry.bind("install_flutter_sdk", install_flutter_sdk)
