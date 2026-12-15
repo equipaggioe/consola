@@ -195,7 +195,7 @@ Sin probar contra GitHub: el registro y la baja, en los tres lugares, y el arran
 
 ## 7b. Distro de pruebas
 
-La máquina donde se prueba en Linux (`pruebas.md` de canone): un Debian 13 solo de pruebas, hecho como la de los runners (`runners.create_machine`), una distro de WSL en Windows y un contenedor de `systemd-nspawn` en Linux. Lo que tiene lo instala `plantilla/pruebas/setup.sh` de canone, que se puede repetir. Sus datos son «Distro de pruebas» (`Testing`), «Carpeta de pruebas», que guarda el disco en `wsl` (`machine` en Linux), y «Carpeta de la copia de pruebas», donde va la copia para restauración, `clean.tar.gz`, por ejemplo en otro disco; vacía, va en «Carpeta de pruebas» (`services/tasks/testing.py`). Son dos botones, como los de los runners: uno crea y actualiza, y otro borra ([ADR-0113](../adr/0113-la-distro-de-pruebas-se-prepara-y-se-borra-desde-consola.md)):
+La máquina donde se prueba en Linux (`pruebas.md` de canone): un Debian 13 solo de pruebas, hecho como la de los runners (`runners.create_machine`), una distro de WSL en Windows y un contenedor de `systemd-nspawn` en Linux. Lo que tiene lo instala `plantilla/pruebas/setup.sh` de canone, que se puede repetir. Sus datos son «Distro de pruebas» (`testing`), «Carpeta de pruebas», que guarda el disco en `wsl` (`machine` en Linux), y «Carpeta de la copia de pruebas», donde va la copia para restauración, `clean.tar.gz`, por ejemplo en otro disco; vacía, va en «Carpeta de pruebas» (`services/tasks/testing.py`). Son dos botones, como los de los runners: uno crea y actualiza, y otro borra ([ADR-0113](../adr/0113-la-distro-de-pruebas-se-prepara-y-se-borra-desde-consola.md)):
 
 | Botón | Qué hace |
 |---|---|

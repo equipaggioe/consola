@@ -782,7 +782,7 @@ SETTINGS: tuple[Setting, ...] = (
         "TEST_DISTRO",
         QT_TRANSLATE_NOOP("settings", "Pruebas"),
         QT_TRANSLATE_NOOP("settings", "Distro de pruebas"),
-        default="Testing",
+        default="testing",
         scope="machine",
         required_by=_TESTING,
     ),

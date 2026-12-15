@@ -73,7 +73,7 @@ Formatos, claves y archivos. Lo que **significa** cada uno está en el documento
 | `WINDOWS_RUNNER_PORT` | Runner de Windows | Puerto SSH | `scope='machine'` | `22` | usa |
 | `WINDOWS_RUNNER_USER` | Runner de Windows | Cuenta SSH | `scope='machine'`; de un administrador | | exige |
 | `WINDOWS_RUNNER_KEY` | Runner de Windows | Llave SSH de ~/.ssh | `scope='machine'` | | exige |
-| `TEST_DISTRO` | Pruebas | Distro de pruebas | `scope='machine'`; la distro de WSL en Windows, el contenedor en Linux | `Testing` | exige |
+| `TEST_DISTRO` | Pruebas | Distro de pruebas | `scope='machine'`; la distro de WSL en Windows, el contenedor en Linux | `testing` | exige |
 | `TEST_DIR` | Pruebas | Carpeta de pruebas | `scope='machine'`; el disco en `wsl` (`machine` en Linux), y la copia para restauración si «Carpeta de la copia de pruebas» está vacía | | exige |
 | `TEST_COPY_DIR` | Pruebas | Carpeta de la copia de pruebas | `scope='machine'`; donde va `clean.tar.gz`, por ejemplo en otro disco. Vacía, en «Carpeta de pruebas» | | usa |
 
