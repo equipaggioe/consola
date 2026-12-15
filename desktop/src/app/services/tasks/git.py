@@ -49,16 +49,43 @@ def _current_branch(ctx: TaskContext) -> str:
     return branch
 
 
-def force_push(ctx: TaskContext) -> str:
+def _commits(ctx: TaskContext, title: str, span: str) -> None:
+    """Show the commits of `span` under `title`, or that none are."""
+    found = ctx.capture(["git", "log", "--oneline", span], check=False)
+    lines = [line for line in found.splitlines() if line.strip()]
+    if not lines:
+        ctx.info(QCoreApplication.translate("git", "{0}: ninguno.").format(title))
+        return
+    ctx.warn(f"{title} ({len(lines)}):")
+    for line in lines:
+        ctx.info(f"  {line}")
+
+
+def force_push(ctx: TaskContext, dry_run: bool = False) -> str:
     """Force origin to match this machine's branch.
 
     `--force` and not `--force-with-lease`: the lease rejects the push
     when origin has commits this machine did not see, which is the case
-    this button exists for.
+    this button exists for. In a dry run it shows what origin loses and
+    what it gets, and `git push --dry-run` says what it would do.
     """
     _ensure_git(ctx)
     branch = _current_branch(ctx)
     ctx.run(["git", "fetch", "--quiet"], check=False, echo=False)
+    if dry_run:
+        _commits(
+            ctx,
+            QCoreApplication.translate("git", "Commits de origin que se pierden"),
+            f"HEAD..origin/{branch}",
+        )
+        _commits(
+            ctx,
+            QCoreApplication.translate("git", "Commits que se suben"),
+            f"origin/{branch}..HEAD",
+        )
+        ctx.run(["git", "push", "--force", "--dry-run", "origin", branch])
+        ctx.info(QCoreApplication.translate("git", "Simulacro: no se empujó nada."))
+        return ctx.capture(["git", "rev-parse", "--short", "HEAD"])
     ctx.run(["git", "push", "--force", "origin", branch])
     revision = ctx.capture(["git", "rev-parse", "--short", "HEAD"])
     ctx.ok(
@@ -69,16 +96,44 @@ def force_push(ctx: TaskContext) -> str:
     return revision
 
 
-def force_reset(ctx: TaskContext, discard_changes: bool = False) -> str:
+def force_reset(ctx: TaskContext, discard_changes: bool = False, dry_run: bool = False) -> str:
     """Force this machine to match origin, discarding its own work.
 
     It drops the commits origin lacks and whatever is untracked (`git
     clean -fd`). Uncommitted changes stop it, with the file list,
     unless `discard_changes`: then they are discarded. It asks nothing.
+    In a dry run it fetches and shows the commits, the changes and the
+    untracked files that would go, and touches nothing of the branch.
     """
     _ensure_git(ctx)
     branch = _current_branch(ctx)
     dirty = ctx.capture(["git", "status", "--porcelain"])
+    if dry_run:
+        ctx.run(["git", "fetch", "origin", branch])
+        _commits(
+            ctx,
+            QCoreApplication.translate("git", "Commits de esta máquina que se pierden"),
+            f"origin/{branch}..HEAD",
+        )
+        changed = [line for line in dirty.splitlines() if line and not line.startswith("??")]
+        if changed:
+            ctx.warn(
+                QCoreApplication.translate("git", "Cambios sin commitear ({0}):").format(
+                    len(changed)
+                )
+            )
+            for line in changed:
+                ctx.info(f"  {line}")
+            if not discard_changes:
+                ctx.warn(
+                    QCoreApplication.translate(
+                        "git",
+                        "Sin «Descartar cambios sin commitear», Ejecutar se detiene por ellos.",
+                    )
+                )
+        ctx.run(["git", "clean", "-nd"])
+        ctx.info(QCoreApplication.translate("git", "Simulacro: no se descartó nada."))
+        return ctx.capture(["git", "rev-parse", "--short", "HEAD"])
     if dirty and not discard_changes:
         raise TaskError(
             QCoreApplication.translate(

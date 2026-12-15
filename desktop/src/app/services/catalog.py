@@ -1656,6 +1656,7 @@ def load_catalog() -> None:
                 "catalog",
                 "Empuja a origin con --force la rama de esta máquina, aunque haya divergido.",
             ),
+            dry_run=True,
             stub=True,
         )
     )
@@ -1678,6 +1679,7 @@ def load_catalog() -> None:
                     danger=True,
                 ),
             ],
+            dry_run=True,
             stub=True,
         )
     )

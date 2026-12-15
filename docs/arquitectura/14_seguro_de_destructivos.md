@@ -33,8 +33,8 @@ Un objetivo que no figura en el `params.json` cae en su default: agregar uno nue
 | `clean_artifacts` | `local`, salvo en simulacro |
 | `update_copies` | `local`, salvo en simulacro |
 | `sync_common_files` | `otros_repos`, salvo en simulacro |
-| `git_force_push` | `origin` |
-| `git_force_reset` | `local` |
+| `git_force_push` | `origin`, salvo en simulacro |
+| `git_force_reset` | `local`, salvo en simulacro |
 
 `purge_emulators` no está en la tabla: es `scope='machine'` —borra AVD e imágenes del SDK, que no son de ningún repo— así que un interruptor por repositorio no tendría a qué repositorio pertenecer. Se queda con su propia confirmación escrita.
 
