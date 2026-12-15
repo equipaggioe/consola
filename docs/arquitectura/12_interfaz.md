@@ -126,7 +126,7 @@ El campo del buscador tiene las medidas de un campo de «Configuración del repo
 
 Los menús desplegados de la barra y la lista del buscador van en `surface_container_low` —por debajo de la fila de la que cuelgan, para que el popup se recorte contra ella—, con contorno `outline`, el ítem bajo el cursor en la capa de estado de `on_surface` con el nombre en el acento del repo, y el título del menú abierto en la barra del mismo `surface_container_low` que el popup, para que se lean como una sola pieza. En Ver, la palomita de cada casilla va a 13 px del borde y el texto a 33, en vez de los 5 y 41 que Qt pone por defecto.
 
-Con la pestaña de la marca seleccionada no hay repo de quién tomar el tono: la ventana se pinta con `neutral`, el tema inicial de `brand/tokens/`, que no se elige, con las dos bandas en gris (`palettes.NEUTRAL`).
+Con la pestaña de la marca seleccionada no hay repo de quién tomar el tono: la ventana se pinta con `neutral`, el tema inicial de `brand/tokens/`, que no se elige, con el acento y las dos bandas en gris (`palettes.NEUTRAL`): la barra de título, que es el acento, no se confunde con la de un repo azul.
 
 ## 3. Encontrar una acción
 
