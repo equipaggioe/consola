@@ -648,6 +648,7 @@ GROUP_ICONS = {
     "Pruebas": "🧪",
     "Emuladores": "📱",
     "SDKs": "🧰",
+    "Consola": "💾",
 }
 
 

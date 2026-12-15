@@ -3009,6 +3009,61 @@ def load_catalog() -> None:
             stub=True,
         )
     )
+
+    # --- Consola ---
+    #
+    # What Consola keeps on this machine, to take it away before
+    # formatting (`tasks/consola.py`). The last group: it is used
+    # seldom, and it is of the app, not of a tool.
+    registry.register(
+        Capability(
+            id="export_settings",
+            name=QT_TRANSLATE_NOOP("catalog", "Exportar configuración"),
+            group=QT_TRANSLATE_NOOP("catalog", "Consola"),
+            kind="once",
+            icon="📤",
+            scope="machine",
+            description=QT_TRANSLATE_NOOP(
+                "catalog",
+                "Copia a un archivo lo que Consola guarda en esta máquina: sus claves, los "
+                "parámetros de sus botones, los repos abiertos y las preferencias.",
+            ),
+            axes=[
+                AxisDef(
+                    "folder",
+                    [""],
+                    "field",
+                    label=QT_TRANSLATE_NOOP("catalog", "Carpeta destino"),
+                    required=True,
+                ),
+            ],
+            stub=True,
+        )
+    )
+    registry.register(
+        Capability(
+            id="import_settings",
+            name=QT_TRANSLATE_NOOP("catalog", "Importar configuración"),
+            group=QT_TRANSLATE_NOOP("catalog", "Consola"),
+            kind="destructive",
+            icon="📥",
+            scope="machine",
+            description=QT_TRANSLATE_NOOP(
+                "catalog",
+                "Reemplaza lo que Consola guarda en esta máquina por un archivo exportado.",
+            ),
+            axes=[
+                AxisDef(
+                    "file",
+                    [""],
+                    "field",
+                    label=QT_TRANSLATE_NOOP("catalog", "Archivo"),
+                    required=True,
+                ),
+            ],
+            stub=True,
+        )
+    )
     # The declarations above keep their source texts: they also build on
     # import, before the translator exists.
     for cap in registry.get_all():

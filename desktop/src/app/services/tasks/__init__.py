@@ -14,6 +14,7 @@ from __future__ import annotations
 from app.services.tasks import (
     builders,
     claude,
+    consola,
     database,
     emulators,
     git,
@@ -43,6 +44,7 @@ MODULES = (
     testing,
     database,
     utils,
+    consola,
 )
 
 __all__ = [
@@ -50,6 +52,7 @@ __all__ = [
     "bind_all",
     "builders",
     "claude",
+    "consola",
     "database",
     "emulators",
     "git",
