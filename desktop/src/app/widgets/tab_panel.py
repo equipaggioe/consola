@@ -18,6 +18,7 @@ from PySide6.QtCore import (
 )
 from PySide6.QtGui import (
     QBrush,
+    QContextMenuEvent,
     QEnterEvent,
     QFont,
     QMouseEvent,
@@ -91,6 +92,8 @@ class _SubTabButton(ReorderableTab):
     """
 
     close_requested = Signal()
+    # The right click or the menu key: where to open the tab's menu.
+    menu_requested = Signal(QPoint)
 
     HEIGHT = 34
 
@@ -184,6 +187,12 @@ class _SubTabButton(ReorderableTab):
         elif event.button() == Qt.MouseButton.MiddleButton:
             self.close_requested.emit()
         super().mousePressEvent(event)
+
+    @override
+    def contextMenuEvent(self, event: QContextMenuEvent) -> None:
+        """Ask for the tab's menu: right click or the menu key."""
+        self.menu_requested.emit(event.globalPos())
+        event.accept()
 
     @override
     def mouseMoveEvent(self, event: QMouseEvent) -> None:
@@ -390,6 +399,11 @@ class TabPanel(ReorderableBar):
         # (`_SubTabButton`).
         sub_bar_layout.setContentsMargins(10, self.SUB_BAR_TOP, 10, 0)
         sub_bar_layout.setSpacing(2)
+        # The right click on the bar, outside the tabs: «Cerrar todas».
+        self.sub_bar.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.sub_bar.customContextMenuRequested.connect(
+            lambda pos: self._show_tab_menu(self.sub_bar.mapToGlobal(pos), None)
+        )
 
         self.tabs_layout = QHBoxLayout()
         self.tabs_layout.setContentsMargins(0, 0, 0, 0)
@@ -949,6 +963,7 @@ class TabPanel(ReorderableBar):
 
         tab.clicked.connect(lambda t=tab: self._activate(t))
         tab.close_requested.connect(lambda t=tab: self.close_tab(t))
+        tab.menu_requested.connect(lambda pos, t=tab: self._show_tab_menu(pos, t))
 
         self.empty_hint.setVisible(False)
         self._activate(tab)
@@ -1077,6 +1092,45 @@ class TabPanel(ReorderableBar):
             self.info_section.set_expanded(False, announce=False)
             # Parameters stays open: it is its default state, even if it
             # only shows the placeholder now.
+
+    def _show_tab_menu(self, global_pos: QPoint, tab: _SubTabButton | None) -> None:
+        """Open the menu of a tab, or of the bar outside them.
+
+        On a tab: «Cerrar», «Cerrar las demás» and «Cerrar todas», as in
+        a browser; on the bar, only «Cerrar todas». The two that close
+        several leave open the tabs with a task running, which the × of
+        each one stops: closing several at once should not cut an
+        emulator or a deploy unseen. Their text says so when there are.
+        """
+        if not self.tabs:
+            return
+        menu = QMenu(self)
+        running = [t for t in self.tabs if t in self._busy]
+        if tab is not None:
+            menu.addAction(
+                QCoreApplication.translate("TabPanel", "Cerrar"), lambda: self.close_tab(tab)
+            )
+            others = [t for t in self.tabs if t is not tab]
+            if others:
+                text = (
+                    QCoreApplication.translate("TabPanel", "Cerrar las demás que no corren")
+                    if any(t in self._busy for t in others)
+                    else QCoreApplication.translate("TabPanel", "Cerrar las demás")
+                )
+                menu.addAction(text, lambda: self.close_idle(keep=tab))
+        text = (
+            QCoreApplication.translate("TabPanel", "Cerrar todas las que no corren")
+            if running
+            else QCoreApplication.translate("TabPanel", "Cerrar todas")
+        )
+        close_all = menu.addAction(text, lambda: self.close_idle())
+        close_all.setEnabled(len(running) < len(self.tabs))
+        menu.exec(global_pos)
+
+    def close_idle(self, keep: _SubTabButton | None = None) -> None:
+        """Close every tab but `keep` and those with a task running."""
+        for tab in [t for t in self.tabs if t is not keep and t not in self._busy]:
+            self.close_tab(tab)
 
     def current_console(self) -> ConsoleView | None:
         """Return the active tab's console.
