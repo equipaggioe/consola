@@ -650,9 +650,11 @@ def install_runner(ctx: TaskContext, machine: str = "ssh", create: bool = False)
     Both are idempotent: run again, it prepares again and registers only
     what is missing. On Linux it also sets again how many jobs the
     machine runs at a time. On this PC the runner takes the mode of its
-    system, «Runners de esta PC» (`services/own_runners.py`): with
-    `-Manual` unless it is `always`. With `create`, «Linux en esta PC»
-    first creates its distro (`create_machine`).
+    system, «Runners de esta PC» (`services/own_runners.py`), also one
+    chosen before it had a runner: on Windows, with `-Manual` unless it
+    is `always`; on Linux, the mode is put again on the distro. With
+    `create`, «Linux en esta PC» first creates its distro
+    (`create_machine`).
     """
     login, name = _repository(ctx, private=True)
     if machine == "wsl" and create:
@@ -671,8 +673,11 @@ def install_runner(ctx: TaskContext, machine: str = "ssh", create: bool = False)
         _on_linux(ctx, machine, ["install", login, name, "--jobs", str(jobs)], tokens)
     # The new runner starts now as its mode says, not on the next start:
     # `-Manual` leaves it stopped, and WSL was just terminated.
-    if machine in ("wsl", "windows"):
-        own_runners.start(ctx.config.get("WSL_RUNNER_DISTRO"))
+    if machine == "wsl":
+        distro = ctx.config.require("WSL_RUNNER_DISTRO")
+        _wsl_power(ctx, distro, own_runners.saved_mode(own_runners.WSL))
+    elif machine == "windows":
+        own_runners.start("")
     ctx.ok(QCoreApplication.translate("runners", "Runner registrado en {0}.").format(name))
 
 
@@ -838,34 +843,52 @@ def uninstall_machine(ctx: TaskContext, machine: str = "ssh") -> None:
 def runners_power(ctx: TaskContext, windows: str = "", wsl: str = "") -> None:
     """Put the runners of this PC of each system in its mode.
 
-    `services/own_runners.py`. An empty mode is a system without runner,
-    which the panel does not show. Changing the start of the services of
-    Windows, to or from `always`, is `runner.ps1 mode`, and Windows asks
-    for the administrator; the rest needs no administrator. Stopping
-    cuts a running job.
+    `services/own_runners.py`. An empty mode is a system the panel does
+    not show: Windows outside Windows. A system with no runner only
+    saves it, and its first runner takes it on installing
+    (`install_runner`). Changing the start of the services of Windows,
+    to or from `always`, is `runner.ps1 mode`, and Windows asks for the
+    administrator; the rest needs no administrator. Stopping cuts a
+    running job.
     """
     if windows in own_runners.MODES:
-        if (windows == "always") != (own_runners.mode(own_runners.WINDOWS) == "always"):
+        present = own_runners.installed(own_runners.WINDOWS, "")
+        if present and (windows == "always") != (
+            own_runners.mode(own_runners.WINDOWS) == "always"
+        ):
             _on_windows(ctx, ["mode"] if windows == "always" else ["mode", "-Manual"], "")
         own_runners.save_mode(own_runners.WINDOWS, windows)
-        if windows != "always":
+        if present and windows != "always":
             own_runners.windows_now(windows)
-        ctx.ok(
-            QCoreApplication.translate("runners", "Runners de Windows: {0}.").format(
-                QCoreApplication.translate("catalog", own_runners.MODE_LABELS[windows])
-            )
-        )
+        _power_said(ctx, "Windows", windows, present)
     if wsl in own_runners.MODES:
         distro = ctx.config.require("WSL_RUNNER_DISTRO")
-        if HOST.system == "Windows":
-            own_runners.wsl_mode(distro, wsl)
-        else:
-            _container_mode(ctx, distro, wsl)
+        present = own_runners.installed(own_runners.WSL, distro)
+        if present:
+            _wsl_power(ctx, distro, wsl)
         own_runners.save_mode(own_runners.WSL, wsl)
-        ctx.ok(
-            QCoreApplication.translate("runners", "Runners de Linux: {0}.").format(
-                QCoreApplication.translate("catalog", own_runners.MODE_LABELS[wsl])
-            )
+        _power_said(ctx, "Linux", wsl, present)
+
+
+def _wsl_power(ctx: TaskContext, distro: str, wanted: str) -> None:
+    """Put the distro, or the container on Linux, in the mode."""
+    if HOST.system == "Windows":
+        own_runners.wsl_mode(distro, wanted)
+    else:
+        _container_mode(ctx, distro, wanted)
+
+
+def _power_said(ctx: TaskContext, system: str, wanted: str, present: bool) -> None:
+    """Say the mode a system took, and if it waits for a runner."""
+    label = QCoreApplication.translate("catalog", own_runners.MODE_LABELS[wanted])
+    ctx.ok(QCoreApplication.translate("runners", "Runners de {0}: {1}.").format(system, label))
+    if not present:
+        ctx.info(
+            QCoreApplication.translate(
+                "runners",
+                "Esta PC todavía no tiene runners de {0}: el modo se aplica al instalar el "
+                "primero.",
+            ).format(system)
         )
 
 

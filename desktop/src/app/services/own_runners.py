@@ -82,7 +82,9 @@ def mode(system: str, distro: str = "") -> str:
 
     `always` is what the PC says: a service that starts with Windows,
     the task of WSL, or the container's unit enabled. The other two are
-    what was chosen.
+    what was chosen. Chosen with no runner, `always` waits for the
+    first one, which takes it on installing; with a runner and none of
+    those, it is gone, and the runners follow Consola.
     """
     if system == WINDOWS:
         always = "Automatic" in windows_services().values()
@@ -93,7 +95,9 @@ def mode(system: str, distro: str = "") -> str:
     if always:
         return "always"
     saved = saved_mode(system)
-    return saved if saved != "always" else "consola"
+    if saved == "always" and installed(system, distro):
+        return "consola"
+    return saved
 
 
 def installed(system: str, distro: str) -> bool:
@@ -210,8 +214,9 @@ def start_now(distro: str) -> list[str]:
         running = _start_services() if saved_mode(WINDOWS) == "consola" else []
         if not distro:
             return running
-        wsl = mode(WSL)
-        if wsl == "always":
+        wsl = mode(WSL, distro)
+        # `always` without the task is the one chosen with no runner.
+        if wsl == "always" and _task_exists():
             _powershell(
                 f"$t = Get-ScheduledTask -TaskName '{TASK}' -ErrorAction SilentlyContinue; "
                 f"if ($t -and $t.State -ne 'Running') {{ Start-ScheduledTask -TaskName '{TASK}' }}"

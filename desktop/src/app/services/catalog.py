@@ -317,7 +317,8 @@ def queried_values(
     if source == RUNNER_MACHINES:
         return _runner_machines(config, root, refresh=refresh)
     if source in (PC_RUNNERS_WINDOWS, PC_RUNNERS_WSL):
-        return _pc_runners(source, config)
+        # Also with no runner: the first one takes the mode.
+        return list(own_runners.MODES), dict(own_runners.MODE_LABELS)
     sdk = android.resolve_sdk()
     if source == ANDROID_DEVICES:
         catalog = android.device_catalog(sdk, refresh=refresh)
@@ -460,18 +461,6 @@ def _runner_machines(
         refresh=refresh,
     )
     return list(found), {machine: _RUNNER_MACHINES[machine] for machine in found}
-
-
-def _pc_runners(source: str, config: Config | None) -> tuple[list[str], dict[str, str]]:
-    """Return the modes of a system of this PC, none without runner.
-
-    Uncached: it is state, and asking it is a second.
-    """
-    system = own_runners.WINDOWS if source == PC_RUNNERS_WINDOWS else own_runners.WSL
-    distro = config.get("WSL_RUNNER_DISTRO") if config is not None else ""
-    if not own_runners.installed(system, distro):
-        return [], {}
-    return list(own_runners.MODES), dict(own_runners.MODE_LABELS)
 
 
 # `AxisDef.enabled_if`: no other repo keeps its runner on the machine.
@@ -2460,25 +2449,16 @@ def load_catalog() -> None:
                 "Cuándo corren los runners de Linux y de Windows de esta PC: siempre, solo con "
                 "Consola abierta o nunca.",
             ),
-            # Each system only with a runner on this PC, marked in the
-            # mode it is in (`services/own_runners.py`).
+            # Each system marked in the mode it is in, also with no
+            # runner yet (`services/own_runners.py`). Windows only on
+            # Windows.
             axes=[
-                AxisDef(
-                    name,
-                    [],
-                    "scope",
-                    label=label,
-                    source=source,
-                    remembered=False,
-                    hidden_empty=QT_TRANSLATE_NOOP(
-                        "catalog",
-                        "Esta PC no tiene runners: se ponen con «Instalar runner propio».",
-                    ),
-                )
+                AxisDef(name, [], "scope", label=label, source=source, remembered=False)
                 for name, label, source in (
                     ("wsl", QT_TRANSLATE_NOOP("catalog", "Linux"), PC_RUNNERS_WSL),
                     ("windows", QT_TRANSLATE_NOOP("catalog", "Windows"), PC_RUNNERS_WINDOWS),
                 )
+                if name == "wsl" or HOST.system == "Windows"
             ],
             stub=True,
         )

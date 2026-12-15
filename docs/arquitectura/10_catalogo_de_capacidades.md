@@ -51,9 +51,8 @@ Modificadores que resuelven casos concretos:
 | `allow_empty` | No elegir nada es una elección válida, no un olvido |
 | `remembered` | Con `False`, lo marcado no se guarda para la próxima corrida: los secretos a generar y si se reemplazan |
 | `marks` | Lo llena el panel desde la fuente consultada (`catalog.queried_marks`): qué está marcado hoy y qué no se puede cambiar, con su motivo en el tooltip (`registry.Marks`). Gana sobre los defaults y sobre lo marcado antes. Lo usan «Jobs en el runner propio», en sus casillas, y «Runners de esta PC», en el modo en que está cada sistema |
-| `hidden_empty` | Un eje consultado de opciones que queda vacío se oculta y no bloquea; si quedan vacíos todos los del botón, este texto dice por qué no corre: «Runners de esta PC» muestra solo los sistemas con un runner |
 | `shown_with` | `(eje, valor)`: una casilla se ve solo mientras ese eje tiene ese valor: «Crear la distro» y «Borrar la distro» con «Linux en esta PC» |
-| `section` | Un eje de opciones va en una sección propia, con este título gris en lugar de «Opciones» y sin rótulo encima: «Máquinas» de los runners |
+| `section` | El título de la sección propia de un eje de opciones cuando no es su nombre: «Máquinas» de los runners. Sin él, el eje va igual en una sección propia, bajo su nombre ([12](12_interfaz.md) §5) |
 | `enabled_by` | Una casilla se habilita solo mientras otra está marcada, y se desmarca al desmarcarla: «Desinstalar la máquina» con «Quitar los runners de todos los repos» |
 | `enabled_if` | Una casilla se habilita también si lo dice una comprobación de `catalog.box_check`, que el panel corre en un hilo (`BoxCheck`) con las demás opciones elegidas y vuelve a correr cuando cambian: «Desinstalar la máquina» cuando ningún otro repo tiene su runner en ella, y «Crear la distro» cuando la distro no existe. El hilo no es hijo del panel y vive hasta terminar: cerrar la pestaña mientras pregunta no destruye un hilo que corre, cosa que Qt corta cerrando el proceso |
 | `required` | Solo en `field`: vacío **no** es una elección (la URL a clonar) |

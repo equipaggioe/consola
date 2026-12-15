@@ -10,7 +10,7 @@ from pytestqt.qtbot import QtBot
 from app.services import axes_loader, own_runners, palettes, params_store, protection
 from app.services.catalog import load_catalog
 from app.services.projects import Project
-from app.services.registry import Capability, Marks, registry
+from app.services.registry import Capability, registry
 from app.services.settings import names
 from app.widgets.env_panel import EnvPanel
 from app.widgets.machine_panel import MachinePanel
@@ -227,34 +227,18 @@ def test_an_empty_machine_axis_says_why_once_read(
     params_store.flush()
 
 
-@pytest.mark.parametrize("wsl", [True, False])
-def test_the_runners_of_this_pc_show_only_the_systems_with_one(
-    tmp_path: Path, qtbot: QtBot, monkeypatch: pytest.MonkeyPatch, wsl: bool
+def test_the_runners_of_this_pc_are_chosen_with_no_runner(
+    tmp_path: Path, qtbot: QtBot, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """A system without runner hides; with none, the text says why."""
-    modes = ["always", "consola", "off"]
-
-    def queried(source: str, **_: object) -> tuple[list[str], dict[str, str]]:
-        return (modes, {}) if wsl and source == "pc_runners_wsl" else ([], {})
-
-    def marks(source: str, **_: object) -> Marks:
-        del source
-        return Marks(checked=frozenset({"off"}))
-
-    monkeypatch.setattr(axes_loader, "queried_values", queried)
-    monkeypatch.setattr(axes_loader, "queried_marks", marks)
+    """Each system shows its modes, marked in the one it is in."""
+    monkeypatch.setattr(own_runners, "installed", lambda system, distro: False)
+    monkeypatch.setattr(own_runners, "mode", lambda system, distro="": "off")
     panel = opened("runners_power", tmp_path, qtbot)
     qtbot.waitUntil(lambda: not panel._loading, timeout=5000)
-    assert panel._option_rows["windows"].isHidden()
-    none = "Esta PC no tiene runners: se ponen con «Instalar runner propio»."
-    if wsl:
-        assert not panel._option_rows["wsl"].isHidden()
-        assert panel._options["wsl"]["off"].isChecked()
-        assert none not in panel.blockers()
-        assert panel.capability.kwargs_from(panel.payload())["wsl"] == "off"
-    else:
-        assert panel._option_rows["wsl"].isHidden()
-        assert none in panel.blockers()
+    assert not panel._option_rows["wsl"].isHidden()
+    assert panel._options["wsl"]["off"].isChecked()
+    assert panel.blockers() == []
+    assert panel.capability.kwargs_from(panel.payload())["wsl"] == "off"
     params_store.flush()
 
 

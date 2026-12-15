@@ -51,9 +51,14 @@ def test_always_is_what_the_pc_says_and_the_rest_what_was_chosen(
     assert own_runners.mode(own_runners.WSL) == "consola"
     own_runners.save_mode(own_runners.WSL, "off")
     assert own_runners.mode(own_runners.WSL) == "off"
-    # «always» saved, but no task: it is gone, and it follows Consola.
+    # «always» saved, but no task: with a runner, it is gone, and it
+    # follows Consola; with none, it waits for the first.
     own_runners.save_mode(own_runners.WSL, "always")
-    assert own_runners.mode(own_runners.WSL) == "consola"
+    assert own_runners.mode(own_runners.WSL, "Runner") == "consola"
+    assert own_runners.mode(own_runners.WSL) == "always"
+    _pc(monkeypatch, "", task=False)
+    own_runners.save_mode(own_runners.WINDOWS, "always")
+    assert own_runners.mode(own_runners.WINDOWS) == "always"
     _pc(monkeypatch, "actions.runner.b Manual\n", task=True)
     assert own_runners.mode(own_runners.WSL) == "always"
     assert own_runners.mode(own_runners.WINDOWS) == "consola"

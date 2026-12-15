@@ -245,7 +245,11 @@ def _install(
         del argv
         return "true" if private else "false"
 
+    def wsl_power(ctx: TaskContext, distro: str, wanted: str) -> None:
+        del ctx, distro, wanted
+
     monkeypatch.setattr(runners.own_runners, "start", start)
+    monkeypatch.setattr(runners, "_wsl_power", wsl_power)
     monkeypatch.setattr(ctx, "capture", capture)
     return ctx, called
 
@@ -498,9 +502,12 @@ def test_the_container_takes_sudo_only_to_or_from_always(
 
 
 def _modes(
-    monkeypatch: pytest.MonkeyPatch, windows: str
+    monkeypatch: pytest.MonkeyPatch, windows: str, present: bool = True
 ) -> tuple[TaskContext, list[object], dict[str, str]]:
-    """Return a context whose PC is in that mode, and what changed."""
+    """Return a context whose PC is in that mode, and what changed.
+
+    Without `present`, the PC has no runner.
+    """
     done: list[object] = []
     saved: dict[str, str] = {}
     ctx = TaskContext(
@@ -527,6 +534,12 @@ def _modes(
     def wsl_mode(distro: str, wanted: str) -> None:
         done.append(f"{distro} {wanted}")
 
+    def installed(system: str, distro: str) -> bool:
+        del system, distro
+        return present
+
+    monkeypatch.setattr(runners.HOST, "system", "Windows")
+    monkeypatch.setattr(runners.own_runners, "installed", installed)
     monkeypatch.setattr(runners, "_on_windows", on_windows)
     monkeypatch.setattr(runners.own_runners, "mode", mode)
     monkeypatch.setattr(runners.own_runners, "save_mode", save_mode)
@@ -549,14 +562,44 @@ def test_windows_asks_for_the_administrator_only_to_or_from_always(
     assert saved == {"windows": "always"}
 
 
-def test_wsl_takes_its_mode_and_a_system_without_runner_is_left(
+def test_wsl_takes_its_mode_and_a_hidden_system_is_left(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """The hidden axis of a system without runner changes nothing."""
+    """The axis of Windows, hidden outside Windows, changes nothing."""
     ctx, done, saved = _modes(monkeypatch, "consola")
     runners.runners_power(ctx, windows="", wsl="always")
     assert done == ["Runner always"]
     assert saved == {"wsl": "always"}
+
+
+def test_a_system_without_runner_only_saves_its_mode(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Nothing to start or stop: the first runner takes it."""
+    ctx, done, saved = _modes(monkeypatch, "consola", present=False)
+    messages: list[str] = []
+    ctx.log_sink = lambda text, level: messages.append(text)
+    runners.runners_power(ctx, windows="always", wsl="off")
+    assert done == []
+    assert saved == {"windows": "always", "wsl": "off"}
+    assert sum("el modo se aplica al instalar el primero" in m for m in messages) == 2
+
+
+def test_a_runner_of_this_pc_takes_the_mode_chosen_before(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Installing it puts the saved mode on the distro."""
+    ctx, _ = _install(monkeypatch, {"WSL_RUNNER_DISTRO": "Runner"})
+    put: list[tuple[str, str]] = []
+
+    def wsl_power(ctx: TaskContext, distro: str, wanted: str) -> None:
+        del ctx
+        put.append((distro, wanted))
+
+    monkeypatch.setattr(runners, "_wsl_power", wsl_power)
+    monkeypatch.setattr(runners.own_runners, "saved_mode", lambda system: "always")
+    runners.install_runner(ctx, machine="wsl")
+    assert put == [("Runner", "always")]
 
 
 def test_a_public_repo_gets_no_runner_but_can_remove_one(

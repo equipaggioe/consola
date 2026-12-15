@@ -168,11 +168,6 @@ class AxisDef:
     # máquina» when no other repo keeps its runner there. Neither the
     # other box nor the check, this one is disabled and unchecked.
     enabled_if: str = ""
-    # only a queried option axis: left empty, it is hidden and does not
-    # block. With every such axis of the button empty, this text is why
-    # it cannot run: «Runners de esta PC» shows only the systems with a
-    # runner.
-    hidden_empty: str = ""
     # only an option axis: (axis, value). It shows only while that axis
     # has that value: «Crear la distro» with «Linux en esta PC».
     shown_with: tuple[str, str] = ("", "")
