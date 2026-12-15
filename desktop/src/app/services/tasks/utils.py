@@ -12,7 +12,6 @@ from __future__ import annotations
 import json
 import os
 import re
-import shutil
 import tempfile
 from pathlib import Path
 from typing import Any
@@ -825,7 +824,7 @@ def install_flutter_sdk(ctx: TaskContext, install_dir: str = "") -> Path:
                     there or "?", home
                 )
             )
-            shutil.rmtree(home)
+            files.remove_tree(home)
         with tempfile.TemporaryDirectory(prefix="consola_flutter_") as temporary:
             archive = _download(ctx, url, Path(temporary) / Path(url).name)
             _verify(ctx, archive, sha256)

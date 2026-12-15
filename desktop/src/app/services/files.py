@@ -5,9 +5,10 @@ from __future__ import annotations
 import filecmp
 import hashlib
 import shutil
+import stat
 import tarfile
 import zipfile
-from collections.abc import Generator, Iterable
+from collections.abc import Callable, Generator, Iterable
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -101,6 +102,23 @@ def remove(path: Path) -> None:
             path.unlink()
         except OSError:
             pass
+
+
+def remove_tree(path: Path) -> None:
+    """Delete a folder, also its read-only files, or raise.
+
+    Git leaves its objects read-only, and Windows does not delete a
+    read-only file: it is made writable and deleted again. Any other
+    error stops.
+    """
+
+    def writable(function: Callable[[str], object], target: str, error: BaseException) -> None:
+        if not isinstance(error, PermissionError):
+            raise error
+        Path(target).chmod(stat.S_IWRITE)
+        function(target)
+
+    shutil.rmtree(path, onexc=writable)
 
 
 def digest(path: Path) -> str:

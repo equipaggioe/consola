@@ -43,7 +43,6 @@ def prepare_test_distro(ctx: TaskContext, copy: bool = True) -> None:
     script = _script(ctx)
     if not own_runners.exists(distro):
         create_machine(ctx, distro, str(disk(folder)))
-        _sparse(ctx, distro)
     if HOST.system == "Windows":
         _setup_wsl(ctx, distro, script)
     else:
@@ -87,7 +86,6 @@ def drop_test_distro(ctx: TaskContext, again: bool = False) -> None:
             )
         )
         create_machine(ctx, distro, str(disk(folder)), str(image))
-        _sparse(ctx, distro)
         ctx.ok(QCoreApplication.translate("testing", "Distro {0} lista.").format(distro))
 
 
@@ -182,13 +180,6 @@ def _export(ctx: TaskContext, distro: str, folder: Path) -> None:
     as_root(ctx, ["mkdir", "-p", str(folder)])
     as_root(ctx, ["sh", "-c", f'tar --numeric-owner -C "$(readlink -f {root})" -czf {partial} .'])
     as_root(ctx, ["mv", "-f", str(partial), str(image)])
-
-
-def _sparse(ctx: TaskContext, distro: str) -> None:
-    """On Windows, let the disk give back the space it frees."""
-    if HOST.system == "Windows":
-        ctx.run(["wsl.exe", "--terminate", distro], check=False, env=WSL_ENV)
-        ctx.run(["wsl.exe", "--manage", distro, "--set-sparse", "true"], env=WSL_ENV)
 
 
 def bind_all() -> None:

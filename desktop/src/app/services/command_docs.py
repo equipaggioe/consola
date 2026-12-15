@@ -637,6 +637,22 @@ DOCS: dict[str, CommandDoc] = {
             QT_TRANSLATE_NOOP("command_docs", "Al cerrarse, olvida el serial publicado."),
         ],
     ),
+    "view_emulator_log": CommandDoc(
+        summary=QT_TRANSLATE_NOOP(
+            "command_docs",
+            "Muestra el log del emulador elegido y lo sigue mientras ese emulador corre.",
+        ),
+        steps=[
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Lee emulators/emulator-<puerto>.log de los datos de Consola, de principio a fin.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Cada dos segundos pregunta a adb si ese emulador sigue vivo; si no, termina.",
+            ),
+        ],
+    ),
     "purge_emulators": CommandDoc(
         summary=QT_TRANSLATE_NOOP(
             "command_docs",

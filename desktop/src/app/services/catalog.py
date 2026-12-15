@@ -219,6 +219,7 @@ ANDROID_IMAGES = "android_images"  # catalog of published machines
 ANDROID_IMAGES_INSTALLED = "android_installed"
 ANDROID_AVDS = "android_avds"  # AVDs already created
 ANDROID_RUNNING = "android_running"  # emulators alive right now
+EMULATOR_LOGS = "emulator_logs"  # the emulators' logs, the latest first
 VPS_SERVICES = "vps_services"  # systemd services existing on the VPS
 BACKUP_FILES = "backup_files"  # backups of this repo already saved
 RELEASES = "releases"  # the repo's signed releases on GitHub
@@ -319,6 +320,8 @@ def queried_values(
     if source in (PC_RUNNERS_WINDOWS, PC_RUNNERS_WSL):
         # Also with no runner: the first one takes the mode.
         return list(own_runners.MODES), dict(own_runners.MODE_LABELS)
+    if source == EMULATOR_LOGS:
+        return _emulator_logs()
     sdk = android.resolve_sdk()
     if source == ANDROID_DEVICES:
         catalog = android.device_catalog(sdk, refresh=refresh)
@@ -345,6 +348,27 @@ def queried_values(
     raise TaskError(
         QCoreApplication.translate("catalog", "Fuente desconocida: {0}").format(source)
     )
+
+
+def _emulator_logs() -> tuple[list[str], dict[str, str]]:
+    """Return the logs of the emulators, by port, the latest first.
+
+    Uncached: an emulator writes its log while Consola is open. Each
+    reads by its serial and when it was last written.
+    """
+    folder = android.log_path(0).parent
+    found = sorted(
+        folder.glob("emulator-*.log") if folder.is_dir() else [],
+        key=lambda path: path.stat().st_mtime,
+        reverse=True,
+    )
+    return [path.stem for path in found], {path.stem: _log_label(path) for path in found}
+
+
+def _log_label(path: Path) -> str:
+    """Return how a log reads: its serial and when it was written."""
+    written = QDateTime.fromSecsSinceEpoch(int(path.stat().st_mtime))
+    return f"{path.stem} · {QLocale().toString(written, QLocale.FormatType.ShortFormat)}"
 
 
 def _image_labels(images: list[android.Image]) -> dict[str, str]:
@@ -2708,6 +2732,33 @@ def load_catalog() -> None:
                 ),
             ],
             live_state=ANDROID_RUNNING,
+            stub=True,
+        )
+    )
+    # The log stays in a file after the tab closes, and also after
+    # Consola closes (ADR-0115).
+    registry.register(
+        Capability(
+            id="view_emulator_log",
+            name=QT_TRANSLATE_NOOP("catalog", "Ver log del emulador"),
+            group=QT_TRANSLATE_NOOP("catalog", "Emuladores"),
+            kind="live",
+            icon="📜",
+            scope="machine",
+            description=QT_TRANSLATE_NOOP(
+                "catalog",
+                "Muestra el último log del emulador de un puerto, y lo sigue mientras ese "
+                "emulador corre.",
+            ),
+            axes=[
+                AxisDef(
+                    "log",
+                    [],
+                    "pick",
+                    label=QT_TRANSLATE_NOOP("catalog", "Log"),
+                    source=EMULATOR_LOGS,
+                )
+            ],
             stub=True,
         )
     )

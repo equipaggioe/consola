@@ -63,6 +63,8 @@ El nombre de un AVD se pregunta al correr: dos AVD no pueden llamarse igual, as�
 
 Todo emulador arranca en su propio grupo de procesos, con la salida en `emulators/emulator-<puerto>.log` de la carpeta de datos de Consola, y la pestaña sigue ese archivo (`TaskContext.follow`, `android.log_path`): una tubería se cierra con Consola, y en Linux eso termina el emulador. Hay un archivo por puerto, dieciséis como mucho; cada arranque vacía el suyo, y queda al cerrar, para ver por qué un emulador se cerró solo ([ADR-0112](../adr/0112-abrir-emulador-activa-la-aceleracion-y-siempre-escribe-su-log.md)).
 
+«Ver log del emulador» (`view_emulator_log`) lo muestra después, también con Consola cerrada y vuelta a abrir: elige el log por su serial y cuándo se escribió, el último primero, y si ese emulador sigue corriendo, lo sigue hasta que se cierra ([ADR-0115](../adr/0115-un-boton-muestra-el-ultimo-log-del-emulador.md)).
+
 Cerrar Consola apaga los emuladores de sus pestañas, salvo los abiertos con «Seguir abierto al cerrar Consola» ([ADR-0111](../adr/0111-un-emulador-puede-seguir-abierto-al-cerrar-consola.md)): a esos no se les pide `adb emu kill` ni se les mata (`TaskContext.on_cancel` con `on_quit=False`, `follow` con `outlives`). Cerrar su pestaña o Detener los apaga igual que a los demás. Al volver a abrir Consola aparecen en la cabecera de estado, con su ✕; la pestaña no vuelve, y su log sigue en el archivo.
 
 No hay botón «Apagar emulador» en el menú: cerrar la pestaña ya lo apaga. Para los huérfanos —uno de una sesión anterior, o arrancado desde Android Studio— está el ✕ de la cabecera de estado del panel, que es donde se ven ([ADR-0028](../adr/0028-apagar-es-cerrar-la-pestana.md)).

@@ -2371,7 +2371,7 @@ aparece aquí</source>
     <name>catalog</name>
     <message>
         <location filename="../services/catalog.py" line="45"/>
-        <location filename="../services/catalog.py" line="1978"/>
+        <location filename="../services/catalog.py" line="2002"/>
         <source>Versión</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2416,1568 +2416,1584 @@ aparece aquí</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="256"/>
+        <location filename="../services/catalog.py" line="257"/>
         <source>Paquetes</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="258"/>
+        <location filename="../services/catalog.py" line="259"/>
         <source>Lo deciden DB_EXTENSIONS y LOGS, el receptor del journal si el repo es equipaggio, y coturn y Postfix si Settings declara turn_secret o mail_secret</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="285"/>
+        <location filename="../services/catalog.py" line="286"/>
         <source>Vista previa desconocida: {0}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="346"/>
+        <location filename="../services/catalog.py" line="349"/>
         <source>Fuente desconocida: {0}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="497"/>
+        <location filename="../services/catalog.py" line="521"/>
         <source>Quedan los runners de {0}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="573"/>
+        <location filename="../services/catalog.py" line="597"/>
         <source>{0} · con valor</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="574"/>
+        <location filename="../services/catalog.py" line="598"/>
         <source>{0} · vacío</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="672"/>
+        <location filename="../services/catalog.py" line="696"/>
         <source>Componentes</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="675"/>
+        <location filename="../services/catalog.py" line="699"/>
         <source>API level</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="681"/>
+        <location filename="../services/catalog.py" line="705"/>
         <source>Build-tools</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="690"/>
+        <location filename="../services/catalog.py" line="714"/>
         <source>Python</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="691"/>
+        <location filename="../services/catalog.py" line="715"/>
         <source>Gradle/Android</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="692"/>
+        <location filename="../services/catalog.py" line="716"/>
         <source>Flutter</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="693"/>
+        <location filename="../services/catalog.py" line="717"/>
         <source>Volcados de crash</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="697"/>
+        <location filename="../services/catalog.py" line="721"/>
         <source>node_modules</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="698"/>
+        <location filename="../services/catalog.py" line="722"/>
         <source>.venv</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="699"/>
+        <location filename="../services/catalog.py" line="723"/>
         <source>build/dist</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="700"/>
+        <location filename="../services/catalog.py" line="724"/>
         <source>.dart_tool</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="713"/>
+        <location filename="../services/catalog.py" line="737"/>
         <source>Bump</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="728"/>
+        <location filename="../services/catalog.py" line="752"/>
         <source>Plataformas</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="741"/>
-        <location filename="../services/catalog.py" line="1335"/>
+        <location filename="../services/catalog.py" line="765"/>
+        <location filename="../services/catalog.py" line="1359"/>
         <source>Subir número de versión</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="742"/>
+        <location filename="../services/catalog.py" line="766"/>
         <source>Compilar binario</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="743"/>
+        <location filename="../services/catalog.py" line="767"/>
         <source>Calcular checksum</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="746"/>
+        <location filename="../services/catalog.py" line="770"/>
         <source>Subir al VPS</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="771"/>
+        <location filename="../services/catalog.py" line="795"/>
         <source>Crear rol de la aplicación</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="772"/>
+        <location filename="../services/catalog.py" line="796"/>
         <source>Crear base de datos</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="773"/>
+        <location filename="../services/catalog.py" line="797"/>
         <source>Otorgar permisos al rol</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="774"/>
-        <location filename="../services/catalog.py" line="1685"/>
+        <location filename="../services/catalog.py" line="798"/>
+        <location filename="../services/catalog.py" line="1709"/>
         <source>Habilitar extensiones</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="777"/>
-        <location filename="../services/catalog.py" line="808"/>
-        <location filename="../services/catalog.py" line="833"/>
+        <location filename="../services/catalog.py" line="801"/>
+        <location filename="../services/catalog.py" line="832"/>
+        <location filename="../services/catalog.py" line="857"/>
         <source>Ejecutar migraciones</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="780"/>
-        <location filename="../services/catalog.py" line="811"/>
+        <location filename="../services/catalog.py" line="804"/>
+        <location filename="../services/catalog.py" line="835"/>
         <source>Crear particiones</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="781"/>
-        <location filename="../services/catalog.py" line="812"/>
+        <location filename="../services/catalog.py" line="805"/>
+        <location filename="../services/catalog.py" line="836"/>
         <source>Cargar seeders</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="782"/>
-        <location filename="../services/catalog.py" line="813"/>
+        <location filename="../services/catalog.py" line="806"/>
+        <location filename="../services/catalog.py" line="837"/>
         <source>Cargar datos mock</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="799"/>
-        <location filename="../services/catalog.py" line="822"/>
+        <location filename="../services/catalog.py" line="823"/>
+        <location filename="../services/catalog.py" line="846"/>
         <source>Borrar tablas</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="803"/>
+        <location filename="../services/catalog.py" line="827"/>
         <source>Vaciar la base y los archivos subidos</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="823"/>
+        <location filename="../services/catalog.py" line="847"/>
         <source>Borrar migraciones</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="824"/>
+        <location filename="../services/catalog.py" line="848"/>
         <source>Generar migración inicial</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="832"/>
+        <location filename="../services/catalog.py" line="856"/>
         <source>Generar migración</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="842"/>
-        <location filename="../services/catalog.py" line="2145"/>
+        <location filename="../services/catalog.py" line="866"/>
+        <location filename="../services/catalog.py" line="2169"/>
         <source>Refrescar known_hosts</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="843"/>
+        <location filename="../services/catalog.py" line="867"/>
         <source>Poner la llave</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="844"/>
+        <location filename="../services/catalog.py" line="868"/>
         <source>Instalar paquetes y uv</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="845"/>
+        <location filename="../services/catalog.py" line="869"/>
         <source>Crear swap</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="849"/>
+        <location filename="../services/catalog.py" line="873"/>
         <source>Instalar infraestructura</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="854"/>
-        <location filename="../services/catalog.py" line="2069"/>
+        <location filename="../services/catalog.py" line="878"/>
+        <location filename="../services/catalog.py" line="2093"/>
         <source>Cargar credenciales</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="857"/>
+        <location filename="../services/catalog.py" line="881"/>
         <source>Desplegar el último release</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="863"/>
+        <location filename="../services/catalog.py" line="887"/>
         <source>Crear tag</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="864"/>
+        <location filename="../services/catalog.py" line="888"/>
         <source>Firmar release</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="867"/>
+        <location filename="../services/catalog.py" line="891"/>
         <source>Desplegar</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="886"/>
+        <location filename="../services/catalog.py" line="910"/>
         <source>Borrar clave del VPS</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="887"/>
+        <location filename="../services/catalog.py" line="911"/>
         <source>Borrar clave de esta máquina</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="893"/>
+        <location filename="../services/catalog.py" line="917"/>
         <source>Instalar herramientas de línea de comandos</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="894"/>
-        <location filename="../services/catalog.py" line="2847"/>
+        <location filename="../services/catalog.py" line="918"/>
+        <location filename="../services/catalog.py" line="2898"/>
         <source>Instalar paquetes del SDK</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="900"/>
+        <location filename="../services/catalog.py" line="924"/>
         <source>Borrar base de datos</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="901"/>
+        <location filename="../services/catalog.py" line="925"/>
         <source>Borrar rol de la aplicación</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="905"/>
+        <location filename="../services/catalog.py" line="929"/>
         <source>Landing</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="906"/>
+        <location filename="../services/catalog.py" line="930"/>
         <source>Google Play</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="907"/>
+        <location filename="../services/catalog.py" line="931"/>
         <source>App Store</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="908"/>
+        <location filename="../services/catalog.py" line="932"/>
         <source>Manual</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="909"/>
+        <location filename="../services/catalog.py" line="933"/>
         <source>Open Graph</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="910"/>
+        <location filename="../services/catalog.py" line="934"/>
         <source>Redes sociales</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="911"/>
+        <location filename="../services/catalog.py" line="935"/>
         <source>Press kit</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="921"/>
+        <location filename="../services/catalog.py" line="945"/>
         <source>Destinos</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="928"/>
+        <location filename="../services/catalog.py" line="952"/>
         <source>Claro</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="929"/>
+        <location filename="../services/catalog.py" line="953"/>
         <source>Oscuro</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="945"/>
-        <location filename="../services/catalog.py" line="1081"/>
-        <location filename="../services/catalog.py" line="1158"/>
-        <location filename="../services/catalog.py" line="1265"/>
-        <location filename="../services/catalog.py" line="1402"/>
+        <location filename="../services/catalog.py" line="969"/>
+        <location filename="../services/catalog.py" line="1105"/>
+        <location filename="../services/catalog.py" line="1182"/>
+        <location filename="../services/catalog.py" line="1289"/>
+        <location filename="../services/catalog.py" line="1426"/>
         <source>Apps</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="953"/>
+        <location filename="../services/catalog.py" line="977"/>
         <source>Temas</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="961"/>
+        <location filename="../services/catalog.py" line="985"/>
         <source>Idiomas</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="973"/>
-        <location filename="../services/catalog.py" line="1129"/>
-        <location filename="../services/catalog.py" line="2739"/>
+        <location filename="../services/catalog.py" line="997"/>
+        <location filename="../services/catalog.py" line="1153"/>
+        <location filename="../services/catalog.py" line="2790"/>
         <source>Emulador</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="976"/>
+        <location filename="../services/catalog.py" line="1000"/>
         <source>Ninguno</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="982"/>
-        <location filename="../services/catalog.py" line="1420"/>
+        <location filename="../services/catalog.py" line="1006"/>
+        <location filename="../services/catalog.py" line="1444"/>
         <source>Sacar capturas</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="983"/>
-        <location filename="../services/catalog.py" line="1439"/>
+        <location filename="../services/catalog.py" line="1007"/>
+        <location filename="../services/catalog.py" line="1463"/>
         <source>Revelar capturas</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="987"/>
+        <location filename="../services/catalog.py" line="1011"/>
         <source>Backend</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="988"/>
+        <location filename="../services/catalog.py" line="1012"/>
         <source>SPA</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="989"/>
+        <location filename="../services/catalog.py" line="1013"/>
         <source>App de escritorio</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1017"/>
+        <location filename="../services/catalog.py" line="1041"/>
         <source>Levantar backend</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1018"/>
-        <location filename="../services/catalog.py" line="1067"/>
-        <location filename="../services/catalog.py" line="1105"/>
-        <location filename="../services/catalog.py" line="1145"/>
-        <location filename="../services/catalog.py" line="1183"/>
+        <location filename="../services/catalog.py" line="1042"/>
+        <location filename="../services/catalog.py" line="1091"/>
+        <location filename="../services/catalog.py" line="1129"/>
+        <location filename="../services/catalog.py" line="1169"/>
+        <location filename="../services/catalog.py" line="1207"/>
         <source>Ejecutar</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1022"/>
+        <location filename="../services/catalog.py" line="1046"/>
         <source>Levanta el servidor FastAPI del repo, local o contra el VPS.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1035"/>
+        <location filename="../services/catalog.py" line="1059"/>
         <source>Servidor</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1044"/>
-        <location filename="../services/catalog.py" line="1090"/>
+        <location filename="../services/catalog.py" line="1068"/>
+        <location filename="../services/catalog.py" line="1114"/>
         <source>Puerto</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1599"/>
+        <location filename="../services/catalog.py" line="1623"/>
         <source>Recuperar conversación de Claude Code</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1603"/>
+        <location filename="../services/catalog.py" line="1627"/>
         <source>Copia una conversación de Claude Code de este repo tal como estaba antes de compactarse, y da el comando que la abre.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1613"/>
+        <location filename="../services/catalog.py" line="1637"/>
         <source>Conversación</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1652"/>
+        <location filename="../services/catalog.py" line="1676"/>
         <source>Descartar cambios sin commitear</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1958"/>
+        <location filename="../services/catalog.py" line="1982"/>
         <source>Ignorar cambios sin commitear</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="250"/>
+        <location filename="../services/catalog.py" line="251"/>
         <source>Windows por SSH</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2320"/>
+        <location filename="../services/catalog.py" line="2344"/>
         <source>Máquinas</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2334"/>
+        <location filename="../services/catalog.py" line="2358"/>
         <source>Instalar runner propio</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2338"/>
+        <location filename="../services/catalog.py" line="2362"/>
         <source>Prepara la máquina con runner.py o runner.ps1 de canone y registra en ella el runner de este repo. Se puede repetir.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2348"/>
-        <location filename="../services/catalog.py" line="2471"/>
+        <location filename="../services/catalog.py" line="2372"/>
+        <location filename="../services/catalog.py" line="2495"/>
         <source>Crear distro</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2359"/>
+        <location filename="../services/catalog.py" line="2383"/>
         <source>Quitar runner propio</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2379"/>
+        <location filename="../services/catalog.py" line="2403"/>
         <source>Quitar runners de todos los repos</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2383"/>
-        <location filename="../services/catalog.py" line="2487"/>
+        <location filename="../services/catalog.py" line="2407"/>
+        <location filename="../services/catalog.py" line="2511"/>
         <source>Desinstalar máquina</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2390"/>
-        <location filename="../services/catalog.py" line="2502"/>
+        <location filename="../services/catalog.py" line="2414"/>
+        <location filename="../services/catalog.py" line="2526"/>
         <source>Borrar distro</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2401"/>
+        <location filename="../services/catalog.py" line="2425"/>
         <source>Jobs en el runner propio</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2405"/>
+        <location filename="../services/catalog.py" line="2429"/>
         <source>Cada job marcado corre en el runner propio de su sistema, y el que no, en GitHub.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2416"/>
+        <location filename="../services/catalog.py" line="2440"/>
         <source>CI</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2427"/>
+        <location filename="../services/catalog.py" line="2451"/>
         <source>Release</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2492"/>
+        <location filename="../services/catalog.py" line="2516"/>
         <source>Quita de la máquina los runners de todos los repos de la cuenta, desinstala el programa y puede borrar la distro.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2651"/>
+        <location filename="../services/catalog.py" line="2675"/>
         <source>Borrar los datos al arrancar</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1066"/>
+        <location filename="../services/catalog.py" line="1090"/>
         <source>Levantar SPA con Vite</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1072"/>
+        <location filename="../services/catalog.py" line="1096"/>
         <source>Arranca el dev server de Vite para las apps elegidas.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1104"/>
+        <location filename="../services/catalog.py" line="1128"/>
         <source>Levantar app móvil</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1108"/>
+        <location filename="../services/catalog.py" line="1132"/>
         <source>Corre la app móvil en el emulador o dispositivo conectado.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1122"/>
+        <location filename="../services/catalog.py" line="1146"/>
         <source>App móvil</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1132"/>
+        <location filename="../services/catalog.py" line="1156"/>
         <source>El que esté corriendo</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1144"/>
+        <location filename="../services/catalog.py" line="1168"/>
         <source>Levantar app de escritorio</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1149"/>
+        <location filename="../services/catalog.py" line="1173"/>
         <source>Arranca las apps Python elegidas, con recarga al cambiar sus fuentes.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1166"/>
+        <location filename="../services/catalog.py" line="1190"/>
         <source>Relanzar al detectar cambios</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1168"/>
+        <location filename="../services/catalog.py" line="1192"/>
         <source>Auto-login de dev</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1181"/>
+        <location filename="../services/catalog.py" line="1205"/>
         <source>Levantar todo el entorno</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1188"/>
+        <location filename="../services/catalog.py" line="1212"/>
         <source>Levanta backend, SPA y apps Python a la vez, cada uno en su pestaña.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1209"/>
+        <location filename="../services/catalog.py" line="1233"/>
         <source>Crear SPA SvelteKit</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1210"/>
-        <location filename="../services/catalog.py" line="1228"/>
-        <location filename="../services/catalog.py" line="1253"/>
-        <location filename="../services/catalog.py" line="1283"/>
-        <location filename="../services/catalog.py" line="1336"/>
-        <location filename="../services/catalog.py" line="1348"/>
+        <location filename="../services/catalog.py" line="1234"/>
+        <location filename="../services/catalog.py" line="1252"/>
+        <location filename="../services/catalog.py" line="1277"/>
+        <location filename="../services/catalog.py" line="1307"/>
+        <location filename="../services/catalog.py" line="1360"/>
+        <location filename="../services/catalog.py" line="1372"/>
         <source>Compilar</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1213"/>
+        <location filename="../services/catalog.py" line="1237"/>
         <source>Crea en el repo una SPA en blanco con SvelteKit, runes y UnoCSS.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1227"/>
+        <location filename="../services/catalog.py" line="1251"/>
         <source>Compilar app Flutter</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1231"/>
+        <location filename="../services/catalog.py" line="1255"/>
         <source>Compila la app Flutter o Flet para las plataformas marcadas: APK, web, escritorio o iOS.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1241"/>
+        <location filename="../services/catalog.py" line="1265"/>
         <source>App</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1252"/>
+        <location filename="../services/catalog.py" line="1276"/>
         <source>Compilar SPA</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1256"/>
+        <location filename="../services/catalog.py" line="1280"/>
         <source>Deja compiladas las SPA del repo, listas para que el proxy las sirva.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1282"/>
+        <location filename="../services/catalog.py" line="1306"/>
         <source>Compilar ejecutable</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1286"/>
+        <location filename="../services/catalog.py" line="1310"/>
         <source>Empaqueta una app Python del repo como ejecutable descargable.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1295"/>
+        <location filename="../services/catalog.py" line="1319"/>
         <source>Punto de entrada</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1301"/>
+        <location filename="../services/catalog.py" line="1325"/>
         <source>Nombre del ejecutable</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1339"/>
+        <location filename="../services/catalog.py" line="1363"/>
         <source>Sube el número de versión del repo.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1347"/>
+        <location filename="../services/catalog.py" line="1371"/>
         <source>Borrar artefactos de build</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1351"/>
+        <location filename="../services/catalog.py" line="1375"/>
         <source>Borra cachés y basura de build del repo; en simulacro solo los lista.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1360"/>
+        <location filename="../services/catalog.py" line="1384"/>
         <source>Qué borrar</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1368"/>
+        <location filename="../services/catalog.py" line="1392"/>
         <source>Pesados</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1389"/>
+        <location filename="../services/catalog.py" line="1413"/>
         <source>Generar íconos</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1390"/>
-        <location filename="../services/catalog.py" line="1422"/>
-        <location filename="../services/catalog.py" line="1440"/>
-        <location filename="../services/catalog.py" line="1459"/>
+        <location filename="../services/catalog.py" line="1414"/>
+        <location filename="../services/catalog.py" line="1446"/>
+        <location filename="../services/catalog.py" line="1464"/>
+        <location filename="../services/catalog.py" line="1483"/>
         <source>Imágenes</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1393"/>
+        <location filename="../services/catalog.py" line="1417"/>
         <source>Genera los íconos de las apps a partir del logo del repo.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1425"/>
+        <location filename="../services/catalog.py" line="1449"/>
         <source>Corre la cámara del repo, que deja las capturas crudas de sus apps.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1443"/>
+        <location filename="../services/catalog.py" line="1467"/>
         <source>Convierte las capturas crudas a las medidas y formatos de cada destino.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1457"/>
+        <location filename="../services/catalog.py" line="1481"/>
         <source>Capturar y publicar</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1463"/>
+        <location filename="../services/catalog.py" line="1487"/>
         <source>Saca las capturas de las apps del repo y las deja listas en cada destino.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1491"/>
+        <location filename="../services/catalog.py" line="1515"/>
         <source>Clonar repositorio de GitHub</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1492"/>
-        <location filename="../services/catalog.py" line="1524"/>
-        <location filename="../services/catalog.py" line="1537"/>
-        <location filename="../services/catalog.py" line="1567"/>
-        <location filename="../services/catalog.py" line="1600"/>
-        <location filename="../services/catalog.py" line="1628"/>
-        <location filename="../services/catalog.py" line="1642"/>
+        <location filename="../services/catalog.py" line="1516"/>
+        <location filename="../services/catalog.py" line="1548"/>
+        <location filename="../services/catalog.py" line="1561"/>
+        <location filename="../services/catalog.py" line="1591"/>
+        <location filename="../services/catalog.py" line="1624"/>
+        <location filename="../services/catalog.py" line="1652"/>
+        <location filename="../services/catalog.py" line="1666"/>
         <source>Repositorio</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1497"/>
+        <location filename="../services/catalog.py" line="1521"/>
         <source>Clona un repositorio de GitHub y lo abre como pestaña.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1505"/>
+        <location filename="../services/catalog.py" line="1529"/>
         <source>URL del repositorio</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1512"/>
+        <location filename="../services/catalog.py" line="1536"/>
         <source>Carpeta destino</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1515"/>
+        <location filename="../services/catalog.py" line="1539"/>
         <source>Rama</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1523"/>
+        <location filename="../services/catalog.py" line="1547"/>
         <source>Verificar con canone</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1527"/>
+        <location filename="../services/catalog.py" line="1551"/>
         <source>Dice en qué se aparta el repo de canone, sin cambiar nada.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1536"/>
+        <location filename="../services/catalog.py" line="1560"/>
         <source>Actualizar copias de canone</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1540"/>
+        <location filename="../services/catalog.py" line="1564"/>
         <source>Copia al repo los archivos de canone que se copian sin editar; en simulacro solo los nombra.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2098"/>
+        <location filename="../services/catalog.py" line="2122"/>
         <source>Reemplazar los que ya tienen valor</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1566"/>
+        <location filename="../services/catalog.py" line="1590"/>
         <source>Copiar archivos comunes a otros repos</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1052"/>
+        <location filename="../services/catalog.py" line="1076"/>
         <source>Recargar al cambiar el código</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1570"/>
+        <location filename="../services/catalog.py" line="1594"/>
         <source>Copia los archivos compartidos a los otros repos; en simulacro solo compara.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1579"/>
+        <location filename="../services/catalog.py" line="1603"/>
         <source>Repos destino</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1586"/>
+        <location filename="../services/catalog.py" line="1610"/>
         <source>Archivos a copiar</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2084"/>
+        <location filename="../services/catalog.py" line="2108"/>
         <source>Secretos a generar</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1555"/>
+        <location filename="../services/catalog.py" line="1579"/>
         <source>Agregar los archivos de las cuentas</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="247"/>
+        <location filename="../services/catalog.py" line="248"/>
         <source>Linux en esta PC</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="249"/>
+        <location filename="../services/catalog.py" line="250"/>
         <source>Windows en esta PC</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="482"/>
+        <location filename="../services/catalog.py" line="506"/>
         <source>La distro «{0}» ya existe.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="846"/>
+        <location filename="../services/catalog.py" line="870"/>
         <source>Buscar el proxy del proveedor</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1310"/>
+        <location filename="../services/catalog.py" line="1334"/>
         <source>Empaquetado</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1312"/>
+        <location filename="../services/catalog.py" line="1336"/>
         <source>Un archivo</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1313"/>
+        <location filename="../services/catalog.py" line="1337"/>
         <source>Carpeta</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1320"/>
+        <location filename="../services/catalog.py" line="1344"/>
         <source>Al ejecutarse</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1322"/>
+        <location filename="../services/catalog.py" line="1346"/>
         <source>Consola</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1323"/>
+        <location filename="../services/catalog.py" line="1347"/>
         <source>Ventana</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1626"/>
+        <location filename="../services/catalog.py" line="1650"/>
         <source>Force push</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1631"/>
+        <location filename="../services/catalog.py" line="1655"/>
         <source>Empuja a origin con --force la rama de esta máquina, aunque haya divergido.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1641"/>
+        <location filename="../services/catalog.py" line="1665"/>
         <source>Force reset</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1645"/>
+        <location filename="../services/catalog.py" line="1669"/>
         <source>Descarta los commits y los cambios de esta máquina para dejarla igual a origin.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1670"/>
+        <location filename="../services/catalog.py" line="1694"/>
         <source>Configurar base de datos</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1671"/>
-        <location filename="../services/catalog.py" line="1686"/>
-        <location filename="../services/catalog.py" line="1699"/>
-        <location filename="../services/catalog.py" line="1717"/>
-        <location filename="../services/catalog.py" line="1731"/>
-        <location filename="../services/catalog.py" line="1750"/>
-        <location filename="../services/catalog.py" line="1768"/>
-        <location filename="../services/catalog.py" line="1781"/>
-        <location filename="../services/catalog.py" line="1798"/>
-        <location filename="../services/catalog.py" line="1820"/>
-        <location filename="../services/catalog.py" line="1835"/>
-        <location filename="../services/catalog.py" line="1852"/>
+        <location filename="../services/catalog.py" line="1695"/>
+        <location filename="../services/catalog.py" line="1710"/>
+        <location filename="../services/catalog.py" line="1723"/>
+        <location filename="../services/catalog.py" line="1741"/>
+        <location filename="../services/catalog.py" line="1755"/>
+        <location filename="../services/catalog.py" line="1774"/>
+        <location filename="../services/catalog.py" line="1792"/>
+        <location filename="../services/catalog.py" line="1805"/>
+        <location filename="../services/catalog.py" line="1822"/>
+        <location filename="../services/catalog.py" line="1844"/>
+        <location filename="../services/catalog.py" line="1859"/>
+        <location filename="../services/catalog.py" line="1876"/>
         <source>Base de datos</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1674"/>
+        <location filename="../services/catalog.py" line="1698"/>
         <source>Deja la base local usable desde cero: creada, migrada y con sus datos mínimos.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1689"/>
+        <location filename="../services/catalog.py" line="1713"/>
         <source>Crea en la base local las extensiones de Postgres que declara el repo.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1698"/>
+        <location filename="../services/catalog.py" line="1722"/>
         <source>Correr migraciones</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1703"/>
+        <location filename="../services/catalog.py" line="1727"/>
         <source>Genera la migración pendiente y la aplica en la base local.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1715"/>
+        <location filename="../services/catalog.py" line="1739"/>
         <source>Correr seeders</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1720"/>
+        <location filename="../services/catalog.py" line="1744"/>
         <source>Carga los datos mínimos que la app necesita para arrancar.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1730"/>
+        <location filename="../services/catalog.py" line="1754"/>
         <source>Correr mock seeders</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1734"/>
+        <location filename="../services/catalog.py" line="1758"/>
         <source>Carga datos de prueba encima de los datos base.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1748"/>
+        <location filename="../services/catalog.py" line="1772"/>
         <source>Explorar datos</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1754"/>
+        <location filename="../services/catalog.py" line="1778"/>
         <source>Navega esquemas, tablas y datos de la base, en solo lectura.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1767"/>
+        <location filename="../services/catalog.py" line="1791"/>
         <source>Abrir túnel a Postgres</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1771"/>
+        <location filename="../services/catalog.py" line="1795"/>
         <source>Abre un túnel SSH al Postgres del VPS para leerlo en local.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1780"/>
+        <location filename="../services/catalog.py" line="1804"/>
         <source>Respaldar base de datos</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1784"/>
+        <location filename="../services/catalog.py" line="1808"/>
         <source>Vuelca la base local a un archivo y rota los respaldos viejos.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1797"/>
+        <location filename="../services/catalog.py" line="1821"/>
         <source>Restaurar base de datos</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1801"/>
+        <location filename="../services/catalog.py" line="1825"/>
         <source>Carga un respaldo sobre la base local, reemplazando lo que haya.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1809"/>
+        <location filename="../services/catalog.py" line="1833"/>
         <source>Respaldo</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1819"/>
+        <location filename="../services/catalog.py" line="1843"/>
         <source>Reconstruir base</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1823"/>
+        <location filename="../services/catalog.py" line="1847"/>
         <source>Vacía la base y vuelve a llenarla: migraciones y seeders.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1834"/>
+        <location filename="../services/catalog.py" line="1858"/>
         <source>Reiniciar historial de migraciones</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1839"/>
+        <location filename="../services/catalog.py" line="1863"/>
         <source>Reinicia el historial de migraciones: deja una sola inicial con los modelos de hoy.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1851"/>
+        <location filename="../services/catalog.py" line="1875"/>
         <source>Borrar base y rol</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1855"/>
+        <location filename="../services/catalog.py" line="1879"/>
         <source>Borra la base local de la aplicación y su rol.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1875"/>
+        <location filename="../services/catalog.py" line="1899"/>
         <source>Control del servicio</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1876"/>
-        <location filename="../services/catalog.py" line="1911"/>
-        <location filename="../services/catalog.py" line="1934"/>
-        <location filename="../services/catalog.py" line="1969"/>
-        <location filename="../services/catalog.py" line="1989"/>
-        <location filename="../services/catalog.py" line="2002"/>
-        <location filename="../services/catalog.py" line="2017"/>
+        <location filename="../services/catalog.py" line="1900"/>
+        <location filename="../services/catalog.py" line="1935"/>
+        <location filename="../services/catalog.py" line="1958"/>
+        <location filename="../services/catalog.py" line="1993"/>
+        <location filename="../services/catalog.py" line="2013"/>
+        <location filename="../services/catalog.py" line="2026"/>
+        <location filename="../services/catalog.py" line="2041"/>
         <source>Despliegue</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1879"/>
+        <location filename="../services/catalog.py" line="1903"/>
         <source>Manda una acción al servicio systemd elegido en el VPS.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1898"/>
+        <location filename="../services/catalog.py" line="1922"/>
         <source>Acción</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1910"/>
+        <location filename="../services/catalog.py" line="1934"/>
         <source>Ver logs del servicio</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1914"/>
+        <location filename="../services/catalog.py" line="1938"/>
         <source>Muestra el journal del servicio elegido, de una o siguiéndolo en vivo.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1921"/>
+        <location filename="../services/catalog.py" line="1945"/>
         <source>Seguir en vivo</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1933"/>
+        <location filename="../services/catalog.py" line="1957"/>
         <source>Publicar versión</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1937"/>
+        <location filename="../services/catalog.py" line="1961"/>
         <source>Crea el tag siguiente, espera a release.yml, firma el release y lo despliega.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1946"/>
+        <location filename="../services/catalog.py" line="1970"/>
         <source>Sube</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1949"/>
+        <location filename="../services/catalog.py" line="1973"/>
         <source>Major</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1950"/>
+        <location filename="../services/catalog.py" line="1974"/>
         <source>Minor</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1951"/>
+        <location filename="../services/catalog.py" line="1975"/>
         <source>Patch</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1968"/>
+        <location filename="../services/catalog.py" line="1992"/>
         <source>Desplegar versión</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1972"/>
+        <location filename="../services/catalog.py" line="1996"/>
         <source>Instala en el VPS un release ya firmado.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1988"/>
+        <location filename="../services/catalog.py" line="2012"/>
         <source>Subir artefacto al VPS</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1992"/>
+        <location filename="../services/catalog.py" line="2016"/>
         <source>Copia el artefacto compilado al VPS.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2001"/>
+        <location filename="../services/catalog.py" line="2025"/>
         <source>Subir firma a GitHub</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2005"/>
+        <location filename="../services/catalog.py" line="2029"/>
         <source>Pasa la llave de subida de Android de config.env a los secretos UPLOAD_* del repo en GitHub, con los que release.yml firma las apps.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2016"/>
+        <location filename="../services/catalog.py" line="2040"/>
         <source>Subir token de Equipaggio a GitHub</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2020"/>
+        <location filename="../services/catalog.py" line="2044"/>
         <source>Pasa GITHUB_TOKEN de config.env al secreto EQUIPAGGIO_TOKEN del repo en GitHub, con el que CI instala los paquetes de Equipaggio.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2036"/>
+        <location filename="../services/catalog.py" line="2060"/>
         <source>Configurar VPS</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2037"/>
-        <location filename="../services/catalog.py" line="2056"/>
-        <location filename="../services/catalog.py" line="2070"/>
-        <location filename="../services/catalog.py" line="2115"/>
-        <location filename="../services/catalog.py" line="2131"/>
-        <location filename="../services/catalog.py" line="2146"/>
-        <location filename="../services/catalog.py" line="2159"/>
-        <location filename="../services/catalog.py" line="2193"/>
-        <location filename="../services/catalog.py" line="2206"/>
-        <location filename="../services/catalog.py" line="2220"/>
-        <location filename="../services/catalog.py" line="2236"/>
-        <location filename="../services/catalog.py" line="2249"/>
-        <location filename="../services/catalog.py" line="2265"/>
+        <location filename="../services/catalog.py" line="2061"/>
+        <location filename="../services/catalog.py" line="2080"/>
+        <location filename="../services/catalog.py" line="2094"/>
+        <location filename="../services/catalog.py" line="2139"/>
+        <location filename="../services/catalog.py" line="2155"/>
+        <location filename="../services/catalog.py" line="2170"/>
+        <location filename="../services/catalog.py" line="2183"/>
+        <location filename="../services/catalog.py" line="2217"/>
+        <location filename="../services/catalog.py" line="2230"/>
+        <location filename="../services/catalog.py" line="2244"/>
+        <location filename="../services/catalog.py" line="2260"/>
+        <location filename="../services/catalog.py" line="2273"/>
+        <location filename="../services/catalog.py" line="2289"/>
         <source>VPS</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2040"/>
+        <location filename="../services/catalog.py" line="2064"/>
         <source>Deja el VPS listo con los programas de canone: paquetes, swap, install.py, credenciales y el último release.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2054"/>
+        <location filename="../services/catalog.py" line="2078"/>
         <source>Instalar paquetes base</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2059"/>
+        <location filename="../services/catalog.py" line="2083"/>
         <source>Instala en el VPS los paquetes que pide canone para este repo, y uv.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2073"/>
+        <location filename="../services/catalog.py" line="2097"/>
         <source>Pasa las credenciales de config.env a credentials.py de canone.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2114"/>
+        <location filename="../services/catalog.py" line="2138"/>
         <source>Código de instalación</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2118"/>
+        <location filename="../services/catalog.py" line="2142"/>
         <source>Carga en el VPS el código con que se registra el superadministrador; si está vacío, genera uno y lo muestra.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2130"/>
+        <location filename="../services/catalog.py" line="2154"/>
         <source>Restablecer passkeys</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2134"/>
+        <location filename="../services/catalog.py" line="2158"/>
         <source>Borra en el VPS las passkeys y las sesiones de una cuenta y muestra el código con que su titular crea una nueva.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2149"/>
+        <location filename="../services/catalog.py" line="2173"/>
         <source>Borra del known_hosts de esta máquina la huella vieja del VPS.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2158"/>
+        <location filename="../services/catalog.py" line="2182"/>
         <source>Actualizar Cloudflare</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2162"/>
+        <location filename="../services/catalog.py" line="2186"/>
         <source>Apunta el host de cada pieza web de la app a la IP del VPS, a la pública de esta máquina o a otra escrita, sin el proxy de Cloudflare.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2172"/>
+        <location filename="../services/catalog.py" line="2196"/>
         <source>IP</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2175"/>
+        <location filename="../services/catalog.py" line="2199"/>
         <source>La del VPS</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2176"/>
+        <location filename="../services/catalog.py" line="2200"/>
         <source>La pública de esta máquina</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2177"/>
+        <location filename="../services/catalog.py" line="2201"/>
         <source>Otra</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2183"/>
+        <location filename="../services/catalog.py" line="2207"/>
         <source>Otra IP</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2191"/>
+        <location filename="../services/catalog.py" line="2215"/>
         <source>Health check</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2196"/>
+        <location filename="../services/catalog.py" line="2220"/>
         <source>Comprueba que el VPS responde y el servicio está arriba.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2205"/>
+        <location filename="../services/catalog.py" line="2229"/>
         <source>Ver eventos</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2209"/>
+        <location filename="../services/catalog.py" line="2233"/>
         <source>Muestra los últimos eventos, el último respaldo y el disco del servidor.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2219"/>
+        <location filename="../services/catalog.py" line="2243"/>
         <source>Ejecutar comando</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2223"/>
+        <location filename="../services/catalog.py" line="2247"/>
         <source>Corre un comando suelto en el VPS y trae su salida.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2227"/>
+        <location filename="../services/catalog.py" line="2251"/>
         <source>Comando</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2235"/>
+        <location filename="../services/catalog.py" line="2259"/>
         <source>Abrir sesión SSH</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2239"/>
+        <location filename="../services/catalog.py" line="2263"/>
         <source>Abre una sesión SSH interactiva contra el VPS del repo.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2248"/>
+        <location filename="../services/catalog.py" line="2272"/>
         <source>Quitar acceso SSH</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2252"/>
+        <location filename="../services/catalog.py" line="2276"/>
         <source>Quita del VPS la clave pública con la que entra esta máquina.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2264"/>
+        <location filename="../services/catalog.py" line="2288"/>
         <source>Vaciar VPS</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2268"/>
+        <location filename="../services/catalog.py" line="2292"/>
         <source>Deshace en el VPS lo que instaló canone: la base, la app o la máquina, salvo los paquetes; en simulacro solo lo lista.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2278"/>
+        <location filename="../services/catalog.py" line="2302"/>
         <source>Nivel</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2281"/>
+        <location filename="../services/catalog.py" line="2305"/>
         <source>La base</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2282"/>
+        <location filename="../services/catalog.py" line="2306"/>
         <source>La app</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2283"/>
+        <location filename="../services/catalog.py" line="2307"/>
         <source>La máquina</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2319"/>
+        <location filename="../services/catalog.py" line="2343"/>
         <source>Máquina</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2441"/>
+        <location filename="../services/catalog.py" line="2465"/>
         <source>Runners de esta PC</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2868"/>
-        <source>Instala la versión de Flutter de stack.md de canone, reemplazando otra, y la deja en el entorno del usuario.</source>
+        <location filename="../services/catalog.py" line="2743"/>
+        <source>Ver log del emulador</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="248"/>
-        <source>Linux por SSH</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../services/catalog.py" line="2335"/>
-        <location filename="../services/catalog.py" line="2360"/>
-        <location filename="../services/catalog.py" line="2402"/>
-        <location filename="../services/catalog.py" line="2442"/>
-        <location filename="../services/catalog.py" line="2472"/>
-        <location filename="../services/catalog.py" line="2488"/>
-        <source>Runners</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../services/catalog.py" line="2363"/>
-        <source>Da de baja de la máquina el runner de este repo, o los de todos, y puede desinstalar la máquina.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../services/catalog.py" line="2446"/>
-        <source>Cuándo corren los runners de Linux y de Windows de esta PC: siempre, solo con Consola abierta o nunca.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../services/catalog.py" line="2476"/>
-        <source>Crea la distro de «Linux en esta PC»: Debian 13 de WSL en Windows, un contenedor de systemd-nspawn en Linux.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../services/catalog.py" line="2519"/>
-        <source>Preparar distro de pruebas</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../services/catalog.py" line="2520"/>
-        <location filename="../services/catalog.py" line="2543"/>
-        <source>Pruebas</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../services/catalog.py" line="2524"/>
-        <source>Crea la distro de pruebas si falta y corre en ella setup.sh de canone. Se puede repetir: instala solo lo que falta.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../services/catalog.py" line="2532"/>
-        <source>Guardar copia limpia</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../services/catalog.py" line="2542"/>
-        <source>Borrar distro de pruebas</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../services/catalog.py" line="2547"/>
-        <source>Borra la distro de pruebas con todo lo que tiene, y puede volver a crearla desde la copia limpia.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../services/catalog.py" line="2555"/>
-        <source>Volver a crear desde la copia limpia</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../services/catalog.py" line="2572"/>
-        <source>Instalar imagen de sistema</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../services/catalog.py" line="2573"/>
-        <location filename="../services/catalog.py" line="2598"/>
-        <location filename="../services/catalog.py" line="2634"/>
-        <location filename="../services/catalog.py" line="2725"/>
-        <location filename="../services/catalog.py" line="2754"/>
-        <source>Emuladores</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../services/catalog.py" line="2577"/>
-        <source>Descarga del SDK la máquina virtual (system image) que va a correr el AVD.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../services/catalog.py" line="2586"/>
-        <source>Máquina virtual</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../services/catalog.py" line="2597"/>
-        <source>Crear AVD</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../services/catalog.py" line="2602"/>
-        <source>Crea el dispositivo virtual eligiéndolo del catálogo del SDK.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../services/catalog.py" line="2610"/>
-        <source>Dispositivo</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../services/catalog.py" line="2623"/>
-        <source>Máquina virtual (instaladas)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../services/catalog.py" line="2633"/>
-        <source>Abrir emulador</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../services/catalog.py" line="2638"/>
-        <source>Arranca uno de los AVD ya creados y sigue su salida.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../services/catalog.py" line="2646"/>
-        <location filename="../services/catalog.py" line="2768"/>
-        <source>AVD</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../services/catalog.py" line="2656"/>
-        <source>Seguir abierto al cerrar Consola</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../services/catalog.py" line="2659"/>
-        <source>Activar aceleración si falta</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../services/catalog.py" line="2671"/>
-        <source>Opciones de arranque</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../services/catalog.py" line="2673"/>
-        <source>Arranque en frío (ignora el snapshot)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../services/catalog.py" line="2676"/>
-        <source>No guardar el snapshot al cerrar</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../services/catalog.py" line="2679"/>
-        <source>Sin ventana (headless, solo adb)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../services/catalog.py" line="2690"/>
-        <source>GPU</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../services/catalog.py" line="2692"/>
-        <source>Host (GPU real)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../services/catalog.py" line="2693"/>
-        <source>Software (swiftshader)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../services/catalog.py" line="2707"/>
-        <source>Flags extra del emulador</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../services/catalog.py" line="2724"/>
-        <source>Apagar emulador</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../services/catalog.py" line="2729"/>
-        <source>Apaga por adb el emulador indicado.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../services/catalog.py" line="2753"/>
-        <source>Borrar AVDs e imágenes</source>
+        <location filename="../services/catalog.py" line="2748"/>
+        <source>Muestra el último log del emulador de un puerto, y lo sigue mientras ese emulador corre.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../services/catalog.py" line="2758"/>
+        <source>Log</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/catalog.py" line="2919"/>
+        <source>Instala la versión de Flutter de stack.md de canone, reemplazando otra, y la deja en el entorno del usuario.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/catalog.py" line="249"/>
+        <source>Linux por SSH</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/catalog.py" line="2359"/>
+        <location filename="../services/catalog.py" line="2384"/>
+        <location filename="../services/catalog.py" line="2426"/>
+        <location filename="../services/catalog.py" line="2466"/>
+        <location filename="../services/catalog.py" line="2496"/>
+        <location filename="../services/catalog.py" line="2512"/>
+        <source>Runners</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/catalog.py" line="2387"/>
+        <source>Da de baja de la máquina el runner de este repo, o los de todos, y puede desinstalar la máquina.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/catalog.py" line="2470"/>
+        <source>Cuándo corren los runners de Linux y de Windows de esta PC: siempre, solo con Consola abierta o nunca.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/catalog.py" line="2500"/>
+        <source>Crea la distro de «Linux en esta PC»: Debian 13 de WSL en Windows, un contenedor de systemd-nspawn en Linux.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/catalog.py" line="2543"/>
+        <source>Preparar distro de pruebas</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/catalog.py" line="2544"/>
+        <location filename="../services/catalog.py" line="2567"/>
+        <source>Pruebas</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/catalog.py" line="2548"/>
+        <source>Crea la distro de pruebas si falta y corre en ella setup.sh de canone. Se puede repetir: instala solo lo que falta.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/catalog.py" line="2556"/>
+        <source>Guardar copia limpia</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/catalog.py" line="2566"/>
+        <source>Borrar distro de pruebas</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/catalog.py" line="2571"/>
+        <source>Borra la distro de pruebas con todo lo que tiene, y puede volver a crearla desde la copia limpia.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/catalog.py" line="2579"/>
+        <source>Volver a crear desde la copia limpia</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/catalog.py" line="2596"/>
+        <source>Instalar imagen de sistema</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/catalog.py" line="2597"/>
+        <location filename="../services/catalog.py" line="2622"/>
+        <location filename="../services/catalog.py" line="2658"/>
+        <location filename="../services/catalog.py" line="2744"/>
+        <location filename="../services/catalog.py" line="2776"/>
+        <location filename="../services/catalog.py" line="2805"/>
+        <source>Emuladores</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/catalog.py" line="2601"/>
+        <source>Descarga del SDK la máquina virtual (system image) que va a correr el AVD.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/catalog.py" line="2610"/>
+        <source>Máquina virtual</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/catalog.py" line="2621"/>
+        <source>Crear AVD</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/catalog.py" line="2626"/>
+        <source>Crea el dispositivo virtual eligiéndolo del catálogo del SDK.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/catalog.py" line="2634"/>
+        <source>Dispositivo</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/catalog.py" line="2647"/>
+        <source>Máquina virtual (instaladas)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/catalog.py" line="2657"/>
+        <source>Abrir emulador</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/catalog.py" line="2662"/>
+        <source>Arranca uno de los AVD ya creados y sigue su salida.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/catalog.py" line="2670"/>
+        <location filename="../services/catalog.py" line="2819"/>
+        <source>AVD</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/catalog.py" line="2680"/>
+        <source>Seguir abierto al cerrar Consola</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/catalog.py" line="2683"/>
+        <source>Activar aceleración si falta</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/catalog.py" line="2695"/>
+        <source>Opciones de arranque</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/catalog.py" line="2697"/>
+        <source>Arranque en frío (ignora el snapshot)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/catalog.py" line="2700"/>
+        <source>No guardar el snapshot al cerrar</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/catalog.py" line="2703"/>
+        <source>Sin ventana (headless, solo adb)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/catalog.py" line="2714"/>
+        <source>GPU</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/catalog.py" line="2716"/>
+        <source>Host (GPU real)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/catalog.py" line="2717"/>
+        <source>Software (swiftshader)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/catalog.py" line="2731"/>
+        <source>Flags extra del emulador</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/catalog.py" line="2775"/>
+        <source>Apagar emulador</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/catalog.py" line="2780"/>
+        <source>Apaga por adb el emulador indicado.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/catalog.py" line="2804"/>
+        <source>Borrar AVDs e imágenes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/catalog.py" line="2809"/>
         <source>Borra AVD y máquinas virtuales; en simulacro solo los lista con su tamaño.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2778"/>
+        <location filename="../services/catalog.py" line="2829"/>
         <source>Máquinas virtuales</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2793"/>
+        <location filename="../services/catalog.py" line="2844"/>
         <source>Instalar SDK de Android</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2794"/>
-        <location filename="../services/catalog.py" line="2825"/>
-        <location filename="../services/catalog.py" line="2848"/>
-        <location filename="../services/catalog.py" line="2864"/>
+        <location filename="../services/catalog.py" line="2845"/>
+        <location filename="../services/catalog.py" line="2876"/>
+        <location filename="../services/catalog.py" line="2899"/>
+        <location filename="../services/catalog.py" line="2915"/>
         <source>SDKs</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2798"/>
+        <location filename="../services/catalog.py" line="2849"/>
         <source>Deja esta máquina lista para compilar y emular Android.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2807"/>
-        <location filename="../services/catalog.py" line="2838"/>
-        <location filename="../services/catalog.py" line="2878"/>
+        <location filename="../services/catalog.py" line="2858"/>
+        <location filename="../services/catalog.py" line="2889"/>
+        <location filename="../services/catalog.py" line="2929"/>
         <source>Directorio</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2823"/>
+        <location filename="../services/catalog.py" line="2874"/>
         <source>Instalar command-line tools</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2829"/>
+        <location filename="../services/catalog.py" line="2880"/>
         <source>Descarga las command-line tools del SDK y las deja en el entorno del usuario.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2852"/>
+        <location filename="../services/catalog.py" line="2903"/>
         <source>Acepta las licencias e instala en el SDK los paquetes que falten.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2862"/>
+        <location filename="../services/catalog.py" line="2913"/>
         <source>Instalar SDK de Flutter</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3997,13 +4013,13 @@ aparece aquí</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2458"/>
+        <location filename="../services/catalog.py" line="2482"/>
         <location filename="../services/toolchain.py" line="72"/>
         <source>Windows</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2457"/>
+        <location filename="../services/catalog.py" line="2481"/>
         <location filename="../services/toolchain.py" line="80"/>
         <source>Linux</source>
         <translation type="unfinished"></translation>
@@ -4596,331 +4612,331 @@ aparece aquí</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="641"/>
+        <location filename="../services/command_docs.py" line="658"/>
         <source>Borra los AVD y las máquinas virtuales marcados. En simulacro los lista con su tamaño.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="647"/>
+        <location filename="../services/command_docs.py" line="664"/>
         <source>Resuelve el SDK y termina si no hay nada marcado.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="648"/>
+        <location filename="../services/command_docs.py" line="665"/>
         <source>Mide la carpeta .avd de cada AVD marcado y lo lista con su tamaño.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="652"/>
+        <location filename="../services/command_docs.py" line="669"/>
         <source>Lista las máquinas marcadas con su etiqueta legible.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="655"/>
-        <location filename="../services/command_docs.py" line="1508"/>
-        <location filename="../services/command_docs.py" line="1723"/>
+        <location filename="../services/command_docs.py" line="672"/>
+        <location filename="../services/command_docs.py" line="1525"/>
+        <location filename="../services/command_docs.py" line="1740"/>
         <source>En modo simulacro, termina.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="656"/>
+        <location filename="../services/command_docs.py" line="673"/>
         <source>Pide escribir BORRAR y cancela si no coincide.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="657"/>
+        <location filename="../services/command_docs.py" line="674"/>
         <source>Corre avdmanager delete avd por cada AVD marcado.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="658"/>
+        <location filename="../services/command_docs.py" line="675"/>
         <source>Corre sdkmanager --uninstall por cada máquina marcada.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="661"/>
+        <location filename="../services/command_docs.py" line="678"/>
         <source>Olvida las cachés de AVD y de imágenes instaladas.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="668"/>
+        <location filename="../services/command_docs.py" line="685"/>
         <source>Abre una sesión SSH interactiva contra el VPS del repo, en una terminal del sistema.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="673"/>
+        <location filename="../services/command_docs.py" line="690"/>
         <source>Resuelve el destino VPS_USER en VPS_IP y la identidad VPS_KEY_NAME de ~/.ssh.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="677"/>
+        <location filename="../services/command_docs.py" line="694"/>
         <source>Arma la línea de ssh con esa identidad y sus opciones de conexión.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="681"/>
+        <location filename="../services/command_docs.py" line="698"/>
         <source>La lanza en una terminal externa y devuelve el control.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="687"/>
+        <location filename="../services/command_docs.py" line="704"/>
         <source>Informa el estado del VPS: acceso, servicio, GET /api/health, uptime, carga, disco, memoria y últimos errores del journal. Falla si la API no responde 204.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="694"/>
+        <location filename="../services/command_docs.py" line="711"/>
         <source>Entra por la cuenta que administra o por root, y corta si no entra.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="698"/>
+        <location filename="../services/command_docs.py" line="715"/>
         <source>Corre systemctl cat y systemctl is-active del servicio.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="701"/>
+        <location filename="../services/command_docs.py" line="718"/>
         <source>Pide GET /api/health al 8000, por loopback.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="702"/>
+        <location filename="../services/command_docs.py" line="719"/>
         <source>Corre uptime -p, uptime para la carga, df -h de la raíz y free -h.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="706"/>
+        <location filename="../services/command_docs.py" line="723"/>
         <source>Corre journalctl -u SERVICIO -p err -n 10 con sudo -S.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="709"/>
-        <location filename="../services/command_docs.py" line="725"/>
+        <location filename="../services/command_docs.py" line="726"/>
+        <location filename="../services/command_docs.py" line="742"/>
         <source>Vuelca cada dato en la consola con su nombre.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="713"/>
+        <location filename="../services/command_docs.py" line="730"/>
         <source>Muestra lo que el servidor dice que hay que vigilar: el último evento, el último crítico, el último respaldo y el disco.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="719"/>
+        <location filename="../services/command_docs.py" line="736"/>
         <source>Lee HEALTH_TOKEN de la configuración.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="720"/>
+        <location filename="../services/command_docs.py" line="737"/>
         <source>Pide GET /api/health/events al 8000 por loopback, con el token por stdin.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="724"/>
+        <location filename="../services/command_docs.py" line="741"/>
         <source>Corta si no responde 200.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="729"/>
+        <location filename="../services/command_docs.py" line="746"/>
         <source>Corre un comando suelto en el VPS y trae su salida a la pestaña.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="733"/>
+        <location filename="../services/command_docs.py" line="750"/>
         <source>Corta si el campo del comando está vacío.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="734"/>
-        <location filename="../services/command_docs.py" line="1434"/>
+        <location filename="../services/command_docs.py" line="751"/>
+        <location filename="../services/command_docs.py" line="1451"/>
         <source>Resuelve el destino SSH del repo.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="735"/>
+        <location filename="../services/command_docs.py" line="752"/>
         <source>Manda el comando tal cual por SSH.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="736"/>
+        <location filename="../services/command_docs.py" line="753"/>
         <source>Vuelca su salida en la consola a medida que llega.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="742"/>
+        <location filename="../services/command_docs.py" line="759"/>
         <source>Saca del VPS la clave pública con la que entra esta máquina y borra el par local.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="747"/>
+        <location filename="../services/command_docs.py" line="764"/>
         <source>Lee VPS_KEY_NAME y ubica el par en ~/.ssh; corta si falta la privada.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="751"/>
+        <location filename="../services/command_docs.py" line="768"/>
         <source>Deriva la clave pública y la muestra recortada.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="752"/>
+        <location filename="../services/command_docs.py" line="769"/>
         <source>Reescribe ~/.ssh/authorized_keys del VPS sin esa línea exacta, pasando por un temporal que después reemplaza al original. Corta si no entra, si la línea no está o si es la última.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="758"/>
+        <location filename="../services/command_docs.py" line="775"/>
         <source>Borra en esta máquina la clave privada y su .pub, solo si lo anterior salió bien.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="766"/>
+        <location filename="../services/command_docs.py" line="783"/>
         <source>Deshace en el VPS lo que instaló canone, con uninstall.py de canone. Cada nivel incluye al anterior.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="772"/>
+        <location filename="../services/command_docs.py" line="789"/>
         <source>Entra por la cuenta que administra, con sudo, y sube plantilla/infra/ de canone.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="776"/>
+        <location filename="../services/command_docs.py" line="793"/>
         <source>La base: detiene el servidor y sus timers, y borra la base, sus roles, sus credenciales, su línea de pg_hba y los archivos de los usuarios.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="781"/>
+        <location filename="../services/command_docs.py" line="798"/>
         <source>La app: además, cada unidad, sitio, credencial, cuenta y carpeta de la app.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="785"/>
+        <location filename="../services/command_docs.py" line="802"/>
         <source>La máquina: además el swap, uv, el túnel del journal y los archivos que install.py escribe para toda la máquina. Los paquetes quedan: dejarlo como lo entrega el proveedor es reinstalarlo desde su panel.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="791"/>
+        <location filename="../services/command_docs.py" line="808"/>
         <source>Ningún nivel toca la cuenta que administra, sus llaves ni el sshd, y root sigue bloqueado. En simulacro solo lista lo que haría.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="800"/>
+        <location filename="../services/command_docs.py" line="817"/>
         <source>Publica una versión: crea el tag siguiente, espera a que release.yml publique el release, firma su .sha256 en esta máquina y lo despliega con deploy.py de canone.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="807"/>
+        <location filename="../services/command_docs.py" line="824"/>
         <source>Corta si hay cambios sin commitear, salvo con «Ignorar cambios sin commitear», que solo avisa; y si la rama no tiene rama en origin o tiene commits que origin no tiene.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="813"/>
+        <location filename="../services/command_docs.py" line="830"/>
         <source>Lee con git ls-remote los tags v* de origin y sube el más alto según el eje: major, minor o patch. Sin ninguno, sube desde v0.0.0.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="818"/>
+        <location filename="../services/command_docs.py" line="835"/>
         <source>Crea el tag anotado y lo empuja a origin.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="819"/>
+        <location filename="../services/command_docs.py" line="836"/>
         <source>Busca con gh run list la corrida de release.yml del tag, cada 5 segundos durante un minuto.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="824"/>
+        <location filename="../services/command_docs.py" line="841"/>
         <source>Pregunta con gh run view su estado cada 15 segundos hasta que termina. Si no termina bien, muestra el log de los pasos que fallaron y corta.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="829"/>
+        <location filename="../services/command_docs.py" line="846"/>
         <source>Sin «Crear tag», toma el último release publicado de GitHub.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="832"/>
+        <location filename="../services/command_docs.py" line="849"/>
         <source>Lee con gh release view los archivos del release. Si ya tiene &lt;app&gt;-&lt;tag&gt;.sha256.sig hecha con VPS_KEY_NAME, no lo vuelve a firmar; si la hizo otra llave, lo firma de nuevo y reemplaza la firma; sin .sha256, corta.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="846"/>
+        <location filename="../services/command_docs.py" line="863"/>
         <source>Sube la firma con gh release upload --clobber.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="951"/>
+        <location filename="../services/command_docs.py" line="968"/>
         <source>Corre proxies.py de canone, que durante unos segundos anota la dirección de cada conexión al 80 o al 443 que abre con un encabezado PROXY: los chequeos del proxy del proveedor, uno por región. Con el 443 libre escucha ahí, y con Caddy en el 443 lee los paquetes. Lo que encuentra reemplaza VPS_PROXY; sin nada, la deja como está.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="987"/>
+        <location filename="../services/command_docs.py" line="1004"/>
         <source>Toma el último release publicado de GitHub y corta si no tiene su .sha256.sig. Si /srv/&lt;app&gt;/current ya es ese release, no hace nada; si no, corta si el VPS no acepta la llave que lo firmó, y lo instala con deploy.py.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1039"/>
+        <location filename="../services/command_docs.py" line="1056"/>
         <source>Crea los secretos marcados que no tienen valor, de health_token, refresh_key y vapid_key que declara Settings. Corta si config.env tiene uno vacío y el VPS ya lo tiene.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1045"/>
+        <location filename="../services/command_docs.py" line="1062"/>
         <source>Con «Reemplazar los que ya tienen valor», crea todos los marcados, aunque tengan valor en config.env o en el VPS, y el anterior se pierde. Con otra refresh_key las apps vuelven a entrar; con otra vapid_key la web se vuelve a suscribir al push, y con otro health_token hay que dárselo a quien vigila la salud.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1105"/>
+        <location filename="../services/command_docs.py" line="1122"/>
         <source>Carga en el VPS el código con que se registra el superadministrador; si está vacío, genera uno y lo muestra.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1111"/>
+        <location filename="../services/command_docs.py" line="1128"/>
         <source>Toma SETUP_CODE de la configuración del repo. Si está vacío, genera uno de 6 dígitos, lo guarda ahí y lo muestra en el log.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1581"/>
+        <location filename="../services/command_docs.py" line="1598"/>
         <source>Deja esta máquina lista para compilar y emular Android: herramientas y paquetes.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1599"/>
+        <location filename="../services/command_docs.py" line="1616"/>
         <source>Instala la versión de Flutter de stack.md de canone y la deja en el entorno del usuario.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1606"/>
+        <location filename="../services/command_docs.py" line="1623"/>
         <source>Lee la versión de Flutter de stack.md de canone.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1607"/>
+        <location filename="../services/command_docs.py" line="1624"/>
         <source>Salta la descarga si el directorio elegido ya tiene esa versión; si tiene otra, la borra.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1612"/>
+        <location filename="../services/command_docs.py" line="1629"/>
         <source>Consulta el índice oficial de releases y saca el archivo y el SHA-256 de esa versión del canal stable.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1634"/>
+        <location filename="../services/command_docs.py" line="1651"/>
         <source>Apunta a la IP elegida, sin el proxy de Cloudflare, el registro A de DOMAIN, el único host de la app: la landing, la web y el panel van en rutas de él.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1650"/>
+        <location filename="../services/command_docs.py" line="1667"/>
         <source>Crea el registro A de DOMAIN si falta, lo deja como está si ya apunta a esa IP sin proxy, o lo cambia con un PUT.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1655"/>
+        <location filename="../services/command_docs.py" line="1672"/>
         <source>Deja en el log el cambio.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1689"/>
+        <location filename="../services/command_docs.py" line="1706"/>
         <source>Con «Agregar los archivos de las cuentas», suma los de un servidor con cuentas. Reemplaza los del repo que se llaman igual, como routers/auth.py.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="839"/>
+        <location filename="../services/command_docs.py" line="856"/>
         <source>Baja el .sha256 con gh release download a una carpeta temporal.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4995,935 +5011,950 @@ aparece aquí</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="842"/>
+        <location filename="../services/command_docs.py" line="641"/>
+        <source>Muestra el log del emulador elegido y lo sigue mientras ese emulador corre.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/command_docs.py" line="646"/>
+        <source>Lee emulators/emulator-&lt;puerto&gt;.log de los datos de Consola, de principio a fin.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/command_docs.py" line="651"/>
+        <source>Cada dos segundos pregunta a adb si ese emulador sigue vivo; si no, termina.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/command_docs.py" line="859"/>
         <source>Lo firma con ssh-keygen -Y sign -n deploy y la llave VPS_KEY_NAME.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="847"/>
+        <location filename="../services/command_docs.py" line="864"/>
         <source>Corre los pasos de «Desplegar versión» con ese tag.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="853"/>
+        <location filename="../services/command_docs.py" line="870"/>
         <source>Instala en el VPS un release ya firmado, con deploy.py de canone.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="857"/>
+        <location filename="../services/command_docs.py" line="874"/>
         <source>Lista con gh api los releases del repo que tienen su &lt;app&gt;-&lt;tag&gt;.sha256.sig.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="861"/>
+        <location filename="../services/command_docs.py" line="878"/>
         <source>Entra como VPS_USER, con la contraseña de sudo de SUDO_PASSWORD o pedida una vez por sesión. Corta si la cuenta todavía no existe.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="866"/>
+        <location filename="../services/command_docs.py" line="883"/>
         <source>Baja la firma del release y lee /etc/&lt;app&gt;/allowed_signers del VPS. Si la llave que firmó no está, corta y dice si se agrega con «Instalar infraestructura» o se firma de nuevo.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="872"/>
+        <location filename="../services/command_docs.py" line="889"/>
         <source>Corre sudo /usr/local/sbin/&lt;app&gt;-deploy &lt;tag&gt;, que baja el release, comprueba la firma, migra, cambia current y espera la salud; si no responde y no hubo migraciones, vuelve a la anterior.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="881"/>
+        <location filename="../services/command_docs.py" line="898"/>
         <source>Manda una acción de systemd a la unidad elegida del VPS: una de las que instaló canone, Caddy o coturn.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="887"/>
+        <location filename="../services/command_docs.py" line="904"/>
         <source>Corta si se pide arrancar o reiniciar el respaldo: lo pide la receptora.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="891"/>
-        <location filename="../services/command_docs.py" line="912"/>
+        <location filename="../services/command_docs.py" line="908"/>
+        <location filename="../services/command_docs.py" line="929"/>
         <source>Traduce el servicio elegido al nombre real de la unidad.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="894"/>
+        <location filename="../services/command_docs.py" line="911"/>
         <source>Comprueba con systemctl cat que la unidad exista y corta si no está.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="898"/>
+        <location filename="../services/command_docs.py" line="915"/>
         <source>Corre por SSH sudo -S systemctl ACCIÓN UNIDAD, con la contraseña de la cuenta por stdin; daemon-reload va sin unidad.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="903"/>
+        <location filename="../services/command_docs.py" line="920"/>
         <source>Vuelca la salida en la consola.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="907"/>
+        <location filename="../services/command_docs.py" line="924"/>
         <source>Muestra el journal del servicio elegido, de una o siguiéndolo en vivo.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="915"/>
+        <location filename="../services/command_docs.py" line="932"/>
         <source>Arma el journalctl con la cantidad de líneas, -f si es en vivo, y los filtros de fecha, prioridad y patrón que estén cargados.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="920"/>
+        <location filename="../services/command_docs.py" line="937"/>
         <source>Lo corre por SSH con sudo -S, con la contraseña de la cuenta por stdin, y vuelca la salida a medida que llega.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="929"/>
+        <location filename="../services/command_docs.py" line="946"/>
         <source>Deja el VPS listo con los programas de canone: paquetes y uv, swap, install.py con los datos del repo, las credenciales y el último release.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="935"/>
+        <location filename="../services/command_docs.py" line="952"/>
         <source>Si está marcado, borra del known_hosts la huella vieja del VPS.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="938"/>
+        <location filename="../services/command_docs.py" line="955"/>
         <source>Crea la llave VPS_KEY_NAME en ~/.ssh si falta. Si no entra al VPS, entra una vez como root con su contraseña (ROOT_PASSWORD, o la pide), sube authorize.py de canone y lo corre, que la agrega a su authorized_keys.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="945"/>
+        <location filename="../services/command_docs.py" line="962"/>
         <source>Corre los pasos de «Instalar paquetes base».</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="946"/>
+        <location filename="../services/command_docs.py" line="963"/>
         <source>Si el swap no llega a la memoria, crea /swapfile con lo que falta, lo activa y lo agrega a /etc/fstab.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="959"/>
+        <location filename="../services/command_docs.py" line="976"/>
         <source>Lee de git remote el dueño y el nombre del repo en GitHub.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="962"/>
+        <location filename="../services/command_docs.py" line="979"/>
         <source>Si VALKEY_MEMORY está vacía, lee la RAM del VPS y la calcula con VALKEY_PERCENT.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="966"/>
+        <location filename="../services/command_docs.py" line="983"/>
         <source>Arma los argumentos de install.py: DOMAIN, la memoria de Valkey, --owner, --admin VPS_USER, las dos llaves (VPS_KEY_NAME y OFFLINE_KEY) como --key y --signer, --private, --desktop y --mobile del release.yml, --without por las piezas que faltan, --allow por cada línea de permissions, --extension, --turn si Settings declara turn_secret, --mail si declara mail_secret, y --central si el repo es equipaggio, o si no --logs.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="976"/>
-        <location filename="../services/command_docs.py" line="1072"/>
+        <location filename="../services/command_docs.py" line="993"/>
+        <location filename="../services/command_docs.py" line="1089"/>
         <source>Sube plantilla/infra/ de CANONE_DIR a /tmp/consola-canone.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="979"/>
+        <location filename="../services/command_docs.py" line="996"/>
         <source>La primera vez corre install.py como root por ssh -tt y escribe la contraseña de la cuenta cuando la pide, dos veces; después, con sudo desde VPS_USER.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="985"/>
+        <location filename="../services/command_docs.py" line="1002"/>
         <source>Corre los pasos de «Cargar credenciales».</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="986"/>
-        <location filename="../services/command_docs.py" line="1023"/>
-        <location filename="../services/command_docs.py" line="1080"/>
-        <location filename="../services/command_docs.py" line="1125"/>
+        <location filename="../services/command_docs.py" line="1003"/>
+        <location filename="../services/command_docs.py" line="1040"/>
+        <location filename="../services/command_docs.py" line="1097"/>
+        <location filename="../services/command_docs.py" line="1142"/>
         <source>Borra /tmp/consola-canone.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="997"/>
+        <location filename="../services/command_docs.py" line="1014"/>
         <source>Instala en el VPS los paquetes que canone pide para este repo, y uv.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1001"/>
-        <location filename="../services/command_docs.py" line="1063"/>
+        <location filename="../services/command_docs.py" line="1018"/>
+        <location filename="../services/command_docs.py" line="1080"/>
         <source>Entra como VPS_USER si la llave ya lo deja entrar, con la contraseña de sudo de SUDO_PASSWORD o pedida una vez por sesión; si no, como root con la misma llave.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1007"/>
+        <location filename="../services/command_docs.py" line="1024"/>
         <source>Arma la lista: los de la máquina de canone, más PostGIS si DB_EXTENSIONS la nombra, coturn si Settings declara turn_secret, Postfix si declara mail_secret y lo del journal: el receptor si el repo es equipaggio, o si no el envío con LOGS.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1014"/>
+        <location filename="../services/command_docs.py" line="1031"/>
         <source>Corre apt-get update y apt-get install -y con DEBIAN_FRONTEND=noninteractive.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1018"/>
+        <location filename="../services/command_docs.py" line="1035"/>
         <source>Sube plantilla/infra/ de CANONE_DIR a /tmp/consola-canone y corre uv.py, que instala la versión de uv que fija canone.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1027"/>
+        <location filename="../services/command_docs.py" line="1044"/>
         <source>Pasa las credenciales de config.env a credentials.py de canone.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1031"/>
+        <location filename="../services/command_docs.py" line="1048"/>
         <source>Lee los campos de Settings de server/src/app/config.py.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1034"/>
+        <location filename="../services/command_docs.py" line="1051"/>
         <source>Si Settings declara setup_code y SETUP_CODE está vacío, genera uno de 6 dígitos, lo guarda en config.env y lo muestra.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1052"/>
+        <location filename="../services/command_docs.py" line="1069"/>
         <source>Guarda los generados en config.env justo antes de cargarlos, cuando ya se comprobó todo lo demás.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1057"/>
+        <location filename="../services/command_docs.py" line="1074"/>
         <source>Corta si config.env tiene una clave que no es de Consola ni un campo, o si falta el valor de un campo o de RESTIC_PASSWORD (y de GITHUB_TOKEN con PRIVATE).</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1069"/>
+        <location filename="../services/command_docs.py" line="1086"/>
         <source>Corta si todavía no existe la cuenta que administra.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1075"/>
+        <location filename="../services/command_docs.py" line="1092"/>
         <source>Corre sudo python3 credentials.py &lt;app&gt; y le pasa por stdin una línea campo=valor por credencial; nada de eso va al log.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1084"/>
+        <location filename="../services/command_docs.py" line="1101"/>
         <source>El último recurso de una cuenta que perdió sus passkeys, como un superadministrador al que le robaron la única: el servidor las borra, cierra sus sesiones, avisa a sus direcciones y da un código de recuperación de 10 minutos.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1091"/>
+        <location filename="../services/command_docs.py" line="1108"/>
         <source>Pregunta el correo o el teléfono de la cuenta.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1092"/>
+        <location filename="../services/command_docs.py" line="1109"/>
         <source>Entra como VPS_USER y corre con sudo y systemd-run python -m app.tasks reset-passkeys &lt;dirección&gt;, con la cuenta y las credenciales del servidor.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1097"/>
+        <location filename="../services/command_docs.py" line="1114"/>
         <source>Muestra el código. El titular lo escribe en «Tengo un código de recuperación» del panel y crea una passkey nueva.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1116"/>
+        <location filename="../services/command_docs.py" line="1133"/>
         <source>Entra como VPS_USER y sube plantilla/infra/ de CANONE_DIR a /tmp/consola-canone.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1120"/>
+        <location filename="../services/command_docs.py" line="1137"/>
         <source>Corre sudo python3 credentials.py &lt;app&gt; con la sola línea setup_code=…; credentials.py la cifra y reinicia el servidor.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1129"/>
+        <location filename="../services/command_docs.py" line="1146"/>
         <source>Borra del known_hosts de esta máquina la huella vieja del VPS.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1133"/>
+        <location filename="../services/command_docs.py" line="1150"/>
         <source>Lee VPS_IP de la configuración del repo.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1134"/>
+        <location filename="../services/command_docs.py" line="1151"/>
         <source>Corre ssh-keygen -R contra ese host.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1139"/>
+        <location filename="../services/command_docs.py" line="1156"/>
         <source>Deja la base local usable desde cero: rol, base, permisos, extensiones, migraciones, particiones y datos. Lo que crea objetos va por psql como superusuario.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1146"/>
-        <location filename="../services/command_docs.py" line="1209"/>
-        <location filename="../services/command_docs.py" line="1248"/>
+        <location filename="../services/command_docs.py" line="1163"/>
+        <location filename="../services/command_docs.py" line="1226"/>
+        <location filename="../services/command_docs.py" line="1265"/>
         <source>Abre el canal de superusuario local.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1147"/>
+        <location filename="../services/command_docs.py" line="1164"/>
         <source>Crea el rol de la aplicación si no existe.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1148"/>
+        <location filename="../services/command_docs.py" line="1165"/>
         <source>Corre ALTER ROLE con la contraseña de la configuración.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1151"/>
+        <location filename="../services/command_docs.py" line="1168"/>
         <source>Crea la base con ese rol como dueño, o le cambia el dueño si ya existe.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1155"/>
+        <location filename="../services/command_docs.py" line="1172"/>
         <source>Corre GRANT ALL PRIVILEGES sobre la base y GRANT ALL sobre el esquema public.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1159"/>
+        <location filename="../services/command_docs.py" line="1176"/>
         <source>Por cada nombre de DB_EXTENSIONS consulta pg_available_extensions y corre CREATE EXTENSION IF NOT EXISTS; corta si el sistema no la tiene.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1164"/>
-        <location filename="../services/command_docs.py" line="1237"/>
-        <location filename="../services/command_docs.py" line="1255"/>
+        <location filename="../services/command_docs.py" line="1181"/>
+        <location filename="../services/command_docs.py" line="1254"/>
+        <location filename="../services/command_docs.py" line="1272"/>
         <source>Corre alembic upgrade head.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1165"/>
+        <location filename="../services/command_docs.py" line="1182"/>
         <source>Corre el mantenimiento de particiones del proyecto con el python de su venv.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1169"/>
+        <location filename="../services/command_docs.py" line="1186"/>
         <source>Ejecuta en orden las funciones seed_ del paquete seeders/, con un solo commit al final.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1174"/>
+        <location filename="../services/command_docs.py" line="1191"/>
         <source>Ejecuta las del paquete mock_data/, si está marcado.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1180"/>
+        <location filename="../services/command_docs.py" line="1197"/>
         <source>Crea en la base local las extensiones de Postgres que declara DB_EXTENSIONS, por el canal de superusuario. En el VPS las crea install.py.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1187"/>
+        <location filename="../services/command_docs.py" line="1204"/>
         <source>Lee DB_EXTENSIONS, descarta repetidos y termina si queda vacía.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1190"/>
+        <location filename="../services/command_docs.py" line="1207"/>
         <source>Abre el canal de superusuario local con psql.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1191"/>
+        <location filename="../services/command_docs.py" line="1208"/>
         <source>Consulta pg_available_extensions por cada nombre y corta si el sistema no la tiene.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1196"/>
+        <location filename="../services/command_docs.py" line="1213"/>
         <source>Corre CREATE EXTENSION IF NOT EXISTS sobre la base de la aplicación.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1203"/>
+        <location filename="../services/command_docs.py" line="1220"/>
         <source>Borra la base local de la aplicación y su rol. En el VPS los roles son de install.py, y la base se vacía con «Reconstruir base».</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1210"/>
+        <location filename="../services/command_docs.py" line="1227"/>
         <source>Corre pg_terminate_backend sobre las conexiones vivas de esa base.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1214"/>
+        <location filename="../services/command_docs.py" line="1231"/>
         <source>Corre DROP DATABASE IF EXISTS.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1215"/>
+        <location filename="../services/command_docs.py" line="1232"/>
         <source>Corre DROP ROLE IF EXISTS del rol de la aplicación.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1221"/>
+        <location filename="../services/command_docs.py" line="1238"/>
         <source>Genera con Alembic la revisión pendiente y la aplica en la base local.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1226"/>
+        <location filename="../services/command_docs.py" line="1243"/>
         <source>Anota qué archivos hay en alembic/versions.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1227"/>
+        <location filename="../services/command_docs.py" line="1244"/>
         <source>Abre la base local.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1228"/>
+        <location filename="../services/command_docs.py" line="1245"/>
         <source>Corre alembic revision --autogenerate con el python del venv del servidor.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1232"/>
+        <location filename="../services/command_docs.py" line="1249"/>
         <source>Compara los archivos de alembic/versions e informa la revisión generada, o que el modelo no cambió.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1241"/>
+        <location filename="../services/command_docs.py" line="1258"/>
         <source>Vacía la base y la vuelve a llenar: migraciones y seeders. En local borra las tablas; en el VPS corre database.py de canone, paso a paso.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1247"/>
-        <location filename="../services/command_docs.py" line="1314"/>
-        <location filename="../services/command_docs.py" line="1350"/>
+        <location filename="../services/command_docs.py" line="1264"/>
+        <location filename="../services/command_docs.py" line="1331"/>
+        <location filename="../services/command_docs.py" line="1367"/>
         <source>En local:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1249"/>
+        <location filename="../services/command_docs.py" line="1266"/>
         <source>Lista las tablas del esquema public, salvo spatial_ref_sys, e informa cuántas son.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1254"/>
+        <location filename="../services/command_docs.py" line="1271"/>
         <source>Corre DROP TABLE IF EXISTS CASCADE sobre todas.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1256"/>
+        <location filename="../services/command_docs.py" line="1273"/>
         <source>Corre el mantenimiento de particiones del proyecto.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1259"/>
+        <location filename="../services/command_docs.py" line="1276"/>
         <source>Ejecuta las funciones seed_ del paquete seeders/.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1260"/>
+        <location filename="../services/command_docs.py" line="1277"/>
         <source>Ejecuta las del paquete mock_data/.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1261"/>
-        <location filename="../services/command_docs.py" line="1329"/>
-        <location filename="../services/command_docs.py" line="1359"/>
+        <location filename="../services/command_docs.py" line="1278"/>
+        <location filename="../services/command_docs.py" line="1346"/>
+        <location filename="../services/command_docs.py" line="1376"/>
         <source>En el VPS:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1262"/>
-        <location filename="../services/command_docs.py" line="1360"/>
+        <location filename="../services/command_docs.py" line="1279"/>
+        <location filename="../services/command_docs.py" line="1377"/>
         <source>Corta si el README dice Estado: en producción.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1263"/>
-        <location filename="../services/command_docs.py" line="1330"/>
-        <location filename="../services/command_docs.py" line="1361"/>
+        <location filename="../services/command_docs.py" line="1280"/>
+        <location filename="../services/command_docs.py" line="1347"/>
+        <location filename="../services/command_docs.py" line="1378"/>
         <source>Entra como VPS_USER, con la contraseña de sudo de SUDO_PASSWORD o pedida una vez por sesión; corta si todavía no existe la cuenta que administra.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1269"/>
+        <location filename="../services/command_docs.py" line="1286"/>
         <source>Corre sudo /usr/local/sbin/&lt;app&gt;-database empty: detiene el servidor y borra la base y los archivos subidos; la crea otra vez vacía.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1274"/>
+        <location filename="../services/command_docs.py" line="1291"/>
         <source>Corre database.py migrate: las migraciones y los seeders de la versión activa, y arranca el servidor.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1279"/>
+        <location filename="../services/command_docs.py" line="1296"/>
         <source>Corre database.py seed: los seeders otra vez.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1280"/>
+        <location filename="../services/command_docs.py" line="1297"/>
         <source>Corre database.py seed --mock: el paquete mock_data/.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1286"/>
+        <location filename="../services/command_docs.py" line="1303"/>
         <source>Vacía la base local, borra el historial de alembic/versions y escribe una migración inicial nueva.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1292"/>
+        <location filename="../services/command_docs.py" line="1309"/>
         <source>Lista las tablas del esquema public y las borra con DROP TABLE CASCADE.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1296"/>
+        <location filename="../services/command_docs.py" line="1313"/>
         <source>Borra uno por uno los .py de alembic/versions, nombrando cada uno.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1300"/>
+        <location filename="../services/command_docs.py" line="1317"/>
         <source>Corre alembic revision --autogenerate con el mensaje initial_migration, en esta máquina.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1308"/>
+        <location filename="../services/command_docs.py" line="1325"/>
         <source>Ejecuta las funciones seed_ del paquete seeders/ del proyecto: en local con el python de su venv, en el VPS con database.py seed.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1315"/>
+        <location filename="../services/command_docs.py" line="1332"/>
         <source>Lanza por -c el programa de seeders, sin escribir nada en disco.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1318"/>
+        <location filename="../services/command_docs.py" line="1335"/>
         <source>Recorre el paquete seeders/ y junta todas las funciones que empiezan con seed_.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1322"/>
+        <location filename="../services/command_docs.py" line="1339"/>
         <source>Las ejecuta en orden dentro de una sesión, nombrando cada una.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1325"/>
+        <location filename="../services/command_docs.py" line="1342"/>
         <source>Hace rollback y corta si alguna falla, o un solo commit si todas pasan.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1336"/>
+        <location filename="../services/command_docs.py" line="1353"/>
         <source>Corre sudo /usr/local/sbin/&lt;app&gt;-database seed: los seeders de la versión activa.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1344"/>
+        <location filename="../services/command_docs.py" line="1361"/>
         <source>Ejecuta las funciones seed_ del paquete mock_data/ del proyecto: en local con el python de su venv, en el VPS con database.py seed --mock.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1351"/>
+        <location filename="../services/command_docs.py" line="1368"/>
         <source>Lanza por -c el mismo programa de los seeders, apuntado al paquete mock_data/.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1355"/>
+        <location filename="../services/command_docs.py" line="1372"/>
         <source>Recorre el paquete y junta sus funciones seed_.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1356"/>
+        <location filename="../services/command_docs.py" line="1373"/>
         <source>Las ejecuta en orden y commitea una sola vez al final.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1367"/>
+        <location filename="../services/command_docs.py" line="1384"/>
         <source>Corre sudo /usr/local/sbin/&lt;app&gt;-database seed --mock, que falla en una máquina sin la marca de desarrollo.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1375"/>
+        <location filename="../services/command_docs.py" line="1392"/>
         <source>Deja un volcado de la base local, en formato custom de pg_dump, y rota los respaldos viejos.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1381"/>
+        <location filename="../services/command_docs.py" line="1398"/>
         <source>Resuelve la carpeta de respaldos de BACKUP_DIR: relativa cuelga de la raíz del repo, absoluta se usa tal cual.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1386"/>
-        <location filename="../services/command_docs.py" line="1414"/>
+        <location filename="../services/command_docs.py" line="1403"/>
+        <location filename="../services/command_docs.py" line="1431"/>
         <source>Abre la conexión a la base local.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1387"/>
+        <location filename="../services/command_docs.py" line="1404"/>
         <source>Busca pg_dump en la instalación local de PostgreSQL y corta si su versión es más vieja que la del servidor, nombrando las dos.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1392"/>
+        <location filename="../services/command_docs.py" line="1409"/>
         <source>Corre pg_dump -Fc como el rol de la aplicación, escribiendo directo en el archivo local, con la fecha y hora en el nombre.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1397"/>
+        <location filename="../services/command_docs.py" line="1414"/>
         <source>Ordena los respaldos de esta base por fecha, deja los BACKUP_KEEP más nuevos y borra los que sobran, nombrando cada uno.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1405"/>
+        <location filename="../services/command_docs.py" line="1422"/>
         <source>Carga uno de los respaldos guardados sobre la base local, reemplazando lo que haya.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1410"/>
+        <location filename="../services/command_docs.py" line="1427"/>
         <source>Comprueba que el respaldo elegido exista en la carpeta de respaldos.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1415"/>
+        <location filename="../services/command_docs.py" line="1432"/>
         <source>Busca pg_restore en la instalación local de PostgreSQL y corta si su versión es más vieja que la del servidor.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1420"/>
+        <location filename="../services/command_docs.py" line="1437"/>
         <source>Corre pg_restore como el rol de la aplicación, borrando cada objeto antes de recrearlo y cortando en el primer error.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1428"/>
+        <location filename="../services/command_docs.py" line="1445"/>
         <source>Abre un túnel SSH al Postgres del VPS y lo deja levantado como servicio de fondo. Entra como &lt;app&gt;_read: lee y no cambia nada.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1435"/>
+        <location filename="../services/command_docs.py" line="1452"/>
         <source>Toma el puerto 5432 de este lado, o el siguiente libre.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1438"/>
+        <location filename="../services/command_docs.py" line="1455"/>
         <source>Levanta el reenvío por SSH al socket /run/postgresql/.s.PGSQL.5432 del VPS.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1442"/>
+        <location filename="../services/command_docs.py" line="1459"/>
         <source>Informa el extremo local, el rol &lt;app&gt;_read, sin contraseña, y la base &lt;app&gt;.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1449"/>
+        <location filename="../services/command_docs.py" line="1466"/>
         <source>Abre la base del ámbito en solo lectura y la muestra en la pestaña: esquemas y tablas a la izquierda, datos y estructura a la derecha. Queda conectada hasta que cierras la pestaña.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1456"/>
+        <location filename="../services/command_docs.py" line="1473"/>
         <source>Abre la base del ámbito: la local con el rol de la app contra 127.0.0.1; la del VPS como &lt;app&gt;_read, por un túnel SSH a su socket.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1461"/>
+        <location filename="../services/command_docs.py" line="1478"/>
         <source>Se conecta en solo lectura: el servidor rechaza cualquier escritura.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1465"/>
+        <location filename="../services/command_docs.py" line="1482"/>
         <source>Muestra en la consola el servidor, la base, su tamaño y las tablas con su estimado de filas.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1470"/>
+        <location filename="../services/command_docs.py" line="1487"/>
         <source>Publica la conexión y cambia a la vista del explorador.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1473"/>
+        <location filename="../services/command_docs.py" line="1490"/>
         <source>Espera hasta que cierres la pestaña; si el túnel se cae, termina con error.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1481"/>
+        <location filename="../services/command_docs.py" line="1498"/>
         <source>Borra las cachés y la basura de build del repo abierto. En simulacro las lista con su tamaño.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1487"/>
+        <location filename="../services/command_docs.py" line="1504"/>
         <source>Recorre el repo una sola vez, salteando .git, .consola y las carpetas pesadas que no se marcaron.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1492"/>
+        <location filename="../services/command_docs.py" line="1509"/>
         <source>Anota como una unidad las carpetas pesadas marcadas: node_modules, .venv, build o dist, .dart_tool.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1497"/>
+        <location filename="../services/command_docs.py" line="1514"/>
         <source>Anota, según las familias marcadas, las carpetas __pycache__, .gradle, .kotlin y .cxx, los archivos .pyc y .pyo, los residuos de Flutter y los volcados de crash.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1503"/>
+        <location filename="../services/command_docs.py" line="1520"/>
         <source>Termina si no encontró nada.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1504"/>
+        <location filename="../services/command_docs.py" line="1521"/>
         <source>Muestra hasta cuarenta rutas y dice cuántas quedaron sin listar.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1507"/>
+        <location filename="../services/command_docs.py" line="1524"/>
         <source>Suma el tamaño total en disco y lo informa.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1509"/>
+        <location filename="../services/command_docs.py" line="1526"/>
         <source>Borra todo lo listado e informa cuánto se liberó.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1513"/>
+        <location filename="../services/command_docs.py" line="1530"/>
         <source>Instala las command-line tools del SDK de Android y las deja en el entorno del usuario.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1519"/>
+        <location filename="../services/command_docs.py" line="1536"/>
         <source>Comprueba que el sistema sea Windows o Linux y que haya Java en el PATH.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1523"/>
+        <location filename="../services/command_docs.py" line="1540"/>
         <source>Salta la descarga si ya hay un sdkmanager en el directorio elegido.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1527"/>
+        <location filename="../services/command_docs.py" line="1544"/>
         <source>Lee la página de Android Studio y saca el nombre del zip publicado y su SHA-256.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1531"/>
+        <location filename="../services/command_docs.py" line="1548"/>
         <source>Descarga el zip informando el avance y atendiendo al botón de detener.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1535"/>
+        <location filename="../services/command_docs.py" line="1552"/>
         <source>Verifica el SHA-256 del archivo bajado.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1536"/>
+        <location filename="../services/command_docs.py" line="1553"/>
         <source>Descomprime y reacomoda el contenido para que quede en cmdline-tools/latest.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1540"/>
+        <location filename="../services/command_docs.py" line="1557"/>
         <source>Crea la carpeta avd/ dentro del SDK.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1541"/>
+        <location filename="../services/command_docs.py" line="1558"/>
         <source>Escribe ANDROID_SDK_ROOT, ANDROID_HOME y ANDROID_AVD_HOME en el entorno del usuario.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1546"/>
+        <location filename="../services/command_docs.py" line="1563"/>
         <source>Agrega al PATH platform-tools, emulator y el bin de las herramientas, sacando las entradas de instalaciones anteriores.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1554"/>
+        <location filename="../services/command_docs.py" line="1571"/>
         <source>Acepta las licencias e instala en el SDK los paquetes marcados que falten.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1559"/>
+        <location filename="../services/command_docs.py" line="1576"/>
         <source>Traduce los componentes marcados a ids de sdkmanager, armando build-tools y platform con la versión y el API level escritos.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1564"/>
+        <location filename="../services/command_docs.py" line="1581"/>
         <source>Resuelve el sdkmanager instalado y la raíz de su SDK.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1567"/>
+        <location filename="../services/command_docs.py" line="1584"/>
         <source>Corre sdkmanager --licenses respondiendo que sí a cada licencia.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1570"/>
+        <location filename="../services/command_docs.py" line="1587"/>
         <source>Consulta sdkmanager --list_installed y descarta lo que ya está.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1573"/>
+        <location filename="../services/command_docs.py" line="1590"/>
         <source>Termina si no falta ninguno.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1574"/>
+        <location filename="../services/command_docs.py" line="1591"/>
         <source>Enumera lo que falta y lo instala en una sola corrida de sdkmanager.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1586"/>
+        <location filename="../services/command_docs.py" line="1603"/>
         <source>Descarga y verifica las command-line tools, las deja en cmdline-tools/latest y escribe las variables y el PATH del usuario.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1591"/>
+        <location filename="../services/command_docs.py" line="1608"/>
         <source>Acepta las licencias e instala los componentes marcados que falten, con el API level y el build-tools escritos.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1605"/>
+        <location filename="../services/command_docs.py" line="1622"/>
         <source>Comprueba que haya Git en el PATH.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1617"/>
+        <location filename="../services/command_docs.py" line="1634"/>
         <source>Descarga el paquete informando el avance.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1618"/>
+        <location filename="../services/command_docs.py" line="1635"/>
         <source>Verifica su SHA-256.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1619"/>
+        <location filename="../services/command_docs.py" line="1636"/>
         <source>Descomprime y renombra la carpeta que trae el zip si el destino tiene otro nombre.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1624"/>
+        <location filename="../services/command_docs.py" line="1641"/>
         <source>Escribe FLUTTER_HOME y agrega su bin al PATH del usuario, sacando las entradas de instalaciones anteriores.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1629"/>
+        <location filename="../services/command_docs.py" line="1646"/>
         <source>Corre flutter --version.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1630"/>
+        <location filename="../services/command_docs.py" line="1647"/>
         <source>Corre flutter doctor.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1641"/>
+        <location filename="../services/command_docs.py" line="1658"/>
         <source>Resuelve la IP según el modo: VPS_IP, la detectada preguntándole a un servicio externo, o la escrita.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1646"/>
+        <location filename="../services/command_docs.py" line="1663"/>
         <source>Busca en Cloudflare la zona de CF_DOMAIN_NAME con el token de la API.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1659"/>
+        <location filename="../services/command_docs.py" line="1676"/>
         <source>Corre verificar.py de canone sobre este repo y muestra cada incumplimiento. No cambia nada.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1665"/>
+        <location filename="../services/command_docs.py" line="1682"/>
         <source>Toma scripts/verificar.py de CANONE_DIR, y corta si no está.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1668"/>
+        <location filename="../services/command_docs.py" line="1685"/>
         <source>Lo corre con el Python de esta máquina y --repo con la carpeta del repo, sobre los archivos como están, también los que no tienen commit.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1673"/>
+        <location filename="../services/command_docs.py" line="1690"/>
         <source>Falla si verificar.py encuentra algo.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1677"/>
+        <location filename="../services/command_docs.py" line="1694"/>
         <source>Corre copiar.py de canone sobre este repo: copia los archivos que se copian sin editar y que faltan o se separaron. No toca los que se completan.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1683"/>
+        <location filename="../services/command_docs.py" line="1700"/>
         <source>Toma scripts/copiar.py de CANONE_DIR, y corta si no está.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1686"/>
+        <location filename="../services/command_docs.py" line="1703"/>
         <source>Nombra cada archivo que crea o reemplaza; en simulacro, termina.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1694"/>
+        <location filename="../services/command_docs.py" line="1711"/>
         <source>No copia nada si reemplazaría un archivo cuyo contenido no está en un commit.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1701"/>
+        <location filename="../services/command_docs.py" line="1718"/>
         <source>Copia los archivos compartidos de este repo a los otros repos indicados. En simulacro muestra las diferencias.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1707"/>
+        <location filename="../services/command_docs.py" line="1724"/>
         <source>Corta si no hay ningún repo destino.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1708"/>
+        <location filename="../services/command_docs.py" line="1725"/>
         <source>Toma la lista de archivos escrita, o los archivos comunes del catálogo si está vacía.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1713"/>
+        <location filename="../services/command_docs.py" line="1730"/>
         <source>Saltea con aviso los destinos que no existen como carpeta.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1716"/>
+        <location filename="../services/command_docs.py" line="1733"/>
         <source>Compara cada archivo contra su par en cada destino y se queda con los que faltan o difieren.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1721"/>
+        <location filename="../services/command_docs.py" line="1738"/>
         <source>Termina si no hay diferencias.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1722"/>
+        <location filename="../services/command_docs.py" line="1739"/>
         <source>Lista cada diferencia con su estado y su repo.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1724"/>
+        <location filename="../services/command_docs.py" line="1741"/>
         <source>Copia archivo por archivo, nombrando cada uno.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1728"/>
+        <location filename="../services/command_docs.py" line="1745"/>
         <source>Clona un repositorio de GitHub en una carpeta nueva y lo abre como pestaña de Consola.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1734"/>
+        <location filename="../services/command_docs.py" line="1751"/>
         <source>Corta si no hay URL o si no hay git en el PATH.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1735"/>
+        <location filename="../services/command_docs.py" line="1752"/>
         <source>Corta si no hay carpeta destino.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1736"/>
+        <location filename="../services/command_docs.py" line="1753"/>
         <source>Deriva el nombre de la carpeta del último tramo de la URL, sin .git.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1740"/>
+        <location filename="../services/command_docs.py" line="1757"/>
         <source>Corta si esa carpeta ya existe: clonar encima sería mezclar dos repos.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1744"/>
+        <location filename="../services/command_docs.py" line="1761"/>
         <source>Corre git clone, con --branch si se escribió una rama.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1747"/>
+        <location filename="../services/command_docs.py" line="1764"/>
         <source>Lee el commit corto del clon y lo deja en el log.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="1748"/>
+        <location filename="../services/command_docs.py" line="1765"/>
         <source>Devuelve la carpeta, que la ventana abre como pestaña nueva.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6288,102 +6319,102 @@ aparece aquí</source>
 <context>
     <name>emulators</name>
     <message>
-        <location filename="../services/tasks/emulators.py" line="52"/>
+        <location filename="../services/tasks/emulators.py" line="53"/>
         <source>Elige que maquina virtual instalar.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/emulators.py" line="56"/>
+        <location filename="../services/tasks/emulators.py" line="57"/>
         <source>Maquina: {0}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/emulators.py" line="75"/>
+        <location filename="../services/tasks/emulators.py" line="76"/>
         <source>Elige un dispositivo del catalogo.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/emulators.py" line="79"/>
+        <location filename="../services/tasks/emulators.py" line="80"/>
         <source>Elige una maquina virtual instalada. Si no hay ninguna, instalala primero con &quot;Instalar imagen de sistema&quot;.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/emulators.py" line="88"/>
+        <location filename="../services/tasks/emulators.py" line="89"/>
         <source>Nombre del AVD (vacío = {0})</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/emulators.py" line="95"/>
+        <location filename="../services/tasks/emulators.py" line="96"/>
         <source>AVD listo: {0}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/emulators.py" line="142"/>
+        <location filename="../services/tasks/emulators.py" line="143"/>
         <source>Elige un AVD. Si no hay ninguno, crealo con &quot;Crear AVD&quot;.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/emulators.py" line="150"/>
+        <location filename="../services/tasks/emulators.py" line="151"/>
         <source>No existe el AVD &quot;{0}&quot;.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/emulators.py" line="166"/>
+        <location filename="../services/tasks/emulators.py" line="167"/>
         <source>&quot;{0}&quot; ya esta corriendo: esta copia arranca en solo lectura (no guarda cambios en el disco del AVD).</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/emulators.py" line="185"/>
+        <location filename="../services/tasks/emulators.py" line="186"/>
         <source>Arrancando {0} como {1}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/emulators.py" line="204"/>
+        <location filename="../services/tasks/emulators.py" line="205"/>
         <source>{0} se cerro.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/emulators.py" line="222"/>
+        <location filename="../services/tasks/emulators.py" line="223"/>
         <source>No se activó la «Plataforma del hipervisor de Windows».</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/emulators.py" line="227"/>
+        <location filename="../services/tasks/emulators.py" line="228"/>
         <source>«Plataforma del hipervisor de Windows» activada.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/emulators.py" line="232"/>
+        <location filename="../services/tasks/emulators.py" line="233"/>
         <source>Reinicia Windows y vuelve a abrir el emulador. Si ya estaba activa, falta la virtualización (VT-x o AMD-V) en la BIOS.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/emulators.py" line="241"/>
+        <location filename="../services/tasks/emulators.py" line="242"/>
         <source>No existe /dev/kvm: activa la virtualización (VT-x o AMD-V) en la BIOS. Desde Consola no se puede.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/emulators.py" line="248"/>
+        <location filename="../services/tasks/emulators.py" line="249"/>
         <source>Esta cuenta quedó en el grupo kvm.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/emulators.py" line="250"/>
+        <location filename="../services/tasks/emulators.py" line="251"/>
         <source>Vuelve a iniciar sesión y vuelve a abrir el emulador.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/emulators.py" line="259"/>
+        <location filename="../services/tasks/emulators.py" line="260"/>
         <source>Activa «Plataforma del hipervisor de Windows» en «Activar o desactivar las características de Windows» y reinicia.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/emulators.py" line="265"/>
+        <location filename="../services/tasks/emulators.py" line="266"/>
         <source>Activa la virtualización (VT-x o AMD-V) en la BIOS, y si /dev/kvm existe, corre sudo usermod -aG kvm $USER y vuelve a iniciar sesión.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/emulators.py" line="271"/>
+        <location filename="../services/tasks/emulators.py" line="272"/>
         <source>El emulador no tiene aceleración por hardware: {0}
 {1}
 O marca «Activar aceleración si falta».</source>
@@ -6391,56 +6422,81 @@ O marca «Activar aceleración si falta».</source>
     </message>
     <message>
         <location filename="../services/tasks/emulators.py" line="287"/>
+        <source>No hay logs de emulador: se escriben al abrir uno.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/tasks/emulators.py" line="293"/>
+        <source>No existe {0}.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/tasks/emulators.py" line="294"/>
+        <source>Log de {0}: {1}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/tasks/emulators.py" line="313"/>
+        <source>{0} no está corriendo: ese es todo su log.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/tasks/emulators.py" line="320"/>
+        <source>Detenido por el usuario.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/tasks/emulators.py" line="333"/>
         <source>Emulador listo: {0}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/emulators.py" line="301"/>
+        <location filename="../services/tasks/emulators.py" line="347"/>
         <source>No hay ningun emulador corriendo.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/emulators.py" line="325"/>
+        <location filename="../services/tasks/emulators.py" line="371"/>
         <source>No hay nada marcado para borrar.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/emulators.py" line="329"/>
+        <location filename="../services/tasks/emulators.py" line="375"/>
         <source>AVD a borrar ({0}):</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/emulators.py" line="336"/>
+        <location filename="../services/tasks/emulators.py" line="382"/>
         <source>Maquinas virtuales a desinstalar ({0}):</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/emulators.py" line="345"/>
+        <location filename="../services/tasks/emulators.py" line="391"/>
         <source>Simulacro: no se borró nada. Ejecutar borra.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/emulators.py" line="351"/>
+        <location filename="../services/tasks/emulators.py" line="397"/>
         <source>Escribe BORRAR para eliminar {0} elemento(s).</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/emulators.py" line="357"/>
+        <location filename="../services/tasks/emulators.py" line="403"/>
         <source>Cancelado: no se borro nada.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/emulators.py" line="362"/>
+        <location filename="../services/tasks/emulators.py" line="408"/>
         <source>AVD eliminado: {0}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/emulators.py" line="366"/>
+        <location filename="../services/tasks/emulators.py" line="412"/>
         <source>Maquina desinstalada: {0}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/emulators.py" line="372"/>
+        <location filename="../services/tasks/emulators.py" line="418"/>
         <source>Limpieza de emuladores: {0} AVD, {1} maquina(s).</source>
         <translation type="unfinished"></translation>
     </message>
@@ -8185,43 +8241,43 @@ Commitéalos, o marca «Descartar cambios sin commitear».</source>
 <context>
     <name>testing</name>
     <message>
-        <location filename="../services/tasks/testing.py" line="53"/>
-        <location filename="../services/tasks/testing.py" line="91"/>
+        <location filename="../services/tasks/testing.py" line="52"/>
+        <location filename="../services/tasks/testing.py" line="89"/>
         <source>Distro {0} lista.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/testing.py" line="67"/>
+        <location filename="../services/tasks/testing.py" line="66"/>
         <source>No hay copia limpia en {0}: se guarda con «Preparar distro de pruebas».</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/testing.py" line="74"/>
+        <location filename="../services/tasks/testing.py" line="73"/>
         <source>Escribe {0} para borrar la distro de pruebas con todo lo que tiene.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/testing.py" line="80"/>
+        <location filename="../services/tasks/testing.py" line="79"/>
         <source>Cancelado: no se borró nada.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/testing.py" line="85"/>
+        <location filename="../services/tasks/testing.py" line="84"/>
         <source>Se crea {0} desde la copia limpia.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/testing.py" line="105"/>
+        <location filename="../services/tasks/testing.py" line="103"/>
         <source>«Carpeta de pruebas» tiene que ser una ruta completa: {0}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/testing.py" line="117"/>
+        <location filename="../services/tasks/testing.py" line="115"/>
         <source>No hay {0}: «Carpeta de canone» tiene que ser la carpeta de canone.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/testing.py" line="171"/>
+        <location filename="../services/tasks/testing.py" line="169"/>
         <source>Se guarda la copia limpia en {0}.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -8390,298 +8446,298 @@ Commitéalos, o marca «Descartar cambios sin commitear».</source>
 <context>
     <name>utils</name>
     <message>
-        <location filename="../services/tasks/utils.py" line="139"/>
+        <location filename="../services/tasks/utils.py" line="138"/>
         <source>No hay artefactos para limpiar.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/utils.py" line="146"/>
+        <location filename="../services/tasks/utils.py" line="145"/>
         <source>  ... y {0} mas</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/utils.py" line="148"/>
+        <location filename="../services/tasks/utils.py" line="147"/>
         <source>{0} elemento(s), {1}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/utils.py" line="154"/>
+        <location filename="../services/tasks/utils.py" line="153"/>
         <source>Simulacro: no se borro nada.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/utils.py" line="160"/>
+        <location filename="../services/tasks/utils.py" line="159"/>
         <source>Liberados {0}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/utils.py" line="181"/>
+        <location filename="../services/tasks/utils.py" line="180"/>
         <source>verificar.py termino con codigo {0}: el motivo esta arriba.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/utils.py" line="185"/>
+        <location filename="../services/tasks/utils.py" line="184"/>
         <source>El repo cumple con canone.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/utils.py" line="218"/>
+        <location filename="../services/tasks/utils.py" line="217"/>
         <source>No existe el repo destino: {0}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/utils.py" line="242"/>
+        <location filename="../services/tasks/utils.py" line="241"/>
         <source>No hay repos destino seleccionados.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/utils.py" line="246"/>
+        <location filename="../services/tasks/utils.py" line="245"/>
         <source>Todos los repos destino ya estan al dia.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/utils.py" line="201"/>
-        <location filename="../services/tasks/utils.py" line="253"/>
+        <location filename="../services/tasks/utils.py" line="200"/>
+        <location filename="../services/tasks/utils.py" line="252"/>
         <source>Simulacro: no se copio nada.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/utils.py" line="271"/>
+        <location filename="../services/tasks/utils.py" line="270"/>
         <source>No se pudo detectar la IP publica: {0}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/utils.py" line="275"/>
+        <location filename="../services/tasks/utils.py" line="274"/>
         <source>IP publica detectada: {0}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/utils.py" line="288"/>
+        <location filename="../services/tasks/utils.py" line="287"/>
         <source>Cloudflare rechazo la peticion: {0}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/utils.py" line="294"/>
+        <location filename="../services/tasks/utils.py" line="293"/>
         <source>No se pudo hablar con Cloudflare: {0}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/utils.py" line="300"/>
+        <location filename="../services/tasks/utils.py" line="299"/>
         <source>Cloudflare respondio algo inesperado: {0}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/utils.py" line="325"/>
+        <location filename="../services/tasks/utils.py" line="324"/>
         <source>Elegiste «Otra» y el campo «Otra IP» está vacío.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/utils.py" line="337"/>
+        <location filename="../services/tasks/utils.py" line="336"/>
         <source>Cloudflare no conoce el dominio {0}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/utils.py" line="353"/>
+        <location filename="../services/tasks/utils.py" line="352"/>
         <source>{0}: creado -&gt; {1}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/utils.py" line="354"/>
-        <location filename="../services/tasks/utils.py" line="368"/>
+        <location filename="../services/tasks/utils.py" line="353"/>
+        <location filename="../services/tasks/utils.py" line="367"/>
         <source>DNS {0} apuntado a {1}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/utils.py" line="359"/>
+        <location filename="../services/tasks/utils.py" line="358"/>
         <source>{0} ya apunta a {1}, sin proxy.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/utils.py" line="364"/>
+        <location filename="../services/tasks/utils.py" line="363"/>
         <source>{0}: {1} -&gt; {2}, sin proxy</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/utils.py" line="386"/>
+        <location filename="../services/tasks/utils.py" line="385"/>
         <source>Descargando {0}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/utils.py" line="394"/>
+        <location filename="../services/tasks/utils.py" line="393"/>
         <source>{0} de {1}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/utils.py" line="404"/>
+        <location filename="../services/tasks/utils.py" line="403"/>
         <source>Se cortó la descarga: empieza de nuevo</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/utils.py" line="418"/>
+        <location filename="../services/tasks/utils.py" line="417"/>
         <source>Fallo la descarga: {0}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/utils.py" line="423"/>
+        <location filename="../services/tasks/utils.py" line="422"/>
         <source>Descargado: {0}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/utils.py" line="438"/>
+        <location filename="../services/tasks/utils.py" line="437"/>
         <source>SHA-256 no coincide: el archivo llego incompleto o alterado.
   esperado: {0}
   obtenido: {1}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/utils.py" line="444"/>
+        <location filename="../services/tasks/utils.py" line="443"/>
         <source>SHA-256 verificado.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/utils.py" line="466"/>
+        <location filename="../services/tasks/utils.py" line="465"/>
         <source>No se encontro Java en el PATH y sdkmanager no corre sin el. Instala un JDK 17 o superior (en Debian/Ubuntu: apt install openjdk-17-jdk).</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/utils.py" line="485"/>
-        <location filename="../services/tasks/utils.py" line="742"/>
+        <location filename="../services/tasks/utils.py" line="484"/>
+        <location filename="../services/tasks/utils.py" line="741"/>
         <source>No se pudo consultar {0}: {1}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/utils.py" line="494"/>
+        <location filename="../services/tasks/utils.py" line="493"/>
         <source>No se pudo identificar el zip de cmdline-tools en la pagina de Android Studio ({0} coincidencias para {1}). Puede que Google haya cambiado la pagina.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/utils.py" line="508"/>
+        <location filename="../services/tasks/utils.py" line="507"/>
         <source>La pagina de Android Studio no publica el SHA-256 de {0}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/utils.py" line="513"/>
+        <location filename="../services/tasks/utils.py" line="512"/>
         <source>Version publicada: {0}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/utils.py" line="518"/>
-        <location filename="../services/tasks/utils.py" line="781"/>
+        <location filename="../services/tasks/utils.py" line="517"/>
+        <location filename="../services/tasks/utils.py" line="780"/>
         <source>Descomprimiendo en {0}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/utils.py" line="543"/>
+        <location filename="../services/tasks/utils.py" line="542"/>
         <source>Google no publica cmdline-tools para este sistema: {0}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/utils.py" line="555"/>
+        <location filename="../services/tasks/utils.py" line="554"/>
         <source>Las cmdline-tools ya estaban en {0}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/utils.py" line="567"/>
+        <location filename="../services/tasks/utils.py" line="566"/>
         <source>No aparecio sdkmanager despues de descomprimir: {0}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/utils.py" line="572"/>
+        <location filename="../services/tasks/utils.py" line="571"/>
         <source>cmdline-tools instaladas en {0}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/utils.py" line="604"/>
+        <location filename="../services/tasks/utils.py" line="603"/>
         <source>Aceptando las licencias del SDK...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/utils.py" line="611"/>
+        <location filename="../services/tasks/utils.py" line="610"/>
         <source>Licencias aceptadas.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/utils.py" line="636"/>
+        <location filename="../services/tasks/utils.py" line="635"/>
         <source>No se eligio ningun componente para instalar.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/utils.py" line="657"/>
+        <location filename="../services/tasks/utils.py" line="656"/>
         <source>Los {0} paquete(s) pedidos ya estaban instalados.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/utils.py" line="664"/>
+        <location filename="../services/tasks/utils.py" line="663"/>
         <source>  falta: {0}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/utils.py" line="666"/>
+        <location filename="../services/tasks/utils.py" line="665"/>
         <source>{0} paquete(s) instalados.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/utils.py" line="701"/>
+        <location filename="../services/tasks/utils.py" line="700"/>
         <source>SDK de Android listo en {0}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/utils.py" line="722"/>
+        <location filename="../services/tasks/utils.py" line="721"/>
         <source>No se encontro Git en el PATH, y Flutter lo necesita para actualizarse.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/utils.py" line="733"/>
+        <location filename="../services/tasks/utils.py" line="732"/>
         <source>Flutter no publica releases para este sistema: {0}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/utils.py" line="748"/>
+        <location filename="../services/tasks/utils.py" line="747"/>
         <source>El indice de releases de Flutter vino distinto: {0}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/utils.py" line="758"/>
+        <location filename="../services/tasks/utils.py" line="757"/>
         <source>Flutter no publica la versión {0} en el canal stable.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/utils.py" line="807"/>
+        <location filename="../services/tasks/utils.py" line="806"/>
         <source>Flutter de stack.md: {0}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/utils.py" line="815"/>
+        <location filename="../services/tasks/utils.py" line="814"/>
         <source>Flutter {0} ya estaba instalado en {1}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/utils.py" line="824"/>
+        <location filename="../services/tasks/utils.py" line="823"/>
         <source>Se reemplaza Flutter {0} de {1}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/utils.py" line="789"/>
+        <location filename="../services/tasks/utils.py" line="788"/>
         <source>Ya existe {0}: muevelo o elige otro directorio.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/utils.py" line="835"/>
+        <location filename="../services/tasks/utils.py" line="834"/>
         <source>No aparecio flutter despues de descomprimir: {0}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/utils.py" line="839"/>
+        <location filename="../services/tasks/utils.py" line="838"/>
         <source>Flutter instalado en {0}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/utils.py" line="848"/>
+        <location filename="../services/tasks/utils.py" line="847"/>
         <source>Verificando la instalacion...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/utils.py" line="851"/>
+        <location filename="../services/tasks/utils.py" line="850"/>
         <source>flutter doctor: los avisos que siguen no son errores de la instalacion.</source>
         <translation type="unfinished"></translation>
     </message>

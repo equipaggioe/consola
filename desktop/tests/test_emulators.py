@@ -141,6 +141,24 @@ def test_following_ends_with_the_program(tmp_path: Path) -> None:
     assert log.read_text(encoding="utf-8").split() == ["uno", "dos"]
 
 
+def test_the_log_of_a_closed_emulator_shows_whole(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Every line, and it says the emulator does not run."""
+    log = tmp_path / "emulator-5556.log"
+    log.write_text("INFO | arranca\nWARNING | sin red\n", encoding="utf-8")
+    monkeypatch.setattr(android, "log_path", lambda port: tmp_path / f"emulator-{port}.log")
+    monkeypatch.setattr(android, "resolve_sdk", lambda: android.Sdk(Path("sdk")))
+    monkeypatch.setattr(android, "list_devices", lambda sdk: ["emulator-5554"])
+    lines: list[str] = []
+    ctx = TaskContext("view_emulator_log", log_sink=lambda text, level: lines.append(text))
+    emulators.view_emulator_log(ctx, log="emulator-5556")
+    assert lines[1:3] == ["INFO | arranca", "WARNING | sin red"]
+    assert "no está corriendo" in lines[-1]
+    with pytest.raises(TaskError, match="No hay logs"):
+        emulators.view_emulator_log(ctx)
+
+
 def test_what_does_not_outlive_consola_ends_with_it(tmp_path: Path) -> None:
     """Without `outlives`, Consola closing kills it."""
     ctx = TaskContext("launch_emulator")

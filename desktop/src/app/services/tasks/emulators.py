@@ -20,14 +20,15 @@ from __future__ import annotations
 
 import getpass
 import shlex
+import time
 from pathlib import Path
 
 from PySide6.QtCore import QCoreApplication, QLocale
 
 from app.services import android, cache, files, session
-from app.services.context import TaskContext
+from app.services.context import Level, TaskContext
 from app.services.elevation import as_admin, as_root
-from app.services.errors import TaskError
+from app.services.errors import Cancelled, TaskError
 from app.services.host import HOST
 from app.services.registry import registry
 
@@ -275,6 +276,51 @@ def _without(missing: str) -> str:
     ).format(missing, how)
 
 
+def view_emulator_log(ctx: TaskContext, log: str = "") -> None:
+    """Show the log of an emulator, and follow it while it lives.
+
+    `log` is its serial, `emulator-<port>` (`android.log_path`). It
+    stays after closing the tab, and after closing Consola (ADR-0115).
+    """
+    if not log:
+        raise TaskError(
+            QCoreApplication.translate(
+                "emulators", "No hay logs de emulador: se escriben al abrir uno."
+            )
+        )
+    path = android.log_path(int(log.rsplit("-", 1)[-1]))
+    if not path.is_file():
+        raise TaskError(QCoreApplication.translate("emulators", "No existe {0}.").format(path))
+    ctx.info(QCoreApplication.translate("emulators", "Log de {0}: {1}").format(log, path))
+    sdk = android.resolve_sdk()
+    pending = ""
+    checked = 0.0
+    with path.open(encoding="utf-8", errors="replace") as source:
+        while True:
+            pending += source.readline()
+            if pending.endswith("\n"):
+                if pending.strip():
+                    ctx.log(pending.rstrip("\r\n"), Level.INFO)
+                pending = ""
+                continue
+            # Whether it lives is asked every two seconds: it is adb.
+            if time.monotonic() - checked >= 2:
+                checked = time.monotonic()
+                if log not in android.list_devices(sdk):
+                    if pending.strip():
+                        ctx.log(pending, Level.INFO)
+                    ctx.info(
+                        QCoreApplication.translate(
+                            "emulators", "{0} no está corriendo: ese es todo su log."
+                        ).format(log)
+                    )
+                    return
+            if ctx.wait_cancelled(0.3):
+                raise Cancelled(
+                    QCoreApplication.translate("emulators", "Detenido por el usuario.")
+                )
+
+
 def await_emulator(ctx: TaskContext, timeout: float = 180.0, serial: str = "") -> str:
     """Wait for an emulator to finish booting and return its serial.
 
@@ -393,3 +439,4 @@ def bind_all() -> None:
     registry.bind("launch_emulator", launch_emulator)
     registry.bind("stop_emulator", stop_emulator)
     registry.bind("purge_emulators", purge_emulators)
+    registry.bind("view_emulator_log", view_emulator_log)

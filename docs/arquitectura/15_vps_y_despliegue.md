@@ -199,8 +199,10 @@ La máquina donde se prueba en Linux (`pruebas.md` de canone): un Debian 13 solo
 
 | Botón | Qué hace |
 |---|---|
-| «Preparar distro de pruebas» (`prepare_test_distro`) | Crea la distro si falta, con el disco *sparse* en Windows. Corre `setup.sh` como root con systemd: en WSL, una distro nueva lo enciende y se reinicia antes; en Linux, arranca el contenedor. Con «Guardar copia limpia», marcada de entrada, la detiene y la exporta a `clean.tar.gz.new`, que reemplaza a la copia anterior solo al terminar |
+| «Preparar distro de pruebas» (`prepare_test_distro`) | Crea la distro si falta. Corre `setup.sh` como root con systemd: en WSL, una distro nueva lo enciende y se reinicia antes; en Linux, arranca el contenedor. Con «Guardar copia limpia», marcada de entrada, la detiene y la exporta a `clean.tar.gz.new`, que reemplaza a la copia anterior solo al terminar |
 | «Borrar distro de pruebas» (`drop_test_distro`) | Pide escribir el nombre y la borra con todo lo que tiene; la copia limpia queda. Con «Volver a crear desde la copia limpia», que corta antes de borrar si no hay copia, la crea de nuevo desde ella: `wsl --import` en Windows, `tar` en el contenedor. Es la forma de volver a cero |
+
+En Windows el disco no se vuelve *sparse* desde Consola: `wsl --manage --set-sparse` falla mientras la máquina virtual de WSL tiene el disco, y la mantiene encendida cualquier otra distro, como la de los runners; solo `wsl --shutdown` lo suelta, y apaga todas. Lo hace `sparseVhd=true` de `[experimental]` en `.wslconfig`, que deja *sparse* todo disco nuevo.
 
 Borrar no es una casilla de «Preparar»: un destructivo va en su propio botón, con el nombre escrito para confirmar, como «Desinstalar máquina» de los runners.
 

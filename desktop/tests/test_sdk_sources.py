@@ -1,6 +1,7 @@
 """What Consola reads from the services it asks over HTTP."""
 
 import json
+import stat
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -98,6 +99,17 @@ def test_a_flutter_index_with_another_shape_stops(monkeypatch: pytest.MonkeyPatc
     monkeypatch.setattr(utils.http, "request", serving('{"releases": [{"hash": "a"}]}'))
     with pytest.raises(TaskError, match="vino distinto"):
         utils._resolve_flutter(TaskContext("prueba"), "windows", "3.47.9")
+
+
+def test_a_folder_with_read_only_files_is_deleted(tmp_path: Path) -> None:
+    """Like the objects of git in the Flutter it replaces."""
+    folder = tmp_path / "flutter" / ".git" / "objects"
+    folder.mkdir(parents=True)
+    locked = folder / "commit-graph"
+    locked.write_text("x", encoding="utf-8")
+    locked.chmod(stat.S_IREAD)
+    files.remove_tree(tmp_path / "flutter")
+    assert not (tmp_path / "flutter").exists()
 
 
 def test_the_version_of_flutter_comes_from_stack_md(tmp_path: Path) -> None:

@@ -243,6 +243,7 @@ Archivo INI: `%APPDATA%\Equipaggio\Consola.ini` en Windows y `~/.config/Equipagg
 | Emuladores | `install_system_image` | Instalar imagen de sistema | A | ⌂ |
 |  | `create_avd` | Crear AVD | A | ⌂ |
 |  | `launch_emulator` | Abrir emulador | A | `live`, ⌂ |
+|  | `view_emulator_log` | Ver log del emulador | A | `live`, ⌂ |
 |  | `stop_emulator` | Apagar emulador | A | oculta, ⌂ |
 |  | `purge_emulators` | Borrar AVDs e imágenes | A | destructiva, ⌂ |
 | SDKs | `install_android_sdk` | Instalar SDK de Android | C | ⌂ |

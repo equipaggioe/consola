@@ -212,7 +212,12 @@ def test_checked_goes_to_its_runner_unchecked_to_github_and_disabled_stays(
 def _install(
     monkeypatch: pytest.MonkeyPatch, machine: dict[str, str], private: bool = True
 ) -> tuple[TaskContext, list[tuple[str, list[str]]]]:
-    """Return a context whose runner programs say where they ran."""
+    """Return a context whose runner programs say where they ran.
+
+    As on Windows, where «Linux en esta PC» is a distro of WSL: on
+    Linux it would be a container, which these tests do not create.
+    """
+    monkeypatch.setattr(runners.HOST, "system", "Windows")
     called: list[tuple[str, list[str]]] = []
     ctx = TaskContext("install_runner", project=Project("repo", ".", ""), config=Config(machine))
 
@@ -410,6 +415,16 @@ def test_uninstalling_the_machine_takes_every_runner_off(
     runners.uninstall_machine(_confirming("pc-linux"), machine="wsl", drop=True)
     assert called == [("runner", ["remove", "dueno", "a", "b", "--uninstall"])]
     assert dropped == ["runner"]
+
+
+def test_a_machine_with_no_runner_is_uninstalled(monkeypatch: pytest.MonkeyPatch) -> None:
+    """With no repo to take off, `remove --uninstall` alone."""
+    _, called = _install(monkeypatch, {})
+    _machine_serves(monkeypatch)
+    monkeypatch.setattr(runners, "owner", lambda ctx: "dueno")
+    monkeypatch.setattr(runners.own_runners, "forget_wsl", lambda distro: None)
+    runners.uninstall_machine(_confirming("pc-linux"), machine="wsl")
+    assert called == [("runner", ["remove", "dueno", "--uninstall"])]
 
 
 def _root(monkeypatch: pytest.MonkeyPatch) -> list[tuple[list[str], str]]:

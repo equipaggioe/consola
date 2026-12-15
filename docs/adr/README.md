@@ -122,3 +122,4 @@ La serie se escribió de una vez, al reconstruir la documentación desde el cód
 | [0112](0112-abrir-emulador-activa-la-aceleracion-y-siempre-escribe-su-log.md) | «Abrir emulador» activa la aceleración con una casilla, y siempre escribe su log en un archivo |
 | [0113](0113-la-distro-de-pruebas-se-prepara-y-se-borra-desde-consola.md) | La distro de pruebas se prepara y se borra desde Consola |
 | [0114](0114-flutter-se-instala-en-una-carpeta-fija-con-la-version-de-stack.md) | Flutter se instala en una carpeta fija, con la versión de stack.md |
+| [0115](0115-un-boton-muestra-el-ultimo-log-del-emulador.md) | Un botón muestra el último log del emulador |
