@@ -173,6 +173,9 @@ class AxisDef:
     # it cannot run: «Runners de esta PC» shows only the systems with a
     # runner.
     hidden_empty: str = ""
+    # only an option axis: (axis, value). It shows only while that axis
+    # has that value: «Crear la distro» with «Linux en esta PC».
+    shown_with: tuple[str, str] = ("", "")
 
     uses_env: dict[str, set[str]] = field(
         default_factory=dict

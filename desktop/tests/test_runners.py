@@ -283,10 +283,16 @@ def test_the_runner_of_linux_goes_to_the_chosen_machine(
 def test_the_runner_of_linux_needs_its_machine_and_one_job(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A chosen machine without its data stops, and so do zero jobs."""
-    ctx, _ = _install(monkeypatch, {"LINUX_RUNNER_HOST": "vps", "LINUX_RUNNER_KEY": "llave"})
+    """A chosen machine without its data stops, and so do zero jobs.
+
+    The distro of this PC is `runner` if none is given.
+    """
+    ctx, called = _install(monkeypatch, {})
     with pytest.raises(MissingConfig):
-        runners.install_runner(ctx, machine="wsl")
+        runners.install_runner(ctx, machine="ssh")
+    monkeypatch.setattr(runners.HOST, "system", "Windows")
+    runners.install_runner(ctx, machine="wsl")
+    assert called == [("runner", ["install", "dueno", "repo", "--jobs", "1"])]
     ctx, _ = _install(monkeypatch, {"WSL_RUNNER_DISTRO": "Runner", "WSL_RUNNER_JOBS": "0"})
     with pytest.raises(TaskError, match="al menos un job"):
         runners.install_runner(ctx, machine="wsl")
@@ -310,6 +316,135 @@ def test_the_runner_of_windows_takes_the_mode_of_the_pc(
         ("windows", ["install", "-Owner", "dueno", "-Repositories", "repo", "-Manual"]),
         ("windows", ["install", "-Owner", "dueno", "-Repositories", "repo"]),
     ]
+
+
+def test_the_distro_is_created_and_deleted_only_when_asked(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """On Windows, `wsl --install Debian` and `wsl --unregister`."""
+    ctx, called = _install(monkeypatch, {})
+    ran: list[list[str]] = []
+
+    def run(argv: Sequence[str], **_: object) -> int:
+        ran.append(list(argv))
+        return 0
+
+    there = iter([False, True])
+    monkeypatch.setattr(ctx, "run", run)
+    monkeypatch.setattr(runners.HOST, "system", "Windows")
+    monkeypatch.setattr(runners.own_runners, "exists", lambda distro: next(there))
+    monkeypatch.setattr(runners.own_runners, "forget_wsl", lambda distro: None)
+    _machine_serves(monkeypatch, "repo")
+    runners.install_runner(ctx, machine="wsl", create=True)
+    runners.remove_runner(ctx, machine="wsl", uninstall=True, drop=True)
+    assert ran == [
+        ["wsl.exe", "--install", "Debian", "--name", "runner", "--no-launch"],
+        ["wsl.exe", "--unregister", "runner"],
+    ]
+    assert [distro for distro, _ in called] == ["runner", "runner"]
+    with pytest.raises(TaskError, match="no sirve"):
+        runners.create_machine(ctx, "../etc")
+
+
+def _root(monkeypatch: pytest.MonkeyPatch) -> list[tuple[list[str], str]]:
+    """Log what runs as root on this Linux, with its stdin."""
+    done: list[tuple[list[str], str]] = []
+
+    def as_root(ctx: TaskContext, argv: list[str], *, text: str = "", **_: object) -> int:
+        del ctx
+        done.append((argv, text))
+        return 0
+
+    monkeypatch.setattr(runners, "_as_root", as_root)
+    return done
+
+
+def test_the_container_boots_debian_13_with_the_name_of_the_pc(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """debootstrap, the .nspawn, /proc/sys writable, the polkit rule."""
+    done = _root(monkeypatch)
+    monkeypatch.setattr(runners.shutil, "which", lambda tool: f"/usr/bin/{tool}")
+    monkeypatch.setattr(runners.socket, "gethostname", lambda: "pc")
+    monkeypatch.setattr(runners.getpass, "getuser", lambda: "ana")
+    runners._create_container(TaskContext("install_runner"), "runner")
+    argv = [" ".join(command) for command, _ in done]
+    assert argv[1].startswith("debootstrap --variant=minbase --include=systemd,")
+    assert "trixie /var/lib/machines/runner http://deb.debian.org/debian" in argv[1]
+    assert not any("ln -sfn" in command for command in argv)
+    files = {
+        command[2].split("cat > ")[1]: text
+        for command, text in done
+        if "cat >" in " ".join(command)
+    }
+    nspawn = files[str(runners.own_runners.NSPAWN / "runner.nspawn")]
+    assert "Boot=yes" in nspawn
+    assert "PrivateUsers=no" in nspawn
+    assert "Hostname=pc" in nspawn
+    assert "VirtualEthernet=no" in nspawn
+    drop_in = files["/etc/systemd/system/systemd-nspawn@runner.service.d/consola.conf"]
+    assert "SYSTEMD_NSPAWN_API_VFS_WRITABLE=1" in drop_in
+    rule = files["/etc/polkit-1/rules.d/50-consola-runner.rules"]
+    assert '"systemd-nspawn@runner.service"' in rule
+    assert 'subject.user == "ana"' in rule
+    monkeypatch.setattr(runners.HOST, "system", "Linux")
+    assert runners.runner_name(Config(), "wsl") == "pc-linux"
+
+
+def test_the_distro_goes_to_its_folder_if_one_is_given(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """`--location` in WSL; on Linux, linked from /var/lib/machines."""
+    ctx = TaskContext("install_runner")
+    ran: list[list[str]] = []
+
+    def run(argv: Sequence[str], **_: object) -> int:
+        ran.append(list(argv))
+        return 0
+
+    monkeypatch.setattr(ctx, "run", run)
+    monkeypatch.setattr(runners.own_runners, "exists", lambda distro: False)
+    monkeypatch.setattr(runners.HOST, "system", "Windows")
+    runners.create_machine(ctx, "runner", r"D:\wsl\runner")
+    assert ran == [
+        ["wsl.exe", "--install", "Debian", "--name", "runner"]
+        + ["--location", r"D:\wsl\runner", "--no-launch"]
+    ]
+    done = _root(monkeypatch)
+    monkeypatch.setattr(runners.shutil, "which", lambda tool: f"/usr/bin/{tool}")
+    runners._create_container(ctx, "runner", "/srv/runner")
+    argv = [" ".join(command) for command, _ in done]
+    assert "trixie /srv/runner http" in argv[1]
+    assert (
+        argv[2]
+        == "sh -c mkdir -p /var/lib/machines && ln -sfn /srv/runner /var/lib/machines/runner"
+    )
+    with pytest.raises(TaskError, match="ruta completa"):
+        runners._create_container(ctx, "runner", "runner")
+    done.clear()
+    runners._drop_container(ctx, "runner")
+    assert "readlink -f /var/lib/machines/runner" in " ".join(done[1][0])
+
+
+def test_the_container_takes_sudo_only_to_or_from_always(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Enabling or disabling its unit; the rest, the polkit rule."""
+    done = _root(monkeypatch)
+    now: list[str] = []
+    modes = iter(["always", "consola"])
+    monkeypatch.setattr(runners.own_runners, "mode", lambda system, distro: next(modes))
+    monkeypatch.setattr(runners.own_runners, "container_now", lambda d, w: now.append(w))
+    ctx = TaskContext("runners_power")
+    runners._container_mode(ctx, "runner", "always")
+    runners._container_mode(ctx, "runner", "off")
+    runners._container_mode(ctx, "runner", "consola")
+    assert [command for command, _ in done] == [
+        ["systemctl", "enable", "machines.target"],
+        ["systemctl", "enable", "--now", "systemd-nspawn@runner.service"],
+        ["systemctl", "disable", "systemd-nspawn@runner.service"],
+    ]
+    assert now == ["off", "consola"]
 
 
 def _modes(

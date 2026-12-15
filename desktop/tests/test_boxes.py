@@ -133,6 +133,63 @@ def test_uninstalling_the_machine_alone_when_no_other_repo_has_a_runner(
     params_store.flush()
 
 
+@pytest.mark.parametrize("missing", [True, False])
+def test_creating_the_distro_shows_with_linux_here_enabled_if_it_is_missing(
+    tmp_path: Path, qtbot: QtBot, monkeypatch: pytest.MonkeyPatch, missing: bool
+) -> None:
+    """Hidden for another machine; disabled, with why, if it exists."""
+
+    def check(name: str, kwargs: dict[str, object], **_: object) -> str:
+        assert name == "distro_missing"
+        del kwargs
+        return "" if missing else "La distro «runner» ya existe."
+
+    monkeypatch.setattr(axes_loader, "box_check", check)
+    panel = opened("install_runner", tmp_path, qtbot)
+    (create,) = panel._options["create"].values()
+    panel._options["machine"]["ssh"].setChecked(True)
+    assert panel._option_rows["create"].isHidden()
+    panel._options["machine"]["wsl"].setChecked(True)
+    assert not panel._option_rows["create"].isHidden()
+    if missing:
+        qtbot.waitUntil(create.isEnabled, timeout=5000)
+    else:
+        qtbot.waitUntil(lambda: "ya existe" in create.toolTip(), timeout=5000)
+        assert not create.isEnabled()
+    params_store.flush()
+
+
+def test_deleting_the_distro_waits_for_uninstalling_linux_here(
+    tmp_path: Path, qtbot: QtBot, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """«Borrar la distro» is off until «Desinstalar la máquina»."""
+
+    def queried(source: str, **_: object) -> tuple[list[str], dict[str, str]]:
+        del source
+        return ["wsl", "ssh"], {}
+
+    def others(check: str, kwargs: dict[str, object], **_: object) -> str:
+        del check, kwargs
+        return "Quedan los runners de otro."
+
+    monkeypatch.setattr(axes_loader, "queried_values", queried)
+    monkeypatch.setattr(axes_loader, "box_check", others)
+    panel = opened("remove_runner", tmp_path, qtbot)
+    qtbot.waitUntil(lambda: "wsl" in panel._options["machine"], timeout=5000)
+    (every,) = panel._options["every"].values()
+    (uninstall,) = panel._options["uninstall"].values()
+    (drop,) = panel._options["drop"].values()
+    panel._options["machine"]["wsl"].setChecked(True)
+    assert not panel._option_rows["drop"].isHidden()
+    assert not drop.isEnabled()
+    every.setChecked(True)
+    uninstall.setChecked(True)
+    assert drop.isEnabled()
+    panel._options["machine"]["ssh"].setChecked(True)
+    assert panel._option_rows["drop"].isHidden()
+    params_store.flush()
+
+
 def test_removing_shows_only_the_machines_with_a_runner(
     tmp_path: Path, qtbot: QtBot, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -202,11 +259,11 @@ def test_the_runners_of_this_pc_show_only_the_systems_with_one(
 
 
 def test_the_machines_go_under_their_own_title(tmp_path: Path, qtbot: QtBot) -> None:
-    """«Máquinas» in place of «Opciones», with no title above them."""
+    """«Máquinas» goes in its own section, once."""
     panel = opened("install_runner", tmp_path, qtbot)
     titles = [label.text() for label in panel.findChildren(QLabel)]
     assert "MÁQUINAS" in titles
-    assert "OPCIONES" not in titles
+    assert titles.count("MÁQUINAS") == 1
     assert panel._option_rows["machine"].findChildren(QLabel) == []
     params_store.flush()
 
@@ -232,7 +289,7 @@ def test_the_machine_keys_follow_the_chosen_machine(tmp_path: Path, qtbot: QtBot
     }
     panel._options["machine"]["wsl"].setChecked(True)
     machine.filter_for(panel.relevant_keys())
-    assert shown() == {"CANONE_DIR", "WSL_RUNNER_DISTRO", "WSL_RUNNER_JOBS"}
+    assert shown() == {"CANONE_DIR", "WSL_RUNNER_DISTRO", "WSL_RUNNER_DIR", "WSL_RUNNER_JOBS"}
     panel._options["machine"]["windows"].setChecked(True)
     machine.filter_for(panel.relevant_keys())
     assert shown() == {"CANONE_DIR"}
@@ -248,4 +305,4 @@ def test_the_machine_keys_go_under_their_groups(qtbot: QtBot) -> None:
     titles = [label.text() for label in panel.findChildren(QLabel)]
     assert {"GENERAL", "RUNNER DE LINUX", "RUNNER DE WINDOWS"} <= set(titles)
     assert names(["WINDOWS_RUNNER_HOST"]) == "Runner de Windows: Host SSH"
-    assert names(["WSL_RUNNER_DISTRO"]) == "Distro de WSL"
+    assert names(["WSL_RUNNER_DISTRO"]) == "Distro de esta PC"

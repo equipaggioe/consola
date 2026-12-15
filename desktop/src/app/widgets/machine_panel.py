@@ -48,9 +48,10 @@ class MachinePanel(QWidget):
         # without it, a tall section spread them apart.
         body.setAlignment(Qt.AlignmentFlag.AlignTop)
         # The watermark is the key's default, as in «Configuración del
-        # repo»: a machine key has only the fixed one of `Setting`.
+        # repo»: the fixed one of `Setting`, or what it says of where
+        # the program leaves it (`default_hint`).
         self.rows = {
-            s.key: EnvRow(s, "", pal, default_display=s.default, label_width=label_width)
+            s.key: EnvRow(s, "", pal, default_display=s.default or s.hint, label_width=label_width)
             for s in machine_settings()
         }
         # One block per group under its title, as in «Configuración del

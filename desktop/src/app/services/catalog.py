@@ -476,6 +476,8 @@ def _pc_runners(source: str, config: Config | None) -> tuple[list[str], dict[str
 
 # `AxisDef.enabled_if`: no other repo keeps its runner on the machine.
 RUNNERS_ALONE = "runners_alone"
+# `AxisDef.enabled_if`: the distro of «Linux en esta PC» does not exist.
+DISTRO_MISSING = "distro_missing"
 
 
 def box_check(
@@ -485,6 +487,13 @@ def box_check(
 
     It runs in a thread: it may ask a machine and GitHub.
     """
+    if check == DISTRO_MISSING:
+        distro = config.get("WSL_RUNNER_DISTRO")
+        if own_runners.exists(distro):
+            return QCoreApplication.translate("catalog", "La distro «{0}» ya existe.").format(
+                distro
+            )
+        return ""
     if check != RUNNERS_ALONE or not root:
         return ""
     # circular: tasks imports the registry
@@ -517,7 +526,8 @@ def queried_marks(
     """
     if source in (PC_RUNNERS_WINDOWS, PC_RUNNERS_WSL):
         system = own_runners.WINDOWS if source == PC_RUNNERS_WINDOWS else own_runners.WSL
-        return Marks(checked=frozenset({own_runners.mode(system)}))
+        distro = config.get("WSL_RUNNER_DISTRO") if config is not None else ""
+        return Marks(checked=frozenset({own_runners.mode(system, distro)}))
     if source not in (RUNNER_CI_JOBS, RUNNER_RELEASE_JOBS) or not root:
         return None
     # circular: tasks imports the registry
@@ -2301,12 +2311,13 @@ def load_catalog() -> None:
         "windows_ssh": {"WINDOWS_RUNNER_HOST", "WINDOWS_RUNNER_USER", "WINDOWS_RUNNER_KEY"},
     }
     # What each machine reads without requiring it: they have a default.
-    # The jobs at a time, only on installing (`runner.py --jobs`).
+    # Only on installing: the jobs at a time (`runner.py --jobs`) and
     reads = {
         "ssh": {"LINUX_RUNNER_PORT", "LINUX_RUNNER_USER"},
         "windows_ssh": {"WINDOWS_RUNNER_PORT"},
     }
-    jobs = {"ssh": {"LINUX_RUNNER_JOBS"}, "wsl": {"WSL_RUNNER_JOBS"}}
+    # where «Crear la distro» leaves it.
+    installing = {"ssh": {"LINUX_RUNNER_JOBS"}, "wsl": {"WSL_RUNNER_JOBS", "WSL_RUNNER_DIR"}}
 
     def machine_axis(*values: str, installs: bool = False) -> AxisDef:
         return AxisDef(
@@ -2319,7 +2330,8 @@ def load_catalog() -> None:
             labels={value: machines[value] for value in values},
             requires_env={value: needs[value] for value in values if value in needs},
             uses_env={
-                value: reads.get(value, set()) | (jobs.get(value, set()) if installs else set())
+                value: reads.get(value, set())
+                | (installing.get(value, set()) if installs else set())
                 for value in values
             },
         )
@@ -2336,7 +2348,16 @@ def load_catalog() -> None:
                 "Prepara la máquina con runner.py o runner.ps1 de canone y registra en ella el "
                 "runner de este repo. Se puede repetir.",
             ),
-            axes=[machine_axis(*machines, installs=True)],
+            axes=[
+                machine_axis(*machines, installs=True),
+                # Only for «Linux en esta PC», and enabled while the
+                # distro does not exist (`runners.create_machine`).
+                replace(
+                    _box("create", QT_TRANSLATE_NOOP("catalog", "Crear la distro")),
+                    enabled_if=DISTRO_MISSING,
+                    shown_with=("machine", "wsl"),
+                ),
+            ],
             stub=True,
         )
     )
@@ -2370,6 +2391,13 @@ def load_catalog() -> None:
                     _box("uninstall", QT_TRANSLATE_NOOP("catalog", "Desinstalar la máquina")),
                     enabled_by="every",
                     enabled_if=RUNNERS_ALONE,
+                ),
+                # Only for «Linux en esta PC», after uninstalling it
+                # (`runners.drop_machine`).
+                replace(
+                    _box("drop", QT_TRANSLATE_NOOP("catalog", "Borrar la distro"), danger=True),
+                    enabled_by="uninstall",
+                    shown_with=("machine", "wsl"),
                 ),
             ],
             stub=True,

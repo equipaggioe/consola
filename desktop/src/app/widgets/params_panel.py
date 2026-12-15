@@ -6,7 +6,7 @@ import json
 from dataclasses import replace
 from typing import Any
 
-from PySide6.QtCore import QCoreApplication, Qt, Signal, Slot
+from PySide6.QtCore import QCoreApplication, Qt, QThread, Signal, Slot
 from PySide6.QtGui import QFont, QIntValidator, QPalette
 from PySide6.QtWidgets import (
     QButtonGroup,
@@ -57,6 +57,18 @@ class _SectionLabel(QLabel):
 # width but all the combo requires, so it then stretches with the row
 # instead of pushing it (`_pick_combo`).
 _COMBO_MIN_CHARS = 8
+
+# The checks of the boxes still running. Not children of the panel:
+# closing the tab while one asks a machine would destroy a running
+# thread, and Qt aborts the process. Each leaves when it ends.
+_RUNNING: set[QThread] = set()
+
+
+def _keep(thread: QThread) -> None:
+    """Hold the thread until it ends, then let it go."""
+    _RUNNING.add(thread)
+    thread.finished.connect(lambda: _RUNNING.discard(thread))
+    thread.finished.connect(thread.deleteLater)
 
 
 class ParamsPanel(QWidget):
@@ -136,6 +148,9 @@ class ParamsPanel(QWidget):
         # other options they depend on, and those being asked.
         self._checked: dict[tuple[str, str], str] = {}
         self._checking: set[tuple[str, str]] = set()
+        # Once the body is built, the options a query refills follow
+        # the linked boxes too (`_link_boxes`).
+        self._boxes_linked = False
         # what «Deducido» lists, to rebuild it only when it changes
         self._shown_fixed: list[tuple[str, str]] = []
         self._restoring = True  # while building, no change saves
@@ -218,6 +233,7 @@ class ParamsPanel(QWidget):
         finally:
             self._restoring = False
         self.apply_state(saved)
+        self._sync_all_linked()
         self._refresh_summary()
 
     def refresh_machine(self) -> None:
@@ -733,13 +749,29 @@ class ParamsPanel(QWidget):
             lay.addWidget(row)
         return box
 
+    def _linked(self) -> list[AxisDef]:
+        """Return the boxes that follow the other options."""
+        return [
+            a
+            for a in self.capability.single_axes
+            if a.enabled_by or a.enabled_if or a.shown_with[0]
+        ]
+
     def _link_boxes(self) -> None:
         """Enable each linked box only when its box or check allow."""
-        linked = [a for a in self.capability.single_axes if a.enabled_by or a.enabled_if]
+        self._boxes_linked = True
+        for checks in self._options.values():
+            for check in checks.values():
+                check.toggled.connect(self._sync_all_linked)
+        self._sync_all_linked()
+
+    def _sync_all_linked(self, *_: object) -> None:
+        """Sync every linked box with the options checked now."""
+        linked = self._linked()
+        if not linked:
+            return
+        self._sync_fixed()
         for axis in linked:
-            for checks in self._options.values():
-                for check in checks.values():
-                    check.toggled.connect(lambda _=False, axis=axis: self._sync_linked(axis))
             self._sync_linked(axis)
 
     def _check_key(self, axis: AxisDef) -> str:
@@ -756,7 +788,7 @@ class ParamsPanel(QWidget):
     def _sync_linked(self, axis: AxisDef) -> None:
         """Enable or disable a linked box, asking its check."""
         mine = self._options.get(axis.name, {}).get(axis.truthy)
-        if mine is None:
+        if mine is None or not (axis.enabled_by or axis.enabled_if):
             return
         other_axis = self._axis(axis.enabled_by) if axis.enabled_by else None
         other = (
@@ -797,10 +829,9 @@ class ParamsPanel(QWidget):
             self.capability.kwargs_from(self.payload()),
             params_store.task_config(self.project.path),
             self.project.path,
-            self,
         )
         thread.ready.connect(self._on_checked)
-        thread.finished.connect(thread.deleteLater)
+        _keep(thread)
         thread.start()
 
     @Slot(str, str, str)
@@ -902,6 +933,8 @@ class ParamsPanel(QWidget):
                         QCoreApplication.translate("ParamsPanel", "Única opción disponible")
                     )
             check.toggled.connect(self._refresh_summary)
+            if self._boxes_linked:
+                check.toggled.connect(self._sync_all_linked)
             self._options[axis.name][value] = check
             lay.addWidget(check)
 
@@ -1001,7 +1034,9 @@ class ParamsPanel(QWidget):
             if row is None:
                 continue
             locked = len(axis.values) == 1 and not axis.combine
-            row.setVisible(not locked and not self._hidden_empty(axis))
+            other, wanted = axis.shown_with
+            shown = not other or self.option_value(other) == wanted
+            row.setVisible(not locked and not self._hidden_empty(axis) and shown)
             if locked:
                 fixed.append((axis.display, axis.text_of(axis.values[0])))
         for box, shown in self._options_boxes:

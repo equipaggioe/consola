@@ -713,17 +713,31 @@ SETTINGS: tuple[Setting, ...] = (
         default="1",
         scope="machine",
     ),
+    # «Linux en esta PC»: a distro of WSL on Windows, a container of
+    # systemd-nspawn on Linux (`tasks/runners.py`).
     Setting(
         "WSL_RUNNER_DISTRO",
         QT_TRANSLATE_NOOP("settings", "Runner de Linux"),
-        QT_TRANSLATE_NOOP("settings", "Distro de WSL"),
+        QT_TRANSLATE_NOOP("settings", "Distro de esta PC"),
+        default="runner",
         scope="machine",
         used_by=_RUNNERS_POWER,
+    ),
+    # Where «Crear la distro» leaves it. Empty, where WSL leaves it, or
+    # /var/lib/machines/<distro> on Linux.
+    Setting(
+        "WSL_RUNNER_DIR",
+        QT_TRANSLATE_NOOP("settings", "Runner de Linux"),
+        QT_TRANSLATE_NOOP("settings", "Carpeta de la distro"),
+        default_hint=QT_TRANSLATE_NOOP(
+            "settings", "la de WSL · en Linux: /var/lib/machines/<distro>"
+        ),
+        scope="machine",
     ),
     Setting(
         "WSL_RUNNER_JOBS",
         QT_TRANSLATE_NOOP("settings", "Runner de Linux"),
-        QT_TRANSLATE_NOOP("settings", "Jobs a la vez en WSL"),
+        QT_TRANSLATE_NOOP("settings", "Jobs a la vez en esta PC"),
         default="1",
         scope="machine",
     ),

@@ -14,6 +14,7 @@ from app import theme
 from app.api import http
 from app.services import language, own_runners, params_store
 from app.services.catalog import load_catalog
+from app.services.envfile import Config
 from app.services.tasks import bind_all
 from app.windows.main_window import MainWindow
 
@@ -52,9 +53,9 @@ def main() -> None:
 
     # The runners of this PC as their mode says: those of `consola` run
     # only while Consola is open (`services/own_runners.py`).
-    machine = params_store.machine_env()
-    own_runners.start(machine["WSL_RUNNER_DISTRO"])
-    app.aboutToQuit.connect(own_runners.stop)
+    distro = Config(params_store.machine_env()).get("WSL_RUNNER_DISTRO")
+    own_runners.start(distro)
+    app.aboutToQuit.connect(lambda: own_runners.stop(distro))
 
     sys.exit(app.exec())
 

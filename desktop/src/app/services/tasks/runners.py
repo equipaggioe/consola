@@ -14,18 +14,23 @@ runs is the repo's RUNNER_<JOB> variable (repositorio.md of canone,
 
 from __future__ import annotations
 
+import getpass
 import json
 import os
+import re
+import shlex
+import shutil
 import socket
 import subprocess
 import tempfile
+import time
 from collections.abc import Callable
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any
 
 from PySide6.QtCore import QCoreApplication
 
-from app.services import canone, own_runners, process, ssh
+from app.services import canone, own_runners, process, session, ssh
 from app.services.context import TaskContext
 from app.services.envfile import Config
 from app.services.errors import TaskError
@@ -153,6 +158,212 @@ def _in_wsl(ctx: TaskContext, distro: str, arguments: list[str], tokens: str) ->
         ctx.run(_wsl(distro, "rm", "-f", REMOTE), check=False, echo=False)
     # The disks of Windows stay unmounted from the next start on.
     ctx.run(["wsl.exe", "--terminate", distro])
+
+
+# --- in a container of this Linux ---
+#
+# «Linux en esta PC» on Linux: a Debian 13 booted by systemd-nspawn, as
+# canone tests runner.py, so the runner changes the container and not
+# the developer's machine.
+
+MACHINES = PurePosixPath("/var/lib/machines")
+# Where runner.py goes in the container: not /tmp, which is a tmpfs once
+# it boots.
+REMOTE_IN_CONTAINER = "/var/tmp/consola-runner.py"
+_SUDO = "LOCAL_SUDO_PASSWORD"
+
+
+def _as_root(
+    ctx: TaskContext, argv: list[str], *, text: str = "", check: bool = True, echo: bool = True
+) -> int:
+    """Run a command as root on this Linux: with `sudo -S` if not root.
+
+    The password goes first in stdin, and `text` after it.
+    """
+    if os.geteuid() == 0:
+        return ctx.run(argv, stdin_text=text or None, check=check, echo=echo)
+    password = session.read(session.MACHINE, _SUDO)
+    if not password:
+        password = ctx.ask(
+            QCoreApplication.translate("runners", "Contraseña de {0} (la de sudo)").format(
+                getpass.getuser()
+            ),
+            secret=True,
+        )
+        session.publish(session.MACHINE, _SUDO, password)
+    ctx.guard(password)
+    return ctx.run(
+        ["sudo", "-S", "-p", "", *argv], stdin_text=f"{password}\n{text}", check=check, echo=echo
+    )
+
+
+def _boot(ctx: TaskContext, distro: str) -> None:
+    """Start the container and wait for its systemd.
+
+    Started again while it fails: stopped while it booted, it does not
+    start for some seconds (`own_runners._start_container`).
+    """
+    start = ["systemctl", "start", own_runners.unit(distro)]
+    probe = ["systemd-run", f"--machine={distro}", "--wait", "--quiet", "--collect", "true"]
+    for attempt in range(120):
+        if attempt % 5 == 0:
+            _as_root(ctx, start, check=False, echo=attempt == 0)
+        if _as_root(ctx, probe, check=False, echo=False) == 0:
+            return
+        time.sleep(1)
+    raise TaskError(
+        QCoreApplication.translate("runners", "El contenedor {0} no arrancó.").format(distro)
+    )
+
+
+def _in_container(ctx: TaskContext, distro: str, arguments: list[str], tokens: str) -> None:
+    """Run `runner.py` as root in the container, tokens by stdin."""
+    if not own_runners.container(distro):
+        raise TaskError(
+            QCoreApplication.translate(
+                "runners", "No existe el contenedor {0}: marca «Crear la distro»."
+            ).format(distro)
+        )
+    _boot(ctx, distro)
+    script = program(ctx, "runner.py").read_text(encoding="utf-8")
+    inside = MACHINES / distro / REMOTE_IN_CONTAINER.lstrip("/")
+    _as_root(ctx, ["sh", "-c", f"cat > {inside}"], text=script, echo=False)
+    try:
+        _as_root(
+            ctx,
+            ["systemd-run", f"--machine={distro}", "--pipe", "--wait", "--quiet", "--collect"]
+            + ["python3", REMOTE_IN_CONTAINER, *arguments],
+            text=tokens,
+        )
+    finally:
+        _as_root(ctx, ["rm", "-f", str(inside)], check=False, echo=False)
+
+
+def _container_files(distro: str) -> dict[str, str]:
+    """Return the files of the container on the host, with their text.
+
+    The .nspawn boots it with systemd, without its own users, with the
+    network and the name of this PC: the runner is `<PC>-linux`, like
+    the one of WSL. The API of /proc/sys is writable for the `sysctl` of
+    runner.py, which, not being of a namespace, is that of this PC. The
+    polkit rule lets this account start and stop it without sudo.
+    """
+    unit = own_runners.unit(distro)
+    return {
+        str(own_runners.NSPAWN / f"{distro}.nspawn"): (
+            "[Exec]\nBoot=yes\nPrivateUsers=no\n"
+            f"Hostname={socket.gethostname()}\nResolvConf=copy-host\n\n"
+            "[Network]\nVirtualEthernet=no\n"
+        ),
+        f"/etc/systemd/system/{unit}.d/consola.conf": (
+            "[Service]\nEnvironment=SYSTEMD_NSPAWN_API_VFS_WRITABLE=1\n"
+        ),
+        f"/etc/polkit-1/rules.d/50-consola-{distro}.rules": (
+            "polkit.addRule(function (action, subject) {\n"
+            '    if (action.id == "org.freedesktop.systemd1.manage-units" &&\n'
+            f'        action.lookup("unit") == "{unit}" &&\n'
+            f'        subject.user == "{getpass.getuser()}" &&\n'
+            '        ["start", "stop"].indexOf(action.lookup("verb")) >= 0) {\n'
+            "        return polkit.Result.YES;\n"
+            "    }\n"
+            "});\n"
+        ),
+    }
+
+
+def _create_container(ctx: TaskContext, distro: str, folder: str = "") -> None:
+    """Create the container: a Debian 13 of debootstrap, its files.
+
+    In `folder` if given, which /var/lib/machines/<distro> points to:
+    systemd-nspawn looks for it there.
+    """
+    missing = [tool for tool in ("debootstrap", "systemd-nspawn") if not shutil.which(tool)]
+    if missing:
+        raise TaskError(
+            QCoreApplication.translate(
+                "runners",
+                "Falta {0}: se instala con sudo apt install debootstrap systemd-container.",
+            ).format(", ".join(missing))
+        )
+    home = str(MACHINES / distro)
+    target = folder or home
+    if folder and not PurePosixPath(folder).is_absolute():
+        raise TaskError(
+            QCoreApplication.translate(
+                "runners", "«Carpeta de la distro» tiene que ser una ruta completa: {0}"
+            ).format(folder)
+        )
+    empty = f'test ! -e {shlex.quote(target)} || test -z "$(ls -A {shlex.quote(target)})"'
+    if _as_root(ctx, ["sh", "-c", empty], check=False, echo=False) != 0:
+        raise TaskError(QCoreApplication.translate("runners", "{0} no está vacía.").format(target))
+    _as_root(
+        ctx,
+        ["debootstrap", "--variant=minbase"]
+        + ["--include=systemd,systemd-sysv,dbus,ca-certificates,python3", "trixie"]
+        + [target, "http://deb.debian.org/debian"],
+    )
+    if folder:
+        _as_root(ctx, ["sh", "-c", f"mkdir -p {MACHINES} && ln -sfn {shlex.quote(folder)} {home}"])
+    for path, text in _container_files(distro).items():
+        folder = str(PurePosixPath(path).parent)
+        _as_root(ctx, ["sh", "-c", f"mkdir -p {folder} && cat > {path}"], text=text, echo=False)
+    _as_root(ctx, ["systemctl", "daemon-reload"])
+    # polkit reads its rules on its own; restarted, without waiting.
+    _as_root(ctx, ["systemctl", "try-restart", "polkit.service"], check=False)
+
+
+def _drop_container(ctx: TaskContext, distro: str) -> None:
+    """Delete the container and its files."""
+    _as_root(ctx, ["systemctl", "disable", "--now", own_runners.unit(distro)], check=False)
+    # Its folder, also if /var/lib/machines/<distro> points to another.
+    home = str(MACHINES / distro)
+    real = f'target=$(readlink -f {home}) && [ "$target" != / ] && rm -rf "$target" {home}'
+    _as_root(ctx, ["sh", "-c", real])
+    _as_root(ctx, ["rm", "-f", *_container_files(distro)])
+    _as_root(ctx, ["rm", "-rf", f"/etc/systemd/system/{own_runners.unit(distro)}.d"])
+    _as_root(ctx, ["systemctl", "daemon-reload"])
+
+
+def _check_name(distro: str) -> None:
+    """Stop a name that is not a plain one: it goes in paths of root."""
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", distro):
+        raise TaskError(
+            QCoreApplication.translate(
+                "runners", "«{0}» no sirve de nombre de distro: letras, números, . _ y -."
+            ).format(distro)
+        )
+
+
+def create_machine(ctx: TaskContext, distro: str, folder: str = "") -> None:
+    """Create the distro of «Linux en esta PC»: a Debian 13 of runners.
+
+    On Windows, `wsl --install Debian`, which is Debian 13, without
+    launching it: Consola always enters as root. On Linux, a container.
+    In `folder`, «Carpeta de la distro», if given.
+    """
+    _check_name(distro)
+    if own_runners.exists(distro):
+        raise TaskError(
+            QCoreApplication.translate("runners", "La distro «{0}» ya existe.").format(distro)
+        )
+    ctx.info(QCoreApplication.translate("runners", "Se crea la distro {0}.").format(distro))
+    if HOST.system == "Windows":
+        where = ["--location", folder] if folder else []
+        ctx.run(["wsl.exe", "--install", "Debian", "--name", distro, *where, "--no-launch"])
+    else:
+        _create_container(ctx, distro, folder)
+
+
+def drop_machine(ctx: TaskContext, distro: str) -> None:
+    """Delete the distro of «Linux en esta PC», with all it has."""
+    _check_name(distro)
+    if not own_runners.exists(distro):
+        return
+    if HOST.system == "Windows":
+        ctx.run(["wsl.exe", "--unregister", distro])
+    else:
+        _drop_container(ctx, distro)
+    ctx.ok(QCoreApplication.translate("runners", "Distro {0} borrada.").format(distro))
 
 
 # --- on this Windows ---
@@ -307,9 +518,13 @@ def _on_linux(
     tokens: str,
     entry: Access | None = None,
 ) -> None:
-    """Run `runner.py` by SSH or in the distro of WSL of this PC."""
+    """Run `runner.py` by SSH or in the distro of this PC."""
     if machine == "wsl":
-        _in_wsl(ctx, ctx.config.require("WSL_RUNNER_DISTRO"), arguments, tokens)
+        distro = ctx.config.require("WSL_RUNNER_DISTRO")
+        if HOST.system == "Windows":
+            _in_wsl(ctx, distro, arguments, tokens)
+        else:
+            _in_container(ctx, distro, arguments, tokens)
         return
     _by_ssh(ctx, entry or _linux_entry(ctx), arguments, tokens)
 
@@ -329,6 +544,9 @@ def runner_name(config: Config, machine: str) -> str:
         )
         return f"{ssh.capture(remote, 'hostname').strip()}-linux"
     if machine == "wsl":
+        # The container takes the name of this PC (`_container_files`).
+        if HOST.system != "Windows":
+            return f"{socket.gethostname()}-linux"
         distro = config.require("WSL_RUNNER_DISTRO")
         return f"{process.capture(_wsl(distro, 'hostname'), timeout=60.0).strip()}-linux"
     if machine == "windows_ssh":
@@ -426,16 +644,21 @@ def _jobs(ctx: TaskContext, machine: str) -> int:
     return int(raw)
 
 
-def install_runner(ctx: TaskContext, machine: str = "ssh") -> None:
+def install_runner(ctx: TaskContext, machine: str = "ssh", create: bool = False) -> None:
     """Prepare the machine and register the runner of the open repo.
 
     Both are idempotent: run again, it prepares again and registers only
     what is missing. On Linux it also sets again how many jobs the
     machine runs at a time. On this PC the runner takes the mode of its
     system, «Runners de esta PC» (`services/own_runners.py`): with
-    `-Manual` unless it is `always`.
+    `-Manual` unless it is `always`. With `create`, «Linux en esta PC»
+    first creates its distro (`create_machine`).
     """
     login, name = _repository(ctx, private=True)
+    if machine == "wsl" and create:
+        create_machine(
+            ctx, ctx.config.require("WSL_RUNNER_DISTRO"), ctx.config.get("WSL_RUNNER_DIR")
+        )
     tokens = _tokens(ctx, login, [name], "registration")
     windows = ["install", "-Owner", login, "-Repositories", name]
     if machine == "windows":
@@ -454,15 +677,20 @@ def install_runner(ctx: TaskContext, machine: str = "ssh") -> None:
 
 
 def remove_runner(
-    ctx: TaskContext, machine: str = "ssh", every: bool = False, uninstall: bool = False
+    ctx: TaskContext,
+    machine: str = "ssh",
+    every: bool = False,
+    uninstall: bool = False,
+    drop: bool = False,
 ) -> None:
     """Unregister the runner of the open repo from the machine.
 
     With `every`, the runners of every repo of the account that GitHub
     sees on that machine, by its name. With `uninstall`, the program
     then takes the runners off the machine; it fails, and removes
-    nothing, if another repo keeps its runner there. A public repo can
-    remove the runner it should not have had.
+    nothing, if another repo keeps its runner there. With `drop` too,
+    «Linux en esta PC» then deletes its distro (`drop_machine`). A
+    public repo can remove the runner it should not have had.
     """
     login, name = _repository(ctx, private=False)
     entry = _linux_entry(ctx) if machine == "ssh" else None
@@ -513,6 +741,8 @@ def remove_runner(
         )
     if uninstall:
         ctx.ok(QCoreApplication.translate("runners", "Máquina desinstalada."))
+        if machine == "wsl" and drop:
+            drop_machine(ctx, ctx.config.require("WSL_RUNNER_DISTRO"))
 
 
 def runners_power(ctx: TaskContext, windows: str = "", wsl: str = "") -> None:
@@ -536,13 +766,35 @@ def runners_power(ctx: TaskContext, windows: str = "", wsl: str = "") -> None:
             )
         )
     if wsl in own_runners.MODES:
-        own_runners.wsl_mode(ctx.config.require("WSL_RUNNER_DISTRO"), wsl)
+        distro = ctx.config.require("WSL_RUNNER_DISTRO")
+        if HOST.system == "Windows":
+            own_runners.wsl_mode(distro, wsl)
+        else:
+            _container_mode(ctx, distro, wsl)
         own_runners.save_mode(own_runners.WSL, wsl)
         ctx.ok(
-            QCoreApplication.translate("runners", "Runners de WSL: {0}.").format(
+            QCoreApplication.translate("runners", "Runners de Linux: {0}.").format(
                 QCoreApplication.translate("catalog", own_runners.MODE_LABELS[wsl])
             )
         )
+
+
+def _container_mode(ctx: TaskContext, distro: str, wanted: str) -> None:
+    """Put the container in the mode.
+
+    Enabling its unit, or disabling it, takes sudo; starting and
+    stopping it, only the polkit rule.
+    """
+    unit = own_runners.unit(distro)
+    if wanted == "always":
+        # The unit is wanted by machines.target, which Debian enables;
+        # not every Linux does.
+        _as_root(ctx, ["systemctl", "enable", "machines.target"])
+        _as_root(ctx, ["systemctl", "enable", "--now", unit])
+        return
+    if own_runners.mode(own_runners.WSL, distro) == "always":
+        _as_root(ctx, ["systemctl", "disable", unit])
+    own_runners.container_now(distro, wanted)
 
 
 def _build_tools() -> bool | None:

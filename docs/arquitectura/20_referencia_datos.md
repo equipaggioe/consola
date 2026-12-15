@@ -4,7 +4,7 @@ Formatos, claves y archivos. Lo que **significa** cada uno está en el documento
 
 ## 1. Claves de `.consola/config.env`
 
-61 claves declaradas en `services/settings.py`, 46 del repo y 15 de la máquina, más una por campo de `Settings` del repo, en el grupo «Credenciales» ([13](13_configuracion_y_persistencia.md) §2). «Exige» significa que alguna acción no puede correr sin ella (su botón queda en ámbar); «usa» que la miran pero corren igual; «—», que no la lee ninguna acción.
+62 claves declaradas en `services/settings.py`, 46 del repo y 16 de la máquina, más una por campo de `Settings` del repo, en el grupo «Credenciales» ([13](13_configuracion_y_persistencia.md) §2). «Exige» significa que alguna acción no puede correr sin ella (su botón queda en ámbar); «usa» que la miran pero corren igual; «—», que no la lee ninguna acción.
 
 | Clave | Grupo | Etiqueta | Tipo | Default | |
 |---|---|---|---|---|---|
@@ -66,8 +66,9 @@ Formatos, claves y archivos. Lo que **significa** cada uno está en el documento
 | `LINUX_RUNNER_USER` | Runner de Linux | Cuenta SSH | `scope='machine'` | `root` | usa |
 | `LINUX_RUNNER_KEY` | Runner de Linux | Llave SSH de ~/.ssh | `scope='machine'` | | exige |
 | `LINUX_RUNNER_JOBS` | Runner de Linux | Jobs a la vez por SSH | `scope='machine'`; `runner.py --jobs` | `1` | usa |
-| `WSL_RUNNER_DISTRO` | Runner de Linux | Distro de WSL | `scope='machine'` | | exige |
-| `WSL_RUNNER_JOBS` | Runner de Linux | Jobs a la vez en WSL | `scope='machine'`; `runner.py --jobs` | `1` | usa |
+| `WSL_RUNNER_DISTRO` | Runner de Linux | Distro de esta PC | `scope='machine'`; la distro de WSL en Windows, el contenedor en Linux | `runner` | usa |
+| `WSL_RUNNER_DIR` | Runner de Linux | Carpeta de la distro | `scope='machine'`; donde «Crear la distro» la deja | la de WSL; en Linux, `/var/lib/machines/<distro>` | usa |
+| `WSL_RUNNER_JOBS` | Runner de Linux | Jobs a la vez en esta PC | `scope='machine'`; `runner.py --jobs` | `1` | usa |
 | `WINDOWS_RUNNER_HOST` | Runner de Windows | Host SSH | `scope='machine'` | | exige |
 | `WINDOWS_RUNNER_PORT` | Runner de Windows | Puerto SSH | `scope='machine'` | `22` | usa |
 | `WINDOWS_RUNNER_USER` | Runner de Windows | Cuenta SSH | `scope='machine'`; de un administrador | | exige |

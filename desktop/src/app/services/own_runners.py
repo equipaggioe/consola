@@ -3,23 +3,32 @@
 runner.md of canone, «Windows» and «WSL». Each system of this PC has one
 mode for all its runners, of every repo, saved in QSettings:
 
-- `always`: they run from the start of Windows. The services of Windows
+- `always`: they run from the start of the PC. The services of Windows
   start with it, and a task of this account keeps the distro of WSL
   alive from its logon: WSL stops a distro when its last session ends,
-  even with the runner running as a service.
+  even with the runner running as a service. On Linux, the container's
+  unit starts with the system.
 - `consola`: they run while Consola is open. The services do not start
   with Windows and this account starts and stops them; a session of
-  Consola keeps the distro alive.
+  Consola keeps the distro alive. On Linux, Consola starts and stops the
+  container, which a polkit rule lets this account do.
 - `off`: they do not run until the mode changes.
 
-The start of the services of Windows changes with `runner.ps1 mode`,
-elevated (`tasks/runners.py::runners_power`); the rest is here.
+«Linux en esta PC» is a distro of WSL on Windows, and on Linux a
+container of systemd-nspawn, `/var/lib/machines/<distro>`
+(`tasks/runners.py`): the runner changes the machine it is installed on,
+and the developer's is left alone. What needs an administrator, the
+start of the services of Windows and enabling the container, is in
+`tasks/runners.py::runners_power`; the rest is here.
 """
 
 from __future__ import annotations
 
+import os
 import subprocess
 import threading
+import time
+from pathlib import Path, PurePosixPath
 
 from PySide6.QtCore import QSettings
 
@@ -31,7 +40,7 @@ WINDOWS = "windows"
 WSL = "wsl"
 MODES = ("always", "consola", "off")
 MODE_LABELS = {
-    "always": QT_TRANSLATE_NOOP("catalog", "Siempre, con Windows"),
+    "always": QT_TRANSLATE_NOOP("catalog", "Siempre"),
     "consola": QT_TRANSLATE_NOOP("catalog", "Solo con Consola abierta"),
     "off": QT_TRANSLATE_NOOP("catalog", "Apagados"),
 }
@@ -42,6 +51,9 @@ TASK = "consola-runner-wsl"
 _TASK_SESSION = "--exec sleep infinity"
 # The distro has a runner: runner.py leaves its service here.
 _RUNNERS = "ls /etc/systemd/system/actions.runner.*"
+# On Linux: the settings of the container, which Consola writes only
+# when it creates it for the runners.
+NSPAWN = PurePosixPath("/etc/systemd/nspawn")
 
 # What Consola started, to stop it when it closes.
 _services: set[str] = set()
@@ -63,16 +75,19 @@ def save_mode(system: str, mode: str) -> None:
     QSettings().setValue(f"machine/runners/{system}", mode)
 
 
-def mode(system: str) -> str:
+def mode(system: str, distro: str = "") -> str:
     """Return the mode the system is in.
 
-    `always` is what the PC says: a service that starts with Windows, or
-    the task of WSL. The other two are what was chosen.
+    `always` is what the PC says: a service that starts with Windows,
+    the task of WSL, or the container's unit enabled. The other two are
+    what was chosen.
     """
     if system == WINDOWS:
         always = "Automatic" in windows_services().values()
-    else:
+    elif HOST.system == "Windows":
         always = _task_exists()
+    else:
+        always = bool(distro) and _run(["systemctl", "is-enabled", "--quiet", unit(distro)]) == 0
     if always:
         return "always"
     saved = saved_mode(system)
@@ -83,12 +98,47 @@ def installed(system: str, distro: str) -> bool:
     """Return whether the system of this PC has a runner.
 
     Asking WSL starts the distro, which stops again if nothing keeps it.
+    On Linux, the container is only of the runners.
     """
-    if HOST.system != "Windows":
-        return False
     if system == WINDOWS:
         return bool(windows_services())
-    return bool(distro) and _run(_wsl(distro, "sh", "-c", _RUNNERS)) == 0
+    if not distro:
+        return False
+    if HOST.system == "Windows":
+        return _run(_wsl(distro, "sh", "-c", _RUNNERS)) == 0
+    return container(distro)
+
+
+def exists(distro: str) -> bool:
+    """Return whether the distro, or the container on Linux, exists."""
+    if HOST.system != "Windows":
+        return container(distro)
+    try:
+        listed = subprocess.run(
+            ["wsl.exe", "--list", "--quiet"],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            check=False,
+            timeout=60,
+            creationflags=_QUIET,
+            # Without it, wsl.exe answers in UTF-16.
+            env={**os.environ, "WSL_UTF8": "1"},
+        ).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    return distro.lower() in {line.strip().lower() for line in listed.splitlines()}
+
+
+def container(distro: str) -> bool:
+    """Return whether Consola created the container on this Linux."""
+    return Path(NSPAWN / f"{distro}.nspawn").is_file()
+
+
+def unit(distro: str) -> str:
+    """Return the unit of systemd that boots the container."""
+    return f"systemd-nspawn@{distro}.service"
 
 
 def windows_services() -> dict[str, str]:
@@ -114,12 +164,18 @@ def start_now(distro: str) -> list[str]:
     """Start them and return what runs: the services and the distro.
 
     Called again, it starts only what is not running. In `always` it
-    starts the task of WSL if its session ended: installing a runner
-    terminates the distro.
+    starts the task of WSL, or the container, if it stopped: installing
+    a runner terminates the distro.
     """
     with _lock:
         if HOST.system != "Windows":
-            return []
+            if not distro or not container(distro):
+                return []
+            # `off` stops it too: installing a runner boots it.
+            if mode(WSL, distro) == "off":
+                _run(["systemctl", "stop", unit(distro)])
+                return []
+            return [distro] if _start_container(distro) else []
         running = _start_services() if saved_mode(WINDOWS) == "consola" else []
         if not distro:
             return running
@@ -135,14 +191,20 @@ def start_now(distro: str) -> list[str]:
         return running
 
 
-def stop() -> list[str]:
+def stop(distro: str = "") -> list[str]:
     """Stop what follows Consola, when it closes, and return it.
 
     In `consola`, every service of a runner that does not start with
     Windows, not only those Consola started: one started by hand stops
-    too. And Consola's session of WSL. A running job is cut.
+    too. And Consola's session of WSL, or the container. A running job
+    is cut.
     """
     with _lock:
+        if HOST.system != "Windows":
+            if distro and container(distro) and mode(WSL, distro) == "consola":
+                _run(["systemctl", "stop", unit(distro)])
+                return [distro]
+            return []
         stopped = _stop_services() if saved_mode(WINDOWS) == "consola" else []
         if _end_session():
             stopped.append("WSL")
@@ -156,6 +218,22 @@ def windows_now(wanted: str) -> list[str]:
     """Start or stop the services as `consola` or `off` say."""
     with _lock:
         return _start_services() if wanted == "consola" else _stop_services()
+
+
+def container_now(distro: str, wanted: str) -> None:
+    """Start or stop the container as `consola` or `off` say.
+
+    The polkit rule of the container lets this account do it.
+    """
+    with _lock:
+        done = (
+            _start_container(distro)
+            if wanted == "consola"
+            else _run(["systemctl", "stop", unit(distro)]) == 0
+        )
+        if not done:
+            verb = "start" if wanted == "consola" else "stop"
+            raise TaskError(f"systemctl {verb} {unit(distro)}")
 
 
 def wsl_mode(distro: str, wanted: str) -> None:
@@ -176,11 +254,29 @@ def wsl_mode(distro: str, wanted: str) -> None:
 def forget_wsl(distro: str) -> None:
     """Take off what kept the distro alive: its runners are gone."""
     with _lock:
-        _drop_task(distro)
+        if HOST.system == "Windows":
+            _drop_task(distro)
         _end_session()
 
 
 # --- internal ---
+
+
+def _start_container(distro: str) -> bool:
+    """Start the container's unit, again if it fails at first.
+
+    Stopped while it booted, systemd-nspawn leaves for some seconds a
+    mount point of the container that does not let it start.
+    """
+    for attempt in range(_STARTS):
+        if attempt:
+            time.sleep(2)
+        if _run(["systemctl", "start", unit(distro)]) == 0:
+            return True
+    return False
+
+
+_STARTS = 5
 
 
 def _start_services() -> list[str]:
