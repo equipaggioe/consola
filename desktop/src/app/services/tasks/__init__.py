@@ -20,6 +20,7 @@ from app.services.tasks import (
     images,
     launchers,
     runners,
+    testing,
     utils,
     vps_ops,
     vps_release,
@@ -39,6 +40,7 @@ MODULES = (
     vps_setup,
     vps_release,
     runners,
+    testing,
     database,
     utils,
 )
@@ -54,6 +56,7 @@ __all__ = [
     "images",
     "launchers",
     "runners",
+    "testing",
     "utils",
     "vps_ops",
     "vps_release",

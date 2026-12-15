@@ -71,6 +71,8 @@ _RUNNERS_POWER = ("runners_power",)
 # The button that creates the distro of «Linux en esta PC», no repo.
 _DISTRO = ("create_distro",)
 _RUNNER_JOBS = ("runner_jobs",)
+# The buttons of the testing machine.
+_TESTING = ("prepare_test_distro", "drop_test_distro")
 # VPS keys any operation reaching the server needs.
 _VPS_REACH = (
     "ssh_login",
@@ -659,6 +661,8 @@ SETTINGS: tuple[Setting, ...] = (
             "install_runner",
             "remove_runner",
             "uninstall_machine",
+            "prepare_test_distro",
+            "install_flutter_sdk",
         ),
     ),
     # `--logs` and `--logs-key`: Equipaggio's WireGuard endpoint and its
@@ -773,6 +777,24 @@ SETTINGS: tuple[Setting, ...] = (
         scope="machine",
         used_by=_RUNNER_JOBS,
     ),
+    # The testing machine (`pruebas.md` of canone, `tasks/testing.py`).
+    Setting(
+        "TEST_DISTRO",
+        QT_TRANSLATE_NOOP("settings", "Pruebas"),
+        QT_TRANSLATE_NOOP("settings", "Distro de pruebas"),
+        default="Testing",
+        scope="machine",
+        required_by=_TESTING,
+    ),
+    # Its disk in `wsl` (`machine` on Linux) and its clean copy in
+    # `clean.tar.gz`.
+    Setting(
+        "TEST_DIR",
+        QT_TRANSLATE_NOOP("settings", "Pruebas"),
+        QT_TRANSLATE_NOOP("settings", "Carpeta de pruebas"),
+        scope="machine",
+        required_by=_TESTING,
+    ),
 )
 
 GROUP_ORDER = (
@@ -789,6 +811,7 @@ GROUP_ORDER = (
     QT_TRANSLATE_NOOP("settings", "General"),
     QT_TRANSLATE_NOOP("settings", "Runner de Linux"),
     QT_TRANSLATE_NOOP("settings", "Runner de Windows"),
+    QT_TRANSLATE_NOOP("settings", "Pruebas"),
 )
 
 # The repo's guards (`PROTECT_*`) are NOT here and are no `Setting`:

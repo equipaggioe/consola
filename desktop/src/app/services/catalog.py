@@ -2507,6 +2507,58 @@ def load_catalog() -> None:
         )
     )
 
+    # --- Testing ---
+    #
+    # The testing machine (`pruebas.md` of canone): two buttons, like
+    # the runners': one creates and updates, the other deletes, and
+    # creating it again from the clean copy is a box of deleting
+    # (ADR-0113).
+    registry.register(
+        Capability(
+            id="prepare_test_distro",
+            name=QT_TRANSLATE_NOOP("catalog", "Preparar distro de pruebas"),
+            group=QT_TRANSLATE_NOOP("catalog", "Pruebas"),
+            kind="once",
+            icon="🧪",
+            scope="machine",
+            description=QT_TRANSLATE_NOOP(
+                "catalog",
+                "Crea la distro de pruebas si falta y corre en ella setup.sh de canone. Se "
+                "puede repetir: instala solo lo que falta.",
+            ),
+            axes=[
+                _box(
+                    "copy",
+                    QT_TRANSLATE_NOOP("catalog", "Guardar copia limpia"),
+                    default=True,
+                )
+            ],
+            stub=True,
+        )
+    )
+    registry.register(
+        Capability(
+            id="drop_test_distro",
+            name=QT_TRANSLATE_NOOP("catalog", "Borrar distro de pruebas"),
+            group=QT_TRANSLATE_NOOP("catalog", "Pruebas"),
+            kind="destructive",
+            icon="🗑️",
+            scope="machine",
+            description=QT_TRANSLATE_NOOP(
+                "catalog",
+                "Borra la distro de pruebas con todo lo que tiene, y puede volver a crearla "
+                "desde la copia limpia.",
+            ),
+            axes=[
+                _box(
+                    "again",
+                    QT_TRANSLATE_NOOP("catalog", "Volver a crear desde la copia limpia"),
+                )
+            ],
+            stub=True,
+        )
+    )
+
     # --- Emulators ---
     #
     # The four buttons belong to the machine, not the repo: an AVD
@@ -2815,7 +2867,8 @@ def load_catalog() -> None:
             scope="machine",
             description=QT_TRANSLATE_NOOP(
                 "catalog",
-                "Descarga el canal stable de Flutter y lo deja en el entorno del usuario.",
+                "Instala la versión de Flutter de stack.md de canone, reemplazando otra, y "
+                "la deja en el entorno del usuario.",
             ),
             axes=[
                 AxisDef(

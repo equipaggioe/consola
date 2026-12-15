@@ -642,6 +642,7 @@ GROUP_ICONS = {
     "Despliegue": "🖥️",
     "VPS": "🔧",
     "Runners": "🏃",
+    "Pruebas": "🧪",
     "Emuladores": "📱",
     "SDKs": "🧰",
 }

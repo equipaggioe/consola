@@ -81,19 +81,34 @@ def test_verify_compares_the_sha256_of_the_file(tmp_path: Path) -> None:
         utils._verify(TaskContext("prueba"), archive, "0" * 64)
 
 
-def test_flutter_takes_the_release_of_the_stable_channel(monkeypatch: pytest.MonkeyPatch) -> None:
-    """The stable release is the one `current_release` names."""
+def test_flutter_takes_the_stable_release_of_that_version(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The version of stack.md, of the stable channel; another stops."""
     monkeypatch.setattr(utils.http, "request", serving(json.dumps(FLUTTER_INDEX)))
-    url, digest = utils._resolve_flutter_stable(TaskContext("prueba"), "windows")
+    url, digest = utils._resolve_flutter(TaskContext("prueba"), "windows", "3.47.9")
     assert url == flutter.RELEASES_URL + "stable/flutter.zip"
     assert digest == "2" * 64
+    with pytest.raises(TaskError, match="no publica la versión 3.48.0"):
+        utils._resolve_flutter(TaskContext("prueba"), "windows", "3.48.0")
 
 
 def test_a_flutter_index_with_another_shape_stops(monkeypatch: pytest.MonkeyPatch) -> None:
-    """An index that does not bring the channel says so."""
-    monkeypatch.setattr(utils.http, "request", serving('{"releases": []}'))
+    """An index whose releases lack their fields says so."""
+    monkeypatch.setattr(utils.http, "request", serving('{"releases": [{"hash": "a"}]}'))
     with pytest.raises(TaskError, match="vino distinto"):
-        utils._resolve_flutter_stable(TaskContext("prueba"), "windows")
+        utils._resolve_flutter(TaskContext("prueba"), "windows", "3.47.9")
+
+
+def test_the_version_of_flutter_comes_from_stack_md(tmp_path: Path) -> None:
+    """Its row of the block Flutter; not the one Flet asks for."""
+    (tmp_path / "stack.md").write_text(
+        "| Flutter | 3.50.1 | — |\n| Flutter, en lugar de la de Flutter | 3.47.9 | — |\n",
+        encoding="utf-8",
+    )
+    assert canone.flutter_version(Config({"CANONE_DIR": str(tmp_path)})) == "3.50.1"
+    with pytest.raises(TaskError, match="No hay versión de Flutter"):
+        canone.flutter_version(Config({"CANONE_DIR": str(tmp_path / "otra")}))
 
 
 class FakeCloudflare:

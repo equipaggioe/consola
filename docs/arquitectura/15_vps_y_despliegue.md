@@ -193,6 +193,17 @@ WSL apaga una distro cuando termina su última sesión, aunque el runner corra c
 
 Sin probar contra GitHub: el registro y la baja, en los tres lugares, y el arranque y la parada de los runners, con Consola y con el botón.
 
+## 7b. Distro de pruebas
+
+La máquina donde se prueba en Linux (`pruebas.md` de canone): un Debian 13 solo de pruebas, hecho como la de los runners (`runners.create_machine`), una distro de WSL en Windows y un contenedor de `systemd-nspawn` en Linux. Lo que tiene lo instala `plantilla/pruebas/setup.sh` de canone, que se puede repetir. Sus datos son «Distro de pruebas» (`Testing`) y «Carpeta de pruebas», que guarda el disco en `wsl` (`machine` en Linux) y la copia limpia en `clean.tar.gz` (`services/tasks/testing.py`). Son dos botones, como los de los runners: uno crea y actualiza, y otro borra ([ADR-0113](../adr/0113-la-distro-de-pruebas-se-prepara-y-se-borra-desde-consola.md)):
+
+| Botón | Qué hace |
+|---|---|
+| «Preparar distro de pruebas» (`prepare_test_distro`) | Crea la distro si falta, con el disco *sparse* en Windows. Corre `setup.sh` como root con systemd: en WSL, una distro nueva lo enciende y se reinicia antes; en Linux, arranca el contenedor. Con «Guardar copia limpia», marcada de entrada, la detiene y la exporta a `clean.tar.gz.new`, que reemplaza a la copia anterior solo al terminar |
+| «Borrar distro de pruebas» (`drop_test_distro`) | Pide escribir el nombre y la borra con todo lo que tiene; la copia limpia queda. Con «Volver a crear desde la copia limpia», que corta antes de borrar si no hay copia, la crea de nuevo desde ella: `wsl --import` en Windows, `tar` en el contenedor. Es la forma de volver a cero |
+
+Borrar no es una casilla de «Preparar»: un destructivo va en su propio botón, con el nombre escrito para confirmar, como «Desinstalar máquina» de los runners.
+
 ## 8. Diagnóstico
 
 «Health check» (`health_check`) entra con `vps_setup.access`, que corta si no se llega por SSH. Muestra el estado de `<app>`, `GET /api/health`, el uptime, la carga, el disco y la memoria, y después los últimos errores del journal. Falla al final si la API no responde 204, para que el resumen y los errores queden a la vista.

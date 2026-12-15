@@ -81,6 +81,27 @@ def infra_dir(config: Config) -> Path:
     return folder
 
 
+def flutter_version(config: Config) -> str:
+    """Return the version of Flutter of `stack.md` of canone.
+
+    Its row in the block «Flutter»: `| Flutter | 3.50.1 | — |`.
+    """
+    stack = Path(config.require("CANONE_DIR")) / "stack.md"
+    found = _FLUTTER.search(stack.read_text(encoding="utf-8")) if stack.is_file() else None
+    if found is None:
+        raise TaskError(
+            QCoreApplication.translate(
+                "canone",
+                "No hay versión de Flutter en {0}: «Carpeta de canone» tiene que ser "
+                "la carpeta de canone.",
+            ).format(stack)
+        )
+    return found.group(1)
+
+
+_FLUTTER = re.compile(r"^\| Flutter \| (\d+\.\d+\.\d+) \|", re.M)
+
+
 def script(config: Config, name: str) -> Path:
     """Return a program of `scripts/` of the local canone copy.
 

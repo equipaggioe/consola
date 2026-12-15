@@ -86,7 +86,7 @@ La instalación se parte en dos atómicas, y cada una tiene su botón además de
 | `install_android_tools` | Baja las command-line tools y escribe el entorno. Pasa una vez |
 | `install_android_packages` | Es lo que se repite: una API nueva, otro build-tools. No tiene por qué arrastrar la descarga del SDK ni tocar el PATH |
 
-La URL y el hash de las cmdline-tools **no** son constantes: se leen de la página oficial, porque Google le cambia el número de build a cada versión y una constante vieja falla con un 404 que no explica nada. Lo mismo con el canal stable de Flutter, que se lee de su índice de releases. Las dos descargas informan el avance, atienden a Detener y verifican la huella publicada antes de descomprimir.
+La URL y el hash de las cmdline-tools **no** son constantes: se leen de la página oficial, porque Google le cambia el número de build a cada versión y una constante vieja falla con un 404 que no explica nada. Flutter instala la versión de `stack.md` de canone (`canone.flutter_version`), del canal stable de su índice de releases, siempre en la misma carpeta: si tiene otra versión, la reemplaza. Así cambiar de versión no cambia el entorno ni el IDE, y no quedan versiones viejas olvidadas ([ADR-0114](../adr/0114-flutter-se-instala-en-una-carpeta-fija-con-la-version-de-stack.md)). Las dos descargas informan el avance, atienden a Detener y verifican la huella publicada antes de descomprimir.
 
 La aceleración del emulador no se instala: la comprueba «Abrir emulador» (§4).
 

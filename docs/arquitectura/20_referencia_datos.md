@@ -73,6 +73,8 @@ Formatos, claves y archivos. Lo que **significa** cada uno está en el documento
 | `WINDOWS_RUNNER_PORT` | Runner de Windows | Puerto SSH | `scope='machine'` | `22` | usa |
 | `WINDOWS_RUNNER_USER` | Runner de Windows | Cuenta SSH | `scope='machine'`; de un administrador | | exige |
 | `WINDOWS_RUNNER_KEY` | Runner de Windows | Llave SSH de ~/.ssh | `scope='machine'` | | exige |
+| `TEST_DISTRO` | Pruebas | Distro de pruebas | `scope='machine'`; la distro de WSL en Windows, el contenedor en Linux | `Testing` | exige |
+| `TEST_DIR` | Pruebas | Carpeta de pruebas | `scope='machine'`; el disco en `wsl` (`machine` en Linux) y la copia limpia en `clean.tar.gz` | | exige |
 
 Una clave `kind='list'` se edita multilínea y se guarda separada por comas; al leerla, `envfile.split_list` acepta comas y saltos de línea.
 
@@ -236,6 +238,8 @@ Archivo INI: `%APPDATA%\Equipaggio\Consola.ini` en Windows y `~/.config/Equipagg
 |  | `runners_power` | Runners de esta PC | A | ⌂ |
 |  | `create_distro` | Crear distro | A | ⌂ |
 |  | `uninstall_machine` | Desinstalar máquina | A | destructiva, ⌂ |
+| Pruebas | `prepare_test_distro` | Preparar distro de pruebas | A | ⌂ |
+|  | `drop_test_distro` | Borrar distro de pruebas | A | destructiva, ⌂ |
 | Emuladores | `install_system_image` | Instalar imagen de sistema | A | ⌂ |
 |  | `create_avd` | Crear AVD | A | ⌂ |
 |  | `launch_emulator` | Abrir emulador | A | `live`, ⌂ |

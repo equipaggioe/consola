@@ -165,9 +165,11 @@ MACHINES = own_runners.MACHINES
 # Where runner.py goes in the container: not /tmp, which is a tmpfs once
 # it boots.
 REMOTE_IN_CONTAINER = "/var/tmp/consola-runner.py"
+# Without it, wsl.exe writes its own messages in UTF-16.
+WSL_ENV = {"WSL_UTF8": "1"}
 
 
-def _boot(ctx: TaskContext, distro: str) -> None:
+def boot(ctx: TaskContext, distro: str) -> None:
     """Start the container and wait for its systemd.
 
     Started again while it fails: stopped while it booted, it does not
@@ -194,7 +196,7 @@ def _in_container(ctx: TaskContext, distro: str, arguments: list[str], tokens: s
                 "runners", "No existe el contenedor {0}: marca «Crear distro»."
             ).format(distro)
         )
-    _boot(ctx, distro)
+    boot(ctx, distro)
     script = program(ctx, "runner.py").read_text(encoding="utf-8")
     inside = MACHINES / distro / REMOTE_IN_CONTAINER.lstrip("/")
     as_root(ctx, ["sh", "-c", f"cat > {inside}"], text=script, echo=False)
@@ -241,11 +243,12 @@ def _container_files(distro: str) -> dict[str, str]:
     }
 
 
-def _create_container(ctx: TaskContext, distro: str, folder: str = "") -> None:
+def _create_container(ctx: TaskContext, distro: str, folder: str = "", image: str = "") -> None:
     """Create the container: a Debian 13 of debootstrap, its files.
 
     In `folder` if given, which /var/lib/machines/<distro> points to:
-    systemd-nspawn looks for it there.
+    systemd-nspawn looks for it there. With `image`, a `tar.gz` of a
+    container, from it instead of debootstrap.
     """
     missing = [tool for tool in ("debootstrap", "systemd-nspawn") if not shutil.which(tool)]
     if missing:
@@ -266,12 +269,16 @@ def _create_container(ctx: TaskContext, distro: str, folder: str = "") -> None:
     empty = f'test ! -e {shlex.quote(target)} || test -z "$(ls -A {shlex.quote(target)})"'
     if as_root(ctx, ["sh", "-c", empty], check=False, echo=False) != 0:
         raise TaskError(QCoreApplication.translate("runners", "{0} no está vacía.").format(target))
-    as_root(
-        ctx,
-        ["debootstrap", "--variant=minbase"]
-        + ["--include=systemd,systemd-sysv,dbus,ca-certificates,python3", "trixie"]
-        + [target, "http://deb.debian.org/debian"],
-    )
+    if image:
+        as_root(ctx, ["sh", "-c", f"mkdir -p {shlex.quote(target)}"])
+        as_root(ctx, ["tar", "--numeric-owner", "-C", target, "-xzpf", image])
+    else:
+        as_root(
+            ctx,
+            ["debootstrap", "--variant=minbase"]
+            + ["--include=systemd,systemd-sysv,dbus,ca-certificates,python3", "trixie"]
+            + [target, "http://deb.debian.org/debian"],
+        )
     if folder:
         as_root(ctx, ["sh", "-c", f"mkdir -p {MACHINES} && ln -sfn {shlex.quote(folder)} {home}"])
     for path, text in _container_files(distro).items():
@@ -304,12 +311,14 @@ def _check_name(distro: str) -> None:
         )
 
 
-def create_machine(ctx: TaskContext, distro: str, folder: str = "") -> None:
-    """Create the distro of «Linux en esta PC»: a Debian 13 of runners.
+def create_machine(ctx: TaskContext, distro: str, folder: str = "", image: str = "") -> None:
+    """Create a Debian 13 of its own: of the runners, or of the tests.
 
     On Windows, `wsl --install Debian`, which is Debian 13, without
     launching it: Consola always enters as root. On Linux, a container.
-    In `folder`, «Carpeta de la distro», if given.
+    In `folder`, «Carpeta de la distro», if given. With `image`, a
+    `tar.gz` exported from one (`tasks/testing.py`), from it: on
+    Windows, `wsl --import`, which needs the folder.
     """
     _check_name(distro)
     if own_runners.exists(distro):
@@ -317,11 +326,16 @@ def create_machine(ctx: TaskContext, distro: str, folder: str = "") -> None:
             QCoreApplication.translate("runners", "La distro «{0}» ya existe.").format(distro)
         )
     ctx.info(QCoreApplication.translate("runners", "Se crea la distro {0}.").format(distro))
-    if HOST.system == "Windows":
+    if HOST.system == "Windows" and image:
+        ctx.run(["wsl.exe", "--import", distro, folder, image], env=WSL_ENV)
+    elif HOST.system == "Windows":
         where = ["--location", folder] if folder else []
-        ctx.run(["wsl.exe", "--install", "Debian", "--name", distro, *where, "--no-launch"])
+        ctx.run(
+            ["wsl.exe", "--install", "Debian", "--name", distro, *where, "--no-launch"],
+            env=WSL_ENV,
+        )
     else:
-        _create_container(ctx, distro, folder)
+        _create_container(ctx, distro, folder, image)
 
 
 def drop_machine(ctx: TaskContext, distro: str) -> None:
@@ -330,7 +344,7 @@ def drop_machine(ctx: TaskContext, distro: str) -> None:
     if not own_runners.exists(distro):
         return
     if HOST.system == "Windows":
-        ctx.run(["wsl.exe", "--unregister", distro])
+        ctx.run(["wsl.exe", "--unregister", distro], env=WSL_ENV)
     else:
         _drop_container(ctx, distro)
     ctx.ok(QCoreApplication.translate("runners", "Distro {0} borrada.").format(distro))

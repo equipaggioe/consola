@@ -9,8 +9,10 @@ deletion (ADR-0018).
 
 from __future__ import annotations
 
+import json
 import os
 import re
+import shutil
 import tempfile
 from pathlib import Path
 from typing import Any
@@ -723,8 +725,8 @@ def _ensure_git(ctx: TaskContext) -> None:
     )
 
 
-def _resolve_flutter_stable(ctx: TaskContext, os_key: str) -> tuple[str, str]:
-    """Return the stable channel's URL and SHA-256, from its index."""
+def _resolve_flutter(ctx: TaskContext, os_key: str, version: str) -> tuple[str, str]:
+    """Return the URL and SHA-256 of that stable version."""
     filename = FLUTTER_RELEASES_JSON.get(os_key)
     if not filename:
         raise TaskError(
@@ -748,17 +750,29 @@ def _resolve_flutter_stable(ctx: TaskContext, os_key: str) -> tuple[str, str]:
             ).format(exc)
         ) from exc
 
-    mark = index.current_release.stable
-    release = next((r for r in index.releases if r.hash == mark), None)
+    release = next(
+        (r for r in index.releases if r.channel == "stable" and r.version == version), None
+    )
     if release is None:
         raise TaskError(
             QCoreApplication.translate(
-                "utils", "El indice de Flutter no identifica el release del canal stable."
-            )
+                "utils", "Flutter no publica la versión {0} en el canal stable."
+            ).format(version)
         )
-
-    ctx.info(QCoreApplication.translate("utils", "Version publicada: {0}").format(release.version))
     return flutter.RELEASES_URL + release.archive, release.sha256.lower()
+
+
+def _flutter_installed(home: Path) -> str:
+    """Return the version of the Flutter in `home`, or empty.
+
+    From `bin/cache/flutter.version.json`, which `flutter` writes on its
+    first run, or from `version` of an older one.
+    """
+    written = home / "bin" / "cache" / "flutter.version.json"
+    if written.is_file():
+        return str(json.loads(written.read_text(encoding="utf-8")).get("frameworkVersion", ""))
+    old = home / "version"
+    return old.read_text(encoding="utf-8").strip() if old.is_file() else ""
 
 
 def _extract_flutter(ctx: TaskContext, archive: Path, home: Path) -> None:
@@ -780,23 +794,38 @@ def _extract_flutter(ctx: TaskContext, archive: Path, home: Path) -> None:
 
 
 def install_flutter_sdk(ctx: TaskContext, install_dir: str = "") -> Path:
-    """Install the Flutter SDK's stable channel into the environment.
+    """Install the Flutter of `stack.md` of canone into the environment.
 
     One atomic capability, unlike Android: Flutter has no loose packages
-    added later, and it updates whole with `flutter upgrade`.
+    added later. Always in the same folder: changing version replaces
+    it, so the environment and the IDE do not change, and no old
+    version stays behind.
     """
     os_key = HOST.sdk_key
     _ensure_git(ctx)
+    version = canone.flutter_version(ctx.config)
+    ctx.info(QCoreApplication.translate("utils", "Flutter de stack.md: {0}").format(version))
 
     home = Path(install_dir or FLUTTER_DIR_DEFAULT).expanduser()
     flutter = home / "bin" / HOST.script_name("flutter")
+    there = _flutter_installed(home) if flutter.is_file() else ""
 
-    if flutter.is_file():
+    if there == version:
         ctx.ok(
-            QCoreApplication.translate("utils", "Flutter ya estaba instalado en {0}.").format(home)
+            QCoreApplication.translate("utils", "Flutter {0} ya estaba instalado en {1}.").format(
+                version, home
+            )
         )
     else:
-        url, sha256 = _resolve_flutter_stable(ctx, os_key)
+        url, sha256 = _resolve_flutter(ctx, os_key, version)
+        if flutter.is_file():
+            # Only a folder with flutter in it goes: it is the SDK.
+            ctx.info(
+                QCoreApplication.translate("utils", "Se reemplaza Flutter {0} de {1}.").format(
+                    there or "?", home
+                )
+            )
+            shutil.rmtree(home)
         with tempfile.TemporaryDirectory(prefix="consola_flutter_") as temporary:
             archive = _download(ctx, url, Path(temporary) / Path(url).name)
             _verify(ctx, archive, sha256)

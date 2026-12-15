@@ -1598,17 +1598,21 @@ DOCS: dict[str, CommandDoc] = {
     "install_flutter_sdk": CommandDoc(
         summary=QT_TRANSLATE_NOOP(
             "command_docs",
-            "Instala el SDK de Flutter del canal stable y lo deja en el entorno del usuario.",
+            "Instala la versión de Flutter de stack.md de canone y la deja en el entorno del "
+            "usuario.",
         ),
         steps=[
             QT_TRANSLATE_NOOP("command_docs", "Comprueba que haya Git en el PATH."),
+            QT_TRANSLATE_NOOP("command_docs", "Lee la versión de Flutter de stack.md de canone."),
             QT_TRANSLATE_NOOP(
-                "command_docs", "Salta la descarga si ya hay un flutter en el directorio elegido."
+                "command_docs",
+                "Salta la descarga si el directorio elegido ya tiene esa versión; si tiene "
+                "otra, la borra.",
             ),
             QT_TRANSLATE_NOOP(
                 "command_docs",
                 "Consulta el índice oficial de releases y saca el archivo y el SHA-256 "
-                "del canal stable.",
+                "de esa versión del canal stable.",
             ),
             QT_TRANSLATE_NOOP("command_docs", "Descarga el paquete informando el avance."),
             QT_TRANSLATE_NOOP("command_docs", "Verifica su SHA-256."),

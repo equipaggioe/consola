@@ -120,3 +120,5 @@ La serie se escribió de una vez, al reconstruir la documentación desde el cód
 | [0110](0110-la-aceleracion-del-emulador-se-comprueba-al-abrirlo.md) | La aceleración del emulador se comprueba al abrirlo, y no se instala |
 | [0111](0111-un-emulador-puede-seguir-abierto-al-cerrar-consola.md) | Un emulador puede seguir abierto al cerrar Consola |
 | [0112](0112-abrir-emulador-activa-la-aceleracion-y-siempre-escribe-su-log.md) | «Abrir emulador» activa la aceleración con una casilla, y siempre escribe su log en un archivo |
+| [0113](0113-la-distro-de-pruebas-se-prepara-y-se-borra-desde-consola.md) | La distro de pruebas se prepara y se borra desde Consola |
+| [0114](0114-flutter-se-instala-en-una-carpeta-fija-con-la-version-de-stack.md) | Flutter se instala en una carpeta fija, con la versión de stack.md |

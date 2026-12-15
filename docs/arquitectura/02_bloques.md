@@ -81,6 +81,7 @@ Un módulo por grupo del catálogo. `bind_all()` recorre los doce y reemplaza ca
 | `vps_setup.py` | `refresh_known_host`, `install_software`, `load_credentials`, `load_setup_code`, `bootstrap_vps` |
 | `vps_release.py` | `publish_release`, `deploy_version` |
 | `runners.py` | `install_runner`, `remove_runner`, `runner_jobs`, `runners_power` |
+| `testing.py` | `prepare_test_distro`, `drop_test_distro` |
 | `database.py` | Los doce del grupo Base de datos |
 | `utils.py` | Limpieza, Cloudflare, `verify_canone`, `update_copies`, sincronización y los cinco de SDK |
 | `payloads.py` | La excepción deliberada: programas Python que viajan por `-c` al intérprete del proyecto |
