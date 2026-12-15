@@ -3,11 +3,11 @@
 A Debian 13 only for tests, as the runners' machine: a distro of WSL on
 Windows, a container of systemd-nspawn on Linux, created the same way
 (`tasks/runners.py::create_machine`). `plantilla/pruebas/setup.sh` of
-canone prepares it, and a clean copy brings it back to zero.
+canone prepares it, and a copy for restoring brings it back to zero.
 
 Two buttons, like those of the runners: one creates it if missing and
-prepares it, again each time; the other deletes it, and can create it
-again from the clean copy.
+prepares it, again each time; the other deletes it, and can restore it
+from the copy.
 """
 
 from __future__ import annotations
@@ -18,28 +18,34 @@ from PySide6.QtCore import QCoreApplication
 
 from app.services import own_runners
 from app.services.context import TaskContext
-from app.services.elevation import as_root
+from app.services.elevation import as_admin, as_root
 from app.services.errors import TaskError
 from app.services.host import HOST
 from app.services.registry import registry
 from app.services.tasks.runners import boot, create_machine, drop_machine
 
-# The clean copy, in «Carpeta de pruebas».
+# The copy for restoring, in «Carpeta de la copia de pruebas».
 COPY = "clean.tar.gz"
+# The disk WSL makes for a distro, in its folder.
+VHD = "ext4.vhdx"
+# What diskpart reads to compact a disk: only detached.
+_DISKPART = 'select vdisk file="{0}"\nattach vdisk readonly\ncompact vdisk\ndetach vdisk\nexit\n'
 # Where setup.sh goes in the machine: not /tmp, a tmpfs in a container.
 INSIDE = "/var/tmp/consola-setup.sh"
 # Without it, wsl.exe writes its own messages in UTF-16.
 WSL_ENV = {"WSL_UTF8": "1"}
 
 
-def prepare_test_distro(ctx: TaskContext, copy: bool = True) -> None:
+def prepare_test_distro(ctx: TaskContext, copy: bool = True, compact: bool = False) -> None:
     """Create the testing machine if missing, and prepare it.
 
     `setup.sh` installs only what is missing, so it serves to create it
-    and to bring it up to date. With `copy`, the clean copy is exported
-    after.
+    and to bring it up to date. With `copy`, the copy for restoring is
+    exported after; with `compact`, on Windows, the disk gives back
+    what it no longer uses.
     """
     distro, folder = _machine(ctx)
+    copies = _copies(ctx, folder)
     script = _script(ctx)
     if not own_runners.exists(distro):
         create_machine(ctx, distro, str(disk(folder)))
@@ -48,24 +54,27 @@ def prepare_test_distro(ctx: TaskContext, copy: bool = True) -> None:
     else:
         _setup_container(ctx, distro, script)
     if copy:
-        _export(ctx, distro, folder)
+        _export(ctx, distro, copies)
+    if compact and HOST.system == "Windows":
+        # Where WSL has it: a distro made by hand can be elsewhere.
+        _compact(ctx, distro, Path(own_runners.folder(distro) or disk(folder)) / VHD)
     ctx.ok(QCoreApplication.translate("testing", "Distro {0} lista.").format(distro))
 
 
 def drop_test_distro(ctx: TaskContext, again: bool = False) -> None:
     """Delete the testing machine; with `again`, create it anew.
 
-    From the clean copy, which stays. Its name is typed to confirm.
-    Creating it again is the way back to zero when a test leaves it
+    From the copy for restoring, which stays. Its name is typed to
+    confirm. Restoring it is the way back to zero when a test leaves it
     broken.
     """
     distro, folder = _machine(ctx)
-    image = folder / COPY
+    image = _copies(ctx, folder) / COPY
     if again and not image.is_file():
         raise TaskError(
             QCoreApplication.translate(
                 "testing",
-                "No hay copia limpia en {0}: se guarda con «Preparar distro de pruebas».",
+                "No hay copia para restauración en {0}: se crea con «Preparar distro de pruebas».",
             ).format(image)
         )
     if own_runners.exists(distro):
@@ -81,9 +90,7 @@ def drop_test_distro(ctx: TaskContext, again: bool = False) -> None:
         drop_machine(ctx, distro)
     if again:
         ctx.info(
-            QCoreApplication.translate("testing", "Se crea {0} desde la copia limpia.").format(
-                distro
-            )
+            QCoreApplication.translate("testing", "Se restaura {0} desde la copia.").format(distro)
         )
         create_machine(ctx, distro, str(disk(folder)), str(image))
         ctx.ok(QCoreApplication.translate("testing", "Distro {0} lista.").format(distro))
@@ -97,14 +104,23 @@ def disk(folder: Path) -> Path:
 def _machine(ctx: TaskContext) -> tuple[str, Path]:
     """Return the distro and «Carpeta de pruebas», a full path."""
     distro = ctx.config.require("TEST_DISTRO")
-    folder = Path(ctx.config.require("TEST_DIR"))
+    return distro, _full(Path(ctx.config.require("TEST_DIR")), "Carpeta de pruebas")
+
+
+def _copies(ctx: TaskContext, folder: Path) -> Path:
+    """Return the copy's folder: its own, or «Carpeta de pruebas»."""
+    chosen = ctx.config.get("TEST_COPY_DIR")
+    return _full(Path(chosen), "Carpeta de la copia de pruebas") if chosen else folder
+
+
+def _full(folder: Path, setting: str) -> Path:
     if not folder.is_absolute():
         raise TaskError(
             QCoreApplication.translate(
-                "testing", "«Carpeta de pruebas» tiene que ser una ruta completa: {0}"
-            ).format(folder)
+                "testing", "«{0}» tiene que ser una ruta completa: {1}"
+            ).format(QCoreApplication.translate("settings", setting), folder)
         )
-    return distro, folder
+    return folder
 
 
 def _script(ctx: TaskContext) -> str:
@@ -159,14 +175,16 @@ def _setup_container(ctx: TaskContext, distro: str, script: str) -> None:
 
 
 def _export(ctx: TaskContext, distro: str, folder: Path) -> None:
-    """Export the clean copy, replacing the old one only when done.
+    """Export the copy for restoring, replacing the old one when done.
 
     Stopped first: a running machine exports half-written files.
     """
     image = folder / COPY
     partial = folder / f"{COPY}.new"
     ctx.info(
-        QCoreApplication.translate("testing", "Se guarda la copia limpia en {0}.").format(image)
+        QCoreApplication.translate("testing", "Se crea la copia para restauración en {0}.").format(
+            image
+        )
     )
     if HOST.system == "Windows":
         folder.mkdir(parents=True, exist_ok=True)
@@ -180,6 +198,67 @@ def _export(ctx: TaskContext, distro: str, folder: Path) -> None:
     as_root(ctx, ["mkdir", "-p", str(folder)])
     as_root(ctx, ["sh", "-c", f'tar --numeric-owner -C "$(readlink -f {root})" -czf {partial} .'])
     as_root(ctx, ["mv", "-f", str(partial), str(image)])
+
+
+def _compact(ctx: TaskContext, distro: str, vhd: Path) -> None:
+    """Give Windows back what the disk of WSL no longer uses.
+
+    The disk grows and does not shrink by itself. diskpart compacts it
+    only detached, and WSL keeps every disk while any distro runs: WSL
+    is shut down, the runners' distro too, and started again after. A
+    job running there would be cut, so it stops first. diskpart refuses
+    a sparse disk, which did not shrink either: it is unmarked.
+    """
+    if not vhd.is_file():
+        raise TaskError(
+            QCoreApplication.translate("testing", "No está el disco de {0}: {1}").format(
+                distro, vhd
+            )
+        )
+    runners = ctx.config.get("WSL_RUNNER_DISTRO")
+    if runners and own_runners.exists(runners) and _busy(ctx, runners):
+        raise TaskError(
+            QCoreApplication.translate(
+                "testing",
+                "La distro {0} está corriendo un job de un runner: compacta cuando termine.",
+            ).format(runners)
+        )
+    before = vhd.stat().st_size
+    ctx.run(_wsl(distro, "fstrim", "/"), check=False)
+    ctx.info(QCoreApplication.translate("testing", "Se apaga WSL para compactar el disco."))
+    ctx.run(["wsl.exe", "--shutdown"], env=WSL_ENV)
+    try:
+        ctx.run(["wsl.exe", "--manage", distro, "--set-sparse", "false"], env=WSL_ENV)
+        if as_admin(ctx, ["diskpart"], text=_DISKPART.format(vhd)) != 0:
+            raise TaskError(
+                QCoreApplication.translate("testing", "diskpart no pudo compactar {0}.").format(
+                    vhd
+                )
+            )
+    finally:
+        if runners and own_runners.exists(runners):
+            own_runners.start_now(runners)
+    ctx.ok(
+        QCoreApplication.translate("testing", "Disco compactado: de {0} a {1} GB.").format(
+            _gb(before), _gb(vhd.stat().st_size)
+        )
+    )
+
+
+def _busy(ctx: TaskContext, distro: str) -> bool:
+    """Return whether a runner of the distro is running a job.
+
+    The pattern does not match itself: `sh -c` carries it in its own
+    command line, and plain `Runner.Worker` found `sh` every time.
+    """
+    found = ctx.capture(
+        _wsl(distro, "sh", "-c", "pgrep -f '[R]unner\\.Worker' || true"), timeout=60.0
+    )
+    return bool(found.strip())
+
+
+def _gb(size: int) -> str:
+    return f"{size / 2**30:.1f}"
 
 
 def bind_all() -> None:

@@ -2535,7 +2535,7 @@ def load_catalog() -> None:
     #
     # The testing machine (`pruebas.md` of canone): two buttons, like
     # the runners': one creates and updates, the other deletes, and
-    # creating it again from the clean copy is a box of deleting
+    # restoring it from the copy is a box of deleting
     # (ADR-0113).
     registry.register(
         Capability(
@@ -2553,9 +2553,20 @@ def load_catalog() -> None:
             axes=[
                 _box(
                     "copy",
-                    QT_TRANSLATE_NOOP("catalog", "Guardar copia limpia"),
+                    QT_TRANSLATE_NOOP("catalog", "Crear copia para restauración"),
                     default=True,
-                )
+                ),
+                # Only WSL's disk grows and does not shrink.
+                *(
+                    [
+                        _box(
+                            "compact",
+                            QT_TRANSLATE_NOOP("catalog", "Compactar disco (apaga WSL un momento)"),
+                        )
+                    ]
+                    if HOST.system == "Windows"
+                    else []
+                ),
             ],
             stub=True,
         )
@@ -2570,13 +2581,13 @@ def load_catalog() -> None:
             scope="machine",
             description=QT_TRANSLATE_NOOP(
                 "catalog",
-                "Borra la distro de pruebas con todo lo que tiene, y puede volver a crearla "
-                "desde la copia limpia.",
+                "Borra la distro de pruebas con todo lo que tiene, y puede restaurarla desde "
+                "la copia.",
             ),
             axes=[
                 _box(
                     "again",
-                    QT_TRANSLATE_NOOP("catalog", "Volver a crear desde la copia limpia"),
+                    QT_TRANSLATE_NOOP("catalog", "Restaurar desde la copia"),
                 )
             ],
             stub=True,

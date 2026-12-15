@@ -12,11 +12,12 @@ nececitamos una forma de mostrar las capacidades de los discos locales y la ram 
 
 la barra del titulo se ve de color azul en vez del color neutro cmo deberia verse cuando seleccionamos consola
 
+ achicar carpeta de la copia de pruebas
 
 
 
 
-
+para que es la opcion 
 en que orden estan los  menus?
 
 que indican los indicadores de los paquetes en  la barra de estado?

@@ -86,7 +86,7 @@ def test_deleting_asks_its_name_and_can_create_it_from_the_copy(
 ) -> None:
     """Without a copy it does not delete; from it, `wsl --import`."""
     ctx, ran = _context(tmp_path, monkeypatch, answer="Testing", alive={"Testing"})
-    with pytest.raises(TaskError, match="No hay copia limpia"):
+    with pytest.raises(TaskError, match="No hay copia para restauración"):
         testing.drop_test_distro(ctx, again=True)
     assert ran == []
     (tmp_path / "pruebas").mkdir()
@@ -99,3 +99,88 @@ def test_deleting_asks_its_name_and_can_create_it_from_the_copy(
     ctx, ran = _context(tmp_path, monkeypatch, answer="otra", alive={"Testing"})
     testing.drop_test_distro(ctx)
     assert ran == []
+
+
+def test_the_copy_goes_to_its_own_folder_if_chosen(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Exported there, and restored from there."""
+    alive: set[str] = set()
+    ctx, ran = _context(tmp_path, monkeypatch, alive=alive)
+    ctx.config.values["TEST_COPY_DIR"] = str(tmp_path / "copias")
+    testing.prepare_test_distro(ctx)
+    image = tmp_path / "copias" / "clean.tar.gz"
+    assert image.read_bytes() == b"copia"
+    assert not (tmp_path / "pruebas" / "clean.tar.gz").exists()
+    ctx, ran = _context(tmp_path, monkeypatch, answer="Testing", alive=alive)
+    ctx.config.values["TEST_COPY_DIR"] = str(tmp_path / "copias")
+    testing.drop_test_distro(ctx, again=True)
+    assert ["wsl.exe", "--import", "Testing", str(tmp_path / "pruebas" / "wsl"), str(image)] in ran
+
+
+def _compacting(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, busy: str = ""
+) -> tuple[TaskContext, list[list[str]], list[str], list[str]]:
+    """Return a context with the disk, the runners and diskpart."""
+    ctx, ran = _context(tmp_path, monkeypatch, alive={"Testing", "runner"})
+    vhd = tmp_path / "pruebas" / "wsl" / "ext4.vhdx"
+    vhd.parent.mkdir(parents=True)
+    vhd.write_bytes(b"x" * 2048)
+    monkeypatch.setattr(testing.own_runners, "folder", lambda distro: str(vhd.parent))
+    started: list[str] = []
+    monkeypatch.setattr(testing.own_runners, "start_now", lambda distro: started.append(distro))
+    scripts: list[str] = []
+
+    def diskpart(ctx: TaskContext, argv: list[str], *, text: str = "") -> int:
+        scripts.append(text)
+        vhd.write_bytes(b"x" * 1024)
+        return 0
+
+    monkeypatch.setattr(testing, "as_admin", diskpart)
+    monkeypatch.setattr(
+        ctx, "capture", lambda argv, **_: busy if "unner\\.Worker" in " ".join(argv) else "systemd"
+    )
+    return ctx, ran, scripts, started
+
+
+def test_compacting_shuts_wsl_down_and_starts_the_runners_again(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Trimmed, WSL off, unsparse, diskpart, and the runners back."""
+    ctx, ran, scripts, started = _compacting(tmp_path, monkeypatch)
+    testing.prepare_test_distro(ctx, copy=False, compact=True)
+    commands = [" ".join(argv) for argv in ran]
+    order = [
+        next(i for i, c in enumerate(commands) if "fstrim" in c),
+        commands.index("wsl.exe --shutdown"),
+        commands.index("wsl.exe --manage Testing --set-sparse false"),
+    ]
+    assert order == sorted(order)
+    vhd = tmp_path / "pruebas" / "wsl" / "ext4.vhdx"
+    assert scripts == [
+        f'select vdisk file="{vhd}"\nattach vdisk readonly\ncompact vdisk\ndetach vdisk\nexit\n'
+    ]
+    assert started == ["runner"]
+
+
+def test_compacting_waits_for_a_running_job(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A job of the runners' distro is not cut: nothing shuts down."""
+    ctx, ran, scripts, started = _compacting(tmp_path, monkeypatch, busy="4242")
+    with pytest.raises(TaskError, match="corriendo un job"):
+        testing.prepare_test_distro(ctx, copy=False, compact=True)
+    assert ["wsl.exe", "--shutdown"] not in ran
+    assert scripts == []
+    assert started == []
+
+
+def test_a_failed_compaction_still_starts_the_runners(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A failing diskpart leaves the runners on all the same."""
+    ctx, ran, scripts, started = _compacting(tmp_path, monkeypatch)
+    monkeypatch.setattr(testing, "as_admin", lambda *_, **__: 1)
+    with pytest.raises(TaskError, match="diskpart"):
+        testing.prepare_test_distro(ctx, copy=False, compact=True)
+    assert started == ["runner"]

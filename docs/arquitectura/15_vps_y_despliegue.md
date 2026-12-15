@@ -195,14 +195,21 @@ Sin probar contra GitHub: el registro y la baja, en los tres lugares, y el arran
 
 ## 7b. Distro de pruebas
 
-La máquina donde se prueba en Linux (`pruebas.md` de canone): un Debian 13 solo de pruebas, hecho como la de los runners (`runners.create_machine`), una distro de WSL en Windows y un contenedor de `systemd-nspawn` en Linux. Lo que tiene lo instala `plantilla/pruebas/setup.sh` de canone, que se puede repetir. Sus datos son «Distro de pruebas» (`Testing`) y «Carpeta de pruebas», que guarda el disco en `wsl` (`machine` en Linux) y la copia limpia en `clean.tar.gz` (`services/tasks/testing.py`). Son dos botones, como los de los runners: uno crea y actualiza, y otro borra ([ADR-0113](../adr/0113-la-distro-de-pruebas-se-prepara-y-se-borra-desde-consola.md)):
+La máquina donde se prueba en Linux (`pruebas.md` de canone): un Debian 13 solo de pruebas, hecho como la de los runners (`runners.create_machine`), una distro de WSL en Windows y un contenedor de `systemd-nspawn` en Linux. Lo que tiene lo instala `plantilla/pruebas/setup.sh` de canone, que se puede repetir. Sus datos son «Distro de pruebas» (`Testing`), «Carpeta de pruebas», que guarda el disco en `wsl` (`machine` en Linux), y «Carpeta de la copia de pruebas», donde va la copia para restauración, `clean.tar.gz`, por ejemplo en otro disco; vacía, va en «Carpeta de pruebas» (`services/tasks/testing.py`). Son dos botones, como los de los runners: uno crea y actualiza, y otro borra ([ADR-0113](../adr/0113-la-distro-de-pruebas-se-prepara-y-se-borra-desde-consola.md)):
 
 | Botón | Qué hace |
 |---|---|
-| «Preparar distro de pruebas» (`prepare_test_distro`) | Crea la distro si falta. Corre `setup.sh` como root con systemd: en WSL, una distro nueva lo enciende y se reinicia antes; en Linux, arranca el contenedor. Con «Guardar copia limpia», marcada de entrada, la detiene y la exporta a `clean.tar.gz.new`, que reemplaza a la copia anterior solo al terminar |
-| «Borrar distro de pruebas» (`drop_test_distro`) | Pide escribir el nombre y la borra con todo lo que tiene; la copia limpia queda. Con «Volver a crear desde la copia limpia», que corta antes de borrar si no hay copia, la crea de nuevo desde ella: `wsl --import` en Windows, `tar` en el contenedor. Es la forma de volver a cero |
+| «Preparar distro de pruebas» (`prepare_test_distro`) | Crea la distro si falta. Corre `setup.sh` como root con systemd: en WSL, una distro nueva lo enciende y se reinicia antes; en Linux, arranca el contenedor. Con «Crear copia para restauración», marcada de entrada, la detiene y la exporta a `clean.tar.gz.new`, que reemplaza a la copia anterior solo al terminar. Con «Compactar disco (apaga WSL un momento)», solo en Windows, devuelve a Windows lo que el disco ya no usa (abajo) |
+| «Borrar distro de pruebas» (`drop_test_distro`) | Pide escribir el nombre y la borra con todo lo que tiene; la copia queda. Con «Restaurar desde la copia», que corta antes de borrar si no hay copia, la crea de nuevo desde ella: `wsl --import` en Windows, `tar` en el contenedor. Es la forma de volver a cero |
 
-En Windows el disco no se vuelve *sparse* desde Consola: `wsl --manage --set-sparse` falla mientras la máquina virtual de WSL tiene el disco, y la mantiene encendida cualquier otra distro, como la de los runners; solo `wsl --shutdown` lo suelta, y apaga todas. Lo hace `sparseVhd=true` de `[experimental]` en `.wslconfig`, que deja *sparse* todo disco nuevo.
+El disco de una distro de WSL crece y no se achica solo. «Compactar disco» lo achica con `diskpart` (`testing._compact`) ([ADR-0116](../adr/0116-el-disco-de-pruebas-se-compacta-con-diskpart-y-no-es-sparse.md)):
+
+1. Corta si el runner de «Distro de esta PC» corre un job (`Runner.Worker`), para no cortarlo.
+2. Corre `fstrim /` en la distro y apaga WSL con `wsl --shutdown`: `diskpart` solo compacta un disco suelto, y WSL tiene todos los discos mientras corre cualquier distro, desde que `--install` o `--import` los crean y aunque estén detenidas.
+3. Le quita la marca *sparse* (`wsl --manage --set-sparse false`): `diskpart` no compacta un disco *sparse*.
+4. Corre `diskpart` como administrador (`compact vdisk`), y al final, aunque falle, vuelve a encender los runners como pide su modo (`own_runners.start_now`).
+
+Probado con WSL 3.0.5: el disco de `Testing` pasó de 16.4 a 11.7 GB, con 11 GB usados, en 23 segundos. *Sparse* no sirve: un disco *sparse* al que se le escribe y borra 1 GB, con `discard` y `fstrim`, no devolvió espacio ni con WSL encendido ni después de apagarlo, y el de `Testing`, que ya era *sparse*, tampoco. `wsl --manage --set-sparse` además falla con `ERROR_SHARING_VIOLATION` mientras WSL tiene el disco.
 
 Borrar no es una casilla de «Preparar»: un destructivo va en su propio botón, con el nombre escrito para confirmar, como «Desinstalar máquina» de los runners.
 

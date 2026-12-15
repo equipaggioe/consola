@@ -786,14 +786,22 @@ SETTINGS: tuple[Setting, ...] = (
         scope="machine",
         required_by=_TESTING,
     ),
-    # Its disk in `wsl` (`machine` on Linux) and its clean copy in
-    # `clean.tar.gz`.
+    # Its disk in `wsl` (`machine` on Linux), and its copy for restoring
+    # if «Carpeta de la copia de pruebas» is empty.
     Setting(
         "TEST_DIR",
         QT_TRANSLATE_NOOP("settings", "Pruebas"),
         QT_TRANSLATE_NOOP("settings", "Carpeta de pruebas"),
         scope="machine",
         required_by=_TESTING,
+    ),
+    # Where `clean.tar.gz` goes; empty, in «Carpeta de pruebas».
+    Setting(
+        "TEST_COPY_DIR",
+        QT_TRANSLATE_NOOP("settings", "Pruebas"),
+        QT_TRANSLATE_NOOP("settings", "Carpeta de la copia de pruebas"),
+        scope="machine",
+        used_by=_TESTING,
     ),
 )
 

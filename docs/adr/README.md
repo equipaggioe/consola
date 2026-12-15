@@ -123,3 +123,4 @@ La serie se escribió de una vez, al reconstruir la documentación desde el cód
 | [0113](0113-la-distro-de-pruebas-se-prepara-y-se-borra-desde-consola.md) | La distro de pruebas se prepara y se borra desde Consola |
 | [0114](0114-flutter-se-instala-en-una-carpeta-fija-con-la-version-de-stack.md) | Flutter se instala en una carpeta fija, con la versión de stack.md |
 | [0115](0115-un-boton-muestra-el-ultimo-log-del-emulador.md) | Un botón muestra el último log del emulador |
+| [0116](0116-el-disco-de-pruebas-se-compacta-con-diskpart-y-no-es-sparse.md) | El disco de pruebas se compacta con diskpart y no es *sparse* |

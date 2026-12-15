@@ -74,7 +74,8 @@ Formatos, claves y archivos. Lo que **significa** cada uno está en el documento
 | `WINDOWS_RUNNER_USER` | Runner de Windows | Cuenta SSH | `scope='machine'`; de un administrador | | exige |
 | `WINDOWS_RUNNER_KEY` | Runner de Windows | Llave SSH de ~/.ssh | `scope='machine'` | | exige |
 | `TEST_DISTRO` | Pruebas | Distro de pruebas | `scope='machine'`; la distro de WSL en Windows, el contenedor en Linux | `Testing` | exige |
-| `TEST_DIR` | Pruebas | Carpeta de pruebas | `scope='machine'`; el disco en `wsl` (`machine` en Linux) y la copia limpia en `clean.tar.gz` | | exige |
+| `TEST_DIR` | Pruebas | Carpeta de pruebas | `scope='machine'`; el disco en `wsl` (`machine` en Linux), y la copia para restauración si «Carpeta de la copia de pruebas» está vacía | | exige |
+| `TEST_COPY_DIR` | Pruebas | Carpeta de la copia de pruebas | `scope='machine'`; donde va `clean.tar.gz`, por ejemplo en otro disco. Vacía, en «Carpeta de pruebas» | | usa |
 
 Una clave `kind='list'` se edita multilínea y se guarda separada por comas; al leerla, `envfile.split_list` acepta comas y saltos de línea.
 
