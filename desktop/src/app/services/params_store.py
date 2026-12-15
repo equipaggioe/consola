@@ -57,6 +57,9 @@ _THEME_KEY = "@theme"
 # namespace of what DOES stay in QSettings: `scope='machine'`
 # capabilities (`_machine_key`)
 _QSETTINGS_PREFIX = "params"
+# The open tabs of the Consola tab, which holds the machine buttons and
+# belongs to no repo (ADR-0107).
+_CONSOLA_TABS_KEY = f"{_QSETTINGS_PREFIX}/tabs"
 _FLUSH_MS = 500
 
 # normalized repo -> {capability_id: state}. The normalized path is both
@@ -102,15 +105,16 @@ def machine_env() -> dict[str, Any]:
     return {s.key: str(settings.value(f"machine/{s.key}", "") or "") for s in machine_settings()}
 
 
-def task_config(repo_path: str) -> Config:
+def task_config(repo_path: str | None) -> Config:
     """Return the config a task runs with: the repo's plus machine keys.
 
     Machine keys go on top because no repo value can compete:
     `services/envfile.render_config` does not write them to the file.
     The panel's queries and previews read this same one, so they see
-    what the task will.
+    what the task will. `None` is the Consola tab, which has no repo:
+    only the machine keys.
     """
-    config = Config.for_project(repo_path)
+    config = Config() if repo_path is None else Config.for_project(repo_path)
     config.values.update({k: v for k, v in machine_env().items() if v})
     return config
 
@@ -152,7 +156,18 @@ def _read(repo_path: str) -> dict[str, Any]:
     return data
 
 
-def load(repo_path: str, capability_id: str) -> dict[str, Any] | None:
+def _repo(repo_path: str | None, capability_id: str) -> str:
+    """Return the repo a repo button saves in, or stop without one.
+
+    `None` is the Consola tab, which only opens machine buttons: a repo
+    button there has nowhere to save.
+    """
+    if repo_path is None:
+        raise ValueError(f"{capability_id} is a repo button and there is no repo")
+    return repo_path
+
+
+def load(repo_path: str | None, capability_id: str) -> dict[str, Any] | None:
     """Return what is saved for that button in that repo, or None."""
     if _is_machine(capability_id):
         raw = QSettings().value(_machine_key(capability_id), "")
@@ -164,7 +179,7 @@ def load(repo_path: str, capability_id: str) -> dict[str, Any] | None:
             return None
         return state if isinstance(state, dict) else None
 
-    state = _read(repo_path).get(capability_id)
+    state = _read(_repo(repo_path, capability_id)).get(capability_id)
     return state if isinstance(state, dict) else None
 
 
@@ -196,33 +211,50 @@ def save_protection(repo_path: str, state: dict[str, Any]) -> None:
     _schedule()
 
 
-def load_tabs(repo_path: str) -> list[str]:
+def _saved_tabs(repo_path: str | None) -> dict[str, Any] | None:
+    """Return what is saved of the open tabs, or None.
+
+    A repo's in its file; the Consola tab's (`None`), which belongs to
+    no repo, in QSettings, like the machine buttons it opens.
+    """
+    if repo_path is not None:
+        raw = _read(repo_path).get(_TABS_KEY)
+        return raw if isinstance(raw, dict) else None
+    try:
+        raw = json.loads(cast(str, QSettings().value(_CONSOLA_TABS_KEY, "")))
+    except (TypeError, ValueError):
+        return None
+    return raw if isinstance(raw, dict) else None
+
+
+def load_tabs(repo_path: str | None) -> list[str]:
     """Return the `capability_id` of the open action tabs, in order.
 
     Empty if the repo never opened any or the file does not say.
     """
-    raw = _read(repo_path).get(_TABS_KEY)
-    if not isinstance(raw, dict):
-        return []
-    opened = raw.get("open")
+    raw = _saved_tabs(repo_path)
+    opened = None if raw is None else raw.get("open")
     return [str(x) for x in opened] if isinstance(opened, list) else []
 
 
-def load_active_tab(repo_path: str) -> str:
+def load_active_tab(repo_path: str | None) -> str:
     """Return the `capability_id` of the tab that was active, or ""."""
-    raw = _read(repo_path).get(_TABS_KEY)
-    return str(raw.get("active", "")) if isinstance(raw, dict) else ""
+    raw = _saved_tabs(repo_path)
+    return "" if raw is None else str(raw.get("active", ""))
 
 
-def save_tabs(repo_path: str, capability_ids: list[str], active: str) -> None:
+def save_tabs(repo_path: str | None, capability_ids: list[str], active: str) -> None:
     """Save which action tabs stay open, in order, and the active one.
 
     They reopen as they were on the next start (`widgets/tab_panel.py`).
     `active` is "" when the active tab is not an action's.
     """
+    clean = {"open": [str(x) for x in capability_ids], "active": active}
+    if repo_path is None:
+        QSettings().setValue(_CONSOLA_TABS_KEY, json.dumps(clean, ensure_ascii=False))
+        return
     key = _norm(repo_path)
     data = _read(repo_path)
-    clean = {"open": [str(x) for x in capability_ids], "active": active}
     if data.get(_TABS_KEY) == clean:
         return
     data[_TABS_KEY] = clean
@@ -259,7 +291,7 @@ def save_theme(repo_path: str, theme: str) -> None:
     _schedule()
 
 
-def stored_steps(repo_path: str, capability_id: str) -> list[str] | None:
+def stored_steps(repo_path: str | None, capability_id: str) -> list[str] | None:
     """Return the saved active steps.
 
     They compute outside the panel what an action lacks to run without
@@ -275,14 +307,15 @@ def stored_steps(repo_path: str, capability_id: str) -> list[str] | None:
 # --- writing ---
 
 
-def save(repo_path: str, capability_id: str, state: dict[str, Any]) -> None:
+def save(repo_path: str | None, capability_id: str, state: dict[str, Any]) -> None:
     """Save what was chosen for that button in that repo."""
     if _is_machine(capability_id):
         QSettings().setValue(_machine_key(capability_id), json.dumps(state, ensure_ascii=False))
         return
 
-    key = _norm(repo_path)
-    data = _read(repo_path)
+    repo = _repo(repo_path, capability_id)
+    key = _norm(repo)
+    data = _read(repo)
     if data.get(capability_id) == state:
         # a keystroke that changed nothing does not dirty the file
         return

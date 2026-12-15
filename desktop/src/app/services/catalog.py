@@ -1518,7 +1518,11 @@ def load_catalog() -> None:
                     required=True,
                 ),
                 AxisDef(
-                    "dest", [""], "field", label=QT_TRANSLATE_NOOP("catalog", "Carpeta destino")
+                    "dest",
+                    [""],
+                    "field",
+                    label=QT_TRANSLATE_NOOP("catalog", "Carpeta destino"),
+                    required=True,
                 ),
                 AxisDef("branch", [""], "field", label=QT_TRANSLATE_NOOP("catalog", "Rama")),
             ],

@@ -1751,11 +1751,7 @@ DOCS: dict[str, CommandDoc] = {
         ),
         steps=[
             QT_TRANSLATE_NOOP("command_docs", "Corta si no hay URL o si no hay git en el PATH."),
-            QT_TRANSLATE_NOOP(
-                "command_docs",
-                "Toma la carpeta destino escrita; vacía, usa la carpeta que contiene al "
-                "repo abierto.",
-            ),
+            QT_TRANSLATE_NOOP("command_docs", "Corta si no hay carpeta destino."),
             QT_TRANSLATE_NOOP(
                 "command_docs",
                 "Deriva el nombre de la carpeta del último tramo de la URL, sin .git.",

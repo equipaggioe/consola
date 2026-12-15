@@ -1,4 +1,4 @@
-"""The top-level tabs: one per repository."""
+"""The top-level tabs: the brand's and one per repository."""
 
 from __future__ import annotations
 
@@ -31,6 +31,7 @@ from app.services import palettes, params_store, project_store
 from app.services.palettes import Palette
 from app.services.projects import Project
 from app.theme import tint
+from app.widgets.brand_tab import BrandTab
 from app.widgets.project_tab import ProjectTab
 from app.widgets.reorderable_bar import ReorderableBar
 from app.widgets.reorderable_tab import pressed
@@ -125,9 +126,16 @@ class _AddProjectTab(QWidget):
 
 
 class ProjectTabBar(ReorderableBar):
-    """Top level of tabs: one repository per tab and a «+» button."""
+    """Top level of tabs: the brand, one repository per tab and a «+».
+
+    The brand is the tab of the machine buttons (ADR-0107). It goes
+    first and out of `tabs`: it does not move, close or change color.
+    Selecting it leaves no repo active, and `project_selected` gives way
+    to `brand_selected`.
+    """
 
     project_selected = Signal(object)  # Project
+    brand_selected = Signal()
     project_added = Signal(object)  # Project
     project_removed = Signal(object)  # Project
     project_retinted = Signal(object)  # Project: it chose another color
@@ -143,9 +151,19 @@ class ProjectTabBar(ReorderableBar):
         # end.
         self._loading = False
 
-        self.row_layout = QHBoxLayout(self)
-        self.row_layout.setContentsMargins(8, 0, 10, 0)
+        outer = QHBoxLayout(self)
+        outer.setContentsMargins(0, 0, 10, 0)
+        outer.setSpacing(2)
+        self.brand = BrandTab()
+        self.brand.clicked.connect(self.select_brand)
+        outer.addWidget(self.brand)
+        # The repo tabs go in their own row: reordering lays them out
+        # from its first place (`ReorderableBar._relayout_tabs`), which
+        # the brand cannot take.
+        self.row_layout = QHBoxLayout()
+        self.row_layout.setContentsMargins(6, 0, 0, 0)
         self.row_layout.setSpacing(2)
+        outer.addLayout(self.row_layout, 1)
 
         self.add_tab = _AddProjectTab()
         self.add_tab.clicked.connect(self._pick_repo)
@@ -189,9 +207,13 @@ class ProjectTabBar(ReorderableBar):
         finally:
             self._loading = False
         self._persist()
-        # The repo that was selected when Consola closed, or the first.
-        if self.tabs:
-            saved = project_store.load_active()
+        # The tab that was selected when Consola closed: the brand's, or
+        # a repo's, the first if that one is gone or none was saved.
+        # Without repos, the brand's.
+        saved = project_store.load_active()
+        if saved == "" or not self.tabs:
+            self.select_brand()
+        else:
             match = (t for t in self.tabs if project_store.identity(t.project.path) == saved)
             self.select_tab(next(match, self.tabs[0]))
 
@@ -211,8 +233,7 @@ class ProjectTabBar(ReorderableBar):
             return existing
 
         tab = ProjectTab(project)
-        if self._active is not None:
-            tab.set_active_palette(self._active.pal)
+        tab.set_active_palette(self.brand.pal)
         tab.clicked.connect(lambda t=tab: self.select_tab(t))
         tab.close_requested.connect(lambda t=tab: self.remove_tab(t))
         tab.theme_changed.connect(lambda t=tab: self._on_theme_changed(t))
@@ -222,7 +243,7 @@ class ProjectTabBar(ReorderableBar):
         self._refresh_closable()
         self._persist()
         # While loading, `load_projects` selects the saved one last.
-        if select or (self._active is None and not self._loading):
+        if select:
             self.select_tab(tab)
         return tab
 
@@ -230,24 +251,42 @@ class ProjectTabBar(ReorderableBar):
         if tab is self._active:
             # Recoloring the active one repaints the background of ALL
             # tabs.
-            for t in self.tabs:
-                t.set_active_palette(tab.pal)
-            self.add_tab.set_palette(tab.pal)
+            self._paint_bar(tab.pal)
         self._persist()
         self.project_retinted.emit(tab.project)
 
+    def _paint_bar(self, pal: Palette) -> None:
+        """Repaint every tab over the bar of that palette."""
+        for t in self.tabs:
+            t.set_active_palette(pal)
+        self.brand.set_palette(pal)
+        self.add_tab.set_palette(pal)
+        self.update()
+
     def select_tab(self, tab: ProjectTab) -> None:
-        """Select a tab."""
+        """Select a repo's tab."""
         if self._active is tab:
             return
         self._active = tab
+        self.brand.set_active(False)
         for t in self.tabs:
-            t.set_active_palette(tab.pal)
             t.set_active(t is tab)
-        self.add_tab.set_palette(tab.pal)
-        self.update()
+        self._paint_bar(tab.pal)
         project_store.save_active(tab.project)
         self.project_selected.emit(tab.project)
+
+    @Slot()
+    def select_brand(self) -> None:
+        """Select the brand's tab: no repo is active."""
+        if self.brand.is_active:
+            return
+        self._active = None
+        for t in self.tabs:
+            t.set_active(False)
+        self.brand.set_active(True)
+        self._paint_bar(palettes.NEUTRAL)
+        project_store.save_active(None)
+        self.brand_selected.emit()
 
     def select_project(self, project: Project) -> None:
         """Select a project's tab."""
@@ -270,19 +309,17 @@ class ProjectTabBar(ReorderableBar):
         self._refresh_closable()
         self._persist()
         if was_active:
-            # Removing the last repo leaves the bar empty: there is
-            # nowhere to jump to, and MainWindow shows the «add a
-            # repository» screen.
+            # Removing the last repo leaves only the brand.
             self._active = None
             if self.tabs:
                 self.select_tab(self.tabs[min(idx, len(self.tabs) - 1)])
             else:
-                self.add_tab.set_palette(palettes.NEUTRAL)
+                self.select_brand()
         self.project_removed.emit(project)
 
     @property
     def active_project(self) -> Project | None:
-        """Return the active tab's project."""
+        """Return the active tab's project; None with the brand's."""
         return self._active.project if self._active else None
 
     def _refresh_closable(self) -> None:

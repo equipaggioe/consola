@@ -8,7 +8,6 @@ from typing import Any, override
 from PySide6.QtCore import QCoreApplication, QEvent, QSettings, Qt, QTimer, Slot
 from PySide6.QtGui import (
     QCloseEvent,
-    QFont,
     QIcon,
     QKeySequence,
     QMouseEvent,
@@ -22,9 +21,7 @@ from PySide6.QtWidgets import (
     QApplication,
     QFrame,
     QHBoxLayout,
-    QLabel,
     QMainWindow,
-    QPushButton,
     QStackedWidget,
     QVBoxLayout,
     QWidget,
@@ -43,9 +40,8 @@ from app.services.catalog import applicable_ids
 from app.services.envfile import Config
 from app.services.palettes import NEUTRAL, Palette
 from app.services.projects import Project
-from app.services.registry import registry
+from app.services.registry import Capability, registry
 from app.services.repo_logo import RepoLogo
-from app.theme import Fonts
 from app.widgets.action_menu_bar import ActionMenuBar
 from app.widgets.action_search import ActionSearch
 from app.widgets.project_tab_bar import ProjectTabBar
@@ -167,6 +163,11 @@ def _proxied(widget: QWidget) -> QWidget:
     return widget
 
 
+def _machine_ids() -> set[str]:
+    """Return the machine buttons: the brand's tab's (ADR-0107)."""
+    return {cap.id for cap in registry.get_all() if cap.is_machine_wide}
+
+
 class MainWindow(QMainWindow):
     """The main window: repos (level 1) › runs (level 2) › views."""
 
@@ -225,15 +226,15 @@ class MainWindow(QMainWindow):
         self.title_bar.close_requested.connect(self.close)
         # The menu that moves and resizes the window with the keys: the
         # window has no system frame, and the system menu Qt shows on
-        # Alt+Space does not move it.
+        # Alt+Space does not move it. The brand opens it.
         self.window_menu = WindowMenu(self)
-        self.title_bar.menu_requested.connect(self.window_menu.open)
+        self.project_tabs.brand.menu_requested.connect(self.window_menu.open)
         self.main_layout.addWidget(self.title_bar)
 
         # --- Level 2: menu bar and search ---
         self.main_layout.addWidget(self._build_menu_row())
 
-        # --- Body: the active repo's workspace ---
+        # --- Body: the active tab's workspace ---
         self.workspace_stack = QStackedWidget()
         # Indexed by the repo's normalized path, not the object's
         # identity: CPython reuses a freed one's address, so removing a
@@ -241,11 +242,12 @@ class MainWindow(QMainWindow):
         # workspace. The path is a repo's real identity, the same its
         # parameters and `.consola/config.env` save under.
         self.workspaces: dict[str, TabPanel] = {}
-        # There is no factory list of repos (`services/projects.py`):
-        # the first time Consola opens, and each time the last repo
-        # closes, the stack shows this instead of a TabPanel.
-        self.empty_state = self._build_empty_state()
-        self.workspace_stack.addWidget(self.empty_state)
+        # The brand's tab: the machine buttons, which belong to no repo
+        # (ADR-0107). It is also what shows with no repo open: there is
+        # no factory list of repos (`services/projects.py`).
+        self.brand_workspace = TabPanel(None)
+        self.brand_workspace.add_requested.connect(self.project_tabs._pick_repo)
+        self.workspace_stack.addWidget(self.brand_workspace)
 
         self.main_layout.addWidget(self.workspace_stack, 1)
 
@@ -276,6 +278,8 @@ class MainWindow(QMainWindow):
         ]
 
         # --- Connections ---
+        self._connect(self.brand_workspace)
+        self.project_tabs.brand_selected.connect(self._on_brand_selected)
         self.project_tabs.project_selected.connect(self._on_project_selected)
         self.project_tabs.project_added.connect(self._on_project_added)
         self.project_tabs.project_removed.connect(self._on_project_removed)
@@ -298,8 +302,6 @@ class MainWindow(QMainWindow):
         for project in projects:
             self._ensure_workspace(project)
         self.project_tabs.load_projects(projects)
-        if not projects:
-            self._show_empty_state()
 
         self._install_shortcuts()
         self._restore_layout()
@@ -361,63 +363,13 @@ class MainWindow(QMainWindow):
         lay.addWidget(self.action_search, 0, Qt.AlignmentFlag.AlignVCenter)
         return row
 
-    # --- empty state: no repository in tabs ---
-    def _build_empty_state(self) -> QWidget:
-        w = QWidget()
-        theme.CANVAS.on(NEUTRAL).dress(w)
-        lay = QVBoxLayout(w)
-        lay.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        lay.setSpacing(6)
-
-        diamond = QLabel("◇")
-        diamond.setFont(theme.font(Fonts.SIZE_HERO))
-        theme.ACCENT_TEXT.on(NEUTRAL).dress(diamond)
-        diamond.setAlignment(Qt.AlignmentFlag.AlignCenter)
-
-        title = QLabel(QCoreApplication.translate("MainWindow", "SIN REPOSITORIOS ABIERTOS"))
-        heading = theme.font(Fonts.SIZE_XXL, QFont.Weight.Light)
-        heading.setLetterSpacing(QFont.SpacingType.AbsoluteSpacing, Fonts.TITLE_SPACING)
-        title.setFont(heading)
-        title.setAlignment(Qt.AlignmentFlag.AlignCenter)
-
-        subtitle = QLabel(
-            QCoreApplication.translate(
-                "MainWindow", "Añade la carpeta de un proyecto para empezar"
-            )
-        )
-        theme.HINT.on(NEUTRAL).dress(subtitle)
-        subtitle.setAlignment(Qt.AlignmentFlag.AlignCenter)
-
-        add_btn = QPushButton(QCoreApplication.translate("MainWindow", "+  Añadir repositorio"))
-        add_btn.setCursor(Qt.CursorShape.PointingHandCursor)
-        add_btn.setFixedHeight(38)
-        add_btn.setProperty(theme.VARIANT, "primary")
-        add_btn.setFont(theme.font(Fonts.SIZE_SM, QFont.Weight.DemiBold))
-        add_btn.clicked.connect(lambda: self.project_tabs._pick_repo())
-
-        lay.addWidget(diamond, 0, Qt.AlignmentFlag.AlignHCenter)
-        lay.addWidget(title, 0, Qt.AlignmentFlag.AlignHCenter)
-        lay.addWidget(subtitle, 0, Qt.AlignmentFlag.AlignHCenter)
-        lay.addSpacing(16)
-        lay.addWidget(add_btn, 0, Qt.AlignmentFlag.AlignHCenter)
-        return w
-
-    def _show_empty_state(self) -> None:
-        self.workspace_stack.setCurrentWidget(self.empty_state)
-        self.action_menu.set_project_active(False)
-        self.action_search.set_project_active(False)
-        self._refresh_readiness()
-        self._apply_palette(NEUTRAL)
-        self.status_bar.clear()
-        self.status_bar.set_vps(None)
-        self.setWindowTitle("Consola")
-
     # --- shortcuts ---
     def _install_shortcuts(self) -> None:
         """Set the window's shortcuts; none hangs from a menu item."""
         QShortcut(QKeySequence("Ctrl+Tab"), self).activated.connect(lambda: self._cycle(1))
         QShortcut(QKeySequence("Ctrl+Shift+Tab"), self).activated.connect(lambda: self._cycle(-1))
         QShortcut(QKeySequence("Ctrl+T"), self).activated.connect(self.project_tabs._pick_repo)
+        QShortcut(QKeySequence("Ctrl+0"), self).activated.connect(self.project_tabs.select_brand)
         QShortcut(QKeySequence("Ctrl+L"), self).activated.connect(
             lambda: self.action_search.box.setFocus()
         )
@@ -438,16 +390,12 @@ class MainWindow(QMainWindow):
             )
 
     def _press_run(self, *, dry_run: bool) -> None:
-        # Press Run or Simulacro in the active repo's active tab.
-        workspace = self.current_workspace
-        if workspace is not None:
-            workspace.press_run(dry_run=dry_run)
+        # Press Run or Simulacro in the active workspace's active tab.
+        self.current_workspace.press_run(dry_run=dry_run)
 
     def _cycle_tab(self, step: int) -> None:
-        # Go to the next or previous action tab of the active repo.
-        workspace = self.current_workspace
-        if workspace is not None:
-            workspace.cycle_tab(step)
+        # Go to the next or previous action tab of the active workspace.
+        self.current_workspace.cycle_tab(step)
 
     def _select_nth(self, i: int) -> None:
         tabs = self.project_tabs.tabs
@@ -455,20 +403,33 @@ class MainWindow(QMainWindow):
             self.project_tabs.select_tab(tabs[i])
 
     def _cycle(self, delta: int) -> None:
+        # The brand's tab is the first of the row.
         tabs = self.project_tabs.tabs
-        if not tabs:
-            return
         current = self.project_tabs._active
-        i = tabs.index(current) if current in tabs else 0
-        self.project_tabs.select_tab(tabs[(i + delta) % len(tabs)])
+        i = 0 if current is None else tabs.index(current) + 1
+        n = (i + delta) % (len(tabs) + 1)
+        if n == 0:
+            self.project_tabs.select_brand()
+        else:
+            self.project_tabs.select_tab(tabs[n - 1])
 
     # --- workspaces ---
+    def _connect(self, workspace: TabPanel) -> None:
+        """Listen to what each workspace tells, the brand's included."""
+        workspace.params_changed.connect(self._on_params_changed)
+        workspace.machine_changed.connect(self.status_bar.refresh_tools)
+        workspace.favorite_changed.connect(self._on_favorites_changed)
+        workspace.sections_changed.connect(self._on_sections_changed)
+        workspace.machine_saved.connect(self._on_machine_saved)
+        workspace.repo_ready.connect(self.project_tabs.open_path)
+
     def _ensure_workspace(self, project: Project) -> TabPanel:
         key = project_store.identity(project.path)
         workspace = self.workspaces.get(key)
         if workspace is None:
             workspace = TabPanel(project)
-            workspace.env_panel.saved.connect(self._on_env_saved)
+            self._connect(workspace)
+            workspace.config_saved.connect(self._on_env_saved)
 
             def on_protection(_state: dict[str, Any], w: TabPanel = workspace) -> None:
                 self._on_protection_changed(w)
@@ -476,23 +437,30 @@ class MainWindow(QMainWindow):
             def on_logo(logo: RepoLogo, p: str = project.path) -> None:
                 self._on_logo_changed(p, logo)
 
-            workspace.security_panel.changed.connect(on_protection)
-            workspace.params_changed.connect(self._on_params_changed)
-            workspace.machine_changed.connect(self.status_bar.refresh_tools)
-            workspace.favorite_changed.connect(self._on_favorites_changed)
-            workspace.sections_changed.connect(self._on_sections_changed)
-            workspace.machine_saved.connect(self._on_machine_saved)
-            workspace.repo_ready.connect(self.project_tabs.open_path)
+            workspace.protection_changed.connect(on_protection)
             workspace.logo_changed.connect(on_logo)
             self.workspaces[key] = workspace
             self.workspace_stack.addWidget(workspace)
         return workspace
 
+    def _all_workspaces(self) -> list[TabPanel]:
+        """Return the brand's workspace and every repo's."""
+        return [self.brand_workspace, *self.workspaces.values()]
+
     @property
-    def current_workspace(self) -> TabPanel | None:
-        """Return the active repo's workspace, if any."""
+    def current_workspace(self) -> TabPanel:
+        """Return the workspace of the active tab, repo or brand."""
         w = self.workspace_stack.currentWidget()
-        return w if isinstance(w, TabPanel) else None
+        if not isinstance(w, TabPanel):
+            raise RuntimeError("the workspace stack shows no workspace")
+        return w
+
+    def _repo_workspace(self) -> TabPanel | None:
+        """Return the active repo's workspace; None on the brand's."""
+        project = self.project_tabs.active_project
+        if project is None:
+            return None
+        return self.workspaces.get(project_store.identity(project.path))
 
     # --- frameless window: move, maximize, resize ---
     @Slot()
@@ -579,7 +547,7 @@ class MainWindow(QMainWindow):
         ids = favorites.favorite_ids()
         self.action_menu.set_favorites(ids)
         self.action_search.set_favorites(ids)
-        for workspace in self.workspaces.values():
+        for workspace in self._all_workspaces():
             workspace.refresh_favorite_stars()
 
     # --- reactions ---
@@ -613,8 +581,6 @@ class MainWindow(QMainWindow):
         # session: what is pending goes down to the repo and the cache
         # is released.
         params_store.forget(project.path)
-        if not self.project_tabs.tabs:
-            self._show_empty_state()
 
     @override
     def closeEvent(self, event: QCloseEvent) -> None:
@@ -634,18 +600,29 @@ class MainWindow(QMainWindow):
         settings = QSettings()
         settings.setValue(_GEOMETRY_KEY, self.saveGeometry())
         settings.setValue(_STATE_KEY, self.saveState())
-        for workspace in self.workspaces.values():
+        for workspace in self._all_workspaces():
             workspace.shutdown()
         self.status_bar.shutdown()
         super().closeEvent(event)
+
+    @Slot()
+    def _on_brand_selected(self) -> None:
+        """Show the brand's tab: only the machine buttons (ADR-0107)."""
+        self.workspace_stack.setCurrentWidget(self.brand_workspace)
+        machine = _machine_ids()
+        self.action_menu.set_applicable(machine)
+        self.action_search.set_applicable(machine)
+        self._refresh_readiness()
+        self._apply_palette(NEUTRAL)
+        self.status_bar.clear()
+        self.status_bar.set_vps(None)
+        self.setWindowTitle("Consola")
 
     @Slot(object)
     def _on_project_selected(self, project: Project) -> None:
         workspace = self._ensure_workspace(project)
         self.workspace_stack.setCurrentWidget(workspace)
 
-        self.action_menu.set_project_active(True)
-        self.action_search.set_project_active(True)
         self._refresh_applicable(project)
         self._refresh_readiness()
         self._apply_palette(palettes.get(project.theme))
@@ -663,7 +640,11 @@ class MainWindow(QMainWindow):
         when running (`TabPanel._guard`): the indicator cannot say
         one thing and the guard apply another.
         """
-        self.status_bar.set_protection(workspace.security_panel.state())
+        state = workspace.protection()
+        if state is None:
+            self.status_bar.clear()
+        else:
+            self.status_bar.set_protection(state)
 
     def _on_protection_changed(self, workspace: TabPanel) -> None:
         if workspace is self.current_workspace:
@@ -676,9 +657,21 @@ class MainWindow(QMainWindow):
         It is a click on a padlock of the status bar (`ADR-0018` §4).
         The panel saves it and tells the bar, which redraws the padlock.
         """
-        workspace = self.current_workspace
+        workspace = self._repo_workspace()
         if workspace is not None:
-            workspace.security_panel.toggle(target_id)
+            workspace.toggle_protection(target_id)
+
+    def _workspace_for(self, capability: Capability) -> TabPanel | None:
+        """Return where a button opens.
+
+        A machine button opens in the brand's tab, which it selects:
+        the search finds it from a repo's tab too (ADR-0107). A repo
+        button opens in the active repo's.
+        """
+        if capability.is_machine_wide:
+            self.project_tabs.select_brand()
+            return self.brand_workspace
+        return self._repo_workspace()
 
     @Slot(str)
     def _on_action_requested(self, capability_id: str) -> None:
@@ -687,16 +680,16 @@ class MainWindow(QMainWindow):
         Running is pressing Run in the parameters panel.
         """
         capability = registry.get_capability(capability_id)
-        workspace = self.current_workspace
-        if capability and workspace is not None:
+        workspace = None if capability is None else self._workspace_for(capability)
+        if capability is not None and workspace is not None:
             workspace.open_tab(capability)
 
     @Slot(str)
     def _on_run_requested(self, capability_id: str) -> None:
         """Open the tab and run at once: the search's ▶ button."""
         capability = registry.get_capability(capability_id)
-        workspace = self.current_workspace
-        if capability and workspace is not None:
+        workspace = None if capability is None else self._workspace_for(capability)
+        if capability is not None and workspace is not None:
             workspace.quick_run(capability)
 
     def _refresh_applicable(self, project: Project) -> None:
@@ -705,11 +698,14 @@ class MainWindow(QMainWindow):
         It recomputes on changing tab and not at startup: what decides
         is what is inside THAT repo
         (`services/catalog.py::applicable_ids`), and two repos on the
-        bar need not match.
+        bar need not match. The menus leave out the machine buttons,
+        which are the brand's tab's; the search offers them too, and
+        opens them there (ADR-0107).
         """
-        ids = applicable_ids(project.path)
-        self.action_menu.set_applicable(ids)
-        self.action_search.set_applicable(ids)
+        machine = _machine_ids()
+        repo = applicable_ids(project.path) - machine
+        self.action_menu.set_applicable(repo)
+        self.action_search.set_applicable(repo | machine)
 
     def _refresh_readiness(self) -> None:
         """Recount which actions can run now on the active repo.
@@ -744,7 +740,7 @@ class MainWindow(QMainWindow):
 
         Chosen from one repo, it holds for all.
         """
-        for workspace in self.workspaces.values():
+        for workspace in self._all_workspaces():
             workspace.apply_section_visibility()
 
     @Slot()
@@ -754,7 +750,7 @@ class MainWindow(QMainWindow):
         They hold for every repo: each repo's machine section shows the
         new values, and its steps check against them.
         """
-        for workspace in self.workspaces.values():
+        for workspace in self._all_workspaces():
             workspace.reload_machine()
         self._refresh_readiness()
 

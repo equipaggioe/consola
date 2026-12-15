@@ -21,7 +21,7 @@ Hoy están vinculadas todas. `dev_env` no se vincula: declara `stub=False` a man
 | `steps` | Las casillas de una compuesta. Sin `steps`, la capacidad es un paso obligatorio y no se dibuja la sección |
 | `composed_of` | **Documentación**: de qué botones está hecho este botón. No deriva casillas |
 | `level` | `'C'` a mano cuando una compuesta no publica sus pasos; si no, se deduce de `steps`/`composed_of` |
-| `scope` | `repo` o `machine` ([ADR-0064](../adr/0064-consola-se-ignora-con-su-propio-gitignore.md)) |
+| `scope` | `repo` o `machine` ([ADR-0064](../adr/0064-consola-se-ignora-con-su-propio-gitignore.md)). Un botón `machine` se abre en la pestaña de la marca, y uno `repo`, en la de su repo ([12](12_interfaz.md) §1, [ADR-0107](../adr/0107-la-marca-es-la-pestana-de-los-botones-de-la-maquina.md)) |
 | `hidden` | Existe como paso o como acción de la interfaz, no como botón |
 | `requires_repo` | Sin esa característica del repo, el botón no existe |
 | `opens_repo` | Lo que entrega es una carpeta de repo: la ventana la abre como pestaña ([ADR-0035](../adr/0035-clonar-abre-el-repo.md)) |

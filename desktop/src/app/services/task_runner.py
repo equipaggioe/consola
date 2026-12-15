@@ -45,7 +45,7 @@ class TaskRunner(QThread):
     def __init__(
         self,
         capability_id: str,
-        project: Project,
+        project: Project | None,
         func: Callable[..., Any],
         kwargs: dict[str, Any],
         parent: QObject | None = None,
@@ -117,7 +117,7 @@ class TaskRunner(QThread):
         ctx = TaskContext(
             capability_id=self._capability_id,
             project=self._project,
-            config=params_store.task_config(self._project.path),
+            config=params_store.task_config(None if self._project is None else self._project.path),
             log_sink=lambda msg, level: self.logged.emit(msg, level),
             ask_sink=self._ask,
             note_sink=lambda entry: self.noted.emit(entry),

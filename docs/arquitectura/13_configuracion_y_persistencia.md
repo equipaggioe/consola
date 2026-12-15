@@ -8,7 +8,7 @@ Tres archivos, y de quién es la decisión decide en cuál cae ([ADR-0064](../ad
 |---|---|---|
 | `<repo>/.consola/config.env` | **Datos que las tareas leen**: la IP, el usuario, los argumentos de `install.py` y las credenciales | Es lo que un paso consume para hacer su trabajo |
 | `<repo>/.consola/params.json` | **Decisiones de la consola sobre ese repo**: lo marcado en cada botón, los seguros, las pestañas abiertas | Ningún paso lee un `PROTECT_*` ni una casilla; son decisiones, no datos |
-| `QSettings` | **Lo de esta máquina**: los valores de las claves `scope='machine'` (la «configuración de la máquina», como `CANONE_DIR`), qué repos están en pestañas, las favoritas, las secciones ocultas, las abiertas o plegadas, el ancho de la columna derecha, los parámetros de las acciones `scope='machine'` | Un repo no puede opinar sobre dónde va el SDK de Android ni sobre qué hay en tu barra |
+| `QSettings` | **Lo de esta máquina**: los valores de las claves `scope='machine'` (la «configuración de la máquina», como `CANONE_DIR`), qué repos están en pestañas, las favoritas, las secciones ocultas, las abiertas o plegadas, el ancho de la columna derecha, los parámetros de las acciones `scope='machine'` y las pestañas abiertas de la marca | Un repo no puede opinar sobre dónde va el SDK de Android ni sobre qué hay en tu barra |
 
 `QSettings` es un archivo INI en los dos sistemas, `%APPDATA%\Equipaggio\Consola.ini` en Windows y `~/.config/Equipaggio/Consola.ini` en Linux, y no el registro de Windows: `main.py` fija el formato antes de crear la ventana. Las claves de máquina se editan solo en la sección «Configuración de la máquina» (`widgets/machine_panel.py`): el formulario de Configuración del repo no las muestra, y no van a `config.env`. `EnvPanel.values` las suma desde `QSettings`, así que la validación de cada paso las ve. Al guardarlas, `MainWindow._on_machine_saved` vuelve a leerlas en cada repo abierto, sin tocar lo que el repo no guardó.
 
@@ -73,7 +73,7 @@ Leerlo nunca toca `os.environ`: una tarea no puede pisarle el entorno a las otra
 
 ## 5. Los repos en pestañas
 
-`QSettings` guarda en `projects/list` la lista de repos abiertos, en orden: ruta y nombre (`services/project_store.py`). Añadir, quitar y reordenar sobreviven al reinicio. En `projects/active` guarda el repo de la pestaña seleccionada, que se vuelve a seleccionar al arrancar; si ya no está abierto, se selecciona el primero. Va aquí y no en un repo porque un repo no puede saber que está en tu barra.
+`QSettings` guarda en `projects/list` la lista de repos abiertos, en orden: ruta y nombre (`services/project_store.py`). Añadir, quitar y reordenar sobreviven al reinicio. En `projects/active` guarda el repo de la pestaña seleccionada, o nada si era la de la marca, y esa pestaña se vuelve a seleccionar al arrancar. Si el repo ya no está abierto, o no hay nada guardado, se selecciona el primero; sin repos, la marca (`ProjectTabBar.load_projects`). Va aquí y no en un repo porque un repo no puede saber que está en tu barra.
 
 El **color no está en esa lista**: es una decisión sobre ese repo, así que vive en su `params.json` bajo `@theme` y viaja con él. Se guarda la clave del tema de `brand/tokens/` (`services/palettes.py`, [ADR-0092](../adr/0092-el-tema-de-color-se-elige-por-repo-y-viaja-con-el.md)), no un hex, para poder cambiar un tono sin repintar a mano lo ya guardado. Un repo sin tema guardado —recién clonado, o abierto antes de que hubiera temas— recibe al cargar el primer tema libre y se le escribe en el acto.
 

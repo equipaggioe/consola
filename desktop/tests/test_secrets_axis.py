@@ -48,16 +48,24 @@ def write(repo: Path, **values: str) -> None:
     envfile.save_config(str(repo), values, fields.field_settings(repo / "server"))
 
 
-def opened(project: Project, qtbot: QtBot) -> ParamsPanel:
-    """Return the panel of «Cargar credenciales», its query answered."""
+def with_form(project: Project, qtbot: QtBot) -> tuple[ParamsPanel, EnvPanel]:
+    """Return the panel of «Cargar credenciales», its query answered.
+
+    With the repo's form it takes its fields from.
+    """
     capability = registry.get_capability("load_credentials")
     assert capability is not None
     env_panel = EnvPanel(project)
     qtbot.addWidget(env_panel)
-    panel = ParamsPanel(capability, project, env_panel)
+    panel = ParamsPanel(capability, project, env_panel.label_width, env_panel.fields)
     qtbot.addWidget(panel)
     qtbot.waitUntil(lambda: not panel._loading, timeout=10000)
-    return panel
+    return panel, env_panel
+
+
+def opened(project: Project, qtbot: QtBot) -> ParamsPanel:
+    """Return the panel of «Cargar credenciales», its query answered."""
+    return with_form(project, qtbot)[0]
 
 
 def test_each_random_secret_has_its_box_with_its_state(project: Project, qtbot: QtBot) -> None:
@@ -104,8 +112,7 @@ def test_a_repo_without_them_does_not_block(project: Project, qtbot: QtBot) -> N
 
 def test_the_form_shows_the_fields_it_loads(project: Project, qtbot: QtBot) -> None:
     """With the tab open, each field of Settings shows its row."""
-    panel = opened(project, qtbot)
-    form = panel.env_panel
+    panel, form = with_form(project, qtbot)
     form.filter_for(panel.relevant_keys())
     for key in ("CONTACT", "HEALTH_TOKEN", "REFRESH_KEY", "VAPID_KEY"):
         assert form.rows[key].isVisibleTo(form)
@@ -113,9 +120,9 @@ def test_the_form_shows_the_fields_it_loads(project: Project, qtbot: QtBot) -> N
 
 def test_fields_read_by_their_label(project: Project, qtbot: QtBot) -> None:
     """The row and the box say what it is, not the field's name."""
-    panel = opened(project, qtbot)
-    assert panel.env_panel.rows["HEALTH_TOKEN"].label.text() == "Token de salud"
-    assert panel.env_panel.rows["HEALTH_TOKEN"].label.toolTip() == "HEALTH_TOKEN"
+    panel, form = with_form(project, qtbot)
+    assert form.rows["HEALTH_TOKEN"].label.text() == "Token de salud"
+    assert form.rows["HEALTH_TOKEN"].label.toolTip() == "HEALTH_TOKEN"
     assert panel._checks["generate"]["health_token"].text() == "Token de salud · con valor"
 
 

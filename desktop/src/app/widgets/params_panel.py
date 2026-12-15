@@ -36,9 +36,8 @@ from app.services.catalog import (
 from app.services.palettes import Palette
 from app.services.projects import Project
 from app.services.registry import AxisDef, Capability, Step, registry
-from app.services.settings import names, relevant_keys_for, required_keys_for
+from app.services.settings import Setting, names, relevant_keys_for, required_keys_for
 from app.theme import Colors, Fonts, Metrics
-from app.widgets.env_panel import EnvPanel
 from app.widgets.favorite_star import FavoriteStar
 from app.widgets.grow_field import GrowField
 
@@ -91,22 +90,32 @@ class ParamsPanel(QWidget):
     def __init__(
         self,
         capability: Capability,
-        project: Project,
-        env_panel: EnvPanel,
+        project: Project | None,
+        label_width: int,
+        repo_fields: tuple[Setting, ...],
         parent: QWidget | None = None,
     ) -> None:
-        """Build the panel from the capability and what is saved."""
+        """Build the panel from the capability and what is saved.
+
+        `project` is None in the Consola tab, which opens the machine
+        buttons and has no repo (ADR-0107). `label_width` and
+        `repo_fields` come from «Configuración del repo»
+        (`EnvPanel.label_width`, `EnvPanel.fields`).
+        """
         super().__init__(parent)
+        # The repo's folder, or None without one: what the services
+        # take to look at it and to save in it.
+        self.root = None if project is None else project.path
         # Discovered axes resolve against THIS repo, not the catalog:
         # the list of apps comes from looking at the folders (ADR-0006).
         # A copy of the axes of its own: discovered and machine axes
         # fill on this capability, and the global catalog stays
         # untouched.
-        base = for_project(capability, project.path)
+        base = for_project(capability, self.root)
         self.capability = replace(base, axes=[replace(a) for a in base.axes])
-        self.project = project
-        self.pal = palettes.get(project.theme)
-        self.env_panel = env_panel
+        self.pal = palettes.NEUTRAL if project is None else palettes.get(project.theme)
+        self.label_width = label_width
+        self.repo_fields = repo_fields
         # On the copy resolved for THIS repo, not the catalog's: it is
         # the one already left without the steps that do not exist here
         # (migrations in a repo without them).
@@ -175,7 +184,7 @@ class ParamsPanel(QWidget):
 
         # What was chosen last time for this button IN THIS repo wins
         # over the defaults; with nothing saved, those above stay.
-        self.apply_state(params_store.load(self.project.path, self.capability.id))
+        self.apply_state(params_store.load(self.root, self.capability.id))
         self._restoring = False
         self._refresh_summary()
         if self._asks():
@@ -195,8 +204,8 @@ class ParamsPanel(QWidget):
         self._refresh_summary()
         self._loader = AxesLoader(
             self.capability,
-            params_store.task_config(self.project.path),
-            self.project.path,
+            params_store.task_config(self.root),
+            self.root or "",
             refresh,
             self,
         )
@@ -206,7 +215,7 @@ class ParamsPanel(QWidget):
     @Slot(dict)
     def _on_machine_ready(self, resolved: dict[str, Any]) -> None:
         """Fill the lists the query feeds, keeping what was chosen."""
-        saved = params_store.load(self.project.path, self.capability.id)
+        saved = params_store.load(self.root, self.capability.id)
         # Before filling: an axis left empty says «no hay ninguno», not
         # «leyendo el catálogo…», which nothing would replace.
         self._loading = False
@@ -352,7 +361,7 @@ class ParamsPanel(QWidget):
         label = QLabel(text)
         # The label names the field for assistive technology.
         label.setBuddy(field)
-        label.setFixedWidth(self.env_panel.label_width)
+        label.setFixedWidth(self.label_width)
         # With `wordWrap` a label longer than the column breaks in two
         # instead of pushing the field to the right.
         label.setWordWrap(True)
@@ -827,8 +836,8 @@ class ParamsPanel(QWidget):
             key,
             axis.enabled_if,
             self.capability.kwargs_from(self.payload()),
-            params_store.task_config(self.project.path),
-            self.project.path,
+            params_store.task_config(self.root),
+            self.root or "",
         )
         thread.ready.connect(self._on_checked)
         _keep(thread)
@@ -1007,7 +1016,7 @@ class ParamsPanel(QWidget):
             line = QHBoxLayout()
             name = QLabel(label)
             name.setFont(theme.font(Fonts.SIZE_SM))
-            name.setFixedWidth(self.env_panel.label_width)
+            name.setFixedWidth(self.label_width)
             name.setWordWrap(True)
             shown = QLabel(value)
             shown.setFont(theme.font(Fonts.SIZE_SM))
@@ -1322,7 +1331,7 @@ class ParamsPanel(QWidget):
         # failed) says nothing of what is chosen: what is saved stays.
         # Saving its emptiness erased it, and when values came nothing
         # was restored.
-        saved = params_store.load(self.project.path, self.capability.id) or {}
+        saved = params_store.load(self.root, self.capability.id) or {}
         for axis in self.capability.axes:
             if not (axis.is_queried and not axis.values):
                 continue
@@ -1334,14 +1343,13 @@ class ParamsPanel(QWidget):
                     # With nothing saved, the default wins when its
                     # values arrive.
                     state[bucket].pop(axis.name, None)
-        params_store.save(self.project.path, self.capability.id, state)
+        params_store.save(self.root, self.capability.id, state)
         self.params_changed.emit()
 
     def payload(self) -> dict[str, Any]:
         """Return what the run needs, grouped by control type."""
         return {
             "capability_id": self.capability.id,
-            "project": self.project.name,
             "variants": {name: self.selection(name) for name in self._checks},
             "steps": [s.id for s in self.active_steps()],
             "options": {name: self._option_payload(name) for name in self._options},
@@ -1411,7 +1419,7 @@ class ParamsPanel(QWidget):
         """
         needed = set(relevant_keys_for(self.capability.id))
         if self.capability.id in fields.READ_BY:
-            needed |= {setting.key for setting in self.env_panel.fields}
+            needed |= {setting.key for setting in self.repo_fields}
         for axis in self.capability.axes:
             chosen = self.selection(axis.name) + self.option_values(axis.name)
             needed |= axis.keys_for(chosen)
@@ -1439,7 +1447,8 @@ class ParamsPanel(QWidget):
         for step in self.active_steps():
             needed |= step.requires_env
             needed |= set(required_keys_for(step.id))
-        cfg = envfile.Config(self._env, repo_name=envfile.repo_name_of(self.project.path))
+        name = "" if self.root is None else envfile.repo_name_of(self.root)
+        cfg = envfile.Config(self._env, repo_name=name)
         return sorted(k for k in needed if not cfg.get(k))
 
     def blockers(self) -> list[str]:

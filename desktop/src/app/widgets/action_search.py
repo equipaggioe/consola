@@ -117,23 +117,17 @@ class ActionSearch(QWidget):
             row.set_favorite(row.capability_id in ids)
 
     def set_applicable(self, ids: set[str]) -> None:
-        """Set which actions make sense in the open repo.
+        """Set which actions the search offers in the active tab.
 
-        They come from `services/catalog.py::applicable_ids`, and apply
-        when filtering, along with the typed text.
+        In a repo's, those that make sense in it
+        (`services/catalog.py::applicable_ids`) and the machine buttons,
+        which open in the brand's tab; in the brand's, only the machine
+        buttons (ADR-0107). They apply when filtering, along with the
+        typed text.
         """
         self._applicable = set(ids)
         if self.box.text().strip():
             self._on_text(self.box.text())
-
-    def set_project_active(self, active: bool) -> None:
-        """With no repo in tabs there is nothing to run on.
-
-        Like the group menus, the search turns off.
-        """
-        self.box.setEnabled(active)
-        if not active:
-            self.box.clear()
 
     def _restyle_box(self) -> None:
         theme.SEARCH_FIELD.on(self.pal).dress(self.box, fill=False)

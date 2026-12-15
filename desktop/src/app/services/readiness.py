@@ -11,7 +11,7 @@ from app.services.registry import AxisDef, Capability, registry
 from app.services.settings import required_keys_for
 
 
-def missing_keys(capability: Capability, env: dict[str, str], repo_path: str) -> list[str]:
+def missing_keys(capability: Capability, env: dict[str, str], repo_path: str | None) -> list[str]:
     """Return what an action lacks to run without opening the tab.
 
     Running at once, the search's ▶ button, uses the parameters saved
@@ -24,6 +24,8 @@ def missing_keys(capability: Capability, env: dict[str, str], repo_path: str) ->
     (`SERVER_DIR='server'`) or a dynamic one (`DB_USER` from the repo's
     name) resolves by itself when running. Looking at the field's raw
     text, ▶ marked it as missing while the panel accepted it.
+
+    `repo_path` is None for a machine button, which looks at no repo.
     """
     active = params_store.stored_steps(repo_path, capability.id)
     # Steps this repo lacks, such as the migrations of a repo without
@@ -44,7 +46,8 @@ def missing_keys(capability: Capability, env: dict[str, str], repo_path: str) ->
             continue
         needed |= step.requires_env
         needed |= set(required_keys_for(step.id))
-    config = envfile.Config(env, repo_name=envfile.repo_name_of(repo_path))
+    name = "" if repo_path is None else envfile.repo_name_of(repo_path)
+    config = envfile.Config(env, repo_name=name)
     return [k for k in needed if not config.get(k)]
 
 
@@ -61,15 +64,20 @@ def _chosen(axis: AxisDef, state: dict[str, Any]) -> list[str]:
 def ready_ids(project: Project | None) -> set[str]:
     """Return the ids of the actions that can run now on `project`.
 
-    They use its saved `.consola/config.env` and saved parameters. The ▶
+    A machine button asks nothing of a repo: it counts with the machine
+    keys and its saved parameters, on any tab and on the Consola one
+    (`None`, ADR-0107). A repo button counts with the repo's saved
+    `.consola/config.env` and parameters, and only with a repo. The ▶
     of each row of the menu bar search shows it.
-
-    With no repo open nothing is ready, not even actions that ask for no
-    key: there is nothing to run them on. Counting them left the menu
-    with 22 actions marked ready while their menus were disabled.
     """
+    machine = params_store.machine_env()
+    ready = {
+        cap.id
+        for cap in registry.get_all()
+        if cap.is_machine_wide and not missing_keys(cap, machine, None)
+    }
     if project is None:
-        return set()
+        return ready
     env = envfile.load_config(project.path)
     path = project.path
     # All capabilities resolve against the SAME repo, and each one
@@ -77,8 +85,10 @@ def ready_ids(project: Project | None) -> set[str]:
     # (`services/targets.py`).
     with targets.one_scan():
         applicable = applicable_ids(path)
-        return {
+        return ready | {
             cap.id
             for cap in registry.get_all()
-            if cap.id in applicable and not missing_keys(cap, env, path)
+            if not cap.is_machine_wide
+            and cap.id in applicable
+            and not missing_keys(cap, env, path)
         }

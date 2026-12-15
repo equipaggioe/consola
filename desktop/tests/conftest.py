@@ -44,7 +44,6 @@ class ConsolaScreen:
         self._window = window
         self._qtbot = qtbot
         workspace = window.current_workspace
-        assert workspace is not None
         self._workspace = workspace
         self.bands: Sequence[QWidget] = [
             window.title_bar,
@@ -57,6 +56,7 @@ class ConsolaScreen:
         ]
         view = workspace.current_view()
         assert view is not None
+        assert workspace.env_panel is not None
         notice = workspace.env_panel.notice
         self.status_changes: Sequence[tuple[str, Callable[[], None]]] = [
             ("lo que hace Guardar", lambda: notice.emit("Guardado", "ok")),
@@ -120,7 +120,6 @@ def screen(
     repo.mkdir()
     window.project_tabs.open_path(str(repo))
     workspace = window.current_workspace
-    assert workspace is not None
     opened = [
         capability
         for capability_id in sorted(applicable_ids(str(repo)))

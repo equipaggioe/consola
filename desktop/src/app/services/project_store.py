@@ -134,14 +134,20 @@ def save(projects: list[Project]) -> None:
     )
 
 
-def save_active(project: Project) -> None:
-    """Save which repo's tab is selected."""
-    QSettings().setValue(_ACTIVE_KEY, identity(project.path))
+def save_active(project: Project | None) -> None:
+    """Save which repo's tab is selected; None is the brand's."""
+    QSettings().setValue(_ACTIVE_KEY, "" if project is None else identity(project.path))
 
 
-def load_active() -> str:
-    """Return the identity of the repo selected last time, or ""."""
-    return str(QSettings().value(_ACTIVE_KEY, ""))
+def load_active() -> str | None:
+    """Return the identity of the repo selected last time.
+
+    Empty if it was the brand's tab, and None if nothing was saved yet.
+    """
+    settings = QSettings()
+    if not settings.contains(_ACTIVE_KEY):
+        return None
+    return str(settings.value(_ACTIVE_KEY, ""))
 
 
 def clear() -> None:

@@ -39,7 +39,7 @@ def opened(cap_id: str, tmp_path: Path, qtbot: QtBot) -> ParamsPanel:
     project = Project("demo", str(repo), next(iter(palettes.THEMES)))
     env_panel = EnvPanel(project)
     qtbot.addWidget(env_panel)
-    panel = ParamsPanel(capability(cap_id), project, env_panel)
+    panel = ParamsPanel(capability(cap_id), project, env_panel.label_width, env_panel.fields)
     qtbot.addWidget(panel)
     qtbot.waitUntil(lambda: not panel._loading, timeout=10000)
     return panel

@@ -78,15 +78,15 @@ class ActionMenuBar(QMenuBar):
         self._blocks: dict[QMenu, list[tuple[QAction | None, list[str]]]] = {}
         self._favorites: set[str] = favorites.favorite_ids()
         self._only_favorites = favorites.only_favorites()
-        # What makes sense in the open repo
-        # (`services/catalog.py::applicable_ids`). None = no repo yet:
-        # nothing is filtered.
+        # What makes sense in the active tab: the open repo's buttons
+        # (`services/catalog.py::applicable_ids`), or the machine's in
+        # the brand's (ADR-0107). None = no tab chosen yet: nothing is
+        # filtered.
         self._applicable: set[str] | None = None
 
         self._build_action_menus()
         self._build_view_menu()
 
-        self.set_project_active(False)
         self._apply_filters()
 
     # --- palette ---
@@ -271,19 +271,12 @@ class ActionMenuBar(QMenuBar):
             action.blockSignals(False)
 
     # --- state ---
-    def set_project_active(self, active: bool) -> None:
-        """Enable or disable the action menus.
-
-        With no repo in tabs there is nothing to run on: the action
-        menus are disabled whole, like the search.
-        """
-        for menu in self._group_menus:
-            menu.setEnabled(active)
-
     def set_applicable(self, ids: set[str]) -> None:
-        """Set which actions make sense in the open repo.
+        """Set which actions the menus carry in the active tab.
 
-        Those that do not, such as «Migrar» in a repo without
+        In a repo's, those that make sense in it, without the machine
+        buttons; in the brand's, only the machine buttons (ADR-0107).
+        Those that do not make sense, such as «Migrar» in a repo without
         migrations, leave the menu whole and do not stay amber: they
         lack no datum but something to act on (ADR-0007). A group left
         with none disappears from the bar, as with «solo favoritos».

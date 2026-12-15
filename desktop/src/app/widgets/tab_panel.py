@@ -1,4 +1,4 @@
-"""The workspace of one repository, with its tabs and right column."""
+"""The workspace of one repository, or of the machine buttons."""
 
 from __future__ import annotations
 
@@ -68,7 +68,7 @@ from app.widgets.accordion_section import AccordionSection
 from app.widgets.command_info_panel import CommandInfoPanel
 from app.widgets.console_view import ConsoleView
 from app.widgets.elided_label import ElidedLabel
-from app.widgets.env_panel import EnvPanel
+from app.widgets.env_panel import EnvPanel, label_width_for
 from app.widgets.machine_panel import MachinePanel
 from app.widgets.params_panel import ParamsPanel
 from app.widgets.reorderable_bar import ReorderableBar
@@ -326,11 +326,16 @@ class _ColumnScroll(QScrollArea):
 
 
 class TabPanel(ReorderableBar):
-    """The workspace of ONE repository.
+    """The workspace of ONE repository, or of the machine buttons.
 
     It holds the second level of tabs, that repo's runs, the console
     area and the views bar. Each repo has its own instance, so sub-tabs
     never mix between repos.
+
+    With no project it is the workspace of the brand's tab: it opens the
+    `scope='machine'` buttons, which belong to no repo (ADR-0107). It
+    has no «Configuración del repo» and no «Seguridad», whose guards
+    are per repo.
     """
 
     params_changed = Signal()  # some panel saved new parameters
@@ -350,16 +355,28 @@ class TabPanel(ReorderableBar):
     repo_ready = Signal(str)
     # config.env was reread: the `RepoLogo`, for the repo's tab
     logo_changed = Signal(object)
+    # the repo's form saved `config.env`: its values
+    config_saved = Signal(dict)
+    # a guard was touched: the whole state, `{target_id: bool}`
+    protection_changed = Signal(dict)
+    # the «Añadir repositorio» of the brand's welcome
+    add_requested = Signal()
 
     # The gap above the run tabs: it sets them apart from the menu row.
     SUB_BAR_TOP = 8
 
-    def __init__(self, project: Project, parent: QWidget | None = None) -> None:
-        """Build the workspace and reopen its saved tabs."""
+    def __init__(self, project: Project | None, parent: QWidget | None = None) -> None:
+        """Build the workspace and reopen its saved tabs.
+
+        `project` is None for the brand's tab, the machine buttons'.
+        """
         super().__init__(parent)
         self.project = project
-        self.pal = palettes.get(project.theme)
-        self.logo = repo_logo.resolve(project.path)
+        # The repo's folder, or None: what the services take to look at
+        # the repo and to save in it.
+        self.root = None if project is None else project.path
+        self.pal = palettes.NEUTRAL if project is None else palettes.get(project.theme)
+        self.logo = None if project is None else repo_logo.resolve(project.path)
 
         self.root_layout = QVBoxLayout(self)
         self.root_layout.setContentsMargins(0, 0, 0, 0)
@@ -409,18 +426,35 @@ class TabPanel(ReorderableBar):
         self.deduced_stack = _CurrentPageStack()
         self.deduced_stack.addWidget(self._build_deduced_placeholder())
 
-        self.env_panel = EnvPanel(project)
-        self.env_panel.values_changed.connect(self._on_env_changed)
-        self.env_panel.reloaded.connect(self._on_env_reloaded)
-        self.env_panel.saved.connect(self._refresh_logo)
-        self.env_panel.saved.connect(self._refresh_previews)
+        # The repo's form and guards; the brand's tab has neither.
+        self.env_panel: EnvPanel | None = None
+        self.security_panel: SecurityPanel | None = None
+        if project is not None:
+            self.env_panel = EnvPanel(project)
+            self.env_panel.values_changed.connect(self._on_env_changed)
+            self.env_panel.reloaded.connect(self._on_env_reloaded)
+            self.env_panel.saved.connect(self._refresh_logo)
+            self.env_panel.saved.connect(self._refresh_previews)
+            self.env_panel.saved.connect(self.config_saved)
+            # Guards do not come from `config.env`: they live in
+            # `.consola/params.json` and save on touching them, without
+            # going through Settings's Save button
+            # (`widgets/security_panel.py`).
+            self.security_panel = SecurityPanel(project)
+            self.security_panel.changed.connect(self._refresh_security_summary)
+            self.security_panel.changed.connect(self.protection_changed)
+        # The labels column of the parameters and of the machine keys:
+        # the repo form's, and without a repo the schema's alone.
+        self.label_width = (
+            label_width_for(()) if self.env_panel is None else self.env_panel.label_width
+        )
 
-        # Guards do not come from `config.env`: they live in
-        # `.consola/params.json` and save on touching them, without
-        # going through Settings's Save button
-        # (`widgets/security_panel.py`).
-        self.security_panel = SecurityPanel(project)
-        self.security_panel.changed.connect(self._refresh_security_summary)
+        # The key each section saves under in
+        # `services/section_visibility.py`, in the column's order.
+        self._section_ids: dict[AccordionSection, str] = {}
+        # The repo's sections; the brand's tab has neither.
+        self.security_section: AccordionSection | None = None
+        self.config_section: AccordionSection | None = None
 
         # Top section: the open action's long description and its steps.
         # Its header always says «Acción»; folded, that is all that
@@ -431,14 +465,17 @@ class TabPanel(ReorderableBar):
             self.info_panel,
             expanded=layout_store.expanded("accion", False),
         )
-        # Folded at first: its header already sums up how many targets
-        # are protected (`_refresh_security_summary`), so opening it is
-        # only to touch the guards, not to find out.
-        self.security_section = AccordionSection(
-            section_title("seguridad"),
-            self.security_panel,
-            expanded=layout_store.expanded("seguridad", False),
-        )
+        self._section_ids[self.info_section] = "accion"
+        if self.security_panel is not None:
+            # Folded at first: its header already sums up how many
+            # targets are protected (`_refresh_security_summary`), so
+            # opening it is only to touch the guards, not to find out.
+            self.security_section = AccordionSection(
+                section_title("seguridad"),
+                self.security_panel,
+                expanded=layout_store.expanded("seguridad", False),
+            )
+            self._section_ids[self.security_section] = "seguridad"
         # Open at first and without folding by itself: it is the section
         # used on each run, and opening an action only to have to open
         # this too is one click too many.
@@ -447,49 +484,36 @@ class TabPanel(ReorderableBar):
             self.params_stack,
             expanded=layout_store.expanded("parametros", True),
         )
+        self._section_ids[self.params_section] = "parametros"
         self.deduced_section = AccordionSection(
             section_title("deducido"),
             self.deduced_stack,
             expanded=layout_store.expanded("deducido", True),
         )
-        self.config_section = AccordionSection(
-            section_title("configuracion"),
-            self.env_panel,
-            expanded=layout_store.expanded("configuracion", True),
-        )
+        self._section_ids[self.deduced_section] = "deducido"
+        if self.env_panel is not None:
+            self.config_section = AccordionSection(
+                section_title("configuracion"),
+                self.env_panel,
+                expanded=layout_store.expanded("configuracion", True),
+            )
+            self._section_ids[self.config_section] = "configuracion"
+            # config.env's state goes in the section's label, not on a
+            # separate line of its footer.
+            self.env_panel.file_status_changed.connect(self._show_file_status)
+            self.env_panel.notice.connect(self._on_env_notice)
+            self._show_file_status()
         # The machine keys: the only place they edit. Last, below the
         # repo's, and hidden until the Ver menu shows it.
-        self.machine_panel = MachinePanel(self.pal, self.env_panel.label_width)
+        self.machine_panel = MachinePanel(self.pal, self.label_width)
         self.machine_panel.saved.connect(self.machine_saved.emit)
         self.machine_section = AccordionSection(
             section_title("maquina"),
             self.machine_panel,
             expanded=layout_store.expanded("maquina", True),
         )
-        # config.env's state goes in the section's label, not on a
-        # separate line of its footer.
-        self.env_panel.file_status_changed.connect(self._show_file_status)
-        self.env_panel.notice.connect(self._on_env_notice)
-        self._show_file_status()
-
-        self._all_sections = (
-            self.info_section,
-            self.security_section,
-            self.params_section,
-            self.deduced_section,
-            self.config_section,
-            self.machine_section,
-        )
-        # The key each one saves under in
-        # `services/section_visibility.py`.
-        self._section_ids = {
-            self.info_section: "accion",
-            self.security_section: "seguridad",
-            self.params_section: "parametros",
-            self.deduced_section: "deducido",
-            self.machine_section: "maquina",
-            self.config_section: "configuracion",
-        }
+        self._section_ids[self.machine_section] = "maquina"
+        self._all_sections = tuple(self._section_ids)
         # What the user opens or folds stays for the next session
         # (`services/layout_store.py`); what the app opens by itself
         # goes without `announce` and is not saved.
@@ -589,26 +613,28 @@ class TabPanel(ReorderableBar):
         # accordion's headers and panels build in gray and their first
         # palette comes from here, the same a theme change applies.
         self.set_palette(self.pal)
-        self._refresh_security_summary(self.security_panel.state())
+        if self.security_panel is not None:
+            self._refresh_security_summary(self.security_panel.state())
         self._restore_tabs()
 
     def _restore_tabs(self) -> None:
         """Reopen the action tabs left open last time, in their order.
 
         From `services/params_store.py`. None runs anything: opening a
-        tab is only that.
+        tab is only that. A machine button opens only in the brand's
+        tab, and a repo's only in its repo's.
         """
         self._restoring = True
         try:
-            for cap_id in params_store.load_tabs(self.project.path):
+            for cap_id in params_store.load_tabs(self.root):
                 capability = registry.get_capability(cap_id)
-                if capability is not None:
+                if capability is not None and capability.is_machine_wide == (self.root is None):
                     self.open_tab(capability)
         finally:
             self._restoring = False
         # The tab that was active when Consola closed; each `open_tab`
         # activated its own, so without it the last would stay.
-        active = params_store.load_active_tab(self.project.path)
+        active = params_store.load_active_tab(self.root)
         match = (t for t, p in self._params.items() if p.capability.id == active)
         tab = next(match, None)
         if tab is not None:
@@ -632,7 +658,7 @@ class TabPanel(ReorderableBar):
             return
         ids = [self._params[t].capability.id for t in self.tabs if t in self._params]
         active = next((self._params[t].capability.id for t in self._params if t.is_active), "")
-        params_store.save_tabs(self.project.path, ids, active)
+        params_store.save_tabs(self.root, ids, active)
 
     @override
     def tabs_reordered(self) -> None:
@@ -643,7 +669,8 @@ class TabPanel(ReorderableBar):
     def _show_file_status(self) -> None:
         """Show config.env's state in its section's header."""
         env = self.env_panel
-        self.config_section.set_summary(env.file_status, env.file_detail, env.file_warn)
+        if env is not None and self.config_section is not None:
+            self.config_section.set_summary(env.file_status, env.file_detail, env.file_warn)
 
     @Slot(str, str)
     def _on_env_notice(self, text: str, level: str) -> None:
@@ -693,6 +720,9 @@ class TabPanel(ReorderableBar):
             panel.refresh_favorite()
 
     def _build_welcome(self) -> QWidget:
+        # The brand's tab has no project and no logo.
+        if self.project is None or self.logo is None:
+            return self._build_brand_welcome()
         w = QWidget()
         lay = QVBoxLayout(w)
         lay.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -723,6 +753,51 @@ class TabPanel(ReorderableBar):
         lay.addWidget(subtitle, 0, Qt.AlignmentFlag.AlignHCenter)
         lay.addSpacing(18)
         lay.addWidget(self.path_label, 0, Qt.AlignmentFlag.AlignHCenter)
+        return w
+
+    def _build_brand_welcome(self) -> QWidget:
+        """Build what the brand's tab shows with no action open.
+
+        It is also the window's first screen, with no repo yet: it says
+        what is here and offers to add one.
+        """
+        w = QWidget()
+        lay = QVBoxLayout(w)
+        lay.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        lay.setSpacing(6)
+
+        diamond = QLabel("◇")
+        diamond.setFont(theme.font(Fonts.SIZE_HERO))
+        theme.ACCENT_TEXT.on(self.pal).dress(diamond)
+        diamond.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
+        title = QLabel("CONSOLA")
+        heading = theme.font(Fonts.SIZE_XXL, QFont.Weight.Light)
+        heading.setLetterSpacing(QFont.SpacingType.AbsoluteSpacing, Fonts.TITLE_SPACING)
+        title.setFont(heading)
+        title.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
+        subtitle = QLabel(
+            QCoreApplication.translate(
+                "TabPanel",
+                "Los botones de esta máquina: SDKs, emuladores, runners y clonar repositorios",
+            )
+        )
+        theme.HINT.on(self.pal).dress(subtitle)
+        subtitle.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
+        add_btn = QPushButton(QCoreApplication.translate("TabPanel", "+  Añadir repositorio"))
+        add_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        add_btn.setFixedHeight(38)
+        add_btn.setProperty(theme.VARIANT, "primary")
+        add_btn.setFont(theme.font(Fonts.SIZE_SM, QFont.Weight.DemiBold))
+        add_btn.clicked.connect(self.add_requested.emit)
+
+        lay.addWidget(diamond, 0, Qt.AlignmentFlag.AlignHCenter)
+        lay.addWidget(title, 0, Qt.AlignmentFlag.AlignHCenter)
+        lay.addWidget(subtitle, 0, Qt.AlignmentFlag.AlignHCenter)
+        lay.addSpacing(16)
+        lay.addWidget(add_btn, 0, Qt.AlignmentFlag.AlignHCenter)
         return w
 
     def _build_params_placeholder(self) -> QWidget:
@@ -851,8 +926,9 @@ class TabPanel(ReorderableBar):
         view.cleared.connect(lambda t=tab: self._on_cleared(t))
         view.section_toggled.connect(self._set_section_visible)
 
-        panel = ParamsPanel(capability, self.project, self.env_panel)
-        panel.set_env(self.env_panel.values())
+        fields = () if self.env_panel is None else self.env_panel.fields
+        panel = ParamsPanel(capability, self.project, self.label_width, fields)
+        panel.set_env(self._env_values())
 
         def on_execute(payload: dict[str, Any], t: _SubTabButton = tab) -> None:
             self._run(t, payload)
@@ -1056,9 +1132,11 @@ class TabPanel(ReorderableBar):
             console.set_palette(pal)
         for view in self._views.values():
             view.set_palette(pal)
-        self.env_panel.set_palette(pal)
+        if self.env_panel is not None:
+            self.env_panel.set_palette(pal)
+        if self.security_panel is not None:
+            self.security_panel.set_palette(pal)
         self.machine_panel.set_palette(pal)
-        self.security_panel.set_palette(pal)
         self.info_panel.set_palette(pal)
         for section in self._all_sections:
             section.set_palette(pal)
@@ -1115,8 +1193,27 @@ class TabPanel(ReorderableBar):
 
     def _filter_config(self, keys: set[str] | None) -> None:
         """Filter both configurations by what the open action reads."""
-        self.env_panel.filter_for(keys)
+        if self.env_panel is not None:
+            self.env_panel.filter_for(keys)
         self.machine_panel.filter_for(keys)
+
+    def _env_values(self) -> dict[str, str]:
+        """Return what the steps' checks look at: form and machine keys.
+
+        Without a repo, only the machine keys.
+        """
+        if self.env_panel is None:
+            return params_store.machine_env()
+        return self.env_panel.values()
+
+    def protection(self) -> dict[str, Any] | None:
+        """Return the repo's guards, `{target_id: bool}`, or None."""
+        return None if self.security_panel is None else self.security_panel.state()
+
+    def toggle_protection(self, target_id: str) -> None:
+        """Protect or unprotect that target of the repo."""
+        if self.security_panel is not None:
+            self.security_panel.toggle(target_id)
 
     def _refilter_env(self, panel: ParamsPanel) -> None:
         """Refilter the settings when a value is marked or unmarked.
@@ -1131,7 +1228,10 @@ class TabPanel(ReorderableBar):
     def reload_machine(self) -> None:
         """Reread the machine keys that another form saved."""
         self.machine_panel.reload()
-        self.env_panel.reload_machine()
+        if self.env_panel is not None:
+            self.env_panel.reload_machine()
+        else:
+            self._on_env_changed(self._env_values())
 
     def apply_section_visibility(self) -> None:
         """Show or hide the sections by the saved preference."""
@@ -1167,6 +1267,8 @@ class TabPanel(ReorderableBar):
         So closing it costs no information: folded it still says the one
         datum it opens for.
         """
+        if self.security_section is None:
+            return
         protected = len(protection.repo_protections(state))
         total = len(protection.TARGETS)
         self.security_section.set_summary(
@@ -1211,8 +1313,13 @@ class TabPanel(ReorderableBar):
 
     @Slot()
     def _refresh_logo(self, *_args) -> None:
-        """Reread the logo: `BRAND_ICON` may have changed."""
-        self.logo = repo_logo.resolve(self.project.path)
+        """Reread the logo: `BRAND_ICON` may have changed.
+
+        Only a repo's form calls it: the brand's tab has no logo.
+        """
+        if self.root is None:
+            return
+        self.logo = repo_logo.resolve(self.root)
         self.welcome_logo.set_logo(self.logo)
         self.logo_changed.emit(self.logo)
 
@@ -1279,13 +1386,19 @@ class TabPanel(ReorderableBar):
         The notices open with `open()`, so the run goes on from the
         reminder's `accepted`.
         """
+        project = self.project
+        if self.security_panel is None or project is None:
+            # The brand's tab: no target of the guards belongs to the
+            # machine (`services/protection.py`).
+            self._dispatch(tab, capability, payload)
+            return
         decision, targets = protection.decide(self.security_panel.state(), capability.id, payload)
         if decision == protection.Decision.ALLOW:
             self._dispatch(tab, capability, payload)
             return
 
         if decision == protection.Decision.BLOCK:
-            blocked = BlockedDialog(self.project, capability.name, targets, self)
+            blocked = BlockedDialog(project, capability.name, targets, self)
             blocked.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
             blocked.open()
             which = ", ".join(QCoreApplication.translate("protection", t.label) for t in targets)
@@ -1299,7 +1412,7 @@ class TabPanel(ReorderableBar):
             )
             return
 
-        reminder = ReminderDialog(self.project, capability.name, targets, self)
+        reminder = ReminderDialog(project, capability.name, targets, self)
         reminder.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
 
         def on_accepted() -> None:
@@ -1309,7 +1422,7 @@ class TabPanel(ReorderableBar):
             console.append_log(
                 QCoreApplication.translate(
                     "TabPanel", "Cancelado: {0} no llego a correr sobre {1}."
-                ).format(capability.name, self.project.name),
+                ).format(capability.name, project.name),
                 "warn",
             )
 
@@ -1502,7 +1615,7 @@ class TabPanel(ReorderableBar):
             # A task that wrote `config.env` leaves the form showing the
             # old value, and Save would write it back.
             # One that failed may have written it before failing.
-            if capability.writes_config:
+            if capability.writes_config and self.env_panel is not None:
                 if ok:
                     self.env_panel.reload()
                 else:

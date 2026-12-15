@@ -1150,6 +1150,10 @@ REPO_TAB = Look(bg=Role.PRIMARY, fg=Role.ON_PRIMARY, border=Role.ON_PRIMARY)
 REPO_TAB_SELECTED = Look(bg=Role.SECONDARY_CONTAINER, fg=Role.PRIMARY)
 # The «+» that adds a repo.
 ADD_TAB = Look(fg=Role.ON_PRIMARY, border=Role.ON_PRIMARY)
+# The brand, the tab of the machine buttons (ADR-0107), not selected:
+# no outline, the ink over the bar and, under the cursor, the ink at the
+# hover of the window buttons. Selected it is `REPO_TAB_SELECTED`.
+BRAND_TAB = Look(fg=Role.ON_PRIMARY, hover=Layer(Role.ON_PRIMARY, Role.PRIMARY, 0.16))
 
 # What is behind everything, and the outline of the frameless window.
 WINDOW = Look(bg=Role.SURFACE, border=Role.OUTLINE_VARIANT, focus=Role.PRIMARY)

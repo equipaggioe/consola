@@ -110,11 +110,12 @@ Archivo INI: `%APPDATA%\Equipaggio\Consola.ini` en Windows y `~/.config/Equipagg
 | Clave | Qué |
 |---|---|
 | `projects/list` | JSON con los repos abiertos: ruta y nombre, en orden |
-| `projects/active` | Ruta normalizada (`project_store.identity`) del repo seleccionado |
+| `projects/active` | Ruta normalizada (`project_store.identity`) del repo seleccionado, o vacío si era la pestaña de la marca |
 | `favorites/ids` | Ids de las acciones favoritas |
 | `favorites/only` | «Solo favoritos», del menú Ver |
 | `ui/hidden_sections` | Secciones ocultas de la columna derecha. Sin nada guardado, «Configuración de la máquina» |
 | `params/machine/<capability_id>` | Parámetros de las acciones `scope='machine'` |
+| `params/tabs` | JSON con las pestañas abiertas de la marca, como `@tabs` de `params.json` |
 | `machine/<CLAVE>` | Valores de las claves `scope='machine'` de `services/settings.py` |
 | `main_window/geometry` | Tamaño y posición de la ventana al cerrarse; se restaura al abrir |
 | `main_window/state` | Estado de las barras de la ventana al cerrarse; se restaura al abrir |

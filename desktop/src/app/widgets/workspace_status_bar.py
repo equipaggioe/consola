@@ -679,9 +679,9 @@ class WorkspaceStatusBar(QFrame):
         self.services_layout.addWidget(container)
 
     def clear(self) -> None:
-        """Show no guards: no repository is open.
+        """Show no guards: the brand's tab, which has no repo.
 
-        See `windows/main_window.py::_show_empty_state`.
+        See `windows/main_window.py::_on_brand_selected`.
         """
         self.security_box.setVisible(False)
 

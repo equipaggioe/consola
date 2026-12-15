@@ -10,7 +10,7 @@ Un emulador no es un botón: son tres cosas que se hacen en momentos distintos y
 | `create_avd` | Crea el dispositivo virtual con un modelo y una imagen ya bajada | Cuando hace falta otro dispositivo |
 | `launch_emulator` | Arranca un AVD y sigue su salida | Todos los días |
 
-Los cuatro botones del grupo (con `purge_emulators`) son `scope='machine'`: un AVD sirve para cualquier proyecto, igual que el SDK, así que sus parámetros se guardan una sola vez y no por repo.
+Los cuatro botones del grupo (con `purge_emulators`) son `scope='machine'`: un AVD sirve para cualquier proyecto, igual que el SDK, así que sus parámetros se guardan una sola vez y no por repo, y se abren en la pestaña de la marca ([12](12_interfaz.md) §1).
 
 Antes eran tres constantes escritas a mano (`pixel_4`, `pixel_8`, `resizable`) en tres scripts. Esas constantes escondían los catálogos reales del SDK —un centenar de perfiles de dispositivo y varios cientos de system images—, así que un eje `preset` no habría sido una simplificación sino una amputación.
 

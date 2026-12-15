@@ -130,10 +130,10 @@ def clone_repo(ctx: TaskContext, url: str = "", dest: str = "", branch: str = ""
     The task knows nothing of tabs: it says where it left the repo, and
     that is enough.
 
-    Without a target folder it clones next to the open repo: that is
-    where the others live, and it is the only default that need not be
-    invented. It never writes over an existing folder: that would not be
-    cloning but mixing two repos.
+    It runs from the brand's tab, with no repo open (ADR-0107), so the
+    target folder has no repo to come from: it is written. It never
+    writes over an existing folder: that would not be cloning but mixing
+    two repos.
     """
     if not url.strip():
         raise TaskError(
@@ -141,16 +141,9 @@ def clone_repo(ctx: TaskContext, url: str = "", dest: str = "", branch: str = ""
         )
     _git_or_fail()
 
-    if dest.strip():
-        folder = Path(dest.strip()).expanduser()
-    elif ctx.project is not None:
-        folder = ctx.root.parent
-    else:
-        raise TaskError(
-            QCoreApplication.translate(
-                "git", "Indica la carpeta destino: no hay ningun repo abierto del que deducirla."
-            )
-        )
+    if not dest.strip():
+        raise TaskError(QCoreApplication.translate("git", "Falta la carpeta destino."))
+    folder = Path(dest.strip()).expanduser()
 
     destination = folder / repo_folder_name(url)
     if destination.exists():

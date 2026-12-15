@@ -26,6 +26,26 @@ from app.theme import Fonts, Spacing
 from app.widgets.env_row import EnvRow
 
 
+def label_width_for(repo_fields: tuple[Setting, ...]) -> int:
+    """Return the labels column's width: the longest, plus a margin.
+
+    The longest of the whole schema and the repo's `Settings` fields.
+    With the pixel size of the label's stylesheet (`Fonts.SIZE_XS`) and
+    not a widget's `font()`: that one is the window's default font, not
+    what actually shows. The Consola tab, without a repo, takes it with
+    no fields (`widgets/tab_panel.py`).
+    """
+    font = QFont()
+    font.setPixelSize(Fonts.SIZE_XS)
+    metrics = QFontMetrics(font)
+    longest = max(
+        (s.display for group in settings_by_group(repo_fields).values() for s in group),
+        key=len,
+        default="",
+    )
+    return metrics.horizontalAdvance(longest) + 12
+
+
 class EnvPanel(QWidget):
     """View and editing of the active repo's `.consola/config.env`.
 
@@ -185,23 +205,6 @@ class EnvPanel(QWidget):
             button.dress(each, fill=False)
             each.setFont(theme.font(Fonts.SIZE_XS))
 
-    def _label_width(self) -> int:
-        """Return the longest label's width, plus a margin.
-
-        With the pixel size of the label's stylesheet (`Fonts.SIZE_XS`)
-        and not `self.font()`: that one is the window's default font,
-        not what actually shows.
-        """
-        font = QFont()
-        font.setPixelSize(Fonts.SIZE_XS)
-        metrics = QFontMetrics(font)
-        longest = max(
-            (s.display for group in settings_by_group(self.fields).values() for s in group),
-            key=len,
-            default="",
-        )
-        return metrics.horizontalAdvance(longest) + 12
-
     def _build_body(self) -> QWidget:
         content = QWidget()
         lay = QVBoxLayout(content)
@@ -215,7 +218,7 @@ class EnvPanel(QWidget):
         # schema asks for, not a fixed number. The Parameters section
         # takes it too, so its fields line up with these
         # (`widgets/params_panel.py::_labeled`).
-        label_width = self.label_width = self._label_width()
+        label_width = self.label_width = label_width_for(self.fields)
 
         if self.fields_error:
             notice = QLabel(self.fields_error)
