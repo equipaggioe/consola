@@ -115,3 +115,4 @@ La serie se escribió de una vez, al reconstruir la documentación desde el cód
 | [0105](0105-consola-sube-el-token-de-github-como-equipaggio-token.md) | Consola sube el token de GitHub como `EQUIPAGGIO_TOKEN` |
 | [0106](0106-una-vps-detras-de-nat-se-describe-con-su-puerto-ssh-y-su-proxy.md) | Una VPS detrás de NAT se describe con su puerto SSH y su proxy |
 | [0107](0107-la-marca-es-la-pestana-de-los-botones-de-la-maquina.md) | La marca es la pestaña de los botones de la máquina |
+| [0108](0108-la-distro-y-desinstalar-la-maquina-son-botones-de-la-marca.md) | Crear y borrar la distro, y desinstalar la máquina, son también botones de la marca |

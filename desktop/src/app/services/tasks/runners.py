@@ -676,6 +676,36 @@ def install_runner(ctx: TaskContext, machine: str = "ssh", create: bool = False)
     ctx.ok(QCoreApplication.translate("runners", "Runner registrado en {0}.").format(name))
 
 
+def _remove(
+    ctx: TaskContext,
+    machine: str,
+    login: str,
+    repositories: list[str],
+    *,
+    uninstall: bool,
+    entry: Access | None = None,
+) -> None:
+    """Unregister those repos' runners from the machine.
+
+    With `uninstall`, the program then takes the runners off the
+    machine.
+    """
+    tokens = _tokens(ctx, login, repositories, "remove") if repositories else ""
+    windows = ["remove", "-Owner", login]
+    windows += ["-Repositories", ",".join(repositories)] if repositories else []
+    windows += ["-Uninstall"] if uninstall else []
+    if machine == "windows":
+        _on_windows(ctx, windows, tokens)
+    elif machine == "windows_ssh":
+        _windows_by_ssh(ctx, windows, tokens)
+    else:
+        linux = ["remove", login, *repositories] + (["--uninstall"] if uninstall else [])
+        _on_linux(ctx, machine, linux, tokens, entry)
+    # Without runners, nothing keeps the distro alive.
+    if machine == "wsl" and uninstall:
+        own_runners.forget_wsl(ctx.config.require("WSL_RUNNER_DISTRO"))
+
+
 def remove_runner(
     ctx: TaskContext,
     machine: str = "ssh",
@@ -719,20 +749,7 @@ def remove_runner(
     if not repositories and not uninstall:
         ctx.ok(QCoreApplication.translate("runners", "La máquina no tiene runners que quitar."))
         return
-    tokens = _tokens(ctx, login, repositories, "remove") if repositories else ""
-    windows = ["remove", "-Owner", login]
-    windows += ["-Repositories", ",".join(repositories)] if repositories else []
-    windows += ["-Uninstall"] if uninstall else []
-    if machine == "windows":
-        _on_windows(ctx, windows, tokens)
-    elif machine == "windows_ssh":
-        _windows_by_ssh(ctx, windows, tokens)
-    else:
-        linux = ["remove", login, *repositories] + (["--uninstall"] if uninstall else [])
-        _on_linux(ctx, machine, linux, tokens, entry)
-    # Without runners, nothing keeps the distro alive.
-    if machine == "wsl" and uninstall:
-        own_runners.forget_wsl(ctx.config.require("WSL_RUNNER_DISTRO"))
+    _remove(ctx, machine, login, repositories, uninstall=uninstall, entry=entry)
     if repositories:
         ctx.ok(
             QCoreApplication.translate("runners", "Runner quitado de {0}.").format(
@@ -743,6 +760,79 @@ def remove_runner(
         ctx.ok(QCoreApplication.translate("runners", "Máquina desinstalada."))
         if machine == "wsl" and drop:
             drop_machine(ctx, ctx.config.require("WSL_RUNNER_DISTRO"))
+
+
+def create_distro(ctx: TaskContext) -> None:
+    """Create the distro of «Linux en esta PC», with no repo (ADR-0108).
+
+    The same as the box «Crear la distro» of «Instalar runner propio»,
+    without registering a runner.
+    """
+    create_machine(ctx, ctx.config.require("WSL_RUNNER_DISTRO"), ctx.config.get("WSL_RUNNER_DIR"))
+
+
+def drop_distro(ctx: TaskContext) -> None:
+    """Delete the distro of «Linux en esta PC», with no repo (ADR-0108).
+
+    The same as the box «Borrar la distro» of «Quitar runner propio».
+    Its name is typed to confirm: it goes with all it has, and the
+    runners it keeps stay on GitHub, offline.
+    """
+    distro = ctx.config.require("WSL_RUNNER_DISTRO")
+    _check_name(distro)
+    if not own_runners.exists(distro):
+        raise TaskError(
+            QCoreApplication.translate("runners", "La distro «{0}» no existe.").format(distro)
+        )
+    if not ctx.confirm(
+        QCoreApplication.translate(
+            "runners",
+            "Escribe {0} para borrar la distro con todo lo que tiene. Los runners que tenga "
+            "quedan en GitHub sin conexión: se quitan antes con «Desinstalar la máquina».",
+        ).format(distro),
+        danger=True,
+        expect=distro,
+    ):
+        ctx.warn(QCoreApplication.translate("runners", "Cancelado: no se borró nada."))
+        return
+    drop_machine(ctx, distro)
+
+
+def uninstall_machine(ctx: TaskContext, machine: str = "ssh") -> None:
+    """Take every runner off the machine and uninstall it (ADR-0108).
+
+    With no repo: the runners of every repo of the account that GitHub
+    sees on that machine, by its name. The same as «Quitar runner
+    propio» with «Quitar los runners de todos los repos» and
+    «Desinstalar la máquina». The machine's runner name is typed to
+    confirm.
+    """
+    entry = _linux_entry(ctx) if machine == "ssh" else None
+    login = owner(ctx)
+    runner = runner_name(ctx.config, machine)
+    found = repositories_on(ctx.capture, login, runner)
+    ctx.info(
+        QCoreApplication.translate("runners", "{0} sirve a: {1}.").format(
+            runner, ", ".join(found) or QCoreApplication.translate("runners", "ninguno")
+        )
+    )
+    if not ctx.confirm(
+        QCoreApplication.translate(
+            "runners", "Escribe {0} para quitar sus runners y desinstalar la máquina."
+        ).format(runner),
+        danger=True,
+        expect=runner,
+    ):
+        ctx.warn(QCoreApplication.translate("runners", "Cancelado: no se quitó nada."))
+        return
+    _remove(ctx, machine, login, found, uninstall=True, entry=entry)
+    if found:
+        ctx.ok(
+            QCoreApplication.translate("runners", "Runner quitado de {0}.").format(
+                ", ".join(found)
+            )
+        )
+    ctx.ok(QCoreApplication.translate("runners", "Máquina desinstalada."))
 
 
 def runners_power(ctx: TaskContext, windows: str = "", wsl: str = "") -> None:
@@ -966,3 +1056,6 @@ def bind_all() -> None:
     registry.bind("remove_runner", remove_runner)
     registry.bind("runner_jobs", runner_jobs)
     registry.bind("runners_power", runners_power)
+    registry.bind("create_distro", create_distro)
+    registry.bind("drop_distro", drop_distro)
+    registry.bind("uninstall_machine", uninstall_machine)

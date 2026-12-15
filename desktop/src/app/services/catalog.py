@@ -2483,6 +2483,56 @@ def load_catalog() -> None:
             stub=True,
         )
     )
+    # What «Instalar runner propio» and «Quitar runner propio» do to the
+    # machine, with no repo: only in the brand's tab (ADR-0108). Those
+    # two keep their boxes.
+    registry.register(
+        Capability(
+            id="create_distro",
+            name=QT_TRANSLATE_NOOP("catalog", "Crear la distro"),
+            group=QT_TRANSLATE_NOOP("catalog", "Runners"),
+            kind="once",
+            icon="🐧",
+            scope="machine",
+            description=QT_TRANSLATE_NOOP(
+                "catalog",
+                "Crea la distro de «Linux en esta PC»: Debian 13 de WSL en Windows, un "
+                "contenedor de systemd-nspawn en Linux.",
+            ),
+            stub=True,
+        )
+    )
+    registry.register(
+        Capability(
+            id="uninstall_machine",
+            name=QT_TRANSLATE_NOOP("catalog", "Desinstalar la máquina"),
+            group=QT_TRANSLATE_NOOP("catalog", "Runners"),
+            kind="destructive",
+            icon="🧹",
+            scope="machine",
+            description=QT_TRANSLATE_NOOP(
+                "catalog",
+                "Quita de la máquina los runners de todos los repos de la cuenta y desinstala "
+                "el programa.",
+            ),
+            axes=[machine_axis(*machines)],
+            stub=True,
+        )
+    )
+    registry.register(
+        Capability(
+            id="drop_distro",
+            name=QT_TRANSLATE_NOOP("catalog", "Borrar la distro"),
+            group=QT_TRANSLATE_NOOP("catalog", "Runners"),
+            kind="destructive",
+            icon="🗑️",
+            scope="machine",
+            description=QT_TRANSLATE_NOOP(
+                "catalog", "Borra la distro de «Linux en esta PC» con todo lo que tiene."
+            ),
+            stub=True,
+        )
+    )
 
     # --- Emulators ---
     #

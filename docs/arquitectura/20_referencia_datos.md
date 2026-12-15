@@ -174,7 +174,7 @@ Archivo INI: `%APPDATA%\Equipaggio\Consola.ini` en Windows y `~/.config/Equipagg
 
 ## 7. El catálogo, de un vistazo
 
-62 capacidades. `C` = compuesta, `A` = atómica; `⌂` = `scope='machine'`.
+65 capacidades. `C` = compuesta, `A` = atómica; `⌂` = `scope='machine'`.
 
 | Grupo | Id | Botón | Tipo | |
 |---|---|---|---|---|
@@ -234,6 +234,9 @@ Archivo INI: `%APPDATA%\Equipaggio\Consola.ini` en Windows y `~/.config/Equipagg
 |  | `remove_runner` | Quitar runner propio | A |  |
 |  | `runner_jobs` | Jobs en el runner propio | A |  |
 |  | `runners_power` | Runners de esta PC | A | ⌂ |
+|  | `create_distro` | Crear la distro | A | ⌂ |
+|  | `uninstall_machine` | Desinstalar la máquina | A | destructiva, ⌂ |
+|  | `drop_distro` | Borrar la distro | A | destructiva, ⌂ |
 | Emuladores | `install_system_image` | Instalar imagen de sistema | A | ⌂ |
 |  | `create_avd` | Crear AVD | A | ⌂ |
 |  | `launch_emulator` | Abrir emulador | A | `live`, ⌂ |

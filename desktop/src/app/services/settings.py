@@ -68,6 +68,8 @@ class Setting:
 # `uses_env` of the catalog): only those of that machine show. These two
 # buttons read some without choosing a machine.
 _RUNNERS_POWER = ("runners_power",)
+# The buttons of the distro of «Linux en esta PC», with no repo.
+_DISTRO = ("create_distro", "drop_distro")
 _RUNNER_JOBS = ("runner_jobs",)
 # VPS keys any operation reaching the server needs.
 _VPS_REACH = (
@@ -656,6 +658,7 @@ SETTINGS: tuple[Setting, ...] = (
             "update_copies",
             "install_runner",
             "remove_runner",
+            "uninstall_machine",
         ),
     ),
     # `--logs` and `--logs-key`: Equipaggio's WireGuard endpoint and its
@@ -721,7 +724,7 @@ SETTINGS: tuple[Setting, ...] = (
         QT_TRANSLATE_NOOP("settings", "Distro de esta PC"),
         default="runner",
         scope="machine",
-        used_by=_RUNNERS_POWER,
+        used_by=_RUNNERS_POWER + _DISTRO,
     ),
     # Where «Crear la distro» leaves it. Empty, where WSL leaves it, or
     # /var/lib/machines/<distro> on Linux; the watermark is the real
@@ -731,6 +734,7 @@ SETTINGS: tuple[Setting, ...] = (
         QT_TRANSLATE_NOOP("settings", "Runner de Linux"),
         QT_TRANSLATE_NOOP("settings", "Carpeta de la distro"),
         scope="machine",
+        used_by=("create_distro",),
     ),
     Setting(
         "WSL_RUNNER_JOBS",

@@ -170,6 +170,14 @@ La distro de «Linux en esta PC» es un Debian 13 solo de los runners (`runner.m
 
 Los datos de cada máquina son de Configuración de la máquina, bajo «Runner de Linux» y «Runner de Windows», no del botón, y se guardan los de todas: el botón elige cuál usar, y queda en ámbar si a la elegida le faltan los suyos (`AxisDef.requires_env`). «Jobs a la vez» es de la máquina y no un parámetro: vale para todos los repositorios, depende de sus núcleos y su memoria, y cada instalación lo vuelve a poner, así que un número distinto en un repo lo cambiaría para todos. Cada máquina de Linux tiene el suyo; vale 1 si está vacío.
 
+Sin un repo, desde la pestaña de la marca ([12](12_interfaz.md) §1), tres botones de la máquina hacen lo mismo que esas casillas, que siguen en los botones del repo ([ADR-0108](../adr/0108-la-distro-y-desinstalar-la-maquina-son-botones-de-la-marca.md)):
+
+| Botón | Qué hace |
+|---|---|
+| «Crear la distro» (`create_distro`) | Crea la distro de «Distro de esta PC» en «Carpeta de la distro» (`runners.create_machine`), sin registrar un runner |
+| «Desinstalar la máquina» (`uninstall_machine`) | Elige la máquina como «Quitar runner propio». Pide a GitHub, con la cuenta de `gh` (`runners.owner`), los repos que tienen un runner con el nombre de la máquina, pide escribir ese nombre, les quita el runner y desinstala el programa |
+| «Borrar la distro» (`drop_distro`) | Corta si la distro no existe. Pide escribir su nombre, avisando que los runners que tenga quedan en GitHub sin conexión, y la borra (`runners.drop_machine`) |
+
 «Runners de esta PC» (`runners_power`) es de la máquina: elige cuándo corren los runners de esta PC, de todos los repos, con un modo para los de Linux y otro para los de Windows (`services/own_runners.py`). Cada sistema sale solo si tiene un runner en esta PC, marcado en el modo en que está; preguntar por WSL arranca la distro, y en Linux basta que exista el contenedor. Sin ninguno, el botón no corre y dice que se ponen con «Instalar runner propio». El modo se guarda en QSettings; «Siempre» es lo que dice la PC.
 
 | Modo | Windows | Linux en WSL | Linux en un contenedor |

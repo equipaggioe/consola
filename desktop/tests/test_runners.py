@@ -346,6 +346,56 @@ def test_the_distro_is_created_and_deleted_only_when_asked(
         runners.create_machine(ctx, "../etc")
 
 
+def _confirming(answer: str) -> TaskContext:
+    """Return a context with no repo that answers every question so."""
+
+    def ask(question: str, shape: str, danger: bool, expect: str) -> str:
+        del question, shape, danger, expect
+        return answer
+
+    return TaskContext("drop_distro", config=Config({}), ask_sink=ask)
+
+
+def test_the_distro_buttons_need_no_repo(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Created and deleted with no repo; deleting asks its name."""
+    ran: list[list[str]] = []
+
+    def run(argv: Sequence[str], **_: object) -> int:
+        ran.append(list(argv))
+        return 0
+
+    # Creating asks once; deleting, before confirming and on deleting.
+    there = iter([False, True, True, True])
+    monkeypatch.setattr(runners.HOST, "system", "Windows")
+    monkeypatch.setattr(runners.own_runners, "exists", lambda distro: next(there))
+    for answer in ("", "otra", "runner"):
+        ctx = _confirming(answer)
+        monkeypatch.setattr(ctx, "run", run)
+        if not answer:
+            runners.create_distro(ctx)
+        else:
+            runners.drop_distro(ctx)
+    assert ran == [
+        ["wsl.exe", "--install", "Debian", "--name", "runner", "--no-launch"],
+        ["wsl.exe", "--unregister", "runner"],
+    ]
+
+
+def test_uninstalling_the_machine_takes_every_runner_off(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """With no repo: every runner of the machine, its name typed."""
+    _, called = _install(monkeypatch, {})
+    _machine_serves(monkeypatch, "a", "b")
+    monkeypatch.setattr(runners, "owner", lambda ctx: "dueno")
+    monkeypatch.setattr(runners.HOST, "system", "Windows")
+    monkeypatch.setattr(runners.own_runners, "forget_wsl", lambda distro: None)
+    runners.uninstall_machine(_confirming("otra"), machine="wsl")
+    assert called == []
+    runners.uninstall_machine(_confirming("pc-linux"), machine="wsl")
+    assert called == [("runner", ["remove", "dueno", "a", "b", "--uninstall"])]
+
+
 def _root(monkeypatch: pytest.MonkeyPatch) -> list[tuple[list[str], str]]:
     """Log what runs as root on this Linux, with its stdin."""
     done: list[tuple[list[str], str]] = []
