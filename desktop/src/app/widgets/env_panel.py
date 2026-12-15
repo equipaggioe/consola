@@ -390,7 +390,7 @@ class EnvPanel(QWidget):
         # that already has the schema's form, so until it has it the
         # place goes to the button that gives it that form.
         self.create_btn.setVisible(not current and not blocked)
-        self.save_btn.setEnabled(not blocked)
+        self._sync_buttons()
         self.import_btn.setVisible(current)
         self.import_btn.setToolTip(
             QCoreApplication.translate(
@@ -521,7 +521,20 @@ class EnvPanel(QWidget):
             group_widget.setVisible(group_widget in visible_groups)
 
     # --- internal ---
+    def _sync_buttons(self) -> None:
+        """Enable Reload and Save only while the form differs from it.
+
+        Both together: with nothing to save, there is nothing to discard
+        either. Save stays off also while the file cannot be read or the
+        repo's fields are unknown (`_sync_file_bar`).
+        """
+        dirty = any(row.value() != self._saved.get(key, "") for key, row in self.rows.items())
+        blocked = bool(self.read_error or self.fields_error)
+        self.reload_btn.setEnabled(dirty)
+        self.save_btn.setEnabled(dirty and not blocked)
+
     @Slot()
     def _on_row_changed(self) -> None:
         self._refresh_defaults()
+        self._sync_buttons()
         self.values_changed.emit(self.values())

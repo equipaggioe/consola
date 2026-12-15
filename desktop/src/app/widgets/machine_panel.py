@@ -56,6 +56,10 @@ class MachinePanel(QWidget):
             for s in machine_settings()
         }
         self.rows["WSL_RUNNER_DISTRO"].changed.connect(self.refresh_defaults)
+        # What QSettings holds: whether the form differs from it.
+        self._saved: dict[str, str] = {}
+        for row in self.rows.values():
+            row.changed.connect(self._sync_buttons)
         # One block per group under its title, as in «Configuración del
         # repo»: General, Runner de Linux, Runner de Windows.
         body.setSpacing(Spacing.XL)
@@ -117,7 +121,24 @@ class MachinePanel(QWidget):
             row.blockSignals(True)
             row.set_value(values.get(key, ""))
             row.blockSignals(False)
+        self._mark_saved()
         self.refresh_defaults()
+
+    def _mark_saved(self) -> None:
+        """Remember what each row holds as what QSettings has."""
+        self._saved = {key: row.value() for key, row in self.rows.items()}
+        self._sync_buttons()
+
+    @Slot()
+    def _sync_buttons(self) -> None:
+        """Enable Reload and Save only while the form differs from it.
+
+        Both together, as in «Configuración del repo»
+        (`EnvPanel._sync_buttons`).
+        """
+        dirty = any(row.value() != self._saved.get(key, "") for key, row in self.rows.items())
+        self.reload_btn.setEnabled(dirty)
+        self.save_btn.setEnabled(dirty)
 
     @Slot()
     def refresh_defaults(self) -> None:
@@ -136,6 +157,7 @@ class MachinePanel(QWidget):
     def save(self) -> None:
         """Write the form's values to QSettings."""
         params_store.save_machine_env({key: row.value() for key, row in self.rows.items()})
+        self._mark_saved()
         self.saved.emit()
 
     def filter_for(self, keys: set[str] | None) -> None:
