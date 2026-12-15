@@ -68,8 +68,8 @@ class Setting:
 # `uses_env` of the catalog): only those of that machine show. These two
 # buttons read some without choosing a machine.
 _RUNNERS_POWER = ("runners_power",)
-# The buttons of the distro of «Linux en esta PC», with no repo.
-_DISTRO = ("create_distro", "drop_distro")
+# The button that creates the distro of «Linux en esta PC», no repo.
+_DISTRO = ("create_distro",)
 _RUNNER_JOBS = ("runner_jobs",)
 # VPS keys any operation reaching the server needs.
 _VPS_REACH = (
@@ -726,7 +726,7 @@ SETTINGS: tuple[Setting, ...] = (
         scope="machine",
         used_by=_RUNNERS_POWER + _DISTRO,
     ),
-    # Where «Crear la distro» leaves it. Empty, where WSL leaves it, or
+    # Where «Crear distro» leaves it. Empty, where WSL leaves it, or
     # /var/lib/machines/<distro> on Linux; the watermark is the real
     # folder (`MachinePanel.refresh_defaults`).
     Setting(

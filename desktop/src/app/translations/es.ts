@@ -895,138 +895,138 @@ y vuelve a consultar los catálogos de los parámetros</source>
 <context>
     <name>ParamsPanel</name>
     <message>
-        <location filename="../widgets/params_panel.py" line="471"/>
-        <location filename="../widgets/params_panel.py" line="504"/>
-        <location filename="../widgets/params_panel.py" line="955"/>
-        <location filename="../widgets/params_panel.py" line="1457"/>
+        <location filename="../widgets/params_panel.py" line="478"/>
+        <location filename="../widgets/params_panel.py" line="511"/>
+        <location filename="../widgets/params_panel.py" line="957"/>
+        <location filename="../widgets/params_panel.py" line="1459"/>
         <source>leyendo el catálogo…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="473"/>
+        <location filename="../widgets/params_panel.py" line="480"/>
         <source>no hay ninguna {0}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="496"/>
+        <location filename="../widgets/params_panel.py" line="503"/>
         <source>automático</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="506"/>
-        <location filename="../widgets/params_panel.py" line="548"/>
-        <location filename="../widgets/params_panel.py" line="957"/>
+        <location filename="../widgets/params_panel.py" line="513"/>
+        <location filename="../widgets/params_panel.py" line="555"/>
+        <location filename="../widgets/params_panel.py" line="959"/>
         <source>no hay ninguno {0}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="571"/>
+        <location filename="../widgets/params_panel.py" line="578"/>
         <source>Corriendo ahora</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="599"/>
+        <location filename="../widgets/params_panel.py" line="606"/>
         <source>Apagar</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="601"/>
+        <location filename="../widgets/params_panel.py" line="608"/>
         <source>Apagar {0}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="741"/>
+        <location filename="../widgets/params_panel.py" line="748"/>
         <source>Pasos</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="308"/>
+        <location filename="../widgets/params_panel.py" line="315"/>
         <source>Opciones</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="807"/>
+        <location filename="../widgets/params_panel.py" line="814"/>
         <source>Consultando la máquina…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="823"/>
+        <location filename="../widgets/params_panel.py" line="830"/>
         <source>Se habilita con «{0}».</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="942"/>
+        <location filename="../widgets/params_panel.py" line="944"/>
         <source>Única opción disponible</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="984"/>
+        <location filename="../widgets/params_panel.py" line="986"/>
         <source>Fijas</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="988"/>
+        <location filename="../widgets/params_panel.py" line="990"/>
         <source>Esta acción no usa nada deducido.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="1069"/>
+        <location filename="../widgets/params_panel.py" line="1071"/>
         <source>Limpiar</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="1073"/>
+        <location filename="../widgets/params_panel.py" line="1075"/>
         <source>Vaciar el log de esta pestaña y cerrar sus túneles SSH</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="1094"/>
+        <location filename="../widgets/params_panel.py" line="1096"/>
         <source>Simulacro</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="1098"/>
-        <location filename="../widgets/params_panel.py" line="1535"/>
+        <location filename="../widgets/params_panel.py" line="1100"/>
+        <location filename="../widgets/params_panel.py" line="1537"/>
         <source>Corre sin tocar nada: solo muestra qué haría</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="1105"/>
+        <location filename="../widgets/params_panel.py" line="1107"/>
         <source>Ejecutar</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="1471"/>
+        <location filename="../widgets/params_panel.py" line="1473"/>
         <source>en este repo</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="1479"/>
+        <location filename="../widgets/params_panel.py" line="1481"/>
         <source>no hay {0} {1}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="1486"/>
+        <location filename="../widgets/params_panel.py" line="1488"/>
         <source>escribe {0}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="1493"/>
+        <location filename="../widgets/params_panel.py" line="1495"/>
         <source>elige {0}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="1502"/>
+        <location filename="../widgets/params_panel.py" line="1504"/>
         <source>selecciona al menos un valor en {0}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="1508"/>
+        <location filename="../widgets/params_panel.py" line="1510"/>
         <source>selecciona al menos un paso</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="1513"/>
+        <location filename="../widgets/params_panel.py" line="1515"/>
         <source>faltan claves de configuración: {0}</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2665,13 +2665,13 @@ aparece aquí</source>
     </message>
     <message>
         <location filename="../services/catalog.py" line="894"/>
-        <location filename="../services/catalog.py" line="2801"/>
+        <location filename="../services/catalog.py" line="2795"/>
         <source>Instalar paquetes del SDK</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../services/catalog.py" line="895"/>
-        <location filename="../services/catalog.py" line="2816"/>
+        <location filename="../services/catalog.py" line="2810"/>
         <source>Instalar aceleración del emulador</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2757,7 +2757,7 @@ aparece aquí</source>
     <message>
         <location filename="../services/catalog.py" line="974"/>
         <location filename="../services/catalog.py" line="1130"/>
-        <location filename="../services/catalog.py" line="2689"/>
+        <location filename="../services/catalog.py" line="2683"/>
         <source>Emulador</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2869,8 +2869,31 @@ aparece aquí</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <location filename="../services/catalog.py" line="2349"/>
+        <location filename="../services/catalog.py" line="2472"/>
+        <source>Crear distro</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <location filename="../services/catalog.py" line="2360"/>
         <source>Quitar runner propio</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/catalog.py" line="2380"/>
+        <source>Quitar runners de todos los repos</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/catalog.py" line="2384"/>
+        <location filename="../services/catalog.py" line="2488"/>
+        <source>Desinstalar máquina</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/catalog.py" line="2391"/>
+        <location filename="../services/catalog.py" line="2503"/>
+        <source>Borrar distro</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2894,7 +2917,12 @@ aparece aquí</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2606"/>
+        <location filename="../services/catalog.py" line="2493"/>
+        <source>Quita de la máquina los runners de todos los repos de la cuenta, desinstala el programa y puede borrar la distro.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/catalog.py" line="2600"/>
         <source>Borrar los datos al arrancar</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3692,18 +3720,6 @@ aparece aquí</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2349"/>
-        <location filename="../services/catalog.py" line="2472"/>
-        <source>Crear la distro</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../services/catalog.py" line="2391"/>
-        <location filename="../services/catalog.py" line="2505"/>
-        <source>Borrar la distro</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <location filename="../services/catalog.py" line="2442"/>
         <source>Runners de esta PC</source>
         <translation type="unfinished"></translation>
@@ -3720,24 +3736,12 @@ aparece aquí</source>
         <location filename="../services/catalog.py" line="2443"/>
         <location filename="../services/catalog.py" line="2473"/>
         <location filename="../services/catalog.py" line="2489"/>
-        <location filename="../services/catalog.py" line="2506"/>
         <source>Runners</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../services/catalog.py" line="2364"/>
         <source>Da de baja de la máquina el runner de este repo, o los de todos, y puede desinstalar la máquina.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../services/catalog.py" line="2380"/>
-        <source>Quitar los runners de todos los repos</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../services/catalog.py" line="2384"/>
-        <location filename="../services/catalog.py" line="2488"/>
-        <source>Desinstalar la máquina</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -3751,193 +3755,183 @@ aparece aquí</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2493"/>
-        <source>Quita de la máquina los runners de todos los repos de la cuenta y desinstala el programa.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../services/catalog.py" line="2510"/>
-        <source>Borra la distro de «Linux en esta PC» con todo lo que tiene.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../services/catalog.py" line="2527"/>
+        <location filename="../services/catalog.py" line="2521"/>
         <source>Instalar imagen de sistema</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2528"/>
-        <location filename="../services/catalog.py" line="2553"/>
-        <location filename="../services/catalog.py" line="2589"/>
-        <location filename="../services/catalog.py" line="2675"/>
-        <location filename="../services/catalog.py" line="2704"/>
+        <location filename="../services/catalog.py" line="2522"/>
+        <location filename="../services/catalog.py" line="2547"/>
+        <location filename="../services/catalog.py" line="2583"/>
+        <location filename="../services/catalog.py" line="2669"/>
+        <location filename="../services/catalog.py" line="2698"/>
         <source>Emuladores</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2532"/>
+        <location filename="../services/catalog.py" line="2526"/>
         <source>Descarga del SDK la máquina virtual (system image) que va a correr el AVD.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2541"/>
+        <location filename="../services/catalog.py" line="2535"/>
         <source>Máquina virtual</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2552"/>
+        <location filename="../services/catalog.py" line="2546"/>
         <source>Crear AVD</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2557"/>
+        <location filename="../services/catalog.py" line="2551"/>
         <source>Crea el dispositivo virtual eligiéndolo del catálogo del SDK.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2565"/>
+        <location filename="../services/catalog.py" line="2559"/>
         <source>Dispositivo</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2578"/>
+        <location filename="../services/catalog.py" line="2572"/>
         <source>Máquina virtual (instaladas)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2588"/>
+        <location filename="../services/catalog.py" line="2582"/>
         <source>Abrir emulador</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2593"/>
+        <location filename="../services/catalog.py" line="2587"/>
         <source>Arranca uno de los AVD ya creados y sigue su salida.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2601"/>
-        <location filename="../services/catalog.py" line="2718"/>
+        <location filename="../services/catalog.py" line="2595"/>
+        <location filename="../services/catalog.py" line="2712"/>
         <source>AVD</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2621"/>
+        <location filename="../services/catalog.py" line="2615"/>
         <source>Opciones de arranque</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2623"/>
+        <location filename="../services/catalog.py" line="2617"/>
         <source>Arranque en frío (ignora el snapshot)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2626"/>
+        <location filename="../services/catalog.py" line="2620"/>
         <source>No guardar el snapshot al cerrar</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2629"/>
+        <location filename="../services/catalog.py" line="2623"/>
         <source>Sin ventana (headless, solo adb)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2640"/>
+        <location filename="../services/catalog.py" line="2634"/>
         <source>GPU</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2642"/>
+        <location filename="../services/catalog.py" line="2636"/>
         <source>Host (GPU real)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2643"/>
+        <location filename="../services/catalog.py" line="2637"/>
         <source>Software (swiftshader)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2657"/>
+        <location filename="../services/catalog.py" line="2651"/>
         <source>Flags extra del emulador</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2674"/>
+        <location filename="../services/catalog.py" line="2668"/>
         <source>Apagar emulador</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2679"/>
+        <location filename="../services/catalog.py" line="2673"/>
         <source>Apaga por adb el emulador indicado.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2703"/>
+        <location filename="../services/catalog.py" line="2697"/>
         <source>Borrar AVDs e imágenes</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2708"/>
+        <location filename="../services/catalog.py" line="2702"/>
         <source>Borra AVD y máquinas virtuales; en simulacro solo los lista con su tamaño.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2728"/>
+        <location filename="../services/catalog.py" line="2722"/>
         <source>Máquinas virtuales</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2743"/>
+        <location filename="../services/catalog.py" line="2737"/>
         <source>Instalar SDK de Android</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2744"/>
-        <location filename="../services/catalog.py" line="2779"/>
-        <location filename="../services/catalog.py" line="2802"/>
-        <location filename="../services/catalog.py" line="2817"/>
-        <location filename="../services/catalog.py" line="2834"/>
+        <location filename="../services/catalog.py" line="2738"/>
+        <location filename="../services/catalog.py" line="2773"/>
+        <location filename="../services/catalog.py" line="2796"/>
+        <location filename="../services/catalog.py" line="2811"/>
+        <location filename="../services/catalog.py" line="2828"/>
         <source>SDKs</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2748"/>
+        <location filename="../services/catalog.py" line="2742"/>
         <source>Deja esta máquina lista para compilar y emular Android.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2761"/>
-        <location filename="../services/catalog.py" line="2792"/>
-        <location filename="../services/catalog.py" line="2847"/>
+        <location filename="../services/catalog.py" line="2755"/>
+        <location filename="../services/catalog.py" line="2786"/>
+        <location filename="../services/catalog.py" line="2841"/>
         <source>Directorio</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2777"/>
+        <location filename="../services/catalog.py" line="2771"/>
         <source>Instalar command-line tools</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2783"/>
+        <location filename="../services/catalog.py" line="2777"/>
         <source>Descarga las command-line tools del SDK y las deja en el entorno del usuario.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2806"/>
+        <location filename="../services/catalog.py" line="2800"/>
         <source>Acepta las licencias e instala en el SDK los paquetes que falten.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2821"/>
+        <location filename="../services/catalog.py" line="2815"/>
         <source>Verifica la virtualización que el emulador necesita, y en Windows instala el driver.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2832"/>
+        <location filename="../services/catalog.py" line="2826"/>
         <source>Instalar SDK de Flutter</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2838"/>
+        <location filename="../services/catalog.py" line="2832"/>
         <source>Descarga el canal stable de Flutter y lo deja en el entorno del usuario.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7074,11 +7068,6 @@ Commitéalos, o marca «Descartar cambios sin commitear».</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="223"/>
-        <source>No existe el contenedor {0}: marca «Crear la distro».</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <location filename="../services/tasks/runners.py" line="283"/>
         <source>Falta {0}: se instala con sudo apt install debootstrap systemd-container.</source>
         <translation type="unfinished"></translation>
@@ -7145,7 +7134,7 @@ Commitéalos, o marca «Descartar cambios sin commitear».</source>
     </message>
     <message>
         <location filename="../services/tasks/runners.py" line="737"/>
-        <location filename="../services/tasks/runners.py" line="820"/>
+        <location filename="../services/tasks/runners.py" line="796"/>
         <source>{0} sirve a: {1}.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7161,79 +7150,74 @@ Commitéalos, o marca «Descartar cambios sin commitear».</source>
     </message>
     <message>
         <location filename="../services/tasks/runners.py" line="760"/>
-        <location filename="../services/tasks/runners.py" line="836"/>
+        <location filename="../services/tasks/runners.py" line="818"/>
         <source>Runner quitado de {0}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../services/tasks/runners.py" line="765"/>
-        <location filename="../services/tasks/runners.py" line="840"/>
+        <location filename="../services/tasks/runners.py" line="822"/>
         <source>Máquina desinstalada.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="790"/>
-        <source>La distro «{0}» no existe.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../services/tasks/runners.py" line="793"/>
-        <source>Escribe {0} para borrar la distro con todo lo que tiene. Los runners que tenga quedan en GitHub sin conexión: se quitan antes con «Desinstalar la máquina».</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../services/tasks/runners.py" line="801"/>
-        <source>Cancelado: no se borró nada.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../services/tasks/runners.py" line="825"/>
+        <location filename="../services/tasks/runners.py" line="807"/>
         <source>Escribe {0} para quitar sus runners y desinstalar la máquina.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="831"/>
+        <location filename="../services/tasks/runners.py" line="812"/>
         <source>Cancelado: no se quitó nada.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="884"/>
+        <location filename="../services/tasks/runners.py" line="868"/>
         <source>Runners de {0}: {1}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="887"/>
+        <location filename="../services/tasks/runners.py" line="871"/>
         <source>Esta PC todavía no tiene runners de {0}: el modo se aplica al instalar el primero.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../services/tasks/runners.py" line="738"/>
-        <location filename="../services/tasks/runners.py" line="821"/>
+        <location filename="../services/tasks/runners.py" line="797"/>
         <source>ninguno</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="972"/>
+        <location filename="../services/tasks/runners.py" line="223"/>
+        <source>No existe el contenedor {0}: marca «Crear distro».</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/tasks/runners.py" line="801"/>
+        <source>Escribe {0} para quitar sus runners, desinstalar la máquina y borrar la distro {1} con todo lo que tiene.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/tasks/runners.py" line="956"/>
         <source>Los workflows del repo no leen su runs-on de una variable RUNNER_.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1022"/>
+        <location filename="../services/tasks/runners.py" line="1006"/>
         <source>runner propio</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1024"/>
+        <location filename="../services/tasks/runners.py" line="1008"/>
         <source>GitHub</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1031"/>
+        <location filename="../services/tasks/runners.py" line="1015"/>
         <source>{0} no es de ningún job.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1068"/>
+        <location filename="../services/tasks/runners.py" line="1052"/>
         <source>{0} pide un runner propio {1}, y ninguno está conectado: el job espera en la cola.</source>
         <translation type="unfinished"></translation>
     </message>

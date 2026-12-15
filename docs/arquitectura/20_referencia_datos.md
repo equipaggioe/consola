@@ -67,7 +67,7 @@ Formatos, claves y archivos. Lo que **significa** cada uno está en el documento
 | `LINUX_RUNNER_KEY` | Runner de Linux | Llave SSH de ~/.ssh | `scope='machine'` | | exige |
 | `LINUX_RUNNER_JOBS` | Runner de Linux | Jobs a la vez por SSH | `scope='machine'`; `runner.py --jobs` | `1` | usa |
 | `WSL_RUNNER_DISTRO` | Runner de Linux | Distro de esta PC | `scope='machine'`; la distro de WSL en Windows, el contenedor en Linux | `runner` | usa |
-| `WSL_RUNNER_DIR` | Runner de Linux | Carpeta de la distro | `scope='machine'`; donde «Crear la distro» la deja. La marca de agua es la carpeta real: en Windows, donde WSL tiene la distro, y nada si todavía no existe; en Linux, `/var/lib/machines/<distro>` | la de WSL; en Linux, `/var/lib/machines/<distro>` | usa |
+| `WSL_RUNNER_DIR` | Runner de Linux | Carpeta de la distro | `scope='machine'`; donde «Crear distro» la deja. La marca de agua es la carpeta real: en Windows, donde WSL tiene la distro, y nada si todavía no existe; en Linux, `/var/lib/machines/<distro>` | la de WSL; en Linux, `/var/lib/machines/<distro>` | usa |
 | `WSL_RUNNER_JOBS` | Runner de Linux | Jobs a la vez en esta PC | `scope='machine'`; `runner.py --jobs` | `1` | usa |
 | `WINDOWS_RUNNER_HOST` | Runner de Windows | Host SSH | `scope='machine'` | | exige |
 | `WINDOWS_RUNNER_PORT` | Runner de Windows | Puerto SSH | `scope='machine'` | `22` | usa |
@@ -234,9 +234,8 @@ Archivo INI: `%APPDATA%\Equipaggio\Consola.ini` en Windows y `~/.config/Equipagg
 |  | `remove_runner` | Quitar runner propio | A |  |
 |  | `runner_jobs` | Jobs en el runner propio | A |  |
 |  | `runners_power` | Runners de esta PC | A | ⌂ |
-|  | `create_distro` | Crear la distro | A | ⌂ |
-|  | `uninstall_machine` | Desinstalar la máquina | A | destructiva, ⌂ |
-|  | `drop_distro` | Borrar la distro | A | destructiva, ⌂ |
+|  | `create_distro` | Crear distro | A | ⌂ |
+|  | `uninstall_machine` | Desinstalar máquina | A | destructiva, ⌂ |
 | Emuladores | `install_system_image` | Instalar imagen de sistema | A | ⌂ |
 |  | `create_avd` | Crear AVD | A | ⌂ |
 |  | `launch_emulator` | Abrir emulador | A | `live`, ⌂ |

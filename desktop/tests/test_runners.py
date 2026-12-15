@@ -357,32 +357,37 @@ def _confirming(answer: str) -> TaskContext:
         del question, shape, danger, expect
         return answer
 
-    return TaskContext("drop_distro", config=Config({}), ask_sink=ask)
+    return TaskContext("uninstall_machine", config=Config({}), ask_sink=ask)
 
 
-def test_the_distro_buttons_need_no_repo(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Created and deleted with no repo; deleting asks its name."""
+def test_the_distro_is_created_and_deleted_with_no_repo(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Deleting is «Borrar distro» of «Desinstalar máquina».
+
+    With no runner, it deletes the distro without uninstalling.
+    """
+    _, called = _install(monkeypatch, {})
     ran: list[list[str]] = []
 
     def run(argv: Sequence[str], **_: object) -> int:
         ran.append(list(argv))
         return 0
 
-    # Creating asks once; deleting, before confirming and on deleting.
-    there = iter([False, True, True, True])
+    there = iter([False, True])
     monkeypatch.setattr(runners.HOST, "system", "Windows")
     monkeypatch.setattr(runners.own_runners, "exists", lambda distro: next(there))
-    for answer in ("", "otra", "runner"):
-        ctx = _confirming(answer)
-        monkeypatch.setattr(ctx, "run", run)
-        if not answer:
-            runners.create_distro(ctx)
-        else:
-            runners.drop_distro(ctx)
+    monkeypatch.setattr(runners, "owner", lambda ctx: "dueno")
+    _machine_serves(monkeypatch)
+    ctx = _confirming("pc-linux")
+    monkeypatch.setattr(ctx, "run", run)
+    runners.create_distro(ctx)
+    runners.uninstall_machine(ctx, machine="wsl", drop=True)
     assert ran == [
         ["wsl.exe", "--install", "Debian", "--name", "runner", "--no-launch"],
         ["wsl.exe", "--unregister", "runner"],
     ]
+    assert called == []
 
 
 def test_uninstalling_the_machine_takes_every_runner_off(
@@ -398,6 +403,13 @@ def test_uninstalling_the_machine_takes_every_runner_off(
     assert called == []
     runners.uninstall_machine(_confirming("pc-linux"), machine="wsl")
     assert called == [("runner", ["remove", "dueno", "a", "b", "--uninstall"])]
+    # With «Borrar distro», the distro goes after uninstalling.
+    called.clear()
+    dropped: list[str] = []
+    monkeypatch.setattr(runners, "drop_machine", lambda ctx, distro: dropped.append(distro))
+    runners.uninstall_machine(_confirming("pc-linux"), machine="wsl", drop=True)
+    assert called == [("runner", ["remove", "dueno", "a", "b", "--uninstall"])]
+    assert dropped == ["runner"]
 
 
 def _root(monkeypatch: pytest.MonkeyPatch) -> list[tuple[list[str], str]]:

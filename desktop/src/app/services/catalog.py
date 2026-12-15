@@ -2309,7 +2309,7 @@ def load_catalog() -> None:
         "ssh": {"LINUX_RUNNER_PORT", "LINUX_RUNNER_USER"},
         "windows_ssh": {"WINDOWS_RUNNER_PORT"},
     }
-    # where «Crear la distro» leaves it.
+    # where «Crear distro» leaves it.
     installing = {"ssh": {"LINUX_RUNNER_JOBS"}, "wsl": {"WSL_RUNNER_JOBS", "WSL_RUNNER_DIR"}}
 
     def machine_axis(*values: str, installs: bool = False) -> AxisDef:
@@ -2346,7 +2346,7 @@ def load_catalog() -> None:
                 # Only for «Linux en esta PC», and enabled while the
                 # distro does not exist (`runners.create_machine`).
                 replace(
-                    _box("create", QT_TRANSLATE_NOOP("catalog", "Crear la distro")),
+                    _box("create", QT_TRANSLATE_NOOP("catalog", "Crear distro")),
                     enabled_if=DISTRO_MISSING,
                     shown_with=("machine", "wsl"),
                 ),
@@ -2377,18 +2377,18 @@ def load_catalog() -> None:
                 ),
                 _box(
                     "every",
-                    QT_TRANSLATE_NOOP("catalog", "Quitar los runners de todos los repos"),
+                    QT_TRANSLATE_NOOP("catalog", "Quitar runners de todos los repos"),
                     danger=True,
                 ),
                 replace(
-                    _box("uninstall", QT_TRANSLATE_NOOP("catalog", "Desinstalar la máquina")),
+                    _box("uninstall", QT_TRANSLATE_NOOP("catalog", "Desinstalar máquina")),
                     enabled_by="every",
                     enabled_if=RUNNERS_ALONE,
                 ),
                 # Only for «Linux en esta PC», after uninstalling it
                 # (`runners.drop_machine`).
                 replace(
-                    _box("drop", QT_TRANSLATE_NOOP("catalog", "Borrar la distro"), danger=True),
+                    _box("drop", QT_TRANSLATE_NOOP("catalog", "Borrar distro"), danger=True),
                     enabled_by="uninstall",
                     shown_with=("machine", "wsl"),
                 ),
@@ -2464,12 +2464,12 @@ def load_catalog() -> None:
         )
     )
     # What «Instalar runner propio» and «Quitar runner propio» do to the
-    # machine, with no repo: only in the brand's tab (ADR-0108). Those
-    # two keep their boxes.
+    # machine, with no repo: only in the brand's tab, one button for
+    # each of them, with the same boxes (ADR-0109).
     registry.register(
         Capability(
             id="create_distro",
-            name=QT_TRANSLATE_NOOP("catalog", "Crear la distro"),
+            name=QT_TRANSLATE_NOOP("catalog", "Crear distro"),
             group=QT_TRANSLATE_NOOP("catalog", "Runners"),
             kind="once",
             icon="🐧",
@@ -2485,31 +2485,25 @@ def load_catalog() -> None:
     registry.register(
         Capability(
             id="uninstall_machine",
-            name=QT_TRANSLATE_NOOP("catalog", "Desinstalar la máquina"),
+            name=QT_TRANSLATE_NOOP("catalog", "Desinstalar máquina"),
             group=QT_TRANSLATE_NOOP("catalog", "Runners"),
             kind="destructive",
             icon="🧹",
             scope="machine",
             description=QT_TRANSLATE_NOOP(
                 "catalog",
-                "Quita de la máquina los runners de todos los repos de la cuenta y desinstala "
-                "el programa.",
+                "Quita de la máquina los runners de todos los repos de la cuenta, desinstala "
+                "el programa y puede borrar la distro.",
             ),
-            axes=[machine_axis(*machines)],
-            stub=True,
-        )
-    )
-    registry.register(
-        Capability(
-            id="drop_distro",
-            name=QT_TRANSLATE_NOOP("catalog", "Borrar la distro"),
-            group=QT_TRANSLATE_NOOP("catalog", "Runners"),
-            kind="destructive",
-            icon="🗑️",
-            scope="machine",
-            description=QT_TRANSLATE_NOOP(
-                "catalog", "Borra la distro de «Linux en esta PC» con todo lo que tiene."
-            ),
+            axes=[
+                machine_axis(*machines),
+                # As in «Quitar runner propio», only for «Linux en esta
+                # PC» (`runners.drop_machine`).
+                replace(
+                    _box("drop", QT_TRANSLATE_NOOP("catalog", "Borrar distro"), danger=True),
+                    shown_with=("machine", "wsl"),
+                ),
+            ],
             stub=True,
         )
     )

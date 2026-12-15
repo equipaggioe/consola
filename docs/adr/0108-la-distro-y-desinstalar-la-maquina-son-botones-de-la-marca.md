@@ -1,6 +1,6 @@
 # ADR-0108 · Crear y borrar la distro, y desinstalar la máquina, son también botones de la marca
 
-- **Estado:** Aceptada. El desarrollador pidió el 2026-12-14 botones que solo se vean en la pestaña de la marca, sin separar las casillas de los botones de runner. Los puntos 3 y 4 son *(propuesta)*.
+- **Estado:** Aceptada. El desarrollador pidió el 2026-12-14 botones que solo se vean en la pestaña de la marca, sin separar las casillas de los botones de runner. Los puntos 3 y 4 son *(propuesta)*. Los puntos 2 y 4 los reemplaza el [ADR-0109](0109-la-marca-tiene-un-boton-por-cada-boton-de-runner-del-repo.md).
 - **Fecha:** 2026-12-14
 - **Alcance:** desktop: `services/catalog.py`, `services/tasks/runners.py`, `services/settings.py`
 

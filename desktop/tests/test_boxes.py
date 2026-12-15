@@ -103,7 +103,7 @@ def test_two_alternatives_stay_two_values() -> None:
 
 
 def test_uninstalling_the_machine_waits_for_every_repo(tmp_path: Path, qtbot: QtBot) -> None:
-    """«Desinstalar la máquina» is off until «todos los repos» is on."""
+    """«Desinstalar máquina» is off until «todos los repos» is on."""
     panel = opened("remove_runner", tmp_path, qtbot)
     (every,) = panel._options["every"].values()
     (uninstall,) = panel._options["uninstall"].values()
@@ -162,7 +162,7 @@ def test_creating_the_distro_shows_with_linux_here_enabled_if_it_is_missing(
 def test_deleting_the_distro_waits_for_uninstalling_linux_here(
     tmp_path: Path, qtbot: QtBot, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """«Borrar la distro» is off until «Desinstalar la máquina»."""
+    """«Borrar distro» is off until «Desinstalar máquina»."""
 
     def queried(source: str, **_: object) -> tuple[list[str], dict[str, str]]:
         del source
