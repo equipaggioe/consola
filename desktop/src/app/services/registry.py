@@ -472,6 +472,9 @@ class Capability:
     # runs it with True, and Run with False. It is no parameter of the
     # panel: the button is the only way to ask for it.
     dry_run: bool = False
+    # the tools of this machine the button runs (`toolstatus.KEYS`): the
+    # status bar shows those of the active tab's buttons
+    tools: tuple[str, ...] = ()
     stub: bool = True
     func: Callable[..., Any] | None = None
 

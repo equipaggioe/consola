@@ -48,7 +48,8 @@ def main() -> None:
     theme.apply(app)
 
     # Show main window
-    window = MainWindow()
+    # Entering a tab runs the tools its buttons use, in the background.
+    window = MainWindow(check_tools=True)
     window.show()
 
     # The runners of this PC as their mode says: those of `consola` run

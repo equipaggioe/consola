@@ -26,6 +26,7 @@ from app.services import (
     sysinfo,
     toolstatus,
 )
+from app.services.announce import announce
 from app.services.envfile import Config
 from app.services.errors import TaskError
 from app.services.palettes import Palette
@@ -33,49 +34,6 @@ from app.services.settings import names
 from app.services.toolstatus import Tool
 from app.theme import Colors, Fonts
 from app.widgets.led_indicator import LedIndicator
-
-
-class _PadlockChip(QPushButton):
-    """A protection target on the status bar.
-
-    Its short name with a padlock, closed (protected) or open
-    (unprotected). A click, or Space with the focus on it, protects or
-    unprotects the target: it is a button, though it looks like a label.
-    """
-
-    def __init__(
-        self,
-        target_id: str,
-        chip: str,
-        label: str,
-        protected: bool,
-        pal: Palette,
-        parent: QWidget | None = None,
-    ) -> None:
-        """Build the chip."""
-        super().__init__(f"{'🔒' if protected else '🔓'} {chip}", parent)
-        self.target_id = target_id
-        self.setCursor(Qt.CursorShape.PointingHandCursor)
-        # Closed = safe (the repo's color); open = exposed to a
-        # destructive action with no net, and that is red in every repo.
-        color = theme.PADLOCK.on(pal).fg if protected else Colors.ERROR
-        self.setFont(theme.font(Fonts.SIZE_XS))
-        theme.glyph(self, color, "transparent")
-        state = (
-            QCoreApplication.translate("_PadlockChip", "protegido")
-            if protected
-            else QCoreApplication.translate("_PadlockChip", "sin proteger")
-        )
-        self.setToolTip(
-            QCoreApplication.translate("_PadlockChip", "{0}: {1}. Clic para cambiarlo.").format(
-                label, state
-            )
-        )
-        # The padlock says its state only to the eye.
-        self.setAccessibleName(f"{label}: {state}")
-        self.setAccessibleDescription(
-            QCoreApplication.translate("_PadlockChip", "Protege o desprotege este objetivo")
-        )
 
 
 def amounts(available: float, total: float) -> tuple[str, str]:
@@ -176,6 +134,132 @@ class _TextButton(QPushButton):
     def minimumSizeHint(self) -> QSize:
         """Return the same: the text does not shrink."""
         return self.sizeHint()
+
+
+class _PadlockChip(_TextButton):
+    """A protection target on the status bar.
+
+    Its short name with a padlock, closed (protected) or open
+    (unprotected). A click, or Space with the focus on it, protects or
+    unprotects the target: it is a button, though it looks like a label.
+    A `_TextButton`, with no push button's margins: the padlocks keep
+    the same gap as the tool indicators (`_ToolButton`).
+    """
+
+    def __init__(
+        self,
+        target_id: str,
+        chip: str,
+        label: str,
+        protected: bool,
+        pal: Palette,
+        parent: QWidget | None = None,
+    ) -> None:
+        """Build the chip."""
+        super().__init__(parent)
+        self.setText(f"{'🔒' if protected else '🔓'} {chip}")
+        self.target_id = target_id
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        # Closed = safe (the repo's color); open = exposed to a
+        # destructive action with no net, and that is red in every repo.
+        color = theme.PADLOCK.on(pal).fg if protected else Colors.ERROR
+        self.setFont(theme.font(Fonts.SIZE_XS))
+        theme.glyph(self, color, "transparent")
+        state = (
+            QCoreApplication.translate("_PadlockChip", "protegido")
+            if protected
+            else QCoreApplication.translate("_PadlockChip", "sin proteger")
+        )
+        self.setToolTip(
+            QCoreApplication.translate("_PadlockChip", "{0}: {1}. Clic para cambiarlo.").format(
+                label, state
+            )
+        )
+        # The padlock says its state only to the eye.
+        self.setAccessibleName(f"{label}: {state}")
+        self.setAccessibleDescription(
+            QCoreApplication.translate("_PadlockChip", "Protege o desprotege este objetivo")
+        )
+
+
+class _ToolButton(QPushButton):
+    """A tool of this machine: its LED and its name, as text of the bar.
+
+    The LED says what the disk says: green if the binary is there, off
+    if not. A click runs the tool once (`toolstatus.ToolCheck`): green
+    if it answered, red if not, with what it said in the tooltip. The
+    answer holds while the path is the same; a new look at the disk
+    with another path forgets it.
+    """
+
+    def __init__(self, label: str, parent: QWidget | None = None) -> None:
+        """Build it with the LED off."""
+        super().__init__(parent)
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.setFocusPolicy(Qt.FocusPolicy.TabFocus)
+        theme.glyph(self, Colors.ON_SURFACE_VARIANT, "transparent")
+        row = QHBoxLayout(self)
+        row.setContentsMargins(3, 0, 3, 0)
+        row.setSpacing(5)
+        self.led = LedIndicator(size=8)
+        self.led.setAccessibleName(label)
+        self.label = QLabel(label)
+        self.label.setFont(theme.font(Fonts.SIZE_XS))
+        theme.ink(self.label, Colors.ON_SURFACE_VARIANT)
+        row.addWidget(self.led)
+        row.addWidget(self.label)
+        self.setAccessibleName(label)
+        # What the last run learned: the path it ran, and its answer.
+        self._checked: tuple[str, bool, str] | None = None
+
+    @property
+    def checked(self) -> bool:
+        """Return whether the tool already ran with its current path."""
+        return self._checked is not None
+
+    @override
+    def sizeHint(self) -> QSize:
+        """Return the row's size, 24 px high: WCAG 2.5.8's target."""
+        row = self.layout().sizeHint()
+        return QSize(row.width(), max(24, row.height()))
+
+    @override
+    def minimumSizeHint(self) -> QSize:
+        """Return the same: the name does not shrink."""
+        return self.sizeHint()
+
+    def show_found(self, tool: Tool) -> None:
+        """Show what the disk says, or the last answer for that path."""
+        if self._checked is not None and self._checked[0] == tool.path and tool.found:
+            self.show_checked(tool, self._checked[1], self._checked[2])
+            return
+        self._checked = None
+        # 'on', not 'green': the pulsing green says «this is running»,
+        # and an installed tool is a still fact.
+        self.led.set_state("on" if tool.found else "off")
+        hint = QCoreApplication.translate("_ToolButton", "Clic para comprobar que corre.")
+        tip = f"{tool.label}: {tool.detail}"
+        self._tip("\n".join([tip, hint]) if tool.found else tip)
+
+    def show_checking(self, tool: Tool) -> None:
+        """Say that the tool is running."""
+        self._tip(
+            QCoreApplication.translate("_ToolButton", "{0}: comprobando {1}…").format(
+                tool.label, tool.path
+            )
+        )
+        self.label.setText(f"{tool.label}…")
+
+    def show_checked(self, tool: Tool, ok: bool, said: str) -> None:
+        """Show the answer: green if it ran, red if not."""
+        self._checked = (tool.path, ok, said)
+        self.label.setText(tool.label)
+        self.led.set_state("on" if ok else "red")
+        self._tip("\n".join([f"{tool.label}: {said}", tool.path]))
+
+    def _tip(self, text: str) -> None:
+        self.setToolTip(text)
+        self.setAccessibleDescription(text)
 
 
 class _MeterButton(_TextButton):
@@ -396,7 +480,7 @@ class WorkspaceStatusBar(QFrame):
         self.security_box = QWidget()
         self._security_row = QHBoxLayout(self.security_box)
         self._security_row.setContentsMargins(0, 0, 0, 0)
-        self._security_row.setSpacing(9)
+        self._security_row.setSpacing(10)
         layout.addWidget(self.security_box)
 
         self.services_layout = QHBoxLayout()
@@ -407,11 +491,15 @@ class WorkspaceStatusBar(QFrame):
 
         # --- this machine and the VPS ---
         #
-        # Environment state: it checks itself, not with a button.
+        # The tools of this machine the active tab's buttons use.
         self.tools_layout = QHBoxLayout()
         self.tools_layout.setSpacing(10)
         layout.addLayout(self.tools_layout)
-        self._tools: dict[str, tuple[LedIndicator, QLabel]] = {}
+        self._tools: dict[str, _ToolButton] = {}
+        # The checks a click started, by tool: one at a time each.
+        self._checks: dict[str, toolstatus.ToolCheck] = {}
+        # The tools the active tab's buttons use: none until it is set.
+        self._shown: set[str] = set()
         self.refresh_tools()
 
         self._sep_ram = self._divider()
@@ -467,28 +555,80 @@ class WorkspaceStatusBar(QFrame):
         return line
 
     @Slot()
-    def refresh_tools(self) -> None:
+    def refresh_tools(self) -> list[Tool]:
         """Look at the disk again and repaint the environment's LEDs.
 
-        It is called on building the bar and after each machine action,
-        such as installing an SDK: since the install leaves its
-        variables in the process's `os.environ`, the LED turns green
-        without restarting anything.
+        It is called on building the bar, on changing tab and after each
+        machine action, such as installing an SDK: since the install
+        leaves its variables in the process's `os.environ`, the LED
+        turns green without restarting anything. Only the tools of
+        `show_tools` show.
         """
-        for tool in toolstatus.detect():
+        tools = toolstatus.detect()
+        for tool in tools:
             if tool.key not in self._tools:
-                self._tools[tool.key] = self._build_tool(tool)
-            led, label = self._tools[tool.key]
-            # 'on', not 'green': the pulsing green says «this is
-            # running», and an installed tool is a still fact.
-            led.set_state("on" if tool.found else "off")
-            tip = f"{tool.label}: {tool.detail}"
-            led.setToolTip(tip)
-            label.setToolTip(tip)
-            label.setFont(theme.font(Fonts.SIZE_XS))
-            theme.ink(
-                label, Colors.ON_SURFACE_VARIANT if tool.found else Colors.ON_SURFACE_VARIANT
+                button = _ToolButton(tool.label)
+                button.clicked.connect(partial(self._check_tool, tool.key))
+                self.tools_layout.addWidget(button)
+                self._tools[tool.key] = button
+            button = self._tools[tool.key]
+            button.show_found(tool)
+            button.setVisible(tool.key in self._shown)
+        return tools
+
+    def show_tools(self, keys: set[str], *, check: bool = False) -> None:
+        """Show only the tools the active tab's buttons use.
+
+        `keys` comes from their `Capability.tools`. With `check`, each
+        shown tool that is on the disk and was not run yet with that
+        path runs once in the background, as a click would: on entering
+        a repo, only what that repo uses. Only what fails is announced.
+        """
+        self._shown = set(keys)
+        for tool in self.refresh_tools():
+            button = self._tools[tool.key]
+            if check and tool.key in self._shown and tool.found and not button.checked:
+                self._start_check(tool, quiet=True)
+
+    def _check_tool(self, key: str) -> None:
+        """Run the clicked tool once, in the background.
+
+        It looks at the disk first: a tool installed by hand since the
+        last look is checked too. One that is not there has nothing to
+        run, and its tooltip already says what to do.
+        """
+        if key in self._checks:
+            return
+        tool = next(t for t in self.refresh_tools() if t.key == key)
+        if not tool.found:
+            announce(
+                self,
+                QCoreApplication.translate("WorkspaceStatusBar", "{0}: {1}").format(
+                    tool.label, tool.detail
+                ),
             )
+            return
+        self._start_check(tool, quiet=False)
+
+    def _start_check(self, tool: Tool, *, quiet: bool) -> None:
+        """Run it in the background; with `quiet`, say only a fault."""
+        if tool.key in self._checks:
+            return
+        self._tools[tool.key].show_checking(tool)
+        check = toolstatus.ToolCheck(tool, self)
+        check.done.connect(partial(self._on_checked, quiet=quiet))
+        check.finished.connect(check.deleteLater)
+        self._checks[tool.key] = check
+        check.start()
+
+    def _on_checked(self, tool: Tool, ok: bool, said: str, *, quiet: bool = False) -> None:
+        self._checks.pop(tool.key, None)
+        button = self._tools.get(tool.key)
+        if button is None:
+            return
+        button.show_checked(tool, ok, said)
+        if not (quiet and ok):
+            announce(self, f"{tool.label}: {said}", urgent=not ok)
 
     def set_vps(self, config: Config | None, *, ask: bool = True) -> None:
         """Show the VPS the active repo's config names.
@@ -507,6 +647,10 @@ class WorkspaceStatusBar(QFrame):
         probe = self._stop_probe()
         if probe is not None:
             probe.wait(3000)
+        for check in list(self._checks.values()):
+            check.stop()
+            check.wait(3000)
+        self._checks.clear()
 
     @Slot()
     def refresh_vps(self) -> None:
@@ -642,21 +786,6 @@ class WorkspaceStatusBar(QFrame):
             _free_of(free, total),
             color,
         )
-
-    def _build_tool(self, tool: Tool) -> tuple[LedIndicator, QLabel]:
-        container = QWidget()
-        clayout = QHBoxLayout(container)
-        clayout.setContentsMargins(0, 0, 0, 0)
-        clayout.setSpacing(5)
-
-        led = LedIndicator(size=8)
-        led.setAccessibleName(tool.label)
-        label = QLabel(tool.label)
-        clayout.addWidget(led)
-        clayout.addWidget(label)
-
-        self.tools_layout.addWidget(container)
-        return led, label
 
     def add_service(self, name: str) -> None:
         """Add a service indicator."""

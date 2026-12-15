@@ -168,12 +168,23 @@ def _machine_ids() -> set[str]:
     return {cap.id for cap in registry.get_all() if cap.is_machine_wide}
 
 
+def _tools_of(ids: set[str]) -> set[str]:
+    """Return the tools of this machine those buttons run."""
+    return {tool for cap in registry.get_all() if cap.id in ids for tool in cap.tools}
+
+
 class MainWindow(QMainWindow):
     """The main window: repos (level 1) › runs (level 2) › views."""
 
-    def __init__(self) -> None:
-        """Build the window and open the saved repos."""
+    def __init__(self, *, check_tools: bool = False) -> None:
+        """Build the window and open the saved repos.
+
+        With `check_tools`, entering a tab runs once the tools its
+        buttons use (`WorkspaceStatusBar.show_tools`): `main.py` asks
+        for it, the tests do not.
+        """
         super().__init__()
+        self._check_tools = check_tools
         self.setWindowTitle("Consola")
         self.setWindowIcon(QIcon(":/icon.png"))
         self.resize(1500, 950)
@@ -612,6 +623,7 @@ class MainWindow(QMainWindow):
         machine = _machine_ids()
         self.action_menu.set_applicable(machine)
         self.action_search.set_applicable(machine)
+        self.status_bar.show_tools(_tools_of(machine), check=self._check_tools)
         self._refresh_readiness()
         self._apply_palette(NEUTRAL)
         self.status_bar.clear()
@@ -706,6 +718,9 @@ class MainWindow(QMainWindow):
         repo = applicable_ids(project.path) - machine
         self.action_menu.set_applicable(repo)
         self.action_search.set_applicable(repo | machine)
+        # The status bar shows what the repo's buttons run, not the
+        # machine buttons': those are the brand's tab's.
+        self.status_bar.show_tools(_tools_of(repo), check=self._check_tools)
 
     def _refresh_readiness(self) -> None:
         """Recount which actions can run now on the active repo.

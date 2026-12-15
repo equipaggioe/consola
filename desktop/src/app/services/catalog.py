@@ -1038,6 +1038,7 @@ def load_catalog() -> None:
     registry.register(
         Capability(
             id="backend",
+            tools=("python",),
             name=QT_TRANSLATE_NOOP("catalog", "Levantar backend"),
             group=QT_TRANSLATE_NOOP("catalog", "Ejecutar"),
             kind="live",
@@ -1087,6 +1088,7 @@ def load_catalog() -> None:
     registry.register(
         Capability(
             id="serve_vite",
+            tools=("pnpm",),
             name=QT_TRANSLATE_NOOP("catalog", "Levantar SPA con Vite"),
             group=QT_TRANSLATE_NOOP("catalog", "Ejecutar"),
             kind="live",
@@ -1125,6 +1127,7 @@ def load_catalog() -> None:
     registry.register(
         Capability(
             id="run_mobile",
+            tools=("python", "flutter"),
             name=QT_TRANSLATE_NOOP("catalog", "Levantar app móvil"),
             group=QT_TRANSLATE_NOOP("catalog", "Ejecutar"),
             kind="live",
@@ -1165,6 +1168,7 @@ def load_catalog() -> None:
     registry.register(
         Capability(
             id="run_python",
+            tools=("python",),
             name=QT_TRANSLATE_NOOP("catalog", "Levantar app de escritorio"),
             group=QT_TRANSLATE_NOOP("catalog", "Ejecutar"),
             kind="live",
@@ -1230,6 +1234,7 @@ def load_catalog() -> None:
     registry.register(
         Capability(
             id="create_spa",
+            tools=("python", "pnpm"),
             name=QT_TRANSLATE_NOOP("catalog", "Crear SPA SvelteKit"),
             group=QT_TRANSLATE_NOOP("catalog", "Compilar"),
             kind="once",
@@ -1248,6 +1253,7 @@ def load_catalog() -> None:
     registry.register(
         Capability(
             id="build_flutter",
+            tools=("python", "flutter"),
             name=QT_TRANSLATE_NOOP("catalog", "Compilar app Flutter"),
             group=QT_TRANSLATE_NOOP("catalog", "Compilar"),
             kind="once",
@@ -1273,6 +1279,7 @@ def load_catalog() -> None:
     registry.register(
         Capability(
             id="build_vite",
+            tools=("pnpm",),
             name=QT_TRANSLATE_NOOP("catalog", "Compilar SPA"),
             group=QT_TRANSLATE_NOOP("catalog", "Compilar"),
             kind="once",
@@ -1303,6 +1310,7 @@ def load_catalog() -> None:
     registry.register(
         Capability(
             id="build_binary",
+            tools=("python",),
             name=QT_TRANSLATE_NOOP("catalog", "Compilar ejecutable"),
             group=QT_TRANSLATE_NOOP("catalog", "Compilar"),
             kind="once",
@@ -1410,6 +1418,7 @@ def load_catalog() -> None:
     registry.register(
         Capability(
             id="generate_icons",
+            tools=("flutter",),
             name=QT_TRANSLATE_NOOP("catalog", "Generar íconos"),
             group=QT_TRANSLATE_NOOP("catalog", "Imágenes"),
             kind="once",
@@ -1441,6 +1450,7 @@ def load_catalog() -> None:
     registry.register(
         Capability(
             id="shoot_screens",
+            tools=("android",),
             name=QT_TRANSLATE_NOOP("catalog", "Sacar capturas"),
             cut=True,
             group=QT_TRANSLATE_NOOP("catalog", "Imágenes"),
@@ -1478,6 +1488,7 @@ def load_catalog() -> None:
     registry.register(
         Capability(
             id="screenshots",
+            tools=("android",),
             name=QT_TRANSLATE_NOOP("catalog", "Capturar y publicar"),
             cut=True,
             group=QT_TRANSLATE_NOOP("catalog", "Imágenes"),
@@ -1512,6 +1523,7 @@ def load_catalog() -> None:
     registry.register(
         Capability(
             id="clone_repo",
+            tools=("git",),
             name=QT_TRANSLATE_NOOP("catalog", "Clonar repositorio de GitHub"),
             group=QT_TRANSLATE_NOOP("catalog", "Repositorio"),
             kind="once",
@@ -1544,6 +1556,7 @@ def load_catalog() -> None:
     registry.register(
         Capability(
             id="verify_canone",
+            tools=("python",),
             name=QT_TRANSLATE_NOOP("catalog", "Verificar con canone"),
             group=QT_TRANSLATE_NOOP("catalog", "Repositorio"),
             kind="once",
@@ -1557,6 +1570,7 @@ def load_catalog() -> None:
     registry.register(
         Capability(
             id="update_copies",
+            tools=("python",),
             name=QT_TRANSLATE_NOOP("catalog", "Actualizar copias de canone"),
             group=QT_TRANSLATE_NOOP("catalog", "Repositorio"),
             kind="destructive",
@@ -1647,6 +1661,7 @@ def load_catalog() -> None:
     registry.register(
         Capability(
             id="git_force_push",
+            tools=("git",),
             name=QT_TRANSLATE_NOOP("catalog", "Force push"),
             cut=True,
             group=QT_TRANSLATE_NOOP("catalog", "Repositorio"),
@@ -1663,6 +1678,7 @@ def load_catalog() -> None:
     registry.register(
         Capability(
             id="git_force_reset",
+            tools=("git",),
             name=QT_TRANSLATE_NOOP("catalog", "Force reset"),
             group=QT_TRANSLATE_NOOP("catalog", "Repositorio"),
             kind="destructive",
@@ -1693,6 +1709,7 @@ def load_catalog() -> None:
     registry.register(
         Capability(
             id="bootstrap_db",
+            tools=("ssh", "postgres"),
             name=QT_TRANSLATE_NOOP("catalog", "Configurar base de datos"),
             group=QT_TRANSLATE_NOOP("catalog", "Base de datos"),
             kind="once",
@@ -1708,6 +1725,7 @@ def load_catalog() -> None:
     registry.register(
         Capability(
             id="enable_extensions",
+            tools=("postgres",),
             name=QT_TRANSLATE_NOOP("catalog", "Habilitar extensiones"),
             group=QT_TRANSLATE_NOOP("catalog", "Base de datos"),
             kind="once",
@@ -1738,6 +1756,7 @@ def load_catalog() -> None:
     registry.register(
         Capability(
             id="run_seeders",
+            tools=("ssh",),
             name=QT_TRANSLATE_NOOP("catalog", "Correr seeders"),
             cut=True,
             group=QT_TRANSLATE_NOOP("catalog", "Base de datos"),
@@ -1753,6 +1772,7 @@ def load_catalog() -> None:
     registry.register(
         Capability(
             id="run_mock_seeders",
+            tools=("ssh",),
             name=QT_TRANSLATE_NOOP("catalog", "Correr mock seeders"),
             group=QT_TRANSLATE_NOOP("catalog", "Base de datos"),
             kind="once",
@@ -1771,6 +1791,7 @@ def load_catalog() -> None:
     registry.register(
         Capability(
             id="explore_db",
+            tools=("ssh",),
             name=QT_TRANSLATE_NOOP("catalog", "Explorar datos"),
             cut=True,
             group=QT_TRANSLATE_NOOP("catalog", "Base de datos"),
@@ -1790,6 +1811,7 @@ def load_catalog() -> None:
     registry.register(
         Capability(
             id="ssh_tunnel",
+            tools=("ssh",),
             name=QT_TRANSLATE_NOOP("catalog", "Abrir túnel a Postgres"),
             group=QT_TRANSLATE_NOOP("catalog", "Base de datos"),
             kind="background",
@@ -1803,6 +1825,7 @@ def load_catalog() -> None:
     registry.register(
         Capability(
             id="backup_db",
+            tools=("postgres",),
             name=QT_TRANSLATE_NOOP("catalog", "Respaldar base de datos"),
             group=QT_TRANSLATE_NOOP("catalog", "Base de datos"),
             kind="once",
@@ -1820,6 +1843,7 @@ def load_catalog() -> None:
     registry.register(
         Capability(
             id="restore_db",
+            tools=("postgres",),
             name=QT_TRANSLATE_NOOP("catalog", "Restaurar base de datos"),
             group=QT_TRANSLATE_NOOP("catalog", "Base de datos"),
             kind="destructive",
@@ -1842,6 +1866,7 @@ def load_catalog() -> None:
     registry.register(
         Capability(
             id="rebuild_db",
+            tools=("ssh", "postgres"),
             name=QT_TRANSLATE_NOOP("catalog", "Reconstruir base"),
             group=QT_TRANSLATE_NOOP("catalog", "Base de datos"),
             kind="destructive",
@@ -1857,6 +1882,7 @@ def load_catalog() -> None:
     registry.register(
         Capability(
             id="reinit_migrations",
+            tools=("postgres",),
             name=QT_TRANSLATE_NOOP("catalog", "Reiniciar historial de migraciones"),
             group=QT_TRANSLATE_NOOP("catalog", "Base de datos"),
             kind="destructive",
@@ -1874,6 +1900,7 @@ def load_catalog() -> None:
     registry.register(
         Capability(
             id="teardown_db",
+            tools=("postgres",),
             name=QT_TRANSLATE_NOOP("catalog", "Borrar base y rol"),
             group=QT_TRANSLATE_NOOP("catalog", "Base de datos"),
             kind="destructive",
@@ -1898,6 +1925,7 @@ def load_catalog() -> None:
     registry.register(
         Capability(
             id="systemd_action",
+            tools=("ssh",),
             name=QT_TRANSLATE_NOOP("catalog", "Control del servicio"),
             group=QT_TRANSLATE_NOOP("catalog", "Despliegue"),
             kind="once",
@@ -1933,6 +1961,7 @@ def load_catalog() -> None:
     registry.register(
         Capability(
             id="view_logs",
+            tools=("ssh",),
             name=QT_TRANSLATE_NOOP("catalog", "Ver logs del servicio"),
             group=QT_TRANSLATE_NOOP("catalog", "Despliegue"),
             kind="live",
@@ -1956,6 +1985,7 @@ def load_catalog() -> None:
     registry.register(
         Capability(
             id="publish_release",
+            tools=("git", "gh", "ssh"),
             name=QT_TRANSLATE_NOOP("catalog", "Publicar versión"),
             group=QT_TRANSLATE_NOOP("catalog", "Despliegue"),
             kind="once",
@@ -1991,6 +2021,7 @@ def load_catalog() -> None:
     registry.register(
         Capability(
             id="deploy_version",
+            tools=("gh", "ssh"),
             name=QT_TRANSLATE_NOOP("catalog", "Desplegar versión"),
             group=QT_TRANSLATE_NOOP("catalog", "Despliegue"),
             kind="once",
@@ -2011,6 +2042,7 @@ def load_catalog() -> None:
     registry.register(
         Capability(
             id="upload_to_vps",
+            tools=("ssh",),
             name=QT_TRANSLATE_NOOP("catalog", "Subir artefacto al VPS"),
             group=QT_TRANSLATE_NOOP("catalog", "Despliegue"),
             kind="once",
@@ -2024,6 +2056,7 @@ def load_catalog() -> None:
     registry.register(
         Capability(
             id="upload_signing",
+            tools=("gh",),
             name=QT_TRANSLATE_NOOP("catalog", "Subir firma a GitHub"),
             group=QT_TRANSLATE_NOOP("catalog", "Despliegue"),
             kind="once",
@@ -2039,6 +2072,7 @@ def load_catalog() -> None:
     registry.register(
         Capability(
             id="upload_token",
+            tools=("gh",),
             name=QT_TRANSLATE_NOOP("catalog", "Subir token de Equipaggio a GitHub"),
             group=QT_TRANSLATE_NOOP("catalog", "Despliegue"),
             kind="once",
@@ -2059,6 +2093,7 @@ def load_catalog() -> None:
     registry.register(
         Capability(
             id="bootstrap_vps",
+            tools=("ssh",),
             name=QT_TRANSLATE_NOOP("catalog", "Configurar VPS"),
             group=QT_TRANSLATE_NOOP("catalog", "VPS"),
             kind="once",
@@ -2077,6 +2112,7 @@ def load_catalog() -> None:
     registry.register(
         Capability(
             id="install_software",
+            tools=("ssh",),
             name=QT_TRANSLATE_NOOP("catalog", "Instalar paquetes base"),
             cut=True,
             group=QT_TRANSLATE_NOOP("catalog", "VPS"),
@@ -2092,6 +2128,7 @@ def load_catalog() -> None:
     registry.register(
         Capability(
             id="load_credentials",
+            tools=("ssh",),
             name=QT_TRANSLATE_NOOP("catalog", "Cargar credenciales"),
             group=QT_TRANSLATE_NOOP("catalog", "VPS"),
             kind="once",
@@ -2137,6 +2174,7 @@ def load_catalog() -> None:
     registry.register(
         Capability(
             id="load_setup_code",
+            tools=("ssh",),
             name=QT_TRANSLATE_NOOP("catalog", "Código de instalación"),
             group=QT_TRANSLATE_NOOP("catalog", "VPS"),
             kind="once",
@@ -2153,6 +2191,7 @@ def load_catalog() -> None:
     registry.register(
         Capability(
             id="reset_passkeys",
+            tools=("ssh",),
             name=QT_TRANSLATE_NOOP("catalog", "Restablecer passkeys"),
             group=QT_TRANSLATE_NOOP("catalog", "VPS"),
             kind="destructive",
@@ -2168,6 +2207,7 @@ def load_catalog() -> None:
     registry.register(
         Capability(
             id="refresh_known_host",
+            tools=("ssh",),
             name=QT_TRANSLATE_NOOP("catalog", "Refrescar known_hosts"),
             group=QT_TRANSLATE_NOOP("catalog", "VPS"),
             kind="once",
@@ -2214,6 +2254,7 @@ def load_catalog() -> None:
     registry.register(
         Capability(
             id="health_check",
+            tools=("ssh",),
             name=QT_TRANSLATE_NOOP("catalog", "Health check"),
             cut=True,
             group=QT_TRANSLATE_NOOP("catalog", "VPS"),
@@ -2228,6 +2269,7 @@ def load_catalog() -> None:
     registry.register(
         Capability(
             id="view_events",
+            tools=("ssh",),
             name=QT_TRANSLATE_NOOP("catalog", "Ver eventos"),
             group=QT_TRANSLATE_NOOP("catalog", "VPS"),
             kind="once",
@@ -2242,6 +2284,7 @@ def load_catalog() -> None:
     registry.register(
         Capability(
             id="run_command",
+            tools=("ssh",),
             name=QT_TRANSLATE_NOOP("catalog", "Ejecutar comando"),
             group=QT_TRANSLATE_NOOP("catalog", "VPS"),
             kind="once",
@@ -2258,6 +2301,7 @@ def load_catalog() -> None:
     registry.register(
         Capability(
             id="ssh_login",
+            tools=("ssh",),
             name=QT_TRANSLATE_NOOP("catalog", "Abrir sesión SSH"),
             group=QT_TRANSLATE_NOOP("catalog", "VPS"),
             kind="interactive",
@@ -2271,6 +2315,7 @@ def load_catalog() -> None:
     registry.register(
         Capability(
             id="revoke_ssh",
+            tools=("ssh",),
             name=QT_TRANSLATE_NOOP("catalog", "Quitar acceso SSH"),
             group=QT_TRANSLATE_NOOP("catalog", "VPS"),
             kind="destructive",
@@ -2287,6 +2332,7 @@ def load_catalog() -> None:
     registry.register(
         Capability(
             id="clean_vps",
+            tools=("ssh",),
             name=QT_TRANSLATE_NOOP("catalog", "Vaciar VPS"),
             group=QT_TRANSLATE_NOOP("catalog", "VPS"),
             kind="destructive",
@@ -2357,6 +2403,7 @@ def load_catalog() -> None:
     registry.register(
         Capability(
             id="install_runner",
+            tools=("gh", "ssh", "wsl"),
             name=QT_TRANSLATE_NOOP("catalog", "Instalar runner propio"),
             group=QT_TRANSLATE_NOOP("catalog", "Runners"),
             kind="once",
@@ -2382,6 +2429,7 @@ def load_catalog() -> None:
     registry.register(
         Capability(
             id="remove_runner",
+            tools=("gh", "ssh", "wsl"),
             name=QT_TRANSLATE_NOOP("catalog", "Quitar runner propio"),
             group=QT_TRANSLATE_NOOP("catalog", "Runners"),
             kind="once",
@@ -2424,6 +2472,7 @@ def load_catalog() -> None:
     registry.register(
         Capability(
             id="runner_jobs",
+            tools=("gh", "ssh"),
             name=QT_TRANSLATE_NOOP("catalog", "Jobs en el runner propio"),
             group=QT_TRANSLATE_NOOP("catalog", "Runners"),
             kind="once",
@@ -2464,6 +2513,7 @@ def load_catalog() -> None:
     registry.register(
         Capability(
             id="runners_power",
+            tools=("wsl",),
             name=QT_TRANSLATE_NOOP("catalog", "Runners de esta PC"),
             group=QT_TRANSLATE_NOOP("catalog", "Runners"),
             kind="once",
@@ -2494,6 +2544,7 @@ def load_catalog() -> None:
     registry.register(
         Capability(
             id="create_distro",
+            tools=("wsl",),
             name=QT_TRANSLATE_NOOP("catalog", "Crear distro"),
             group=QT_TRANSLATE_NOOP("catalog", "Runners"),
             kind="once",
@@ -2510,6 +2561,7 @@ def load_catalog() -> None:
     registry.register(
         Capability(
             id="uninstall_machine",
+            tools=("gh", "ssh", "wsl"),
             name=QT_TRANSLATE_NOOP("catalog", "Desinstalar máquina"),
             group=QT_TRANSLATE_NOOP("catalog", "Runners"),
             kind="destructive",
@@ -2542,6 +2594,7 @@ def load_catalog() -> None:
     registry.register(
         Capability(
             id="prepare_test_distro",
+            tools=("wsl",),
             name=QT_TRANSLATE_NOOP("catalog", "Preparar distro de pruebas"),
             group=QT_TRANSLATE_NOOP("catalog", "Pruebas"),
             kind="once",
@@ -2576,6 +2629,7 @@ def load_catalog() -> None:
     registry.register(
         Capability(
             id="drop_test_distro",
+            tools=("wsl",),
             name=QT_TRANSLATE_NOOP("catalog", "Borrar distro de pruebas"),
             group=QT_TRANSLATE_NOOP("catalog", "Pruebas"),
             kind="destructive",
@@ -2606,6 +2660,7 @@ def load_catalog() -> None:
     registry.register(
         Capability(
             id="install_system_image",
+            tools=("java", "android"),
             name=QT_TRANSLATE_NOOP("catalog", "Instalar imagen de sistema"),
             group=QT_TRANSLATE_NOOP("catalog", "Emuladores"),
             kind="once",
@@ -2631,6 +2686,7 @@ def load_catalog() -> None:
     registry.register(
         Capability(
             id="create_avd",
+            tools=("android",),
             name=QT_TRANSLATE_NOOP("catalog", "Crear AVD"),
             group=QT_TRANSLATE_NOOP("catalog", "Emuladores"),
             kind="once",
@@ -2667,6 +2723,7 @@ def load_catalog() -> None:
     registry.register(
         Capability(
             id="launch_emulator",
+            tools=("android",),
             name=QT_TRANSLATE_NOOP("catalog", "Abrir emulador"),
             group=QT_TRANSLATE_NOOP("catalog", "Emuladores"),
             kind="live",
@@ -2753,6 +2810,7 @@ def load_catalog() -> None:
     registry.register(
         Capability(
             id="view_emulator_log",
+            tools=("android",),
             name=QT_TRANSLATE_NOOP("catalog", "Ver log del emulador"),
             group=QT_TRANSLATE_NOOP("catalog", "Emuladores"),
             kind="live",
@@ -2785,6 +2843,7 @@ def load_catalog() -> None:
     registry.register(
         Capability(
             id="stop_emulator",
+            tools=("android",),
             name=QT_TRANSLATE_NOOP("catalog", "Apagar emulador"),
             group=QT_TRANSLATE_NOOP("catalog", "Emuladores"),
             kind="once",
@@ -2814,6 +2873,7 @@ def load_catalog() -> None:
     registry.register(
         Capability(
             id="purge_emulators",
+            tools=("android",),
             name=QT_TRANSLATE_NOOP("catalog", "Borrar AVDs e imágenes"),
             group=QT_TRANSLATE_NOOP("catalog", "Emuladores"),
             kind="destructive",
@@ -2854,6 +2914,7 @@ def load_catalog() -> None:
     registry.register(
         Capability(
             id="install_android_sdk",
+            tools=("java", "android"),
             name=QT_TRANSLATE_NOOP("catalog", "Instalar SDK de Android"),
             group=QT_TRANSLATE_NOOP("catalog", "SDKs"),
             kind="once",
@@ -2884,6 +2945,7 @@ def load_catalog() -> None:
     registry.register(
         Capability(
             id="install_android_tools",
+            tools=("java", "android"),
             name=QT_TRANSLATE_NOOP("catalog", "Instalar command-line tools"),
             cut=True,
             group=QT_TRANSLATE_NOOP("catalog", "SDKs"),
@@ -2908,6 +2970,7 @@ def load_catalog() -> None:
     registry.register(
         Capability(
             id="install_android_packages",
+            tools=("java", "android"),
             name=QT_TRANSLATE_NOOP("catalog", "Instalar paquetes del SDK"),
             group=QT_TRANSLATE_NOOP("catalog", "SDKs"),
             kind="once",
@@ -2923,6 +2986,7 @@ def load_catalog() -> None:
     registry.register(
         Capability(
             id="install_flutter_sdk",
+            tools=("git", "flutter"),
             name=QT_TRANSLATE_NOOP("catalog", "Instalar SDK de Flutter"),
             cut=True,
             group=QT_TRANSLATE_NOOP("catalog", "SDKs"),
