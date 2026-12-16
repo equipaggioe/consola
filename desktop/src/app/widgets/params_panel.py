@@ -57,9 +57,11 @@ class _SectionLabel(QLabel):
 # instead of pushing it (`_pick_combo`).
 _COMBO_MIN_CHARS = 8
 
-# The checks of the boxes still running. Not children of the panel:
-# closing the tab while one asks a machine would destroy a running
-# thread, and Qt aborts the process. Each leaves when it ends.
+# The catalog queries and the checks of the boxes still running. Not
+# children of the panel: closing the tab while one asks a machine would
+# destroy a running thread, and Qt aborts the process. Closing several
+# tabs at once while the SDK was still listing its images closed
+# Consola. Each leaves when it ends.
 _RUNNING: set[QThread] = set()
 
 
@@ -198,7 +200,7 @@ class ParamsPanel(QWidget):
 
     def _load_machine(self, refresh: bool = False) -> None:
         """Ask for the SDK and VPS catalogs, not blocking the window."""
-        if self._loader is not None and self._loader.isRunning():
+        if self._loader is not None:
             return
         self._loading = any(a.is_queried for a in self.capability.axes)
         self._refresh_summary()
@@ -207,10 +209,18 @@ class ParamsPanel(QWidget):
             params_store.task_config(self.root),
             self.root or "",
             refresh,
-            self,
         )
         self._loader.ready.connect(self._on_machine_ready)
+        # Before `_keep`, whose `deleteLater` comes after: the panel
+        # never asks a deleted loader.
+        self._loader.finished.connect(self._on_loader_finished)
+        _keep(self._loader)
         self._loader.start()
+
+    @Slot()
+    def _on_loader_finished(self) -> None:
+        """Let a new query start: this one ended."""
+        self._loader = None
 
     @Slot(dict)
     def _on_machine_ready(self, resolved: dict[str, Any]) -> None:
