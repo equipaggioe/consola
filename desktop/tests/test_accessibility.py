@@ -442,7 +442,10 @@ def walk(window: QWidget) -> tuple[list[QWidget], list[str], list[str]]:
         focused.clearFocus()
     settle(4)
     looks = {id(w): w.grab().toImage() for w in shown(window)}
-    start = next(w for w in window.findChildren(QWidget) if tabbable(w, window))
+    start = next((w for w in window.findChildren(QWidget) if tabbable(w, window)), None)
+    if start is None:
+        # A window with no control yet: Tab has nowhere to go.
+        return [], [], []
     start.setFocus(Qt.FocusReason.TabFocusReason)
     settle(4)
     order: list[QWidget] = [start]
