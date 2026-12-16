@@ -2002,178 +2002,178 @@ shows here</translation>
         <translation>{0} has no dist/ or build/ folder.</translation>
     </message>
     <message>
-        <location filename="../services/tasks/builders.py" line="418"/>
+        <location filename="../services/tasks/builders.py" line="388"/>
         <source>{0} no trae {1}: no se puede fijar paths.base en {2}.</source>
         <translation>{0} lacks {1}: paths.base cannot be set to {2}.</translation>
     </message>
     <message>
-        <location filename="../services/tasks/builders.py" line="459"/>
+        <location filename="../services/tasks/builders.py" line="431"/>
         <source>No hay plantilla de pieza para {0}.</source>
         <translation>There is no piece template for {0}.</translation>
     </message>
     <message>
-        <location filename="../services/tasks/builders.py" line="468"/>
+        <location filename="../services/tasks/builders.py" line="440"/>
         <source>Ya existe {0}.</source>
         <translation>{0} already exists.</translation>
     </message>
     <message>
-        <location filename="../services/tasks/builders.py" line="544"/>
+        <location filename="../services/tasks/builders.py" line="487"/>
         <source>SPA creada en {0}</source>
         <translation>SPA created in {0}</translation>
     </message>
     <message>
-        <location filename="../services/tasks/builders.py" line="545"/>
+        <location filename="../services/tasks/builders.py" line="488"/>
         <source>Nueva SPA {0}</source>
         <translation>New SPA {0}</translation>
     </message>
     <message>
-        <location filename="../services/tasks/builders.py" line="656"/>
+        <location filename="../services/tasks/builders.py" line="603"/>
         <source>No se pudo escribir {0}.</source>
         <translation>Could not write {0}.</translation>
     </message>
     <message>
-        <location filename="../services/tasks/builders.py" line="719"/>
+        <location filename="../services/tasks/builders.py" line="666"/>
         <source>App de Qt creada en {0}</source>
         <translation>Qt app created in {0}</translation>
     </message>
     <message>
-        <location filename="../services/tasks/builders.py" line="662"/>
+        <location filename="../services/tasks/builders.py" line="609"/>
         <source>{0} es un icono provisional: reemplázalo por el del producto.</source>
         <translation>{0} is a placeholder icon: replace it with the product&apos;s.</translation>
     </message>
     <message>
-        <location filename="../services/tasks/builders.py" line="481"/>
+        <location filename="../services/tasks/builders.py" line="453"/>
         <source>La app de Qt va en desktop/: ahí la buscan el CI y verificar.py de canone.</source>
         <translation>The Qt app goes in desktop/: that is where CI and canone&apos;s verificar.py look for it.</translation>
     </message>
     <message>
-        <location filename="../services/tasks/builders.py" line="487"/>
+        <location filename="../services/tasks/builders.py" line="459"/>
         <source>«{0}» no sirve de carpeta: dice dónde corre la pieza ({1}), y si hay dos en el mismo lugar, una palabra del dominio después de un guion, como {2}-admin.</source>
         <translation>«{0}» is no folder name: it says where the piece runs ({1}) and, if two run in the same place, a word of the domain after a hyphen, like {2}-admin.</translation>
     </message>
     <message>
-        <location filename="../services/tasks/builders.py" line="721"/>
+        <location filename="../services/tasks/builders.py" line="668"/>
         <source>Nueva app de Qt en desktop/</source>
         <translation>New Qt app in desktop/</translation>
     </message>
     <message>
-        <location filename="../services/tasks/builders.py" line="753"/>
+        <location filename="../services/tasks/builders.py" line="700"/>
         <source>App de Flet creada en {0}</source>
         <translation>Flet app created in {0}</translation>
     </message>
     <message>
-        <location filename="../services/tasks/builders.py" line="758"/>
-        <location filename="../services/tasks/builders.py" line="842"/>
+        <location filename="../services/tasks/builders.py" line="705"/>
+        <location filename="../services/tasks/builders.py" line="789"/>
         <source>Faltan los datos del producto que la plantilla deja en {0}: {1}.</source>
         <translation>The product&apos;s data that the template leaves in {0} is still missing: {1}.</translation>
     </message>
     <message>
-        <location filename="../services/tasks/builders.py" line="762"/>
+        <location filename="../services/tasks/builders.py" line="709"/>
         <source>Nueva app de Flet en {0}/</source>
         <translation>New Flet app in {0}/</translation>
     </message>
     <message>
-        <location filename="../services/tasks/builders.py" line="784"/>
+        <location filename="../services/tasks/builders.py" line="731"/>
         <source>{0} no tiene el bundle id de iOS.</source>
         <translation>{0} has no bundle id for iOS.</translation>
     </message>
     <message>
-        <location filename="../services/tasks/builders.py" line="829"/>
+        <location filename="../services/tasks/builders.py" line="776"/>
         <source>App de Flutter creada en {0}</source>
         <translation>Flutter app created in {0}</translation>
     </message>
     <message>
-        <location filename="../services/tasks/builders.py" line="833"/>
+        <location filename="../services/tasks/builders.py" line="780"/>
         <source>El repo no tiene DOMAIN: el id de la app es com.example.{0}, y hay que cambiarlo en Android y en iOS antes de publicar.</source>
         <translation>The repo has no DOMAIN: the app&apos;s id is com.example.{0}, and it has to change on Android and iOS before publishing.</translation>
     </message>
     <message>
-        <location filename="../services/tasks/builders.py" line="846"/>
+        <location filename="../services/tasks/builders.py" line="793"/>
         <source>Nueva app de Flutter en {0}/</source>
         <translation>New Flutter app in {0}/</translation>
     </message>
     <message>
-        <location filename="../services/tasks/builders.py" line="890"/>
+        <location filename="../services/tasks/builders.py" line="837"/>
         <source>No existe el punto de entrada: {0}</source>
         <translation>The entry point does not exist: {0}</translation>
     </message>
     <message>
-        <location filename="../services/tasks/builders.py" line="900"/>
+        <location filename="../services/tasks/builders.py" line="847"/>
         <source>Hay mas de una app Python en {0}: {1}. Escribe el punto de entrada de la que quieras empaquetar.</source>
         <translation>There is more than one Python app in {0}: {1}. Type the entry point of the one you want to package.</translation>
     </message>
     <message>
-        <location filename="../services/tasks/builders.py" line="913"/>
+        <location filename="../services/tasks/builders.py" line="860"/>
         <source>No se encontro un punto de entrada en {0} ({1}). Escribe cual es.</source>
         <translation>No entry point was found in {0} ({1}). Type which one it is.</translation>
     </message>
     <message>
-        <location filename="../services/tasks/builders.py" line="953"/>
+        <location filename="../services/tasks/builders.py" line="900"/>
         <source>{0} no tenia manifiesto: se creo {1} en 0.0.0.</source>
         <translation>{0} had no manifest: {1} was created at 0.0.0.</translation>
     </message>
     <message>
-        <location filename="../services/tasks/builders.py" line="1042"/>
+        <location filename="../services/tasks/builders.py" line="989"/>
         <source>PyInstaller no dejo el binario esperado en {0}.</source>
         <translation>PyInstaller did not leave the expected binary in {0}.</translation>
     </message>
     <message>
-        <location filename="../services/tasks/builders.py" line="1047"/>
+        <location filename="../services/tasks/builders.py" line="994"/>
         <source>Binario: {0} ({1})</source>
         <translation>Binary: {0} ({1})</translation>
     </message>
     <message>
-        <location filename="../services/tasks/builders.py" line="1065"/>
+        <location filename="../services/tasks/builders.py" line="1012"/>
         <source>El checksum solo aplica al empaquetado en un archivo.</source>
         <translation>The checksum only applies to single-file packaging.</translation>
     </message>
     <message>
-        <location filename="../services/tasks/builders.py" line="1072"/>
+        <location filename="../services/tasks/builders.py" line="1019"/>
         <source>SHA-256: {0}</source>
         <translation>SHA-256: {0}</translation>
     </message>
     <message>
-        <location filename="../services/tasks/builders.py" line="1088"/>
+        <location filename="../services/tasks/builders.py" line="1035"/>
         <source>Checksum omitido: el empaquetado en carpeta no es un archivo que firmar.</source>
         <translation>Checksum skipped: folder packaging is not a file to sign.</translation>
     </message>
     <message>
-        <location filename="../services/tasks/builders.py" line="1142"/>
+        <location filename="../services/tasks/builders.py" line="1089"/>
         <source>Build {0} ({1})</source>
         <translation>Build {0} ({1})</translation>
     </message>
     <message>
-        <location filename="../services/tasks/builders.py" line="1164"/>
+        <location filename="../services/tasks/builders.py" line="1111"/>
         <source>{0} ({1} de {2})</source>
         <translation>{0} ({1} of {2})</translation>
     </message>
     <message>
-        <location filename="../services/tasks/builders.py" line="1170"/>
+        <location filename="../services/tasks/builders.py" line="1117"/>
         <source>Build Vite {0}</source>
         <translation>Vite build {0}</translation>
     </message>
     <message>
-        <location filename="../services/tasks/builders.py" line="1209"/>
+        <location filename="../services/tasks/builders.py" line="1156"/>
         <source>Sin compilar y sin subir no queda nada por hacer.</source>
         <translation>Without building and without uploading there is nothing left to do.</translation>
     </message>
     <message>
-        <location filename="../services/tasks/builders.py" line="1215"/>
+        <location filename="../services/tasks/builders.py" line="1162"/>
         <source>Bump ignorado: el binario que hay en disco se empaqueto con la version que ya tiene el manifiesto, y subirla cambiada lo anunciaria como otra cosa.</source>
         <translation>Bump ignored: the binary on disk was packaged with the version the manifest already has, and uploading it with a changed version would announce it as something else.</translation>
     </message>
     <message>
-        <location filename="../services/tasks/builders.py" line="1225"/>
+        <location filename="../services/tasks/builders.py" line="1172"/>
         <source>No hay ningun binario compilado en {0}.</source>
         <translation>There is no compiled binary in {0}.</translation>
     </message>
     <message>
-        <location filename="../services/tasks/builders.py" line="1233"/>
+        <location filename="../services/tasks/builders.py" line="1180"/>
         <source>Re-subida binario {0} {1}</source>
         <translation>Binary re-upload {0} {1}</translation>
     </message>
     <message>
-        <location filename="../services/tasks/builders.py" line="1256"/>
+        <location filename="../services/tasks/builders.py" line="1203"/>
         <source>Build binario {0} {1}</source>
         <translation>Binary build {0} {1}</translation>
     </message>
