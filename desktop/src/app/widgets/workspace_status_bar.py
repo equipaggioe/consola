@@ -54,16 +54,21 @@ def size(gb: float, total: float) -> str:
     return f"{gb:.1f} GB"
 
 
-def ram_tip(available: float, total: float) -> str:
+def ram_tip(available: float, total: float, *, local: bool = False) -> str:
     """Return the tooltip of the RAM, one datum per line.
 
-    Total, used and free, each with its share, as a disk's; and that a
-    click refreshes.
+    Whose it is, this machine's or the VPS's; total, used and free,
+    each with its share, as a disk's; and that a click refreshes.
     """
     used = total - available
+    whose = (
+        QCoreApplication.translate("WorkspaceStatusBar", "RAM de esta máquina")
+        if local
+        else QCoreApplication.translate("WorkspaceStatusBar", "RAM del VPS")
+    )
     return "\n".join(
         [
-            QCoreApplication.translate("WorkspaceStatusBar", "RAM del VPS"),
+            whose,
             QCoreApplication.translate("WorkspaceStatusBar", "Total: {0}").format(
                 size(total, total)
             ),
@@ -388,8 +393,10 @@ class _DiskRow(QWidget):
             label.setToolTip(tip)
             label.setAccessibleDescription(tip)
             low = disk.available < disk.total * 0.10
+            # A Windows drive already ends in its colon: «C:».
+            name = disk.device or disk.name
             label.set_meter(
-                f"{disk.device or disk.name}:",
+                name if name.endswith(":") else f"{name}:",
                 1 - disk.available / disk.total,
                 _free_of(free, total),
                 Colors.WARNING if low else Colors.ON_SURFACE_VARIANT,
@@ -453,7 +460,8 @@ class WorkspaceStatusBar(QFrame):
     At left, what belongs to the active repo: its guards, and the
     background services when someone reports them. At right, the tools
     of this machine, which hold for every repo, and the RAM and the
-    disks of the active repo's VPS.
+    disks of the active repo's VPS, or of this machine in the brand's
+    tab.
     """
 
     # a padlock was clicked: the id of its target
@@ -505,12 +513,13 @@ class WorkspaceStatusBar(QFrame):
         self._sep_ram = self._divider()
         layout.addWidget(self._sep_ram)
 
-        # The active repo's VPS, not this machine: what fills up while
-        # deploying is the server. A title says the state it is in when
+        # In a repo's tab, the repo's VPS, not this machine: what fills
+        # up while deploying is the server. In the brand's tab, this
+        # machine (`set_local`). A title says the state it is in when
         # there are no figures («Sin VPS», asking, no answer); with an
         # answer, the available RAM and, past another line, the space
         # left on each disk, free and total (`services/sysinfo.py`).
-        # It asks on entering the repo and on clicking the title, the
+        # It asks on entering the tab and on clicking the title, the
         # RAM or a disk; never by itself. «RAM disponible» and
         # «Almacenamiento disponible» of Ver hide them
         # (`services/motion.py`), and with both hidden nothing asks.
@@ -527,7 +536,9 @@ class WorkspaceStatusBar(QFrame):
 
         self._config: Config | None = None
         self._remote: ssh.Remote | None = None
-        self._probe: sysinfo.VpsProbe | None = None
+        self._probe: sysinfo.VpsProbe | sysinfo.LocalProbe | None = None
+        # Whether the figures are this machine's, not a VPS's.
+        self._local = False
         # Whether the next look at the config asks the VPS even if it
         # is the same: entering the repo asks, saving the config not.
         self._ask = False
@@ -637,9 +648,29 @@ class WorkspaceStatusBar(QFrame):
         VPS is asked again even if it is the same; without it, only if
         the config now names another.
         """
+        if self._local:
+            self._leave_source()
         self._config = config
         self._ask = self._ask or ask
         self._vps_timer.start()
+
+    def set_local(self) -> None:
+        """Show this machine's RAM and disks: the brand's tab.
+
+        It asks again each time, as entering a repo asks its VPS.
+        """
+        if not self._local:
+            self._leave_source()
+            self._local = True
+        self._config = None
+        self._ask = True
+        self._vps_timer.start()
+
+    def _leave_source(self) -> None:
+        """Forget the figures of the source shown: another comes."""
+        self._stop_probe()
+        self._local = False
+        self._remote, self._sample = None, None
 
     def shutdown(self) -> None:
         """Cut a query in progress: Consola is closing."""
@@ -675,6 +706,9 @@ class WorkspaceStatusBar(QFrame):
     def _update_vps(self) -> None:
         """Ask the VPS the config names, if it must, or show why not."""
         ask, self._ask = self._ask, False
+        if self._local:
+            self._update_local(ask)
+            return
         state, remote, reason = self._resolve_vps()
         if remote is None:
             self._stop_probe()
@@ -698,7 +732,26 @@ class WorkspaceStatusBar(QFrame):
         self._probe.start()
         self._paint_vps()
 
-    def _stop_probe(self) -> sysinfo.VpsProbe | None:
+    def _update_local(self, ask: bool) -> None:
+        """Ask this machine if it must; with both hidden, show none."""
+        if not (motion.ram_shown() or motion.storage_shown()):
+            self._stop_probe()
+            self._vps_state, self._sample = "off", None
+            self._paint_vps()
+            return
+        if not ask:
+            self._paint_vps()
+            return
+        self._stop_probe()
+        self._vps_state = "asking"
+        self._probe = sysinfo.LocalProbe(self)
+        self._probe.sampled.connect(self._on_sample)
+        self._probe.failed.connect(self._on_failed)
+        self._probe.finished.connect(self._probe.deleteLater)
+        self._probe.start()
+        self._paint_vps()
+
+    def _stop_probe(self) -> sysinfo.VpsProbe | sysinfo.LocalProbe | None:
         """Cut the query in progress, if any, and return it."""
         probe, self._probe = self._probe, None
         if probe is not None:
@@ -732,7 +785,14 @@ class WorkspaceStatusBar(QFrame):
         target = self._remote.target if self._remote else ""
         again = QCoreApplication.translate("WorkspaceStatusBar", "Clic para actualizar.")
         color = Colors.ON_SURFACE_VARIANT
-        if state == "none":
+        if self._local and state == "failed":
+            title = QCoreApplication.translate("WorkspaceStatusBar", "Sin datos de esta máquina")
+            tip = f"{self._vps_reason} {again}".strip()
+            color = Colors.WARNING
+        elif self._local:
+            # Reading this machine takes no time to wait for: no title.
+            title = tip = ""
+        elif state == "none":
             title = QCoreApplication.translate("WorkspaceStatusBar", "Sin VPS")
             tip = QCoreApplication.translate(
                 "WorkspaceStatusBar", "La configuración del repo no tiene {0}."
@@ -765,9 +825,10 @@ class WorkspaceStatusBar(QFrame):
         self.storage_box.set_disks(disks)
 
     def _paint_ram(self, ram: tuple[float, float] | None) -> None:
-        """Show the VPS's available and total RAM, to a tenth of a GB.
+        """Show the available and total RAM, to a tenth of a GB.
 
-        Enough to see at a glance whether the server is short of it.
+        Enough to see at a glance whether the server, or this machine,
+        is short of it.
         """
         self.ram_label.setVisible(ram is not None)
         if ram is None:
@@ -775,7 +836,7 @@ class WorkspaceStatusBar(QFrame):
         free, total = amounts(*ram)
         # The name is the text of the button; the tooltip, its
         # description.
-        tip = ram_tip(*ram)
+        tip = ram_tip(*ram, local=self._local)
         self.ram_label.setToolTip(tip)
         self.ram_label.setAccessibleDescription(tip)
         available, size = ram

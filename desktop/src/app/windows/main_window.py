@@ -627,7 +627,7 @@ class MainWindow(QMainWindow):
         self._refresh_readiness()
         self._apply_palette(NEUTRAL)
         self.status_bar.clear()
-        self.status_bar.set_vps(None)
+        self.status_bar.set_local()
         self.setWindowTitle("Consola")
 
     @Slot(object)

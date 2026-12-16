@@ -23,11 +23,14 @@ import sys
 import threading
 from abc import ABC, abstractmethod
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from PySide6.QtCore import QCoreApplication
 
 from app.services.errors import TaskError
+
+if TYPE_CHECKING:
+    from app.services.sysinfo import Sample
 
 # `<version>` is the folder name of each Postgres install on both
 # systems: `C:/Program Files/PostgreSQL/17`, `/usr/lib/postgresql/17`.
@@ -184,6 +187,15 @@ class Host(ABC):
         """Return Consola's data folder on this machine."""
 
     @abstractmethod
+    def machine_sample(self) -> Sample:
+        """Return this machine's available RAM and its disks' space.
+
+        For the status bar of the brand's tab (`services/sysinfo.py`),
+        which is imported here and not above: it reaches `HOST` through
+        `process`.
+        """
+
+    @abstractmethod
     def askpass(self, folder: Path) -> Path:
         """Write in folder an `SSH_ASKPASS` that prints the password.
 
@@ -199,6 +211,7 @@ class WindowsHost(Host):
     PG_ROOT = Path(r"C:\Program Files\PostgreSQL")
 
     _NO_WINDOW = 0x08000000  # CREATE_NO_WINDOW
+    _DRIVE_FIXED = 3  # what `GetDriveTypeW` says of a disk of the machine
     _NEW_PROCESS_GROUP = 0x00000200  # CREATE_NEW_PROCESS_GROUP
 
     executable_suffix = ".exe"
@@ -364,6 +377,71 @@ class WindowsHost(Host):
         base = os.environ.get("LOCALAPPDATA") or (Path.home() / "AppData" / "Local")
         return Path(base) / "Consola"
 
+    def machine_sample(self) -> Sample:
+        """Ask Windows: `GlobalMemoryStatusEx` and each fixed drive.
+
+        Fixed is `GetDriveTypeW`'s `DRIVE_FIXED`: not a USB stick, a
+        network share nor a CD.
+        """
+        import ctypes
+        from ctypes import wintypes
+
+        from app.services import sysinfo
+
+        if sys.platform != "win32":
+            return sysinfo.Sample(None, [])
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+
+        class _Memory(ctypes.Structure):
+            _fields_ = [
+                ("dwLength", wintypes.DWORD),
+                ("dwMemoryLoad", wintypes.DWORD),
+                *[
+                    (name, ctypes.c_uint64)
+                    for name in (
+                        "ullTotalPhys",
+                        "ullAvailPhys",
+                        "ullTotalPageFile",
+                        "ullAvailPageFile",
+                        "ullTotalVirtual",
+                        "ullAvailVirtual",
+                        "ullAvailExtendedVirtual",
+                    )
+                ],
+            ]
+
+        memory = _Memory()
+        memory.dwLength = ctypes.sizeof(_Memory)
+        ram = None
+        if kernel32.GlobalMemoryStatusEx(ctypes.byref(memory)) and memory.ullTotalPhys:
+            ram = memory.ullAvailPhys / sysinfo.GB, memory.ullTotalPhys / sysinfo.GB
+        disks: list[sysinfo.Volume] = []
+        drives = kernel32.GetLogicalDrives()
+        for n in range(26):
+            letter = chr(ord("A") + n)
+            root = f"{letter}:\\"
+            if not drives & (1 << n) or kernel32.GetDriveTypeW(root) != self._DRIVE_FIXED:
+                continue
+            file_system = ctypes.create_unicode_buffer(64)
+            kernel32.GetVolumeInformationW(
+                root, None, 0, None, None, None, file_system, len(file_system)
+            )
+            try:
+                usage = shutil.disk_usage(root)
+            except OSError:
+                continue
+            if usage.total > 0:
+                disks.append(
+                    sysinfo.Volume(
+                        root,
+                        file_system.value,
+                        usage.free / sysinfo.GB,
+                        usage.total / sysinfo.GB,
+                        f"{letter}:",
+                    )
+                )
+        return sysinfo.Sample(ram, disks)
+
     def askpass(self, folder: Path) -> Path:
         """Write a `.cmd` that has PowerShell print the variable.
 
@@ -493,6 +571,28 @@ class PosixHost(Host):
         """Return `$XDG_CACHE_HOME/consola` or `~/.cache/consola`."""
         base = os.environ.get("XDG_CACHE_HOME") or (Path.home() / ".cache")
         return Path(base) / "consola"
+
+    def machine_sample(self) -> Sample:
+        """Read `/proc/meminfo` and `df` here, as on a VPS."""
+        from app.services import sysinfo
+
+        lines: list[str] = []
+        try:
+            lines += Path("/proc/meminfo").read_text(encoding="utf-8").splitlines()
+        except OSError:
+            pass
+        try:
+            lines += subprocess.run(
+                sysinfo.DF,
+                capture_output=True,
+                text=True,
+                timeout=sysinfo.TIMEOUT,
+                check=False,
+                stdin=subprocess.DEVNULL,
+            ).stdout.splitlines()
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+        return sysinfo.parse(lines)
 
     def askpass(self, folder: Path) -> Path:
         """Write an executable `sh` that prints the variable."""

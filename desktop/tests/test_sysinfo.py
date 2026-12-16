@@ -292,3 +292,44 @@ def test_a_vps_that_does_not_answer_leaves_no_old_figures(
     assert bar.vps_button.toolTip().startswith("Connection to 203.0.113.7 closed.")
     assert not bar.ram_label.isVisible()
     assert not bar.storage_box.isVisible()
+
+
+def test_this_machine_reports_its_ram_and_disks() -> None:
+    """The real reading: RAM, and at least the system's disk."""
+    sample = sysinfo.local_sample()
+    assert sample.ram is not None
+    assert 0 < sample.ram[0] <= sample.ram[1]
+    assert sample.disks
+    assert all(0 <= disk.available <= disk.total for disk in sample.disks)
+
+
+LOCAL = sysinfo.Sample((6.0, 16.0), [sysinfo.Volume("C:\\", "NTFS", 50.0, 500.0, "C:")])
+
+
+def test_the_brand_tab_shows_this_machine(
+    bar: WorkspaceStatusBar, qtbot: QtBot, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """No title; the RAM says whose; a drive keeps one colon."""
+    monkeypatch.setattr(sysinfo, "local_sample", lambda: LOCAL)
+    bar.set_local()
+    qtbot.waitUntil(bar.ram_label.isVisible, timeout=10000)
+    assert not bar.vps_button.isVisible()
+    assert bar.ram_label.toolTip().startswith(_tr("RAM de esta máquina"))
+    free_of = _tr("{0} libres de {1}")
+    assert bar.storage_box.labels["C:\\"].text() == f"C: {free_of.format('50.0', '500.0 GB')}"
+    # entering a repo leaves this machine's figures behind
+    bar.set_vps(Config({}, repo_name="demo"))
+    qtbot.waitUntil(bar.vps_button.isVisible, timeout=3000)
+    assert not bar.ram_label.isVisible()
+    assert not bar.storage_box.isVisible()
+
+
+def test_this_machine_without_figures_says_so(
+    bar: WorkspaceStatusBar, qtbot: QtBot, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A reading with nothing in it is a warning, not an empty bar."""
+    monkeypatch.setattr(sysinfo, "local_sample", lambda: sysinfo.Sample(None, []))
+    bar.set_local()
+    qtbot.waitUntil(bar.vps_button.isVisible, timeout=10000)
+    assert bar.vps_button.text() == _tr("Sin datos de esta máquina")
+    assert not bar.ram_label.isVisible()

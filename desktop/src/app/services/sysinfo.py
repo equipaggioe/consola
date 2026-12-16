@@ -1,10 +1,11 @@
-"""The active repo's VPS: its available RAM and disk space, for the bar.
+"""Available RAM and disk space, for the bar: a VPS's or this machine's.
 
-The bar asks on entering the repo and on clicking it, never by itself:
-one `ssh` reads `/proc/meminfo` and `df` and ends. It goes through
-`Remote.argv`, like the tasks: where the system multiplexes, it rides
-the connection a task left open, with no new login, and the one it
-opens serves the next task.
+The bar asks on entering a tab and on clicking it, never by itself. In
+a repo's tab it asks the repo's VPS: one `ssh` reads `/proc/meminfo`
+and `df` and ends. It goes through `Remote.argv`, like the tasks: where
+the system multiplexes, it rides the connection a task left open, with
+no new login, and the one it opens serves the next task. In the brand's
+tab it asks this machine (`local_sample`).
 """
 
 from __future__ import annotations
@@ -18,24 +19,26 @@ from typing import override
 from PySide6.QtCore import QCoreApplication, QObject, QThread, Signal
 
 from app.services import process
+from app.services.host import HOST
 from app.services.ssh import BATCH, Remote
 
-_GB = 1024**3
+GB = 1024**3
 
 # Seconds a query may last before it counts as no answer.
 TIMEOUT = 30
 
+DF = ["df", "-B1", "-l", "--output=source,target,fstype,avail,size"]
 _START = "@consola-sample"
 _END = "@consola-end"
 PROBE = (
     f"echo {_START}; grep -E '^(MemTotal|MemAvailable):' /proc/meminfo; "
-    f"df -B1 -l --output=source,target,fstype,avail,size 2>/dev/null; echo {_END}"
+    f"{' '.join(DF)} 2>/dev/null; echo {_END}"
 )
 
 
 @dataclass(frozen=True)
 class Volume:
-    """A disk of the VPS and its space, in GB."""
+    """A disk of the VPS, or of this machine, and its space, in GB."""
 
     # its mount point
     name: str
@@ -98,13 +101,13 @@ def parse(lines: Iterable[str]) -> Sample:
         found[device] = Volume(
             root,
             file_system,
-            int(available) / _GB,
-            int(total) / _GB,
+            int(available) / GB,
+            int(total) / GB,
             device.rsplit("/", 1)[-1],
         )
     ram = None
     if memory.get("MemTotal") and "MemAvailable" in memory:
-        ram = memory["MemAvailable"] / _GB, memory["MemTotal"] / _GB
+        ram = memory["MemAvailable"] / GB, memory["MemTotal"] / GB
     return Sample(ram, sorted(found.values(), key=lambda v: v.name))
 
 
@@ -115,6 +118,11 @@ def read(output: str) -> Sample | None:
         return None
     start = lines.index(_START) + 1
     return parse(lines[start : lines.index(_END, start)])
+
+
+def local_sample() -> Sample:
+    """Return this machine's RAM and disks (`Host.machine_sample`)."""
+    return HOST.machine_sample()
 
 
 def probe_argv(remote: Remote) -> list[str]:
@@ -193,3 +201,43 @@ class VpsProbe(QThread):
             proc = self._proc
         if proc is not None:
             process.kill_tree(proc, grace=1)
+
+
+class LocalProbe(QThread):
+    """Ask this machine once in the background.
+
+    The same signals as `VpsProbe`: `sampled` carries the `Sample`;
+    `failed`, why there is none. After `stop`, it emits neither.
+    """
+
+    sampled = Signal(object)
+    failed = Signal(str)
+
+    def __init__(self, parent: QObject | None = None) -> None:
+        """Build it."""
+        super().__init__(parent)
+        self._stop = threading.Event()
+
+    @override
+    def run(self) -> None:
+        try:
+            sample = local_sample()
+        except OSError as exc:
+            sample, reason = None, str(exc)
+        else:
+            reason = ""
+        if self._stop.is_set():
+            return
+        if sample is not None and (sample.ram is not None or sample.disks):
+            self.sampled.emit(sample)
+        else:
+            self.failed.emit(
+                reason
+                or QCoreApplication.translate(
+                    "sysinfo", "No se pudo leer la RAM ni los discos de esta máquina."
+                )
+            )
+
+    def stop(self) -> None:
+        """Emit nothing more; the reading itself is short."""
+        self._stop.set()
