@@ -725,15 +725,6 @@ def remove_runner(
             drop_machine(ctx, ctx.config.require("WSL_RUNNER_DISTRO"))
 
 
-def create_distro(ctx: TaskContext) -> None:
-    """Create the distro of «Linux en esta PC», with no repo (ADR-0109).
-
-    The same as the box «Crear distro» of «Instalar runner propio»,
-    without registering a runner.
-    """
-    create_machine(ctx, ctx.config.require("WSL_RUNNER_DISTRO"), ctx.config.get("WSL_RUNNER_DIR"))
-
-
 def uninstall_machine(ctx: TaskContext, machine: str = "ssh", drop: bool = False) -> None:
     """Take every runner off the machine and uninstall it (ADR-0109).
 
@@ -1276,7 +1267,6 @@ def bind_all() -> None:
     registry.bind("remove_runner", remove_runner)
     registry.bind("runner_jobs", runner_jobs)
     registry.bind("runners_power", runners_power)
-    registry.bind("create_distro", create_distro)
     registry.bind("uninstall_machine", uninstall_machine)
     registry.bind("prepare_machine", prepare_machine)
     registry.bind("runners_status", runners_status)

@@ -170,11 +170,10 @@ La distro de «Linux en esta PC» es un Debian 13 solo de los runners (`runner.m
 
 Los datos de cada máquina son de Configuración de la máquina, bajo «Runner de Linux» y «Runner de Windows», no del botón, y se guardan los de todas: el botón elige cuál usar, y queda en ámbar si a la elegida le faltan los suyos (`AxisDef.requires_env`). «Jobs a la vez» es de la máquina y no un parámetro: vale para todos los repositorios, depende de sus núcleos y su memoria, y cada instalación lo vuelve a poner, así que un número distinto en un repo lo cambiaría para todos. Cada máquina de Linux tiene el suyo; vale 1 si está vacío.
 
-Sin un repo, desde la pestaña de la marca ([12](12_interfaz.md) §1), tres botones de la máquina hacen lo mismo que esas casillas y que la preparación de «Instalar runner propio», que siguen en los botones del repo, con las mismas casillas ([ADR-0109](../adr/0109-la-marca-tiene-un-boton-por-cada-boton-de-runner-del-repo.md)):
+Sin un repo, desde la pestaña de la marca ([12](12_interfaz.md) §1), dos botones de la máquina hacen lo mismo que la preparación de «Instalar runner propio» y que «Desinstalar máquina» de «Quitar runner propio», con las mismas casillas: «Crear distro» va en «Preparar máquina» y «Borrar distro» en «Desinstalar máquina» ([ADR-0109](../adr/0109-la-marca-tiene-un-boton-por-cada-boton-de-runner-del-repo.md), [ADR-0117](../adr/0117-preparar-maquina-reemplaza-a-crear-distro-en-la-marca.md)):
 
 | Botón | Qué hace |
 |---|---|
-| «Crear distro» (`create_distro`) | Crea la distro de «Distro de esta PC» en «Carpeta de la distro» (`runners.create_machine`), sin registrar un runner |
 | «Preparar máquina» (`prepare_machine`) | Elige la máquina como «Instalar runner propio», con su «Crear distro», y corre `runner.py prepare` o `runner.ps1 prepare` de canone: la prepara como lo hace instalar, con «Jobs a la vez» en Linux, y no registra ningún runner. Es el par de «Desinstalar máquina»: deja lista una máquina nueva antes de su primer runner, y lleva a una que ya los tiene lo que cambió en los programas de canone |
 | «Desinstalar máquina» (`uninstall_machine`) | Elige la máquina como «Quitar runner propio». Pide a GitHub, con la cuenta de `gh` (`runners.owner`), los repos que tienen un runner con el nombre de la máquina, pide escribir ese nombre, les quita el runner y desinstala el programa. Con «Borrar distro», en rojo y solo con «Linux en esta PC», después borra la distro (`runners.drop_machine`), y la pregunta lo dice; si la distro no tiene runners, la borra sin desinstalar |
 

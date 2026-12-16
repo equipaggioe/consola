@@ -2583,24 +2583,7 @@ def load_catalog() -> None:
     )
     # What «Instalar runner propio» and «Quitar runner propio» do to the
     # machine, with no repo: only in the brand's tab, one button for
-    # each of them, with the same boxes (ADR-0109).
-    registry.register(
-        Capability(
-            id="create_distro",
-            tools=("wsl",),
-            name=QT_TRANSLATE_NOOP("catalog", "Crear distro"),
-            group=QT_TRANSLATE_NOOP("catalog", "Runners"),
-            kind="once",
-            icon="🐧",
-            scope="machine",
-            description=QT_TRANSLATE_NOOP(
-                "catalog",
-                "Crea la distro de «Linux en esta PC»: Debian 13 de WSL en Windows, un "
-                "contenedor de systemd-nspawn en Linux.",
-            ),
-            stub=True,
-        )
-    )
+    # each of them, with the same boxes (ADR-0109, ADR-0117).
     registry.register(
         Capability(
             id="prepare_machine",

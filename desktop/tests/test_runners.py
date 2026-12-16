@@ -387,7 +387,7 @@ def test_the_distro_is_created_and_deleted_with_no_repo(
     _machine_serves(monkeypatch)
     ctx = _confirming("pc-linux")
     monkeypatch.setattr(ctx, "run", run)
-    runners.create_distro(ctx)
+    runners.create_machine(ctx, "runner")
     runners.uninstall_machine(ctx, machine="wsl", drop=True)
     assert ran == [
         ["wsl.exe", "--install", "Debian", "--name", "runner", "--no-launch"],

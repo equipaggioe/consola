@@ -68,8 +68,6 @@ class Setting:
 # `uses_env` of the catalog): only those of that machine show. These two
 # buttons read some without choosing a machine.
 _RUNNERS_POWER = ("runners_power",)
-# The button that creates the distro of «Linux en esta PC», no repo.
-_DISTRO = ("create_distro",)
 _RUNNER_JOBS = ("runner_jobs",)
 # The button that reads the runner machines by SSH, with no axis.
 _RUNNERS_STATUS = ("runners_status",)
@@ -736,7 +734,7 @@ SETTINGS: tuple[Setting, ...] = (
         QT_TRANSLATE_NOOP("settings", "Distro de esta PC"),
         default="runner",
         scope="machine",
-        used_by=_RUNNERS_POWER + _DISTRO,
+        used_by=_RUNNERS_POWER,
     ),
     # Where «Crear distro» leaves it. Empty, where WSL leaves it, or
     # /var/lib/machines/<distro> on Linux; the watermark is the real
@@ -746,7 +744,6 @@ SETTINGS: tuple[Setting, ...] = (
         QT_TRANSLATE_NOOP("settings", "Runner de Linux"),
         QT_TRANSLATE_NOOP("settings", "Carpeta de la distro"),
         scope="machine",
-        used_by=("create_distro",),
     ),
     Setting(
         "WSL_RUNNER_JOBS",
