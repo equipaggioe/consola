@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 from PySide6.QtCore import QSettings
-from PySide6.QtWidgets import QLabel
+from PySide6.QtWidgets import QLabel, QLineEdit
 from pytestqt.qtbot import QtBot
 
 from app.services import axes_loader, own_runners, palettes, params_store, protection
@@ -304,3 +304,18 @@ def test_the_machine_keys_go_under_their_groups(qtbot: QtBot) -> None:
     assert {"GENERAL", "RUNNER DE LINUX", "RUNNER DE WINDOWS"} <= set(titles)
     assert names(["WINDOWS_RUNNER_HOST"]) == "Runner de Windows: Host SSH"
     assert names(["WSL_RUNNER_DISTRO"]) == "Distro de esta PC"
+
+
+def test_the_folder_of_a_skeleton_follows_its_kind(tmp_path: Path, qtbot: QtBot) -> None:
+    """«Carpeta» follows the kind; what is written stays."""
+    panel = opened("create_skeleton", tmp_path, qtbot)
+    folder = panel._fields["folder"]
+    assert isinstance(folder, QLineEdit)
+    assert panel.field_value("folder") == "web"
+    panel._options["kind"]["qt"].setChecked(True)
+    assert panel.field_value("folder") == "desktop"
+    assert folder.placeholderText() == "desktop"
+    folder.setText("mobile-driver")
+    panel._options["kind"]["flet"].setChecked(True)
+    assert panel.field_value("folder") == "mobile-driver"
+    assert folder.placeholderText() == "mobile"

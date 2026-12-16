@@ -70,7 +70,7 @@ Un módulo por grupo del catálogo. `bind_all()` recorre los doce y reemplaza ca
 | Módulo | Capacidades |
 |---|---|
 | `launchers.py` | `backend`, `serve_vite`, `run_mobile`, `run_python`, `ssh_login` |
-| `builders.py` | `build_flutter`, `build_vite`, `build_binary`, `create_spa`, `bump_version`, `upload_to_vps` |
+| `builders.py` | `build_flutter`, `build_vite`, `build_binary`, `create_skeleton`, `bump_version`, `upload_to_vps` |
 | `images.py` | `generate_icons`, `shoot_screens`, `render_shots`, `screenshots` |
 | `raster.py` | No es un grupo: el SVG como PNG o como ICO, con QtSvg y Pillow. Lo usan `images.py` y `builders.py` |
 | `emulators.py` | `install_system_image`, `create_avd`, `launch_emulator`, `stop_emulator`, `purge_emulators` |

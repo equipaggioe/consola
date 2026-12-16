@@ -765,7 +765,7 @@ VITE = """export default defineConfig({
 
 
 def test_the_web_and_the_panel_get_their_path_as_base(tmp_path: Path) -> None:
-    """`create_spa` writes the path of the domain into paths.base."""
+    """`_create_spa` writes the path of the domain into paths.base."""
     vite = tmp_path / "vite.config.ts"
     vite.write_text(VITE, encoding="utf-8")
     builders._set_base(vite, canone.BASES["panel"])
@@ -817,3 +817,93 @@ def test_vite_dev_opens_the_path_of_its_piece(
     monkeypatch.setattr(ctx, "run", nothing)
     launchers.serve_spa(ctx, piece, wait_backend=0)
     assert served == [url]
+
+
+def test_a_template_folder_copies_with_its_words(tmp_path: Path) -> None:
+    """Each word takes its value in the text and in the paths."""
+    source = tmp_path / "flet"
+    (source / "src" / "locales").mkdir(parents=True)
+    (source / ".ruff_cache").mkdir()
+    (source / "pyproject.toml").write_text('name = "PRODUCTO-PIEZA"\n', encoding="utf-8")
+    (source / "theme.py").write_text('"""Theme."""\n', encoding="utf-8")
+    (source / "src" / "locales" / "PIEZA.po").write_text("PIEZA", encoding="utf-8")
+    (source / "src" / "icon.png").write_bytes(b"PRODUCTO")
+    (source / ".ruff_cache" / "x").write_text("", encoding="utf-8")
+    piece = tmp_path / "mobile"
+    words = {"PRODUCTO": "demo", "PIEZA": "mobile"}
+    written = builders._copy_template(source, piece, words, {"theme.py": "src/theme.py"})
+    assert (piece / "pyproject.toml").read_text(encoding="utf-8") == 'name = "demo-mobile"\n'
+    assert (piece / "src" / "locales" / "mobile.po").read_text(encoding="utf-8") == "mobile"
+    assert (piece / "src" / "theme.py").is_file()
+    assert not (piece / "theme.py").exists()
+    # a binary goes as it is
+    assert (piece / "src" / "icon.png").read_bytes() == b"PRODUCTO"
+    assert not (piece / ".ruff_cache").exists()
+    assert len(written) == 4
+
+
+def test_what_the_template_leaves_to_fill_is_said(tmp_path: Path) -> None:
+    """The words the product fills, as the company, are listed."""
+    pyproject = tmp_path / "pyproject.toml"
+    pyproject.write_text('company = "EMPRESA"\nteam_id = "EQUIPO"\n', encoding="utf-8")
+    assert builders._unfilled([pyproject]) == ["EMPRESA", "EQUIPO"]
+
+
+@pytest.mark.parametrize(
+    ("domain", "reverse"),
+    [("app.example.com", "com.example.app"), ("mi-tienda.com", "com.mi_tienda"), ("", "")],
+)
+def test_the_bundle_id_reverses_the_domain(domain: str, reverse: str) -> None:
+    """A hyphen, which a bundle id does not take, becomes «_»."""
+    ctx = TaskContext("create_skeleton", config=Config({"DOMAIN": domain}))
+    assert builders._reverse_domain(ctx) == reverse
+
+
+@pytest.mark.parametrize(
+    ("kind", "folder"),
+    [
+        ("sveltekit", "web"),
+        ("sveltekit", "web-vendor"),
+        ("sveltekit", "panel"),
+        ("qt", "desktop"),
+        ("flet", "mobile-driver"),
+        ("flet", "desktop"),
+        ("flutter", "mobile"),
+    ],
+)
+def test_a_folder_says_where_the_piece_runs(kind: str, folder: str) -> None:
+    """repositorio.md of canone: `<where it runs>[-<for whom>]`."""
+    builders._check_folder(kind, folder)
+
+
+@pytest.mark.parametrize(
+    ("kind", "folder"),
+    [
+        ("sveltekit", ""),
+        ("sveltekit", "frontend"),
+        ("sveltekit", "Web"),
+        ("sveltekit", "web_vendor"),
+        ("qt", "desktop-admin"),
+        ("qt", "app"),
+        ("flet", "web"),
+        ("flutter", "desktop"),
+    ],
+)
+def test_a_folder_that_names_no_place_stops(kind: str, folder: str) -> None:
+    """Not the technology, nor nothing: no `frontend/`, no `app/`."""
+    with pytest.raises(TaskError):
+        builders._check_folder(kind, folder)
+
+
+def test_a_piece_without_template_stops() -> None:
+    """A kind the button does not offer is no silent SvelteKit."""
+    with pytest.raises(TaskError, match="plantilla"):
+        builders.create_skeleton(TaskContext("create_skeleton"), kind="kotlin", folder="mobile")
+
+
+def test_a_folder_that_exists_stops(tmp_path: Path) -> None:
+    """The skeleton never writes over a piece."""
+    (tmp_path / "web").mkdir()
+    ctx = TaskContext("create_skeleton", project=Project("demo", str(tmp_path), ""))
+    with pytest.raises(TaskError, match="Ya existe"):
+        builders.create_skeleton(ctx, kind="sveltekit", folder="web")

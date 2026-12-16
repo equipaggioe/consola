@@ -655,7 +655,7 @@ SETTINGS: tuple[Setting, ...] = (
             "bootstrap_vps",
             "load_credentials",
             "clean_vps",
-            "create_spa",
+            "create_skeleton",
             "verify_canone",
             "update_copies",
             "install_runner",

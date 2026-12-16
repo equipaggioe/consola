@@ -136,7 +136,7 @@ Archivo INI: `%APPDATA%\Equipaggio\Consola.ini` en Windows y `~/.config/Equipagg
 | `<app>/pyproject.toml` | `build_binary` | Solo si no había manifiesto: se crea en `0.0.0` |
 | `<BACKUP_DIR>/<base>-<sello>.dump` | `backup_db` | Volcado `pg_dump -Fc`, rotado. `BACKUP_DIR` por omisión `.backups`, y puede ser absoluta: entonces no está en el repo |
 | El manifiesto de versión | `bump_version` | Solo la línea de la versión |
-| `<spa>/` entera | `create_spa` | Una SPA nueva |
+| La carpeta de una pieza nueva, entera | `create_skeleton` | El esqueleto de una pieza |
 
 ### En el VPS
 
@@ -186,7 +186,7 @@ Archivo INI: `%APPDATA%\Equipaggio\Consola.ini` en Windows y `~/.config/Equipagg
 |  | `run_mobile` | Levantar app móvil | A | `live` |
 |  | `run_python` | Levantar app de escritorio | C | `live`, `fanout` |
 |  | `dev_env` | Levantar todo el entorno | C | `live`, concurrente, sin cuerpo |
-| Compilar | `create_spa` | Crear SPA SvelteKit | A |  |
+| Compilar | `create_skeleton` | Crear esqueleto | A |  |
 |  | `build_flutter` | Compilar app Flutter | A |  |
 |  | `build_vite` | Compilar SPA | A |  |
 |  | `build_binary` | Compilar ejecutable | C |  |

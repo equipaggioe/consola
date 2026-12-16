@@ -159,6 +159,15 @@ def python_cmd() -> list[str]:
     )
 
 
+def uv_cmd() -> list[str]:
+    """Return the argv prefix for `uv`."""
+    return resolve_executable(
+        ["uv", "uv.exe"],
+        label="uv",
+        hint=QCoreApplication.translate("toolchain", "Instálalo con el instalador de astral.sh."),
+    )
+
+
 def pnpm_cmd(override: str = "") -> list[str]:
     """Return the argv prefix for `pnpm`."""
     return resolve_executable(

@@ -21,8 +21,19 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from PySide6.QtCore import QCoreApplication, QLocale
+from PySide6.QtGui import QImage
 
-from app.services import canone, files, icons, ssh, targets, toolchain, versioning, vps
+from app.services import (
+    canone,
+    files,
+    icons,
+    palettes,
+    ssh,
+    targets,
+    toolchain,
+    versioning,
+    vps,
+)
 from app.services.context import TaskContext
 from app.services.errors import TaskError
 from app.services.host import HOST
@@ -344,10 +355,9 @@ def _spa_output(spa: targets.Target) -> Path:
 # `ssr = false` of a static SPA (ADR-0072).
 _SV = "sv@1.2.0"
 _SPA_TEMPLATE = (".gitignore", ".prettierrc", "uno.config.ts", "vite.config.ts")
-# Where `create_spa` writes `paths.base` in the template's
+# Where `_create_spa` writes `paths.base` in the template's
 # vite.config.ts.
 _SPA_PATHS = "paths: { relative: false }"
-_SPA_NAME = re.compile(r"[a-z0-9][a-z0-9._-]*")
 
 _SPA_FILES = {
     "src/routes/+layout.ts": """\
@@ -412,38 +422,84 @@ def _set_base(vite: Path, base: str) -> None:
     vite.write_text(text.replace(_SPA_PATHS, paths), encoding="utf-8", newline="\n")
 
 
-def create_spa(ctx: TaskContext) -> Path:
+# repositorio.md of canone: a piece's folder says where it runs, with a
+# word of the domain after a hyphen when two run in the same place:
+# `web`, `web-vendor`. These are the places of each kind of skeleton.
+# The Qt app goes only in `desktop/`, where CI's job and verificar.py of
+# canone look for it, and so does no Flutter app: verificar.py would
+# take it for the Qt one.
+_PLACES = {
+    "sveltekit": ("web", "panel", "landing"),
+    "qt": ("desktop",),
+    "flet": ("mobile", "desktop"),
+    "flutter": ("mobile",),
+}
+_FOLDER = re.compile(r"([a-z]+)(-[a-z][a-z0-9]*)?")
+
+
+def create_skeleton(ctx: TaskContext, kind: str = "sveltekit", folder: str = "") -> Path:
+    """Create a piece's skeleton in the repo from canone's template.
+
+    `kind` is the platform: a SvelteKit SPA, or a Qt, Flet or Flutter
+    app. `folder` is the piece's folder, named as repositorio.md of
+    canone says (`_PLACES`); empty, the kind's default
+    (`canone.SKELETON_FOLDERS`). The skeleton opens and passes its own
+    tests; what it does is the product's.
+    """
+    creators = {
+        "sveltekit": _create_spa,
+        "qt": _create_qt,
+        "flet": _create_flet,
+        "flutter": _create_flutter,
+    }
+    create = creators.get(kind)
+    if create is None:
+        raise TaskError(
+            QCoreApplication.translate("builders", "No hay plantilla de pieza para {0}.").format(
+                kind
+            )
+        )
+    folder = folder.strip() or canone.SKELETON_FOLDERS[kind]
+    _check_folder(kind, folder)
+    destination = ctx.path(folder)
+    if destination.exists():
+        raise TaskError(
+            QCoreApplication.translate("builders", "Ya existe {0}.").format(destination)
+        )
+    return create(ctx, destination)
+
+
+def _check_folder(kind: str, folder: str) -> None:
+    """Stop unless repositorio.md of canone allows `folder`."""
+    places = _PLACES[kind]
+    match = _FOLDER.fullmatch(folder)
+    if match is not None and match[1] in places and (kind != "qt" or not match[2]):
+        return
+    if kind == "qt":
+        raise TaskError(
+            QCoreApplication.translate(
+                "builders",
+                "La app de Qt va en desktop/: ahí la buscan el CI y verificar.py de canone.",
+            )
+        )
+    raise TaskError(
+        QCoreApplication.translate(
+            "builders",
+            "«{0}» no sirve de carpeta: dice dónde corre la pieza ({1}), y si hay dos en "
+            "el mismo lugar, una palabra del dominio después de un guion, como {2}-admin.",
+        ).format(folder, ", ".join(places), places[0])
+    )
+
+
+def _create_spa(ctx: TaskContext, destination: Path) -> Path:
     """Create a blank SPA in the repo.
 
     SvelteKit, TypeScript, runes, UnoCSS.
 
     It stays ready for the other Vite buttons: `serve_vite` and
     `build_vite` discover it by its `vite.config.ts`.
-
-    The folder's name is asked here and does not come as a parameter: it
-    is the run's only datum and differs each time, so it has nowhere to
-    be saved (`services/catalog.py`, on registering `create_spa`).
     """
-    name = ctx.ask(
-        QCoreApplication.translate("builders", "¿Cómo se va a llamar la carpeta de la SPA?")
-    ).strip()
-    if not name:
-        raise TaskError(
-            QCoreApplication.translate("builders", "Cancelado: no se eligio un nombre de carpeta.")
-        )
-    if not _SPA_NAME.fullmatch(name):
-        raise TaskError(
-            QCoreApplication.translate(
-                "builders",
-                "El nombre de la carpeta va en minusculas, sin espacios (letras, "
-                'numeros, ".", "_" o "-").',
-            )
-        )
-    destination = ctx.path(name)
-    if destination.exists():
-        raise TaskError(
-            QCoreApplication.translate("builders", "Ya existe {0}.").format(destination)
-        )
+    name = destination.name
     template = canone.spa_template(ctx.config)
     pnpm = toolchain.pnpm_cmd()
 
@@ -487,6 +543,256 @@ def create_spa(ctx: TaskContext) -> Path:
     ctx.ok(QCoreApplication.translate("builders", "SPA creada en {0}").format(destination))
     ctx.note(QCoreApplication.translate("builders", "Nueva SPA {0}").format(name))
     return destination
+
+
+# The words of canone's template that stand for what each repo names:
+# the product, the piece and the reverse domain of the bundle id.
+_PRODUCT = "PRODUCTO"
+_PIECE = "PIEZA"
+_REVERSE_DOMAIN = "DOMINIO-INVERSO"
+# The words that the template leaves for the product to fill: who
+# publishes it, and its team and profile of Apple (flet.md of canone,
+# «Entrega»).
+_UNFILLED = (_REVERSE_DOMAIN, "EMPRESA", "EQUIPO", "PERFIL")
+# What a template folder holds that is not the template.
+_NOT_TEMPLATE = {".ruff_cache", "__pycache__", ".pytest_cache", ".venv", ".dart_tool"}
+# The files of the template whose text may hold those words.
+_TEXT = {".arb", ".dart", ".iss", ".kts", ".po", ".py", ".sh", ".spec", ".toml", ".yaml"}
+
+
+def _copy_template(
+    source: Path, destination: Path, words: dict[str, str], moved: dict[str, str] | None = None
+) -> list[Path]:
+    """Copy a folder of the template, each word replaced by its value.
+
+    The words change in the text of the files and in their paths.
+    `moved` puts a file of the template in another place of the piece.
+    Return the files written.
+    """
+    written = []
+    for path in sorted(source.rglob("*")):
+        relative = path.relative_to(source)
+        if not path.is_file() or _NOT_TEMPLATE & set(relative.parts):
+            continue
+        name = (moved or {}).get(relative.as_posix(), relative.as_posix())
+        for word, value in words.items():
+            name = name.replace(word, value)
+        target = destination / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        if path.suffix in _TEXT:
+            text = path.read_text(encoding="utf-8")
+            for word, value in words.items():
+                text = text.replace(word, value)
+            target.write_text(text, encoding="utf-8", newline="\n")
+        else:
+            shutil.copyfile(path, target)
+        written.append(target)
+    return written
+
+
+def _unfilled(written: list[Path]) -> list[str]:
+    """Return the words of `_UNFILLED` that the files still hold."""
+    texts = [path.read_text(encoding="utf-8") for path in written if path.suffix in _TEXT]
+    return [word for word in _UNFILLED if any(word in text for text in texts)]
+
+
+def _reverse_domain(ctx: TaskContext) -> str:
+    """Return the repo's `DOMAIN` reversed, for a bundle id, or nothing.
+
+    `app.example.com` gives `com.example.app`. A bundle id takes no
+    hyphen: it becomes `_`.
+    """
+    domain = ctx.config.get("DOMAIN").strip().lower()
+    if not domain:
+        return ""
+    return ".".join(reversed(domain.replace("-", "_").split(".")))
+
+
+def _placeholder_icon(path: Path) -> None:
+    """Write a 1024 × 1024 icon of one color, to be replaced.
+
+    The template asks for `icon.png`, which is the product's: it cannot
+    bring it.
+    """
+    image = QImage(1024, 1024, QImage.Format.Format_ARGB32)
+    # Consola's own container color, opaque: a gray that reads as «to
+    # be replaced» and is no product's.
+    fill = palettes.NEUTRAL.colors["primary_container"].removeprefix("#")
+    image.fill(0xFF000000 | int(fill, 16))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if not image.save(str(path)):
+        raise TaskError(
+            QCoreApplication.translate("builders", "No se pudo escribir {0}.").format(path)
+        )
+
+
+def _warn_icon(ctx: TaskContext, icon: Path) -> None:
+    ctx.warn(
+        QCoreApplication.translate(
+            "builders", "{0} es un icono provisional: reemplázalo por el del producto."
+        ).format(icon)
+    )
+
+
+def _wire_models(ctx: TaskContext, piece: Path, command: list[str]) -> None:
+    """Generate the models of the server's API, as CI does.
+
+    Only in a repo with `server/openapi.json`: CI generates them from it
+    before checking anything, and the code they import counts as used.
+    """
+    if (ctx.root / "server" / "openapi.json").is_file():
+        ctx.run(command, cwd=piece)
+
+
+def _create_qt(ctx: TaskContext, destination: Path) -> Path:
+    """Create `desktop/`, the Qt app, from `plantilla/qt/` of canone.
+
+    It leaves it as CI builds it: locked, with its colors, its texts,
+    its compiled translations and its resources, so it runs and its
+    tests pass. The icon is a placeholder, and it is said.
+    """
+    plantilla = canone.template(ctx.config)
+    product = ctx.root.name.lower()
+    # theme.py goes in `src/app/` (qt.md of canone, «Proyecto»).
+    _copy_template(
+        plantilla / "qt", destination, {_PRODUCT: product}, {"theme.py": "src/app/theme.py"}
+    )
+    shutil.copyfile(plantilla / "python" / ".gitignore", destination / ".gitignore")
+    app = destination / "src" / "app"
+    _placeholder_icon(app / "icon.png")
+    _generate_colors(ctx, plantilla)
+
+    uv = toolchain.uv_cmd()
+    ctx.run([*uv, "lock"], cwd=destination)
+    ctx.run([*uv, "sync", "--locked"], cwd=destination)
+    _wire_models(ctx, destination, [*uv, "run", "datamodel-codegen"])
+    sources = sorted(
+        path.relative_to(destination).as_posix()
+        for path in app.rglob("*.py")
+        if path.name != "rc_resources.py"
+    )
+    translations = app / "translations"
+    for ts in sorted(translations.glob("*.ts")):
+        relative = ts.relative_to(destination).as_posix()
+        ctx.run([*uv, "run", "pyside6-lupdate", *sources, "-ts", relative], cwd=destination)
+        compiled = relative.removesuffix(".ts") + ".qm"
+        ctx.run([*uv, "run", "pyside6-lrelease", relative, "-qm", compiled], cwd=destination)
+        # Nuitka ships Qt's own translations only with QtWebEngine:
+        # they go into resources.qrc with the app's (qt.md of canone).
+        ctx.run([*uv, "run", "python", "-c", _QTBASE, ts.stem, str(translations)], cwd=destination)
+    ctx.run(
+        [*uv, "run", "pyside6-rcc", "src/app/resources.qrc", "-o", "src/app/rc_resources.py"],
+        cwd=destination,
+    )
+    ctx.run([*uv, "run", "ruff", "format"], cwd=destination)
+    ctx.ok(QCoreApplication.translate("builders", "App de Qt creada en {0}").format(destination))
+    _warn_icon(ctx, app / "icon.png")
+    ctx.note(QCoreApplication.translate("builders", "Nueva app de Qt en desktop/"))
+    return destination
+
+
+def _create_flet(ctx: TaskContext, destination: Path) -> Path:
+    """Create a Flet app from `plantilla/flet/` of canone.
+
+    Like the Qt one: locked, with its colors and its compiled catalogs,
+    so it runs and its tests pass. What the template leaves for the
+    product to fill, and the placeholder icon, are said.
+    """
+    plantilla = canone.template(ctx.config)
+    folder = destination.name
+    words = {_PRODUCT: ctx.root.name.lower(), _PIECE: folder}
+    domain = _reverse_domain(ctx)
+    if domain:
+        # The bundle id takes no hyphen, and the folder may have one.
+        words = {f"{_REVERSE_DOMAIN}.{_PIECE}": f"{domain}.{folder.replace('-', '_')}", **words}
+    # theme.py goes in `src/` (flet.md of canone, «Proyecto»).
+    written = _copy_template(plantilla / "flet", destination, words, {"theme.py": "src/theme.py"})
+    shutil.copyfile(plantilla / "python" / ".gitignore", destination / ".gitignore")
+    icon = destination / "src" / "assets" / "icon.png"
+    _placeholder_icon(icon)
+    _generate_colors(ctx, plantilla)
+
+    uv = toolchain.uv_cmd()
+    ctx.run([*uv, "lock"], cwd=destination)
+    ctx.run([*uv, "sync", "--locked"], cwd=destination)
+    _wire_models(ctx, destination, [*uv, "run", "datamodel-codegen"])
+    # gettext reads only the .mo, which git does not keep (flet.md).
+    ctx.run([*uv, "run", "pybabel", "compile", "-d", "src/locales", "-D", folder], cwd=destination)
+    ctx.run([*uv, "run", "ruff", "format"], cwd=destination)
+    ctx.ok(QCoreApplication.translate("builders", "App de Flet creada en {0}").format(destination))
+    _warn_icon(ctx, icon)
+    unfilled = _unfilled(written)
+    if unfilled:
+        ctx.warn(
+            QCoreApplication.translate(
+                "builders", "Faltan los datos del producto que la plantilla deja en {0}: {1}."
+            ).format(destination.name, ", ".join(unfilled))
+        )
+    ctx.note(QCoreApplication.translate("builders", "Nueva app de Flet en {0}/").format(folder))
+    return destination
+
+
+# What `flutter create` leaves that the skeleton does not keep: its
+# counter app's test and its README.
+_FLUTTER_EXTRA = ("test/widget_test.dart", "README.md")
+# flutter.md of canone, «Proyecto»: Gradle comes from Android's
+# canonical wrapper.
+_WRAPPER = "gradle/wrapper/gradle-wrapper.properties"
+
+
+def _create_flutter(ctx: TaskContext, destination: Path) -> Path:
+    """Create a Flutter app: `flutter create` and `plantilla/flutter/`.
+
+    `flutter create` lays out Android and iOS, and the template goes on
+    top. Then it is left as CI checks it: with its packages, its colors
+    and what CI generates, so it analyzes and its tests pass.
+    """
+    plantilla = canone.template(ctx.config)
+    folder = destination.name
+    package = folder.replace("-", "_")
+    domain = _reverse_domain(ctx)
+    flutter = toolchain.flutter_cmd()
+    dart = toolchain.dart_cmd()
+    create = [*flutter, "create", "--project-name", package, "--platforms", "android,ios"]
+    if domain:
+        create += ["--org", domain]
+    ctx.run([*create, folder], cwd=ctx.root)
+    for extra in _FLUTTER_EXTRA:
+        (destination / extra).unlink(missing_ok=True)
+    _copy_template(
+        plantilla / "flutter", destination, {_PRODUCT: ctx.root.name.lower(), _PIECE: package}
+    )
+    shutil.copyfile(plantilla / "android" / _WRAPPER, destination / "android" / _WRAPPER)
+    _generate_colors(ctx, plantilla)
+
+    ctx.run([*flutter, "pub", "get"], cwd=destination)
+    _wire_models(ctx, destination, [*dart, "run", "swagger_parser"])
+    # build_runner 2.17 dropped --delete-conflicting-outputs: it only
+    # warns that it ignores it.
+    ctx.run([*dart, "run", "build_runner", "build"], cwd=destination)
+    ctx.run([*flutter, "gen-l10n"], cwd=destination)
+    ctx.run([*dart, "format", "lib", "test"], cwd=destination)
+    ctx.ok(
+        QCoreApplication.translate("builders", "App de Flutter creada en {0}").format(destination)
+    )
+    if not domain:
+        ctx.warn(
+            QCoreApplication.translate(
+                "builders",
+                "El repo no tiene DOMAIN: el id de la app es com.example.{0}, y hay que "
+                "cambiarlo en Android y en iOS antes de publicar.",
+            ).format(package)
+        )
+    ctx.note(QCoreApplication.translate("builders", "Nueva app de Flutter en {0}/").format(folder))
+    return destination
+
+
+# Copies `qtbase_<locale>.qm` of the venv's PySide6 to the folder given.
+_QTBASE = (
+    "import shutil, sys; from PySide6.QtCore import QLibraryInfo as L; "
+    "name = sys.argv[1].replace('-', '_'); "
+    "shutil.copy(f'{L.path(L.LibraryPath.TranslationsPath)}/qtbase_{name}.qm', sys.argv[2])"
+)
 
 
 # --- binary steps ---
@@ -898,7 +1204,7 @@ def bind_all() -> None:
     """Register the group's functions in the catalog."""
     registry.bind("build_flutter", build_flutter)
     registry.bind("build_vite", build_vite)
-    registry.bind("create_spa", create_spa)
+    registry.bind("create_skeleton", create_skeleton)
     registry.bind("build_binary", build_binary)
     registry.bind("bump_version", bump_version)
     registry.bind("upload_to_vps", upload_artifact)

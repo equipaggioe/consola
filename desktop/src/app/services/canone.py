@@ -35,6 +35,9 @@ SURFACES = ("web", "panel", "landing")
 # The path of each web piece on the app's domain, its `paths.base`; the
 # landing goes at the root, without one (ADR-0262 of canone).
 BASES = {"web": "/web", "panel": "/panel"}
+# The folder a piece's skeleton goes in when none is written: the first
+# place repositorio.md of canone gives its kind («Crear esqueleto»).
+SKELETON_FOLDERS = {"sveltekit": "web", "qt": "desktop", "flet": "mobile", "flutter": "mobile"}
 # The tasks of the server, `python -m app.tasks <task>`. A server
 # without `sweep` keeps no files of its users, and installs without
 # its timer; `TIMERS` gives the others their calendar,
@@ -116,6 +119,23 @@ def script(config: Config, name: str) -> Path:
             ).format(program)
         )
     return program
+
+
+def template(config: Config) -> Path:
+    """`plantilla/` of the local copy of canone.
+
+    See `CANONE_DIR`.
+    """
+    folder = Path(config.require("CANONE_DIR")) / "plantilla"
+    if not (folder / "qt" / "pyproject.toml").is_file():
+        raise TaskError(
+            QCoreApplication.translate(
+                "canone",
+                "No hay qt/pyproject.toml en {0}: «Carpeta de canone» tiene que ser "
+                "la carpeta de canone.",
+            ).format(folder)
+        )
+    return folder
 
 
 def spa_template(config: Config) -> Path:

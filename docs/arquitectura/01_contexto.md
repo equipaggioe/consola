@@ -58,7 +58,7 @@ flowchart LR
 | Grupo | Botones | Qué resuelve |
 |---|---|---|
 | Ejecutar | 5 | Levantar lo que corre en desarrollo: backend, SPA, app móvil, app de escritorio, y todo junto |
-| Compilar | 5 | Compilar: Flutter/Flet, Vite y el ejecutable, que además se publica; SPA nueva y limpieza de artefactos |
+| Compilar | 5 | Compilar: Flutter/Flet, Vite y el ejecutable, que además se publica; el esqueleto de una pieza y la limpieza de artefactos |
 | Imágenes | 4 | Los íconos de las apps a partir del logo, y las capturas publicables: sacarlas, revelarlas y las dos juntas |
 | Repositorio | 7 | Clonar, comparar el repo con canone y actualizar sus copias, los dos forzados contra origin desde esta máquina ([ADR-0061](../adr/0061-los-forzados-corren-en-esta-maquina.md)), la sincronización de archivos entre repos y recuperar una conversación de Claude Code tal como estaba antes de compactarse |
 | Base de datos | 12 | Ciclo de vida del esquema, migraciones, datos, respaldo, túnel y explorador |

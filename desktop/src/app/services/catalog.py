@@ -1224,24 +1224,47 @@ def load_catalog() -> None:
 
     # --- Build ---
     #
-    # No axes: the folder's name is asked when running (`ctx.ask`) and
-    # not saved. It is not a parameter, since a parameter is a decision
-    # repeated alike that the catalog remembers per repo, or a
-    # configuration datum: each new SPA has another name, and saved it
-    # left the second run starting with the first's name, a folder that
-    # exists. It is not a discovered axis either: the folder is not
-    # there yet.
+    # One button for every platform: the template of each is a value
+    # of the axis (registry.Capability). The folder starts as the
+    # default of the kind chosen and is not remembered: each new piece
+    # has another, and the last one would start the next run with a
+    # folder that exists.
     registry.register(
         Capability(
-            id="create_spa",
-            tools=("python", "pnpm"),
-            name=QT_TRANSLATE_NOOP("catalog", "Crear SPA SvelteKit"),
+            id="create_skeleton",
+            tools=("python", "pnpm", "flutter"),
+            name=QT_TRANSLATE_NOOP("catalog", "Crear esqueleto"),
             group=QT_TRANSLATE_NOOP("catalog", "Compilar"),
             kind="once",
             icon="✨",
             description=QT_TRANSLATE_NOOP(
-                "catalog", "Crea en el repo una SPA en blanco con SvelteKit, runes y UnoCSS."
+                "catalog",
+                "Crea en el repo el esqueleto de una pieza con la plantilla de canone: abre y "
+                "pasa sus pruebas, y lo que hace lo escribe el producto.",
             ),
+            axes=[
+                AxisDef(
+                    "kind",
+                    ["sveltekit", "qt", "flet", "flutter"],
+                    "scope",
+                    label=QT_TRANSLATE_NOOP("catalog", "Tipo"),
+                    labels={
+                        "sveltekit": QT_TRANSLATE_NOOP("catalog", "SPA de SvelteKit"),
+                        "qt": QT_TRANSLATE_NOOP("catalog", "App de Qt"),
+                        "flet": QT_TRANSLATE_NOOP("catalog", "App de Flet"),
+                        "flutter": QT_TRANSLATE_NOOP("catalog", "App de Flutter"),
+                    },
+                    default="sveltekit",
+                ),
+                AxisDef(
+                    "folder",
+                    [canone.SKELETON_FOLDERS["sveltekit"]],
+                    "field",
+                    label=QT_TRANSLATE_NOOP("catalog", "Carpeta"),
+                    remembered=False,
+                    default_from=("kind", canone.SKELETON_FOLDERS),
+                ),
+            ],
             stub=True,
         )
     )
