@@ -24,9 +24,17 @@ class ReorderableBar(QWidget):
         raise NotImplementedError
 
     def index_for_x(self, x: int, dragged: ReorderableTab) -> int:
-        """Return where `dragged` should land if released at `x`."""
-        target = len(self.tabs) - 1
-        for i, tab in enumerate(self.tabs):
+        """Return where `dragged` should land if released at `x`.
+
+        Only the tabs in view count: past the last one, it lands in its
+        place, not after those hidden beyond it.
+        """
+        shown = [i for i, tab in enumerate(self.tabs) if not tab.isHidden()]
+        if not shown:
+            return self.tabs.index(dragged) if dragged in self.tabs else 0
+        target = shown[-1]
+        for i in shown:
+            tab = self.tabs[i]
             if x < tab.x() + tab.width() / 2:
                 target = i
                 break

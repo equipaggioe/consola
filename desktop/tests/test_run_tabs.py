@@ -1,11 +1,11 @@
-"""Closing several run tabs at once from a tab's menu or the bar's."""
+"""The run tabs: closing several at once, and their width."""
 
 import threading
 from pathlib import Path
 
 import pytest
-from PySide6.QtCore import QPoint, QSettings, QTimer
-from PySide6.QtGui import QContextMenuEvent
+from PySide6.QtCore import QPoint, QPointF, QSettings, Qt, QTimer
+from PySide6.QtGui import QContextMenuEvent, QWheelEvent
 from PySide6.QtWidgets import QApplication, QMenu, QWidget
 from pytestqt.qtbot import QtBot
 
@@ -110,3 +110,67 @@ def test_closing_a_tab_still_asking_its_catalog(
     assert workspace.tabs == []
     release.set()
     qtbot.waitUntil(lambda: not params_panel._RUNNING, timeout=5000)
+
+
+def _open_many(workspace: TabPanel, count: int) -> None:
+    """Open `count` tabs in all, from the catalog's buttons."""
+    for capability in registry.get_all():
+        if len(workspace.tabs) >= count:
+            break
+        workspace.open_tab(capability)
+
+
+def _shown(workspace: TabPanel) -> list[int]:
+    return [i for i, tab in enumerate(workspace.tabs) if not tab.isHidden()]
+
+
+def test_each_tab_is_as_wide_as_its_name(workspace: TabPanel, qtbot: QtBot) -> None:
+    """While they fit, each tab takes the width of its name."""
+    qtbot.wait(100)  # the bold of the active one changes its width
+    assert not workspace.pager.isVisible()
+    assert [tab.width() for tab in workspace.tabs] == [
+        tab.sizeHint().width() for tab in workspace.tabs
+    ]
+
+
+def test_the_tabs_that_do_not_fit_hide(workspace: TabPanel, qtbot: QtBot) -> None:
+    """Past the narrowest width, «N más» and ‹ › or the wheel scroll."""
+    _open_many(workspace, 20)
+    qtbot.waitUntil(workspace.pager.isVisible, timeout=3000)
+    qtbot.wait(100)  # the bar lays out again with «N más» in it
+    shown = _shown(workspace)
+    hidden = len(workspace.tabs) - len(shown)
+    assert hidden > 0
+    assert workspace.more_label.text() == f"{hidden} más"
+    # the last one opened is the active one, and it is in view
+    assert shown[-1] == len(workspace.tabs) - 1
+    assert all(workspace.tabs[i].width() == workspace.tabs[i].sizeHint().width() for i in shown)
+    assert not workspace.next_tabs_btn.isEnabled()
+
+    workspace.prev_tabs_btn.click()
+    assert _shown(workspace) == [i - 1 for i in shown]
+    # the wheel up goes back too, down goes forward
+    wheel = QWheelEvent(
+        QPointF(5, 5),
+        QPointF(5, 5),
+        QPoint(0, 0),
+        QPoint(0, -120),
+        Qt.MouseButton.NoButton,
+        Qt.KeyboardModifier.NoModifier,
+        Qt.ScrollPhase.NoScrollPhase,
+        False,
+    )
+    QApplication.sendEvent(workspace.sub_bar, wheel)
+    assert _shown(workspace) == shown
+
+    # activating a hidden tab brings it into view
+    workspace._activate(workspace.tabs[0])
+    assert _shown(workspace)[0] == 0
+
+
+def test_a_narrow_window_still_narrows(workspace: TabPanel, qtbot: QtBot) -> None:
+    """The tabs never set the window's minimum width."""
+    window = workspace.window()
+    before = window.minimumSizeHint().width()
+    _open_many(workspace, 20)
+    assert window.minimumSizeHint().width() == before

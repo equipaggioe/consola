@@ -26,6 +26,7 @@ from PySide6.QtGui import (
     QPainterPath,
     QPaintEvent,
     QPen,
+    QWheelEvent,
 )
 from PySide6.QtWidgets import (
     QDialog,
@@ -373,6 +374,12 @@ class TabPanel(ReorderableBar):
 
     # The gap above the run tabs: it sets them apart from the menu row.
     SUB_BAR_TOP = 8
+    # Each run tab is as wide as its name. When they do not all fit, the
+    # ones beyond hide, «N más» counts them and ‹ › or the wheel brings
+    # them in.
+    TAB_GAP = 2
+    # between the box of tabs and «N más»
+    SUB_BAR_GAP = 2
 
     def __init__(self, project: Project | None, parent: QWidget | None = None) -> None:
         """Build the workspace and reopen its saved tabs.
@@ -398,17 +405,32 @@ class TabPanel(ReorderableBar):
         # No bottom margin: the tabs reach the bar's line
         # (`_SubTabButton`).
         sub_bar_layout.setContentsMargins(10, self.SUB_BAR_TOP, 10, 0)
-        sub_bar_layout.setSpacing(2)
+        sub_bar_layout.setSpacing(self.SUB_BAR_GAP)
         # The right click on the bar, outside the tabs: «Cerrar todas».
         self.sub_bar.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.sub_bar.customContextMenuRequested.connect(
             lambda pos: self._show_tab_menu(self.sub_bar.mapToGlobal(pos), None)
         )
 
-        self.tabs_layout = QHBoxLayout()
+        # The tabs go in a box of no minimum width: those that do not
+        # fit hide (`_fit_tabs`) and never stop the window narrowing.
+        self.tabs_box = QWidget()
+        self.tabs_box.setMinimumWidth(1)
+        self.tabs_box.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        self.tabs_box.setFixedHeight(_SubTabButton.HEIGHT)
+        self.tabs_box.installEventFilter(self)
+        self.tabs_layout = QHBoxLayout(self.tabs_box)
         self.tabs_layout.setContentsMargins(0, 0, 0, 0)
-        self.tabs_layout.setSpacing(2)
-        sub_bar_layout.addLayout(self.tabs_layout)
+        self.tabs_layout.setSpacing(self.TAB_GAP)
+        # After the tabs, which go in before it (`_insert_tab`).
+        self.tabs_layout.addStretch()
+        # Stretch 1: the box takes the width, not the end stretch.
+        sub_bar_layout.addWidget(self.tabs_box, 1)
+        # The first tab in view when not all fit.
+        self._first_tab = 0
+        self.pager = self._build_pager()
+        sub_bar_layout.addWidget(self.pager)
+        self.sub_bar.installEventFilter(self)
 
         self.empty_hint = QLabel(
             QCoreApplication.translate(
@@ -419,6 +441,7 @@ class TabPanel(ReorderableBar):
         theme.HINT.on(self.pal).dress(self.empty_hint)
         sub_bar_layout.addWidget(self.empty_hint)
         sub_bar_layout.addStretch()
+        self.tabs_box.setVisible(False)
 
         # --- content area ---
         self.content_area = QStackedWidget()
@@ -677,6 +700,162 @@ class TabPanel(ReorderableBar):
     @override
     def tabs_reordered(self) -> None:
         self._persist_tabs()
+        self._fit_tabs()
+
+    # --- the tabs' width and the ones out of view -----------------
+    def _build_pager(self) -> QWidget:
+        """Return «N más» and its arrows, hidden while all tabs fit."""
+        pager = QWidget()
+        row = QHBoxLayout(pager)
+        row.setContentsMargins(4, 0, 0, 0)
+        row.setSpacing(0)
+        self.more_label = QLabel()
+        self.more_label.setFont(theme.font(Fonts.SIZE_XS))
+        # As wide with 9 as with 99: «N más» does not move the arrows.
+        self.more_label.setMinimumWidth(
+            self.more_label.fontMetrics().horizontalAdvance(
+                QCoreApplication.translate("TabPanel", "{0} más").format(99)
+            )
+        )
+        theme.ink(self.more_label, Colors.ON_SURFACE_VARIANT)
+        row.addWidget(self.more_label)
+        row.addSpacing(4)
+        self.prev_tabs_btn = self._pager_button(
+            "‹", QCoreApplication.translate("TabPanel", "Pestañas anteriores"), -1
+        )
+        self.next_tabs_btn = self._pager_button(
+            "›", QCoreApplication.translate("TabPanel", "Pestañas siguientes"), 1
+        )
+        row.addWidget(self.prev_tabs_btn)
+        row.addWidget(self.next_tabs_btn)
+        pager.setVisible(False)
+        return pager
+
+    def _pager_button(self, glyph: str, name: str, step: int) -> QPushButton:
+        button = QPushButton(glyph)
+        button.setFont(theme.font(Fonts.SIZE_LG))
+        theme.glyph(button, Colors.ON_SURFACE_VARIANT, "transparent", Colors.ON_SURFACE)
+        button.setFixedSize(Metrics.TARGET, Metrics.TARGET)
+        button.setCursor(Qt.CursorShape.PointingHandCursor)
+        button.setAccessibleName(name)
+        button.setToolTip(name)
+        button.clicked.connect(lambda: self.scroll_tabs(step))
+        return button
+
+    def _insert_tab(self, tab: _SubTabButton) -> None:
+        """Add the tab at the end, before the box's stretch."""
+        self.tabs_layout.insertWidget(len(self.tabs), tab)
+        self.tabs.append(tab)
+        self.tabs_box.setVisible(True)
+
+    def _room(self) -> tuple[int, int]:
+        """Return the width for the tabs: all of it, and beside «N más».
+
+        The box and «N más» share the bar's row: when «N más» shows, its
+        width and the gap before it come back to the first figure.
+        """
+        room = self.tabs_box.width()
+        pager = self.pager.sizeHint().width() + self.SUB_BAR_GAP
+        if not self.pager.isHidden():
+            room += pager
+        return room, room - pager
+
+    def _count_from(self, first: int, room: int) -> int:
+        """Return how many tabs from `first` fit in `room`, or one."""
+        used = 0
+        count = 0
+        for tab in self.tabs[first:]:
+            used += tab.sizeHint().width() + (self.TAB_GAP if count else 0)
+            if used > room:
+                break
+            count += 1
+        return max(1, count)
+
+    def _in_view(self) -> int:
+        """Return how many tabs show from the first in view.
+
+        All, if they fit at the width of their names; if not, as many as
+        fit beside «N más». Widening the bar brings back the ones before
+        the first, while they fit.
+        """
+        n = len(self.tabs)
+        if n == 0:
+            return 0
+        room, beside = self._room()
+        if self._count_from(0, room) == n:
+            self._first_tab = 0
+            return n
+        self._first_tab = max(0, min(self._first_tab, n - 1))
+        while (
+            self._first_tab > 0
+            and self._first_tab - 1 + self._count_from(self._first_tab - 1, beside) >= n
+        ):
+            self._first_tab -= 1
+        return self._count_from(self._first_tab, beside)
+
+    def _fit_tabs(self) -> None:
+        """Show the tabs that fit, each as wide as its name.
+
+        Those that do not fit hide and «N más» says how many.
+        """
+        n = len(self.tabs)
+        shown = self._in_view()
+        hidden = n - shown
+        self.more_label.setText(QCoreApplication.translate("TabPanel", "{0} más").format(hidden))
+        self.prev_tabs_btn.setEnabled(self._first_tab > 0)
+        self.next_tabs_btn.setEnabled(self._first_tab + shown < n)
+        self.pager.setVisible(hidden > 0)
+        # Those leaving hide first: for a moment the box would hold one
+        # tab more, and the bar would widen.
+        in_view = range(self._first_tab, self._first_tab + shown)
+        for i, tab in enumerate(self.tabs):
+            if i not in in_view:
+                tab.setVisible(False)
+        for i in in_view:
+            self.tabs[i].setVisible(True)
+
+    def scroll_tabs(self, step: int) -> None:
+        """Bring in the tab before (-1) or after (1) those in view."""
+        shown = self._in_view()
+        if step < 0 and self._first_tab > 0:
+            self._first_tab -= 1
+        elif step > 0 and self._first_tab + shown < len(self.tabs):
+            self._first_tab += 1
+        self._fit_tabs()
+
+    @override
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+        """Refit the tabs on resizing; scroll them with the wheel."""
+        if watched is self.tabs_box and event.type() == QEvent.Type.Resize:
+            self._fit_tabs()
+        elif (
+            watched in (self.tabs_box, self.sub_bar)
+            and event.type() == QEvent.Type.Wheel
+            and isinstance(event, QWheelEvent)
+        ):
+            delta = event.angleDelta()
+            turn = delta.y() or delta.x()
+            if self.pager.isVisible() and turn:
+                self.scroll_tabs(-1 if turn > 0 else 1)
+            return True
+        return super().eventFilter(watched, event)
+
+    def _reveal(self, tab: _SubTabButton) -> None:
+        """Scroll the tabs so that `tab` is in view."""
+        if tab not in self.tabs:
+            return
+        index = self.tabs.index(tab)
+        shown = self._in_view()
+        if index < self._first_tab:
+            self._first_tab = index
+        elif index >= self._first_tab + shown:
+            # the first from which the tabs up to it fit
+            _room, beside = self._room()
+            first = index
+            while first > 0 and first - 1 + self._count_from(first - 1, beside) > index:
+                first -= 1
+            self._first_tab = first
+        self._fit_tabs()
 
     # --- building ------------------------------------------------
     @Slot()
@@ -712,8 +891,7 @@ class TabPanel(ReorderableBar):
         config = _config_tab()
         tab = _SubTabButton(config.name, self.pal)
         tab.setToolTip(config.description)
-        self.tabs_layout.addWidget(tab)
-        self.tabs.append(tab)
+        self._insert_tab(tab)
         view = TabView(config, self.project, self.content_area)
         view.set_palette(self.pal)
         view.console.append_log(f"─── {config.name} ───", "info")
@@ -923,8 +1101,7 @@ class TabPanel(ReorderableBar):
 
         tab = _SubTabButton(title, self.pal)
         tab.setToolTip(capability.description)
-        self.tabs_layout.addWidget(tab)
-        self.tabs.append(tab)
+        self._insert_tab(tab)
 
         view = TabView(capability, self.project, self.content_area)
         # The tab is born with the repo's color, not the grays: without
@@ -1077,6 +1254,8 @@ class TabPanel(ReorderableBar):
         tab.setParent(None)
         tab.deleteLater()
         self._persist_tabs()
+        self.tabs_box.setVisible(bool(self.tabs))
+        self._fit_tabs()
 
         if self.tabs:
             if was_active:
@@ -1217,6 +1396,7 @@ class TabPanel(ReorderableBar):
     def _activate(self, tab: _SubTabButton) -> None:
         for t in self.tabs:
             t.set_active(t is tab)
+        self._reveal(tab)
         self._persist_tabs()
         view = self._views.get(tab)
         if view is not None:

@@ -152,6 +152,8 @@ El recuento se **pide**, no se hace en el acto: `windows/main_window.py::_refres
 
 Las pestañas de ejecución son de carpeta, como las de repo en la barra de título: la activa se pinta del fondo de la cabecera «CONSOLA», llega hasta la línea de abajo de la barra y la tapa, así que se abre hacia la consola y la columna derecha, que se leen como su contenido. Lleva el nombre en negrita. Las demás llevan contorno, que el hover sube de 110 a 200 de alfa ([§2](#2-el-color-del-repo)). Llevan el nombre de la acción, sin el emoji.
 
+Cada una tiene el ancho de su nombre. Si no caben todas, se ocultan las que no caben y al final aparece «N más» con ‹ y ›, que traen la anterior o la siguiente; la rueda del mouse sobre la barra hace lo mismo, y al ensanchar la ventana vuelven las que ya caben. Activar una pestaña oculta la trae a la vista (`TabPanel._fit_tabs`). Las pestañas van en una caja sin ancho mínimo, así que nunca impiden achicar la ventana.
+
 `TabView` tiene la consola y, si la capacidad lo declara, una segunda vista: el navegador embebido (`view='web'`), que ocupa el lugar de la consola, o el explorador de base (`view='db'`), en su propia sección debajo. La cabecera de la vista muestra la URL que publicó la tarea con su estado ([ADR-0008](../adr/0008-un-launcher-entrega-un-endpoint.md)).
 
 La pestaña **«Configuración del repo»** no es del catálogo: la abren Guardar e importar en esa sección, sin traerla al frente (el formulario no se mueve), y guarda lo que hicieron. No tiene parámetros; mostrándola, la sección Configuración enseña el archivo entero, sin filtrar. No se reabre al arrancar (`TabPanel._open_config_tab`).
