@@ -307,15 +307,13 @@ def test_the_machine_keys_go_under_their_groups(qtbot: QtBot) -> None:
 
 
 def test_the_folder_of_a_skeleton_follows_its_kind(tmp_path: Path, qtbot: QtBot) -> None:
-    """«Carpeta» follows the kind; what is written stays."""
+    """«Carpeta» shows the kind's default dim; what is written stays."""
     panel = opened("create_skeleton", tmp_path, qtbot)
     folder = panel._fields["folder"]
     assert isinstance(folder, QLineEdit)
-    assert panel.field_value("folder") == "web"
+    assert (panel.field_value("folder"), folder.placeholderText()) == ("", "web")
     panel._options["kind"]["qt"].setChecked(True)
-    assert panel.field_value("folder") == "desktop"
-    assert folder.placeholderText() == "desktop"
+    assert (panel.field_value("folder"), folder.placeholderText()) == ("", "desktop")
     folder.setText("mobile-driver")
     panel._options["kind"]["flet"].setChecked(True)
-    assert panel.field_value("folder") == "mobile-driver"
-    assert folder.placeholderText() == "mobile"
+    assert (panel.field_value("folder"), folder.placeholderText()) == ("mobile-driver", "mobile")

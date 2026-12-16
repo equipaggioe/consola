@@ -1245,10 +1245,10 @@ def load_catalog() -> None:
     # --- Build ---
     #
     # One button for every platform: the template of each is a value
-    # of the axis (registry.Capability). The folder starts as the
-    # default of the kind chosen and is not remembered: each new piece
-    # has another, and the last one would start the next run with a
-    # folder that exists.
+    # of the axis (registry.Capability). The folder shows the default of
+    # the kind chosen as its watermark, and is not remembered: each new
+    # piece has another, and the last one would start the next run with
+    # a folder that exists.
     registry.register(
         Capability(
             id="create_skeleton",
@@ -1278,7 +1278,7 @@ def load_catalog() -> None:
                 ),
                 AxisDef(
                     "folder",
-                    [canone.SKELETON_FOLDERS["sveltekit"]],
+                    [""],
                     "field",
                     label=QT_TRANSLATE_NOOP("catalog", "Carpeta"),
                     remembered=False,

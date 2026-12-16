@@ -746,17 +746,15 @@ class ParamsPanel(QWidget):
     def _follow_default(self, axis: AxisDef, *_: object) -> None:
         """Give a field the default of the option chosen now.
 
-        Written and in the watermark, like every default. What the user
-        wrote stays: only an empty field or the last default changes.
+        As a watermark, in the dim tone of the defaults of the settings
+        (`EnvRow`): the field stays empty, and empty, the function takes
+        that default. What the user wrote stays.
         """
         field = self._fields.get(axis.name)
         if not isinstance(field, QLineEdit):
             return
         other, defaults = axis.default_from
-        default = defaults.get(self.option_value(other), "")
-        if field.text().strip() in {"", field.placeholderText()}:
-            field.setText(default)
-        field.setPlaceholderText(default)
+        field.setPlaceholderText(defaults.get(self.option_value(other), ""))
 
     def _build_multi_axis(self, axis: AxisDef) -> QWidget:
         box = QWidget()

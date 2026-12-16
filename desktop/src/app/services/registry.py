@@ -118,9 +118,10 @@ class AxisDef:
     # the button could be pressed to die on the task's first line.
     required: bool = False
     # only expand='field': (axis, value -> default). Its default follows
-    # the value chosen in that option axis, written in the field and in
-    # its watermark like any default: the folder of a new piece is `web`
-    # for a SPA and `desktop` for the Qt app.
+    # the value chosen in that option axis, as a watermark in the dim
+    # tone of the settings' defaults: the field stays empty, and empty,
+    # the function takes it. The folder of a new piece is `web` for a
+    # SPA and `desktop` for the Qt app.
     default_from: tuple[str, dict[str, str]] = ("", {})
     # only expand='field': 'int' when what is written is a number. A
     # field returns text and six parameters are integers (the backend's
