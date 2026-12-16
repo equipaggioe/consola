@@ -71,6 +71,8 @@ _RUNNERS_POWER = ("runners_power",)
 # The button that creates the distro of «Linux en esta PC», no repo.
 _DISTRO = ("create_distro",)
 _RUNNER_JOBS = ("runner_jobs",)
+# The button that reads the runner machines by SSH, with no axis.
+_RUNNERS_STATUS = ("runners_status",)
 # The buttons of the testing machine.
 _TESTING = ("prepare_test_distro", "drop_test_distro")
 # VPS keys any operation reaching the server needs.
@@ -662,6 +664,7 @@ SETTINGS: tuple[Setting, ...] = (
             "remove_runner",
             "uninstall_machine",
             "prepare_machine",
+            "runners_status",
             "prepare_test_distro",
             "install_flutter_sdk",
         ),
@@ -693,6 +696,7 @@ SETTINGS: tuple[Setting, ...] = (
         QT_TRANSLATE_NOOP("settings", "Runner de Linux"),
         QT_TRANSLATE_NOOP("settings", "Host SSH"),
         scope="machine",
+        used_by=_RUNNERS_STATUS,
     ),
     Setting(
         "LINUX_RUNNER_PORT",
@@ -700,6 +704,7 @@ SETTINGS: tuple[Setting, ...] = (
         QT_TRANSLATE_NOOP("settings", "Puerto SSH"),
         default="22",
         scope="machine",
+        used_by=_RUNNERS_STATUS,
     ),
     Setting(
         "LINUX_RUNNER_USER",
@@ -707,12 +712,14 @@ SETTINGS: tuple[Setting, ...] = (
         QT_TRANSLATE_NOOP("settings", "Cuenta SSH"),
         default="root",
         scope="machine",
+        used_by=_RUNNERS_STATUS,
     ),
     Setting(
         "LINUX_RUNNER_KEY",
         QT_TRANSLATE_NOOP("settings", "Runner de Linux"),
         QT_TRANSLATE_NOOP("settings", "Llave SSH de ~/.ssh"),
         scope="machine",
+        used_by=_RUNNERS_STATUS,
     ),
     Setting(
         "LINUX_RUNNER_JOBS",
@@ -754,7 +761,7 @@ SETTINGS: tuple[Setting, ...] = (
         QT_TRANSLATE_NOOP("settings", "Runner de Windows"),
         QT_TRANSLATE_NOOP("settings", "Host SSH"),
         scope="machine",
-        used_by=_RUNNER_JOBS,
+        used_by=_RUNNER_JOBS + _RUNNERS_STATUS,
     ),
     Setting(
         "WINDOWS_RUNNER_PORT",
@@ -762,21 +769,21 @@ SETTINGS: tuple[Setting, ...] = (
         QT_TRANSLATE_NOOP("settings", "Puerto SSH"),
         default="22",
         scope="machine",
-        used_by=_RUNNER_JOBS,
+        used_by=_RUNNER_JOBS + _RUNNERS_STATUS,
     ),
     Setting(
         "WINDOWS_RUNNER_USER",
         QT_TRANSLATE_NOOP("settings", "Runner de Windows"),
         QT_TRANSLATE_NOOP("settings", "Cuenta SSH"),
         scope="machine",
-        used_by=_RUNNER_JOBS,
+        used_by=_RUNNER_JOBS + _RUNNERS_STATUS,
     ),
     Setting(
         "WINDOWS_RUNNER_KEY",
         QT_TRANSLATE_NOOP("settings", "Runner de Windows"),
         QT_TRANSLATE_NOOP("settings", "Llave SSH de ~/.ssh"),
         scope="machine",
-        used_by=_RUNNER_JOBS,
+        used_by=_RUNNER_JOBS + _RUNNERS_STATUS,
     ),
     # The testing machine (`pruebas.md` of canone, `tasks/testing.py`).
     Setting(

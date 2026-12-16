@@ -35,6 +35,7 @@ from app.services.elevation import as_admin, as_root
 from app.services.envfile import Config
 from app.services.errors import TaskError
 from app.services.host import HOST
+from app.services.language import QT_TRANSLATE_NOOP
 from app.services.registry import Marks, registry
 from app.services.tasks.vps_release import _gh, _repo
 from app.services.tasks.vps_setup import PYTHON, Access
@@ -1037,6 +1038,238 @@ def prepare_machine(ctx: TaskContext, machine: str = "ssh", create: bool = False
     ctx.ok(QCoreApplication.translate("runners", "Máquina lista para sus runners."))
 
 
+# --- the state of the runners and the queue ---
+
+# The machines by SSH that «Estado de los runners» asks: those of this
+# PC have «Runners de esta PC».
+_SSH_MACHINES = ("ssh", "windows_ssh")
+
+
+def parse_status(output: str) -> tuple[dict[str, int], dict[str, str]]:
+    """Read `status` of runner.py or runner.ps1.
+
+    Return its counts (`jobs`, `busy`, `waiting`; Windows has none) and
+    the state of each repo's runner.
+    """
+    counts: dict[str, int] = {}
+    states: dict[str, str] = {}
+    for line in output.splitlines():
+        words = line.split()
+        if len(words) == 2 and words[0] in ("jobs", "busy", "waiting") and words[1].isdigit():
+            counts[words[0]] = int(words[1])
+        elif len(words) == 3 and words[0] == "runner":
+            states[words[1]] = words[2]
+    return counts, states
+
+
+def _machine_status(ctx: TaskContext, machine: str) -> str:
+    """Return what `status` prints on a machine by SSH.
+
+    Linux gets the script by stdin, after the password of sudo if it
+    is not root; Windows needs the file, deleted at the end.
+    """
+    if machine == "ssh":
+        entry = _linux_entry(ctx)
+        script = program(ctx, "runner.py").read_text(encoding="utf-8")
+        return ssh.capture(
+            entry.remote,
+            entry.command("python3 - status"),
+            stdin_text=entry.stdin(script),
+            timeout=60.0,
+        )
+    remote = _windows_remote(ctx.config)
+    ssh.upload(ctx, remote, program(ctx, "runner.ps1"), REMOTE_PS1, make_parent=False)
+    command = subprocess.list2cmdline(
+        ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", REMOTE_PS1, "status"]
+    )
+    try:
+        return ssh.capture(remote, command, timeout=60.0)
+    finally:
+        ssh.run(ctx, remote, f"del {REMOTE_PS1}", check=False, echo=False)
+
+
+def account_repositories(capture: Callable[..., str], login: str) -> list[str]:
+    """Return the repos of the account, by name."""
+    listed = capture(
+        [*_gh(), "repo", "list", login, "--limit", "200", "--json", "name", "--jq", ".[].name"],
+        timeout=60.0,
+    )
+    return sorted(listed.split())
+
+
+def registered_runners(
+    capture: Callable[..., str], login: str, repositories: list[str]
+) -> dict[str, list[dict[str, Any]]]:
+    """Return what GitHub says of the runners of each repo.
+
+    Their name, `status` (online, offline) and `busy`. A repo whose
+    runners cannot be read, as one where the account is not admin,
+    has none.
+    """
+    found: dict[str, list[dict[str, Any]]] = {}
+    for repository in repositories:
+        try:
+            answer = capture(
+                [*_gh(), "api", f"repos/{login}/{repository}/actions/runners"]
+                + ["--jq", ".runners"],
+                timeout=30.0,
+            )
+        except TaskError:
+            continue
+        runners = json.loads(answer or "[]")
+        if runners:
+            found[repository] = runners
+    return found
+
+
+# The fields of a run in GitHub's queue that the state and the cancel
+# show.
+_RUN_FIELDS = "databaseId,workflowName,headBranch,createdAt,url"
+
+
+def queued_runs(
+    capture: Callable[..., str], login: str, repositories: list[str]
+) -> list[dict[str, Any]]:
+    """Return the runs of those repos that wait in GitHub's queue.
+
+    Each with its repo, the oldest first. A queued run waits for a
+    runner: one of its own that is off, busy or missing, or GitHub's.
+    """
+    runs: list[dict[str, Any]] = []
+    for repository in repositories:
+        try:
+            answer = capture(
+                [*_gh(), "run", "list", "--repo", f"{login}/{repository}"]
+                + ["--status", "queued", "--json", _RUN_FIELDS],
+                timeout=30.0,
+            )
+        except TaskError:
+            continue
+        runs += [{**run, "repository": repository} for run in json.loads(answer or "[]")]
+    return sorted(runs, key=lambda run: str(run.get("createdAt", "")))
+
+
+def run_label(run: dict[str, Any]) -> str:
+    """Return how a queued run reads: repo, workflow, branch, since."""
+    return QCoreApplication.translate("runners", "{0} · {1} · {2} · desde {3}").format(
+        run["repository"],
+        run.get("workflowName", ""),
+        run.get("headBranch", ""),
+        str(run.get("createdAt", "")).replace("T", " ").removesuffix("Z"),
+    )
+
+
+def runners_status(ctx: TaskContext) -> None:
+    """Say how each machine of runners by SSH is set, and what waits.
+
+    The machine, by `status` of canone's program: the jobs it runs at a
+    time, the slots busy, the jobs that wait for one, and the service of
+    each runner. GitHub, by the machine's runner name: whether each
+    repo's runner is online and busy. Then the runs of the account that
+    wait in GitHub's queue: they can be cancelled with «Cancelar jobs en
+    espera».
+    """
+    machines = [m for m in _SSH_MACHINES if all(ctx.config.get(k) for k in _MACHINES[m])]
+    login = owner(ctx)
+    repositories = account_repositories(ctx.capture, login)
+    registered = registered_runners(ctx.capture, login, repositories)
+    if not machines:
+        ctx.warn(
+            QCoreApplication.translate(
+                "runners", "La configuración de la máquina no tiene runners por SSH."
+            )
+        )
+    for machine in machines:
+        _say_machine(ctx, machine, registered)
+    runs = queued_runs(ctx.capture, login, repositories)
+    if not runs:
+        ctx.ok(QCoreApplication.translate("runners", "Ningún job espera en la cola de GitHub."))
+        return
+    ctx.warn(
+        QCoreApplication.translate("runners", "{0} esperan en la cola de GitHub:").format(
+            len(runs)
+        )
+    )
+    for run in runs:
+        ctx.info(f"  {run_label(run)}  {run.get('url', '')}")
+
+
+def _say_machine(
+    ctx: TaskContext, machine: str, registered: dict[str, list[dict[str, Any]]]
+) -> None:
+    """Say how a machine is set and what GitHub says of its runners."""
+    try:
+        name = runner_name(ctx.config, machine)
+        counts, states = parse_status(_machine_status(ctx, machine))
+    except TaskError as exc:
+        ctx.warn(
+            QCoreApplication.translate("runners", "{0}: no contestó. {1}").format(
+                _machine_label(machine), exc
+            )
+        )
+        return
+    ctx.info(f"{_machine_label(machine)} ({name})")
+    if "jobs" in counts:
+        ctx.info(
+            QCoreApplication.translate(
+                "runners", "  {0} jobs a la vez: {1} corriendo, {2} esperando lugar."
+            ).format(counts["jobs"], counts.get("busy", 0), counts.get("waiting", 0))
+        )
+    github = {
+        repository: runner
+        for repository, runners in registered.items()
+        for runner in runners
+        if str(runner.get("name", "")).lower() == name.lower()
+    }
+    for repository in sorted(set(states) | set(github)):
+        service = states.get(repository, QCoreApplication.translate("runners", "sin instalar"))
+        runner = github.get(repository)
+        if runner is None:
+            seen = QCoreApplication.translate("runners", "GitHub no lo tiene")
+        elif runner.get("status") != "online":
+            seen = QCoreApplication.translate("runners", "desconectado")
+        elif runner.get("busy"):
+            seen = QCoreApplication.translate("runners", "conectado, corriendo un job")
+        else:
+            seen = QCoreApplication.translate("runners", "conectado, libre")
+        line = QCoreApplication.translate("runners", "  {0}: servicio {1}; {2}").format(
+            repository, service, seen
+        )
+        if service in ("active", "running") and runner and runner.get("status") == "online":
+            ctx.ok(line)
+        else:
+            ctx.warn(line)
+    if not states and not github:
+        ctx.info(QCoreApplication.translate("runners", "  Sin runners."))
+
+
+def _machine_label(machine: str) -> str:
+    """Return how the catalog names a machine of the runners."""
+    labels = {
+        "ssh": QT_TRANSLATE_NOOP("catalog", "Linux por SSH"),
+        "windows_ssh": QT_TRANSLATE_NOOP("catalog", "Windows por SSH"),
+    }
+    return QCoreApplication.translate("catalog", labels.get(machine, machine))
+
+
+def cancel_queued(ctx: TaskContext, runs: list[str] | None = None) -> None:
+    """Cancel the checked runs that wait in GitHub's queue.
+
+    Each value is `<repo>#<run id>` (`catalog.QUEUED_RUNS`). A run that
+    started meanwhile is cancelled all the same: `gh run cancel` stops
+    it.
+    """
+    login = owner(ctx)
+    chosen = runs or []
+    if not chosen:
+        ctx.ok(QCoreApplication.translate("runners", "No se marcó ningún job."))
+        return
+    for value in chosen:
+        repository, _, run_id = value.partition("#")
+        ctx.run([*_gh(), "run", "cancel", run_id, "--repo", f"{login}/{repository}"])
+    ctx.ok(QCoreApplication.translate("runners", "{0} jobs cancelados.").format(len(chosen)))
+
+
 def bind_all() -> None:
     """Register the group's functions in the catalog."""
     registry.bind("install_runner", install_runner)
@@ -1046,3 +1279,5 @@ def bind_all() -> None:
     registry.bind("create_distro", create_distro)
     registry.bind("uninstall_machine", uninstall_machine)
     registry.bind("prepare_machine", prepare_machine)
+    registry.bind("runners_status", runners_status)
+    registry.bind("cancel_queued", cancel_queued)

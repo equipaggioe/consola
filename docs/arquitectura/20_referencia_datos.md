@@ -240,6 +240,8 @@ Archivo INI: `%APPDATA%\Equipaggio\Consola.ini` en Windows y `~/.config/Equipagg
 |  | `create_distro` | Crear distro | A | ⌂ |
 |  | `prepare_machine` | Preparar máquina | A | ⌂ |
 |  | `uninstall_machine` | Desinstalar máquina | A | destructiva, ⌂ |
+|  | `runners_status` | Estado de los runners | A | ⌂ |
+|  | `cancel_queued` | Cancelar jobs en espera | A | destructiva, ⌂ |
 | Pruebas | `prepare_test_distro` | Preparar distro de pruebas | A | ⌂ |
 |  | `drop_test_distro` | Borrar distro de pruebas | A | destructiva, ⌂ |
 | Emuladores | `install_system_image` | Instalar imagen de sistema | A | ⌂ |

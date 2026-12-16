@@ -3,6 +3,7 @@
 import json
 from collections.abc import Sequence
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -811,3 +812,102 @@ def test_preparing_the_machine_registers_no_runner(monkeypatch: pytest.MonkeyPat
     runners.prepare_machine(ctx, machine="wsl")
     runners.prepare_machine(ctx, machine="windows")
     assert called == [("runner", ["prepare", "--jobs", "2"]), ("windows", ["prepare"])]
+
+
+def test_the_status_of_a_machine_reads_its_counts_and_runners() -> None:
+    """runner.py says its counts; runner.ps1, only its runners."""
+    linux = "jobs 2\nbusy 1\nwaiting 0\nrunner web active\nrunner app inactive\n"
+    assert runners.parse_status(linux) == (
+        {"jobs": 2, "busy": 1, "waiting": 0},
+        {"web": "active", "app": "inactive"},
+    )
+    assert runners.parse_status("runner web running\r\n") == ({}, {"web": "running"})
+
+
+def test_the_queue_lists_the_runs_of_every_repo_oldest_first() -> None:
+    """A repo that cannot be read is skipped."""
+    answers = {
+        "dueno/a": [{"databaseId": 2, "workflowName": "CI", "createdAt": "2026-12-16T10:05:00Z"}],
+        "dueno/b": [{"databaseId": 1, "workflowName": "CI", "createdAt": "2026-12-16T10:00:00Z"}],
+    }
+
+    def capture(argv: Sequence[str], **_: object) -> str:
+        repo = argv[argv.index("--repo") + 1]
+        assert argv[argv.index("--status") + 1] == "queued"
+        if repo not in answers:
+            raise TaskError("sin acceso")
+        return json.dumps(answers[repo])
+
+    runs = runners.queued_runs(capture, "dueno", ["a", "b", "c"])
+    assert [(run["repository"], run["databaseId"]) for run in runs] == [("b", 1), ("a", 2)]
+
+
+def test_cancelling_stops_each_checked_run(monkeypatch: pytest.MonkeyPatch) -> None:
+    """`<repo>#<id>` is the run of that repo of the account."""
+    ran: list[list[str]] = []
+
+    def owner(ctx: TaskContext) -> str:
+        del ctx
+        return "dueno"
+
+    def run(argv: Sequence[str], **_: object) -> None:
+        ran.append(list(argv))
+
+    monkeypatch.setattr(runners, "_gh", lambda: ["gh"])
+    monkeypatch.setattr(runners, "owner", owner)
+    ctx = TaskContext("cancel_queued")
+    monkeypatch.setattr(ctx, "run", run)
+    runners.cancel_queued(ctx, runs=["a#12", "b#7"])
+    assert ran == [
+        ["gh", "run", "cancel", "12", "--repo", "dueno/a"],
+        ["gh", "run", "cancel", "7", "--repo", "dueno/b"],
+    ]
+
+
+def test_the_status_says_each_runner_of_a_machine(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The service of the machine and what GitHub sees, per repo."""
+    config = Config({"LINUX_RUNNER_HOST": "198.51.100.4", "LINUX_RUNNER_KEY": "runner"})
+    said: list[tuple[str, str]] = []
+
+    def log(text: str, level: str) -> None:
+        said.append((level, text))
+
+    registered = {
+        "web": [{"name": "vps-linux", "status": "online", "busy": True}],
+        "app": [{"name": "vps-linux", "status": "offline", "busy": False}],
+    }
+
+    def owner(ctx: TaskContext) -> str:
+        del ctx
+        return "dueno"
+
+    def account(capture: object, login: str) -> list[str]:
+        del capture, login
+        return ["web", "app"]
+
+    def found(capture: object, login: str, repos: list[str]) -> dict[str, list[dict[str, Any]]]:
+        del capture, login, repos
+        return registered
+
+    def queued(capture: object, login: str, repos: list[str]) -> list[dict[str, Any]]:
+        del capture, login, repos
+        return []
+
+    def name(config: Config, machine: str) -> str:
+        del config, machine
+        return "vps-linux"
+
+    def status(ctx: TaskContext, machine: str) -> str:
+        del ctx, machine
+        return "jobs 2\nbusy 1\nwaiting 0\nrunner web active\nrunner app active\n"
+
+    monkeypatch.setattr(runners, "owner", owner)
+    monkeypatch.setattr(runners, "account_repositories", account)
+    monkeypatch.setattr(runners, "registered_runners", found)
+    monkeypatch.setattr(runners, "queued_runs", queued)
+    monkeypatch.setattr(runners, "runner_name", name)
+    monkeypatch.setattr(runners, "_machine_status", status)
+    runners.runners_status(TaskContext("runners_status", config=config, log_sink=log))
+    web = next(level for level, text in said if text.strip().startswith("web:"))
+    app = next(level for level, text in said if text.strip().startswith("app:"))
+    assert (web, app) == ("ok", "warn")

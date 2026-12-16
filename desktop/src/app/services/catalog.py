@@ -243,6 +243,8 @@ RUNNER_CI_JOBS = "runner_ci_jobs"
 RUNNER_RELEASE_JOBS = "runner_release_jobs"
 # the machines where the open repo has its runner
 RUNNER_MACHINES = "runner_machines"
+# the runs of the account that wait in GitHub's queue
+QUEUED_RUNS = "queued_runs"
 # The machines of a runner of its own, kept for all their buttons.
 _RUNNER_MACHINES = {
     "wsl": QT_TRANSLATE_NOOP("catalog", "Linux en esta PC"),
@@ -317,6 +319,8 @@ def queried_values(
         return _runner_jobs(root, "ci" if source == RUNNER_CI_JOBS else "release")
     if source == RUNNER_MACHINES:
         return _runner_machines(config, root, refresh=refresh)
+    if source == QUEUED_RUNS:
+        return _queued_runs()
     if source in (PC_RUNNERS_WINDOWS, PC_RUNNERS_WSL):
         # Also with no runner: the first one takes the mode.
         return list(own_runners.MODES), dict(own_runners.MODE_LABELS)
@@ -582,6 +586,22 @@ def _compaction_label(title: str, when: str) -> str:
         return title
     stamp = QLocale().toString(QDateTime(moment), QLocale.FormatType.ShortFormat)
     return f"{stamp}  ·  {title}"
+
+
+def _queued_runs() -> tuple[list[str], dict[str, str]]:
+    """Return the runs of the account in GitHub's queue: `<repo>#<id>`.
+
+    Never cached: it is state, as the emulators that run. Its label
+    says the repo, the workflow, the branch and since when.
+    """
+    # circular: tasks imports the registry
+    from app.services.tasks.runners import account_repositories, queued_runs, run_label
+    from app.services.tasks.vps_release import _gh
+
+    login = process.capture([*_gh(), "api", "user", "--jq", ".login"], timeout=30.0)
+    runs = queued_runs(process.capture, login, account_repositories(process.capture, login))
+    values = [f"{run['repository']}#{run['databaseId']}" for run in runs]
+    return values, {value: run_label(run) for value, run in zip(values, runs, strict=True)}
 
 
 def _random_secrets(
@@ -2629,6 +2649,55 @@ def load_catalog() -> None:
                 replace(
                     _box("drop", QT_TRANSLATE_NOOP("catalog", "Borrar distro"), danger=True),
                     shown_with=("machine", "wsl"),
+                ),
+            ],
+            stub=True,
+        )
+    )
+
+    # The machines of the runners by SSH and GitHub's queue, with no
+    # repo: what each machine has, and what waits for a runner.
+    registry.register(
+        Capability(
+            id="runners_status",
+            tools=("gh", "ssh"),
+            name=QT_TRANSLATE_NOOP("catalog", "Estado de los runners"),
+            group=QT_TRANSLATE_NOOP("catalog", "Runners"),
+            kind="once",
+            icon="📋",
+            scope="machine",
+            description=QT_TRANSLATE_NOOP(
+                "catalog",
+                "Dice cómo está cada máquina de runners por SSH, qué runners tiene y si GitHub "
+                "los ve conectados, y qué jobs esperan en la cola.",
+            ),
+            stub=True,
+        )
+    )
+    registry.register(
+        Capability(
+            id="cancel_queued",
+            tools=("gh",),
+            name=QT_TRANSLATE_NOOP("catalog", "Cancelar jobs en espera"),
+            group=QT_TRANSLATE_NOOP("catalog", "Runners"),
+            kind="destructive",
+            icon="⏹",
+            scope="machine",
+            description=QT_TRANSLATE_NOOP(
+                "catalog",
+                "Cancela los jobs marcados de los repos de la cuenta que esperan un runner en la "
+                "cola de GitHub.",
+            ),
+            axes=[
+                AxisDef(
+                    "runs",
+                    [],
+                    "checks",
+                    select="many",
+                    label=QT_TRANSLATE_NOOP("catalog", "Jobs en espera"),
+                    source=QUEUED_RUNS,
+                    checked_by_default=False,
+                    remembered=False,
                 ),
             ],
             stub=True,
