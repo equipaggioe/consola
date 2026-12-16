@@ -21,7 +21,6 @@ from PySide6.QtWidgets import (
 from app import theme
 from app.services import (
     motion,
-    params_store,
     protection,
     ssh,
     sysinfo,
@@ -55,20 +54,18 @@ def size(gb: float, total: float) -> str:
     return f"{gb:.1f} GB"
 
 
-def ram_tip(available: float, total: float, *, local: bool = False, machine: str = "") -> str:
+def ram_tip(available: float, total: float, *, local: bool = False) -> str:
     """Return the tooltip of the RAM, one datum per line.
 
-    Whose it is, this machine's, a machine of the runners' (`machine`,
-    its name) or the VPS's; total, used and free, each with its share,
-    as a disk's; and that a click refreshes.
+    Whose it is, this machine's or the VPS's; total, used and free,
+    each with its share, as a disk's; and that a click refreshes.
     """
     used = total - available
-    if machine:
-        whose = QCoreApplication.translate("WorkspaceStatusBar", "RAM de {0}").format(machine)
-    elif local:
-        whose = QCoreApplication.translate("WorkspaceStatusBar", "RAM de esta máquina")
-    else:
-        whose = QCoreApplication.translate("WorkspaceStatusBar", "RAM del VPS")
+    whose = (
+        QCoreApplication.translate("WorkspaceStatusBar", "RAM de esta máquina")
+        if local
+        else QCoreApplication.translate("WorkspaceStatusBar", "RAM del VPS")
+    )
     return "\n".join(
         [
             whose,
@@ -526,13 +523,6 @@ class WorkspaceStatusBar(QFrame):
         # RAM or a disk; never by itself. «RAM disponible» and
         # «Almacenamiento disponible» of Ver hide them
         # (`services/motion.py`), and with both hidden nothing asks.
-        # In the brand's tab, which machine: this one or one of the
-        # runners by SSH, one after the other on each click
-        # (`sysinfo.runner_machines`). It shows only when the settings
-        # name a machine of the runners.
-        self.machine_button = _TextButton()
-        self.machine_button.clicked.connect(self._next_machine)
-        layout.addWidget(self.machine_button)
         self.vps_button = _TextButton()
         self.vps_button.clicked.connect(self.refresh_vps)
         layout.addWidget(self.vps_button)
@@ -549,10 +539,6 @@ class WorkspaceStatusBar(QFrame):
         self._probe: sysinfo.VpsProbe | sysinfo.LocalProbe | None = None
         # Whether the figures are this machine's, not a VPS's.
         self._local = False
-        # In the brand's tab, whose they are: `local`, or a machine of
-        # the runners (`sysinfo.RUNNER_KEYS`). It stays while Consola
-        # is open.
-        self._machine = "local"
         # Whether the next look at the config asks the VPS even if it
         # is the same: entering the repo asks, saving the config not.
         self._ask = False
@@ -746,58 +732,19 @@ class WorkspaceStatusBar(QFrame):
         self._probe.start()
         self._paint_vps()
 
-    def _machines(self) -> list[str]:
-        """Return the machines the brand's tab shows, this one first."""
-        return ["local", *sysinfo.runner_machines(params_store.task_config(None))]
-
-    @staticmethod
-    def _machine_name(machine: str) -> str:
-        """Return how the bar names a machine."""
-        if machine == "linux":
-            return QCoreApplication.translate("WorkspaceStatusBar", "Runner de Linux")
-        if machine == "windows":
-            return QCoreApplication.translate("WorkspaceStatusBar", "Runner de Windows")
-        return QCoreApplication.translate("WorkspaceStatusBar", "Esta máquina")
-
-    @Slot()
-    def _next_machine(self) -> None:
-        """Show the next machine, and ask it."""
-        machines = self._machines()
-        index = machines.index(self._machine) if self._machine in machines else 0
-        self._machine = machines[(index + 1) % len(machines)]
-        self._stop_probe()
-        self._remote, self._sample = None, None
-        self.refresh_vps()
-
     def _update_local(self, ask: bool) -> None:
-        """Ask the machine shown if it must; with both hidden, none."""
+        """Ask this machine if it must; with both hidden, show none."""
         if not (motion.ram_shown() or motion.storage_shown()):
             self._stop_probe()
             self._vps_state, self._sample = "off", None
             self._paint_vps()
             return
-        if self._machine not in self._machines():
-            self._machine, self._remote, self._sample, ask = "local", None, None, True
         if not ask:
             self._paint_vps()
             return
         self._stop_probe()
         self._vps_state = "asking"
-        if self._machine == "local":
-            self._probe = sysinfo.LocalProbe(self)
-        else:
-            try:
-                self._remote = sysinfo.runner_remote(params_store.task_config(None), self._machine)
-            except TaskError as exc:
-                self._vps_state, self._vps_reason, self._sample = "failed", str(exc), None
-                self._paint_vps()
-                return
-            self._probe = sysinfo.VpsProbe(
-                self._remote,
-                self,
-                windows=self._machine == "windows",
-                name=self._machine_name(self._machine),
-            )
+        self._probe = sysinfo.LocalProbe(self)
         self._probe.sampled.connect(self._on_sample)
         self._probe.failed.connect(self._on_failed)
         self._probe.finished.connect(self._probe.deleteLater)
@@ -838,16 +785,7 @@ class WorkspaceStatusBar(QFrame):
         target = self._remote.target if self._remote else ""
         again = QCoreApplication.translate("WorkspaceStatusBar", "Clic para actualizar.")
         color = Colors.ON_SURFACE_VARIANT
-        self._paint_machine()
-        runner = self._local and self._machine != "local"
-        if runner and state == "asking":
-            title = QCoreApplication.translate("WorkspaceStatusBar", "Consultando")
-            tip = target
-        elif runner and state == "failed":
-            title = QCoreApplication.translate("WorkspaceStatusBar", "Sin respuesta")
-            tip = f"{self._vps_reason} {again}".strip()
-            color = Colors.WARNING
-        elif self._local and state == "failed":
+        if self._local and state == "failed":
             title = QCoreApplication.translate("WorkspaceStatusBar", "Sin datos de esta máquina")
             tip = f"{self._vps_reason} {again}".strip()
             color = Colors.WARNING
@@ -886,25 +824,6 @@ class WorkspaceStatusBar(QFrame):
         self.storage_box.setVisible(bool(disks))
         self.storage_box.set_disks(disks)
 
-    def _paint_machine(self) -> None:
-        """Name the machine shown, when there are runners' too."""
-        machines = self._machines() if self._local else []
-        shown = len(machines) > 1
-        self.machine_button.setVisible(shown)
-        if not shown:
-            return
-        current = self._machine if self._machine in machines else "local"
-        after = machines[(machines.index(current) + 1) % len(machines)]
-        name = self._machine_name(current)
-        tip = QCoreApplication.translate(
-            "WorkspaceStatusBar", "La RAM y los discos de {0}. Clic para ver los de {1}."
-        ).format(name, self._machine_name(after))
-        self.machine_button.setText(name)
-        self.machine_button.setToolTip(tip)
-        self.machine_button.setAccessibleName(name)
-        self.machine_button.setAccessibleDescription(tip)
-        theme.glyph(self.machine_button, Colors.ON_SURFACE_VARIANT, "transparent")
-
     def _paint_ram(self, ram: tuple[float, float] | None) -> None:
         """Show the available and total RAM, to a tenth of a GB.
 
@@ -917,8 +836,7 @@ class WorkspaceStatusBar(QFrame):
         free, total = amounts(*ram)
         # The name is the text of the button; the tooltip, its
         # description.
-        machine = self._machine_name(self._machine) if self._machine != "local" else ""
-        tip = ram_tip(*ram, local=self._local, machine=machine if self._local else "")
+        tip = ram_tip(*ram, local=self._local)
         self.ram_label.setToolTip(tip)
         self.ram_label.setAccessibleDescription(tip)
         available, size = ram

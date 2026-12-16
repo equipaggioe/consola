@@ -5,14 +5,11 @@ a repo's tab it asks the repo's VPS: one `ssh` reads `/proc/meminfo`
 and `df` and ends. It goes through `Remote.argv`, like the tasks: where
 the system multiplexes, it rides the connection a task left open, with
 no new login, and the one it opens serves the next task. In the brand's
-tab it asks this machine (`local_sample`), or a machine of the runners
-by SSH (`runner_machines`): Linux like the VPS, and Windows in
-PowerShell (`WINDOWS_PROBE`).
+tab it asks this machine (`local_sample`).
 """
 
 from __future__ import annotations
 
-import base64
 import subprocess
 import threading
 from collections.abc import Iterable
@@ -22,9 +19,8 @@ from typing import override
 from PySide6.QtCore import QCoreApplication, QObject, QThread, Signal
 
 from app.services import process
-from app.services.envfile import Config
 from app.services.host import HOST
-from app.services.ssh import BATCH, Remote, resolve_identity
+from app.services.ssh import BATCH, Remote
 
 GB = 1024**3
 
@@ -37,18 +33,6 @@ _END = "@consola-end"
 PROBE = (
     f"echo {_START}; grep -E '^(MemTotal|MemAvailable):' /proc/meminfo; "
     f"{' '.join(DF)} 2>/dev/null; echo {_END}"
-)
-# The same of a Windows PC with OpenSSH, in PowerShell: its available
-# RAM and its fixed disks, from CIM. FreePhysicalMemory is the RAM
-# available, the same as `Host.machine_sample` reads on this Windows;
-# the class of its counter is missing on some Windows.
-WINDOWS_PROBE = (
-    f"'{_START}'; "
-    "$o = Get-CimInstance Win32_OperatingSystem; "
-    "'ram {0} {1}' -f ($o.FreePhysicalMemory * 1024), ($o.TotalVisibleMemorySize * 1024); "
-    "Get-CimInstance Win32_LogicalDisk -Filter 'DriveType=3' | ForEach-Object { "
-    "'disk {0} {1} {2} {3}' -f $_.DeviceID, $_.FileSystem, $_.FreeSpace, $_.Size }; "
-    f"'{_END}'"
 )
 
 
@@ -127,37 +111,13 @@ def parse(lines: Iterable[str]) -> Sample:
     return Sample(ram, sorted(found.values(), key=lambda v: v.name))
 
 
-def parse_windows(lines: Iterable[str]) -> Sample:
-    """Read what `WINDOWS_PROBE` prints: `ram` and one `disk` per disk.
-
-    In bytes: `ram <available> <total>`, `disk <drive> <file system>
-    <free> <size>`. The disks go in the order of their drive.
-    """
-    ram = None
-    disks: list[Volume] = []
-    for line in lines:
-        kind, _, rest = line.strip().partition(" ")
-        fields = rest.split()
-        numbers = [f.isdigit() for f in fields]
-        if kind == "ram" and len(fields) == 2 and all(numbers) and int(fields[1]) > 0:
-            ram = int(fields[0]) / GB, int(fields[1]) / GB
-        elif kind == "disk" and len(fields) == 4 and all(numbers[2:]) and int(fields[3]) > 0:
-            drive, file_system, free, total = fields
-            disks.append(Volume(drive, file_system, int(free) / GB, int(total) / GB, drive))
-    return Sample(ram, sorted(disks, key=lambda v: v.name))
-
-
-def read(output: str, *, windows: bool = False) -> Sample | None:
-    """Return the sample between the marks of `output`, or `None`.
-
-    With `windows`, what `WINDOWS_PROBE` prints.
-    """
-    lines = [line.strip() for line in output.splitlines()]
+def read(output: str) -> Sample | None:
+    """Return the sample between the marks of `output`, or `None`."""
+    lines = output.splitlines()
     if _START not in lines or _END not in lines:
         return None
     start = lines.index(_START) + 1
-    body = lines[start : lines.index(_END, start)]
-    return parse_windows(body) if windows else parse(body)
+    return parse(lines[start : lines.index(_END, start)])
 
 
 def local_sample() -> Sample:
@@ -174,79 +134,20 @@ def probe_argv(remote: Remote) -> list[str]:
     return remote.argv(PROBE, extra=BATCH)
 
 
-# The machines of the runners by SSH (runner.md of canone), which the
-# bar shows in the brand's tab next to this one: their host, account,
-# key and port in the machine's settings.
-RUNNER_KEYS = {
-    "linux": ("LINUX_RUNNER_HOST", "LINUX_RUNNER_USER", "LINUX_RUNNER_KEY", "LINUX_RUNNER_PORT"),
-    "windows": (
-        "WINDOWS_RUNNER_HOST",
-        "WINDOWS_RUNNER_USER",
-        "WINDOWS_RUNNER_KEY",
-        "WINDOWS_RUNNER_PORT",
-    ),
-}
-
-
-def runner_machines(config: Config) -> list[str]:
-    """Return the machines of the runners that the settings name.
-
-    Linux's account is root unless another is written; Windows has no
-    default one.
-    """
-    return [
-        machine
-        for machine, (host, user, key, _) in RUNNER_KEYS.items()
-        if config.get(host) and config.get(key) and (machine == "linux" or config.get(user))
-    ]
-
-
-def runner_remote(config: Config, machine: str) -> Remote:
-    """Return how to reach a machine of the runners, or stop."""
-    host, user, key, port = RUNNER_KEYS[machine]
-    return Remote(
-        config.require(host),
-        config.get(user) or "root",
-        resolve_identity(config.require(key)),
-        config.port(port, 22),
-    )
-
-
-def windows_probe_argv(remote: Remote) -> list[str]:
-    """Return the `ssh` that asks a Windows PC once.
-
-    The script goes encoded: the shell of OpenSSH on Windows is `cmd`,
-    which would read its quotes and its pipe.
-    """
-    script = base64.b64encode(WINDOWS_PROBE.encode("utf-16-le")).decode("ascii")
-    command = f"powershell -NoProfile -NonInteractive -EncodedCommand {script}"
-    return remote.argv(command, extra=BATCH)
-
-
 class VpsProbe(QThread):
-    """Ask the VPS, or a machine of the runners, once in the background.
+    """Ask the VPS once in the background.
 
     `sampled` carries the `Sample`; `failed`, why there is none. After
-    `stop`, it emits neither. With `windows`, the machine is a Windows
-    PC, asked in PowerShell; `name` is how a lack of answer names it.
+    `stop`, it emits neither.
     """
 
     sampled = Signal(object)
     failed = Signal(str)
 
-    def __init__(
-        self,
-        remote: Remote,
-        parent: QObject | None = None,
-        *,
-        windows: bool = False,
-        name: str = "",
-    ) -> None:
-        """Keep the machine to ask."""
+    def __init__(self, remote: Remote, parent: QObject | None = None) -> None:
+        """Keep the VPS to ask."""
         super().__init__(parent)
         self.remote = remote
-        self.windows = windows
-        self.name = name
         self._stop = threading.Event()
         self._lock = threading.Lock()
         self._proc: subprocess.Popen[str] | None = None
@@ -264,8 +165,7 @@ class VpsProbe(QThread):
     def _ask(self) -> tuple[Sample | None, str]:
         """Run the query and return its sample, or why there is none."""
         try:
-            argv = windows_probe_argv if self.windows else probe_argv
-            proc = process.spawn(argv(self.remote))
+            proc = process.spawn(probe_argv(self.remote))
         except OSError as exc:
             return None, str(exc)
         with proc:
@@ -280,17 +180,13 @@ class VpsProbe(QThread):
             except subprocess.TimeoutExpired:
                 process.kill_tree(proc, grace=1)
                 proc.communicate()
-                if self.name:
-                    return None, QCoreApplication.translate(
-                        "sysinfo", "{0} no contestó en {1} s."
-                    ).format(self.name, TIMEOUT)
                 return None, QCoreApplication.translate(
                     "sysinfo", "El VPS no contestó en {0} s."
                 ).format(TIMEOUT)
             finally:
                 with self._lock:
                     self._proc = None
-        sample = read(output, windows=self.windows)
+        sample = read(output)
         if sample is not None:
             return sample, ""
         said = " ".join(line.strip() for line in output.splitlines()[-3:] if line.strip())
