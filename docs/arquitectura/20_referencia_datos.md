@@ -238,6 +238,7 @@ Archivo INI: `%APPDATA%\Equipaggio\Consola.ini` en Windows y `~/.config/Equipagg
 |  | `runner_jobs` | Jobs en el runner propio | A |  |
 |  | `runners_power` | Runners de esta PC | A | ⌂ |
 |  | `create_distro` | Crear distro | A | ⌂ |
+|  | `prepare_machine` | Preparar máquina | A | ⌂ |
 |  | `uninstall_machine` | Desinstalar máquina | A | destructiva, ⌂ |
 | Pruebas | `prepare_test_distro` | Preparar distro de pruebas | A | ⌂ |
 |  | `drop_test_distro` | Borrar distro de pruebas | A | destructiva, ⌂ |

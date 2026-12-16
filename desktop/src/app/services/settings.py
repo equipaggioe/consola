@@ -661,6 +661,7 @@ SETTINGS: tuple[Setting, ...] = (
             "install_runner",
             "remove_runner",
             "uninstall_machine",
+            "prepare_machine",
             "prepare_test_distro",
             "install_flutter_sdk",
         ),

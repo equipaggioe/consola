@@ -803,3 +803,11 @@ def test_the_machine_uninstalls_alone_only_without_other_runners(
         ("Runner", ["remove", "dueno", "repo", "--uninstall"]),
         ("Runner", ["remove", "dueno", "--uninstall"]),
     ]
+
+
+def test_preparing_the_machine_registers_no_runner(monkeypatch: pytest.MonkeyPatch) -> None:
+    """`prepare`, with no owner, no repo and no token."""
+    ctx, called = _install(monkeypatch, {"WSL_RUNNER_DISTRO": "runner", "WSL_RUNNER_JOBS": "2"})
+    runners.prepare_machine(ctx, machine="wsl")
+    runners.prepare_machine(ctx, machine="windows")
+    assert called == [("runner", ["prepare", "--jobs", "2"]), ("windows", ["prepare"])]

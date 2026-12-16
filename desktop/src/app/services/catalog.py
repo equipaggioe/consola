@@ -2583,6 +2583,33 @@ def load_catalog() -> None:
     )
     registry.register(
         Capability(
+            id="prepare_machine",
+            tools=("ssh", "wsl"),
+            name=QT_TRANSLATE_NOOP("catalog", "Preparar máquina"),
+            group=QT_TRANSLATE_NOOP("catalog", "Runners"),
+            kind="once",
+            icon="🛠",
+            scope="machine",
+            description=QT_TRANSLATE_NOOP(
+                "catalog",
+                "Prepara la máquina con runner.py o runner.ps1 de canone sin registrar ningún "
+                "runner. Se puede repetir.",
+            ),
+            axes=[
+                machine_axis(*machines, installs=True),
+                # As in «Instalar runner propio», only for «Linux en
+                # esta PC» and while its distro does not exist.
+                replace(
+                    _box("create", QT_TRANSLATE_NOOP("catalog", "Crear distro")),
+                    enabled_if=DISTRO_MISSING,
+                    shown_with=("machine", "wsl"),
+                ),
+            ],
+            stub=True,
+        )
+    )
+    registry.register(
+        Capability(
             id="uninstall_machine",
             tools=("gh", "ssh", "wsl"),
             name=QT_TRANSLATE_NOOP("catalog", "Desinstalar máquina"),

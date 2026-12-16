@@ -1014,6 +1014,29 @@ def runners_ready(ctx: TaskContext) -> None:
         )
 
 
+def prepare_machine(ctx: TaskContext, machine: str = "ssh", create: bool = False) -> None:
+    """Prepare the machine for its runners and register none (ADR-0109).
+
+    What «Instalar runner propio» does to the machine, with no repo:
+    `runner.py prepare` or `runner.ps1 prepare` of canone. The pair of
+    «Desinstalar máquina»: a new machine is ready before its first
+    runner, and one whose programs changed in canone takes them. On
+    Linux it also sets how many jobs the machine runs at a time. With
+    `create`, «Linux en esta PC» first creates its distro.
+    """
+    if machine == "wsl" and create:
+        create_machine(
+            ctx, ctx.config.require("WSL_RUNNER_DISTRO"), ctx.config.get("WSL_RUNNER_DIR")
+        )
+    if machine == "windows":
+        _on_windows(ctx, ["prepare"], "")
+    elif machine == "windows_ssh":
+        _windows_by_ssh(ctx, ["prepare"], "")
+    else:
+        _on_linux(ctx, machine, ["prepare", "--jobs", str(_jobs(ctx, machine))], "")
+    ctx.ok(QCoreApplication.translate("runners", "Máquina lista para sus runners."))
+
+
 def bind_all() -> None:
     """Register the group's functions in the catalog."""
     registry.bind("install_runner", install_runner)
@@ -1022,3 +1045,4 @@ def bind_all() -> None:
     registry.bind("runners_power", runners_power)
     registry.bind("create_distro", create_distro)
     registry.bind("uninstall_machine", uninstall_machine)
+    registry.bind("prepare_machine", prepare_machine)
