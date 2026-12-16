@@ -892,6 +892,7 @@ def test_a_folder_says_where_the_piece_runs(kind: str, folder: str) -> None:
     [
         ("sveltekit", ""),
         ("sveltekit", "frontend"),
+        ("sveltekit", "landing"),
         ("sveltekit", "Web"),
         ("sveltekit", "web_vendor"),
         ("qt", "desktop-admin"),

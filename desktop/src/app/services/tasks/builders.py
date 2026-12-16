@@ -351,39 +351,9 @@ def _spa_output(spa: targets.Target) -> Path:
     )
 
 
-# `sv create` lays out the skeleton, with TypeScript, Prettier, ESLint
-# and adapter-static. Then the template of canone goes on top, plus the
-# `ssr = false` of a static SPA (ADR-0072).
-_SV = "sv@1.2.0"
-_SPA_TEMPLATE = (".gitignore", ".prettierrc", "uno.config.ts", "vite.config.ts")
 # Where `_create_spa` writes `paths.base` in the template's
 # vite.config.ts.
 _SPA_PATHS = "paths: { relative: false }"
-
-_SPA_FILES = {
-    "src/routes/+layout.ts": """\
-export const ssr = false;
-""",
-    "src/routes/+layout.svelte": """\
-<script lang="ts">
-	import 'virtual:uno.css';
-	import favicon from '#lib/assets/favicon.svg';
-
-	let { children } = $props();
-</script>
-
-<svelte:head>
-	<link rel="icon" href={favicon} />
-</svelte:head>
-
-{@render children()}
-""",
-    "src/routes/+page.svelte": """\
-<main class="min-h-screen grid place-items-center">
-	<h1 class="text-2xl font-semibold">{NAME}</h1>
-</main>
-""",
-}
 
 
 def _generate_colors(ctx: TaskContext, template: Path) -> None:
@@ -430,7 +400,9 @@ def _set_base(vite: Path, base: str) -> None:
 # canone look for it, and so does no Flutter app: verificar.py would
 # take it for the Qt one.
 _PLACES = {
-    "sveltekit": ("web", "panel", "landing"),
+    # The landing waits for its privacy notice and its account deletion
+    # (pendientes/esqueletos-de-cada-pieza.md of canone).
+    "sveltekit": ("web", "panel"),
     "qt": ("desktop",),
     "flet": ("mobile", "desktop"),
     "flutter": ("mobile",),
@@ -493,54 +465,25 @@ def _check_folder(kind: str, folder: str) -> None:
 
 
 def _create_spa(ctx: TaskContext, destination: Path) -> Path:
-    """Create a blank SPA in the repo.
+    """Create a SvelteKit web from `plantilla/sveltekit/` of canone.
 
-    SvelteKit, TypeScript, runes, UnoCSS.
+    It leaves it as CI checks it: its packages installed with the pnpm
+    the template declares, its colors and its format. A web or a panel
+    takes the path of the domain where Caddy serves it.
 
     It stays ready for the other Vite buttons: `serve_vite` and
     `build_vite` discover it by its `vite.config.ts`.
     """
     name = destination.name
     template = canone.spa_template(ctx.config)
-    pnpm = toolchain.pnpm_cmd()
-
-    ctx.run(
-        [
-            *pnpm,
-            "dlx",
-            _SV,
-            "create",
-            name,
-            "--template",
-            "minimal",
-            "--types",
-            "ts",
-            "--add",
-            "prettier",
-            "eslint",
-            "sveltekit-adapter=adapter:static",
-            "--install",
-            "pnpm",
-        ],
-        cwd=ctx.root,
-    )
-    ctx.run([*pnpm, "add", "--save-dev", "unocss"], cwd=destination)
-    version = ctx.capture([*pnpm, "--version"])
-    ctx.run([*pnpm, "pkg", "set", f"packageManager=pnpm@{version}"], cwd=destination)
-
-    (destination / "prettier.config.js").unlink()
-    for file in _SPA_TEMPLATE:
-        shutil.copyfile(template / file, destination / file)
+    _copy_template(template, destination, {_PRODUCT: ctx.root.name.lower(), _PIECE: name})
     base = canone.BASES.get(name)
     if base:
         _set_base(destination / "vite.config.ts", base)
-    for rel, content in _SPA_FILES.items():
-        (destination / rel).write_text(
-            content.replace("{NAME}", name), encoding="utf-8", newline="\n"
-        )
-    ctx.run([*pnpm, "exec", "prettier", "--write", "."], cwd=destination)
     _generate_colors(ctx, template.parent)
-
+    pnpm = toolchain.pnpm_cmd()
+    ctx.run([*pnpm, "install"], cwd=destination)
+    ctx.run([*pnpm, "exec", "prettier", "--write", "."], cwd=destination)
     ctx.ok(QCoreApplication.translate("builders", "SPA creada en {0}").format(destination))
     ctx.note(QCoreApplication.translate("builders", "Nueva SPA {0}").format(name))
     return destination
@@ -561,14 +504,18 @@ _NOT_TEMPLATE = {".ruff_cache", "__pycache__", ".pytest_cache", ".venv", ".dart_
 _TEXT = {
     ".arb",
     ".dart",
+    ".html",
     ".iss",
+    ".json",
     ".kts",
     ".plist",
     ".po",
     ".py",
     ".sh",
     ".spec",
+    ".svelte",
     ".toml",
+    ".ts",
     ".xml",
     ".yaml",
 }
