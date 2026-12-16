@@ -3019,7 +3019,7 @@ def load_catalog() -> None:
         Capability(
             id="export_settings",
             name=QT_TRANSLATE_NOOP("catalog", "Exportar configuración"),
-            group=QT_TRANSLATE_NOOP("catalog", "Consola"),
+            group=QT_TRANSLATE_NOOP("catalog", "Configuración"),
             kind="once",
             icon="📤",
             scope="machine",
@@ -3044,7 +3044,7 @@ def load_catalog() -> None:
         Capability(
             id="import_settings",
             name=QT_TRANSLATE_NOOP("catalog", "Importar configuración"),
-            group=QT_TRANSLATE_NOOP("catalog", "Consola"),
+            group=QT_TRANSLATE_NOOP("catalog", "Configuración"),
             kind="destructive",
             icon="📥",
             scope="machine",

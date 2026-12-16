@@ -251,7 +251,7 @@ Archivo INI: `%APPDATA%\Equipaggio\Consola.ini` en Windows y `~/.config/Equipagg
 |  | `install_android_tools` | Instalar command-line tools | A | ⌂ |
 |  | `install_android_packages` | Instalar paquetes del SDK | A | ⌂ |
 |  | `install_flutter_sdk` | Instalar SDK de Flutter | A | ⌂ |
-| Consola | `export_settings` | Exportar configuración | A | ⌂ |
+| Configuración | `export_settings` | Exportar configuración | A | ⌂ |
 |  | `import_settings` | Importar configuración | A | destructiva, ⌂ |
 
 ## 8. Características y tipos de subproyecto

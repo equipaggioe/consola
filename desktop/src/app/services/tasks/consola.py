@@ -1,4 +1,4 @@
-"""Consola group: what Consola keeps on this machine, to take it away.
+"""Configuración group: what Consola keeps on this machine.
 
 Everything that is of no repo lives in one INI file of QSettings
 (`main.py`): the machine keys, the machine buttons' parameters, the
