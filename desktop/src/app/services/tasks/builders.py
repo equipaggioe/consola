@@ -558,7 +558,20 @@ _UNFILLED = (_REVERSE_DOMAIN, "EMPRESA", "EQUIPO", "PERFIL")
 # What a template folder holds that is not the template.
 _NOT_TEMPLATE = {".ruff_cache", "__pycache__", ".pytest_cache", ".venv", ".dart_tool"}
 # The files of the template whose text may hold those words.
-_TEXT = {".arb", ".dart", ".iss", ".kts", ".po", ".py", ".sh", ".spec", ".toml", ".yaml"}
+_TEXT = {
+    ".arb",
+    ".dart",
+    ".iss",
+    ".kts",
+    ".plist",
+    ".po",
+    ".py",
+    ".sh",
+    ".spec",
+    ".toml",
+    ".xml",
+    ".yaml",
+}
 
 
 def _copy_template(
@@ -758,6 +771,23 @@ _FLUTTER_EXTRA = ("test/widget_test.dart", "README.md")
 _WRAPPER = "gradle/wrapper/gradle-wrapper.properties"
 
 
+# The bundle id of the app in the project of Xcode, not of its tests.
+_BUNDLE_ID = re.compile(r"PRODUCT_BUNDLE_IDENTIFIER = ([\w.-]+);")
+
+
+def _ios_bundle_id(app: Path) -> str:
+    """Return the bundle id that `flutter create` gave the iOS app."""
+    project = (app / "ios" / "Runner.xcodeproj" / "project.pbxproj").read_text(encoding="utf-8")
+    ids = [found for found in _BUNDLE_ID.findall(project) if not found.endswith("Tests")]
+    if not ids:
+        raise TaskError(
+            QCoreApplication.translate("builders", "{0} no tiene el bundle id de iOS.").format(
+                app / "ios" / "Runner.xcodeproj"
+            )
+        )
+    return ids[0]
+
+
 def _create_flutter(ctx: TaskContext, destination: Path) -> Path:
     """Create a Flutter app: `flutter create` and `plantilla/flutter/`.
 
@@ -777,9 +807,14 @@ def _create_flutter(ctx: TaskContext, destination: Path) -> Path:
     ctx.run([*create, folder], cwd=ctx.root)
     for extra in _FLUTTER_EXTRA:
         (destination / extra).unlink(missing_ok=True)
-    _copy_template(
-        plantilla / "flutter", destination, {_PRODUCT: ctx.root.name.lower(), _PIECE: package}
-    )
+    words = {
+        # The bundle id of iOS, which `flutter create` writes in camel
+        # case: `ios/ExportOptions.plist` names it.
+        f"{_REVERSE_DOMAIN}.{_PIECE}": _ios_bundle_id(destination),
+        _PRODUCT: ctx.root.name.lower(),
+        _PIECE: package,
+    }
+    written = _copy_template(plantilla / "flutter", destination, words)
     shutil.copyfile(plantilla / "android" / _WRAPPER, destination / "android" / _WRAPPER)
     _generate_colors(ctx, plantilla)
 
@@ -800,6 +835,13 @@ def _create_flutter(ctx: TaskContext, destination: Path) -> Path:
                 "El repo no tiene DOMAIN: el id de la app es com.example.{0}, y hay que "
                 "cambiarlo en Android y en iOS antes de publicar.",
             ).format(package)
+        )
+    unfilled = _unfilled(written)
+    if unfilled:
+        ctx.warn(
+            QCoreApplication.translate(
+                "builders", "Faltan los datos del producto que la plantilla deja en {0}: {1}."
+            ).format(destination.name, ", ".join(unfilled))
         )
     ctx.note(QCoreApplication.translate("builders", "Nueva app de Flutter en {0}/").format(folder))
     return destination
