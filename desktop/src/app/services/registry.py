@@ -87,7 +87,8 @@ class AxisDef:
     allow_empty: bool = False
     # what is checked saves for the next run. Not for what one wants
     # once: the secrets to generate, checked again on a later run, would
-    # replace those in use.
+    # replace those in use. Also what is written: the folder of a new
+    # piece, which would start the next run with one that exists.
     remembered: bool = True
     # types of `services/targets.py` whose names are the values
     discover: tuple[str, ...] = ()
@@ -116,6 +117,11 @@ class AxisDef:
     # URL of a repo to clone has no possible default, and without this
     # the button could be pressed to die on the task's first line.
     required: bool = False
+    # only expand='field': (axis, value -> default). Its default follows
+    # the value chosen in that option axis, written in the field and in
+    # its watermark like any default: the folder of a new piece is `web`
+    # for a SPA and `desktop` for the Qt app.
+    default_from: tuple[str, dict[str, str]] = ("", {})
     # only expand='field': 'int' when what is written is a number. A
     # field returns text and six parameters are integers (the backend's
     # port, the journal's lines, Cloudflare's TTL): without this the

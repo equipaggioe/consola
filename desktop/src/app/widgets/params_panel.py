@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import replace
+from functools import partial
 from typing import Any
 
 from PySide6.QtCore import QCoreApplication, Qt, QThread, Signal, Slot
@@ -336,6 +337,7 @@ class ParamsPanel(QWidget):
         fields = self.capability.field_axes
         if fields:
             lay.addWidget(self._build_fields(fields))
+            self._link_field_defaults()
 
         self._content = content
         return content
@@ -730,6 +732,31 @@ class ParamsPanel(QWidget):
             self._fields[axis.name] = field
             lay.addLayout(self._labeled(axis.display, field, top=axis.multiline))
         return box
+
+    def _link_field_defaults(self) -> None:
+        """Make each field whose default follows an option follow it."""
+        for axis in self.capability.field_axes:
+            other = axis.default_from[0]
+            if not other:
+                continue
+            for check in self._options.get(other, {}).values():
+                check.toggled.connect(partial(self._follow_default, axis))
+            self._follow_default(axis)
+
+    def _follow_default(self, axis: AxisDef, *_: object) -> None:
+        """Give a field the default of the option chosen now.
+
+        Written and in the watermark, like every default. What the user
+        wrote stays: only an empty field or the last default changes.
+        """
+        field = self._fields.get(axis.name)
+        if not isinstance(field, QLineEdit):
+            return
+        other, defaults = axis.default_from
+        default = defaults.get(self.option_value(other), "")
+        if field.text().strip() in {"", field.placeholderText()}:
+            field.setText(default)
+        field.setPlaceholderText(default)
 
     def _build_multi_axis(self, axis: AxisDef) -> QWidget:
         box = QWidget()
@@ -1230,7 +1257,9 @@ class ParamsPanel(QWidget):
             "options": {
                 name: self._option_payload(name) for name in self._options if name in remembered
             },
-            "fields": {name: self.field_value(name) for name in self._fields},
+            "fields": {
+                name: self.field_value(name) for name in self._fields if name in remembered
+            },
             "picks": {name: self.pick_value(name) for name in self._pick_names()},
         }
 
