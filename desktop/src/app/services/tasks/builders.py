@@ -28,6 +28,7 @@ from app.services import (
     files,
     icons,
     palettes,
+    process,
     ssh,
     targets,
     toolchain,
@@ -570,10 +571,8 @@ def _copy_template(
     Return the files written.
     """
     written = []
-    for path in sorted(source.rglob("*")):
+    for path in _template_files(source):
         relative = path.relative_to(source)
-        if not path.is_file() or _NOT_TEMPLATE & set(relative.parts):
-            continue
         name = (moved or {}).get(relative.as_posix(), relative.as_posix())
         for word, value in words.items():
             name = name.replace(word, value)
@@ -588,6 +587,25 @@ def _copy_template(
             shutil.copyfile(path, target)
         written.append(target)
     return written
+
+
+def _template_files(source: Path) -> list[Path]:
+    """Return the files of a template folder, the ones canone keeps.
+
+    In git, what canone tracks: an editor that opens canone leaves a
+    `pubspec.lock`, an `android/local.properties` or a `build/` there,
+    and they are no template. A copy outside git loses only the caches
+    of `_NOT_TEMPLATE`.
+    """
+    try:
+        listed = process.capture(["git", "ls-files", "-z", "--", "."], cwd=source, timeout=30)
+    except TaskError:
+        return [
+            path
+            for path in sorted(source.rglob("*"))
+            if path.is_file() and not _NOT_TEMPLATE & set(path.relative_to(source).parts)
+        ]
+    return [source / name for name in sorted(listed.split("\0")) if name]
 
 
 def _unfilled(written: list[Path]) -> list[str]:

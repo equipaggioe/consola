@@ -849,6 +849,17 @@ def test_what_the_template_leaves_to_fill_is_said(tmp_path: Path) -> None:
     assert builders._unfilled([pyproject]) == ["EMPRESA", "EQUIPO"]
 
 
+def test_in_git_the_template_is_what_canone_keeps(tmp_path: Path) -> None:
+    """What an editor leaves in canone's template is not copied."""
+    process.capture(["git", "init", "-q", str(tmp_path)])
+    source = tmp_path / "plantilla" / "flutter"
+    (source / "lib").mkdir(parents=True)
+    (source / "lib" / "main.dart").write_text("void main() {}\n", encoding="utf-8")
+    process.capture(["git", "add", "."], cwd=tmp_path)
+    (source / "pubspec.lock").write_text("packages:\n", encoding="utf-8")
+    assert builders._template_files(source) == [source / "lib" / "main.dart"]
+
+
 @pytest.mark.parametrize(
     ("domain", "reverse"),
     [("app.example.com", "com.example.app"), ("mi-tienda.com", "com.mi_tienda"), ("", "")],
