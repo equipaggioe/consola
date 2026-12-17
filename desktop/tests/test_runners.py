@@ -539,6 +539,9 @@ def _account(
     GitHub.
     """
     ran: list[list[str]] = []
+    # GitHub has `serves` with the runner name of the machines chosen
+    # now, the old ones, and nothing with another.
+    old = {runners.own_runners.runner(system) for system in ("linux", "windows")} - {""}
 
     def account(ctx: TaskContext, login: str) -> dict[str, tuple[bool, dict[str, str]]]:
         del ctx
@@ -550,8 +553,8 @@ def _account(
         return names[machine]
 
     def on(capture: object, login: str, runner: str) -> list[str]:
-        del capture, login, runner
-        return list(serves)
+        del capture, login
+        return list(serves) if runner in old else []
 
     def run(argv: Sequence[str], **_: object) -> int:
         ran.append(list(argv))
@@ -594,6 +597,25 @@ def test_a_machine_takes_the_private_repos_whose_jobs_ask_for_it(
         ("windows", ["prepare"]),
     ]
     assert saved == {"linux": "wsl", "windows": "windows"}
+
+
+def test_a_machine_registers_only_what_github_lacks_with_its_name(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Chosen again with every runner on GitHub, it is only prepared.
+
+    One that GitHub lost, left there while it did not answer, is given
+    to the program, which registers it anew.
+    """
+    _machines(monkeypatch, linux="wsl")
+    ctx, called = _programs(monkeypatch, LINUX_MACHINES)
+    _account(monkeypatch, ctx, NAMES, "a")
+    runners.runner_machines(ctx, linux="wsl")
+    assert called == [("runner", ["prepare", "--jobs", "1"])]
+    called.clear()
+    _account(monkeypatch, ctx, NAMES)
+    runners.runner_machines(ctx, linux="wsl")
+    assert called == [("runner", ["install", "dueno", "a", "--jobs", "1"])]
 
 
 def test_moving_registers_on_the_new_machine_before_leaving_the_old(

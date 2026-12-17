@@ -815,11 +815,14 @@ def _move(
             )
         _back(ctx, login, system, account)
         wanting = [
-            name
-            for name, (private, values) in account.items()
+            repository
+            for repository, (private, values) in account.items()
             if private and _asks(values, system)
         ]
-        _install(ctx, new, login, wanting)
+        # Only what GitHub lacks with its name: a runner left on it
+        # while it did not answer registers anew (ADR-0302 of canone).
+        have = repositories_on(ctx.capture, login, name) if wanting else []
+        _install(ctx, new, login, [r for r in wanting if r not in have])
         own_runners.choose(system, new, name)
         ctx.ok(
             QCoreApplication.translate("runners", "{0}: {1}, con los runners de {2}.").format(
