@@ -470,6 +470,10 @@ class Capability:
     # running: the packages canone installs for this repo
     # (`services/catalog.py::preview_lines`)
     preview: str = ""
+    # what running will do with what is checked now, one line each,
+    # under «Al ejecutar» in «Deducido»: it changes with every option
+    # (`services/catalog.py::plan_lines`)
+    plan: str = ""
     # the task writes the repo's `config.env`: at its end the Settings
     # form rereads it, so a later Save does not write back the old value
     writes_config: bool = False

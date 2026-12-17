@@ -605,14 +605,41 @@ def test_a_machine_takes_the_private_repos_whose_jobs_ask_for_it(
         ("windows", ["prepare", "-Jobs", "1"]),
     ]
     assert saved == {"linux": "wsl", "windows": "windows"}
-    # Chosen again, it prepares again and registers what is missing.
+    # Chosen again, it is not touched; with «Preparar de nuevo», it
+    # prepares again and registers what is missing.
     called.clear()
     runners.runner_machines(ctx, linux="wsl", windows="windows")
+    assert called == []
+    runners.runner_machines(ctx, linux="wsl", windows="windows", again=True)
     assert called == [
         ("runner", ["install", "dueno", "a", "--jobs", "1"]),
         ("windows", ["prepare", "-Jobs", "1"]),
     ]
     assert saved == {"linux": "wsl", "windows": "windows"}
+
+
+def test_only_the_system_that_changes_is_touched(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Windows added, Linux is not prepared again; the log says so.
+
+    A distro that no longer exists is created and prepared anyway.
+    """
+    _machines(monkeypatch, linux="wsl")
+    ctx, called = _programs(monkeypatch, LINUX_MACHINES)
+    _account(monkeypatch, ctx, NAMES, "a")
+    said: list[str] = []
+    monkeypatch.setattr(ctx, "info", said.append)
+    runners.runner_machines(ctx, linux="wsl", windows="windows")
+    assert called == [("windows", ["prepare", "-Jobs", "1"])]
+    assert "Linux: sigue en Linux en esta PC, y no se toca." in said
+    called.clear()
+    created: list[str] = []
+    monkeypatch.setattr(runners.own_runners, "exists", lambda distro: False)
+    monkeypatch.setattr(
+        runners, "create_machine", lambda ctx, distro, folder: created.append(distro)
+    )
+    runners.runner_machines(ctx, linux="wsl", windows="windows")
+    assert created == ["runner"]
+    assert called == [("runner", ["prepare", "--jobs", "1"])]
 
 
 def test_a_machine_registers_only_what_github_lacks_with_its_name(
@@ -626,11 +653,11 @@ def test_a_machine_registers_only_what_github_lacks_with_its_name(
     _machines(monkeypatch, linux="wsl")
     ctx, called = _programs(monkeypatch, LINUX_MACHINES)
     _account(monkeypatch, ctx, NAMES, "a")
-    runners.runner_machines(ctx, linux="wsl")
+    runners.runner_machines(ctx, linux="wsl", again=True)
     assert called == [("runner", ["prepare", "--jobs", "1"])]
     called.clear()
     _account(monkeypatch, ctx, NAMES)
-    runners.runner_machines(ctx, linux="wsl")
+    runners.runner_machines(ctx, linux="wsl", again=True)
     assert called == [("runner", ["install", "dueno", "a", "--jobs", "1"])]
 
 
@@ -658,10 +685,7 @@ def test_no_machine_uninstalls_it_and_passes_its_jobs_to_github(
     ctx, called = _programs(monkeypatch, LINUX_MACHINES)
     ran = _account(monkeypatch, ctx, NAMES, "a")
     runners.runner_machines(ctx, linux="", windows="windows")
-    assert called == [
-        ("runner", ["remove", "dueno", "a", "--uninstall"]),
-        ("windows", ["prepare", "-Jobs", "1"]),
-    ]
+    assert called == [("runner", ["remove", "dueno", "a", "--uninstall"])]
     assert ran == [
         [
             "gh",

@@ -33,6 +33,7 @@ from app.services.catalog import (
     PREVIEW_HINTS,
     PREVIEW_TITLES,
     for_project,
+    plan_lines,
 )
 from app.services.palettes import Palette
 from app.services.projects import Project
@@ -207,6 +208,7 @@ class ParamsPanel(QWidget):
         self._boxes_linked = False
         # what «Deducido» lists, to rebuild it only when it changes
         self._shown_fixed: list[tuple[str, str]] = []
+        self._shown_plan: list[tuple[str, str]] = []
         self._restoring = True  # while building, no change saves
         root = QVBoxLayout(self)
         root.setContentsMargins(0, 0, 0, 0)
@@ -295,6 +297,9 @@ class ParamsPanel(QWidget):
         finally:
             self._restoring = False
         self.apply_state(saved)
+        # What a box's check said may have changed with what was read:
+        # after a run, the machines are others.
+        self._checked.clear()
         self._sync_all_linked()
         self._refresh_summary()
 
@@ -1074,7 +1079,8 @@ class ParamsPanel(QWidget):
     def _build_deduced(self) -> QWidget:
         """Build the body of «Deducido», empty until there is something.
 
-        Two blocks, each hidden while empty: what running will do (the
+        Blocks, each hidden while empty: what running will do with what
+        is checked now («Al ejecutar»), what it will install (the
         packages) and the options with one value. A key left empty that
         runs with its default is not here: its field shows that default
         as its watermark.
@@ -1084,6 +1090,10 @@ class ParamsPanel(QWidget):
         lay.setContentsMargins(16, 14, 16, 14)
         lay.setSpacing(16)
         lay.setAlignment(Qt.AlignmentFlag.AlignTop)
+        self._plan_box, self._plan_lines = self._deduced_block(
+            QCoreApplication.translate("ParamsPanel", "Al ejecutar")
+        )
+        lay.addWidget(self._plan_box)
         self._preview_box = self._build_preview()
         lay.addWidget(self._preview_box)
         self._fixed_box, self._fixed_lines = self._deduced_block(
@@ -1139,7 +1149,28 @@ class ParamsPanel(QWidget):
 
     def _sync_nothing(self) -> None:
         """Say so when no block has anything."""
-        self._nothing.setVisible(self._preview_box.isHidden() and self._fixed_box.isHidden())
+        self._nothing.setVisible(
+            self._plan_box.isHidden()
+            and self._preview_box.isHidden()
+            and self._fixed_box.isHidden()
+        )
+
+    def _sync_plan(self) -> None:
+        """Say what running will do with what is checked now.
+
+        Hidden while the options are still being read: with none
+        checked yet, it would say what an empty choice does.
+        """
+        if not self.capability.plan:
+            return
+        plan = (
+            []
+            if self._loading
+            else plan_lines(self.capability.plan, self.capability.kwargs_from(self.payload()))
+        )
+        if plan != self._shown_plan:
+            self._shown_plan = plan
+            self._fill_lines(self._plan_box, self._plan_lines, plan)
 
     def _sync_fixed(self) -> None:
         """Move the one-valued options from «Opciones» to «Deducido»."""
@@ -1641,6 +1672,7 @@ class ParamsPanel(QWidget):
         blockers = self._blockers()
         self.run_btn.setEnabled(not blockers)
         self.run_btn.setToolTip(blockers[0].capitalize() if blockers else "")
+        self._sync_plan()
         if self.dry_btn is not None:
             self.dry_btn.setEnabled(not blockers)
             self.dry_btn.setToolTip(

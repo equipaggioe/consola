@@ -283,6 +283,57 @@ def preview_checks(
     )
 
 
+# what «Al ejecutar» shows, by `Capability.plan`
+RUNNER_PLAN = "runner_plan"
+
+
+def plan_lines(source: str, kwargs: dict[str, Any]) -> list[tuple[str, str]]:
+    """Return what running will do with the options checked now.
+
+    One line per system for «Máquinas de runners»: what happens to its
+    machine. It reads only this PC's settings, so it runs on every
+    click.
+    """
+    from app.services.tasks.runners import MACHINE_LABELS
+
+    if source != RUNNER_PLAN:
+        raise TaskError(
+            QCoreApplication.translate("catalog", "Vista previa desconocida: {0}").format(source)
+        )
+
+    def label(machine: str) -> str:
+        return QCoreApplication.translate("catalog", MACHINE_LABELS[machine])
+
+    none = own_runners.NONE
+    lines = []
+    for system in own_runners.SYSTEM_MACHINES:
+        old, new = own_runners.machine(system), kwargs.get(system, "") or none
+        if old == new == none:
+            line = QCoreApplication.translate("catalog", "Sin máquina: sus jobs, en GitHub")
+        elif new == none:
+            line = QCoreApplication.translate(
+                "catalog", "Deja {0}: sus jobs pasan a GitHub"
+            ).format(label(old))
+        elif old == none:
+            line = QCoreApplication.translate(
+                "catalog", "Pasa a {0}: se prepara y registra los runners"
+            ).format(label(new))
+        elif old != new:
+            line = QCoreApplication.translate(
+                "catalog", "Pasa de {0} a {1}: la nueva se prepara"
+            ).format(label(old), label(new))
+        elif kwargs.get("again"):
+            line = QCoreApplication.translate(
+                "catalog", "Sigue en {0}: se prepara de nuevo"
+            ).format(label(new))
+        else:
+            line = QCoreApplication.translate("catalog", "Sigue en {0}: no se toca").format(
+                label(new)
+            )
+        lines.append((QCoreApplication.translate("canone", canone.SYSTEM_NAMES[system]), line))
+    return lines
+
+
 def queried_values(
     source: str,
     *,
@@ -486,6 +537,17 @@ def _runner_machines(source: str) -> tuple[list[str], dict[str, str]]:
 # `AxisDef.enabled_if`: the distro exists and is not the machine of
 # Linux chosen.
 DISTRO_LEFT = "distro_left"
+# `AxisDef.enabled_if`: a system keeps the machine it has.
+KEPT_MACHINE = "kept_machine"
+
+
+def _kept(kwargs: dict[str, Any]) -> list[str]:
+    """Return the systems whose chosen machine is the one they have."""
+    return [
+        system
+        for system in own_runners.SYSTEM_MACHINES
+        if kwargs.get(system, "") == own_runners.machine(system) != own_runners.NONE
+    ]
 
 
 def box_check(
@@ -496,6 +558,12 @@ def box_check(
     It runs in a thread: it may ask a machine and GitHub.
     """
     del root
+    if check == KEPT_MACHINE:
+        if _kept(kwargs):
+            return ""
+        return QCoreApplication.translate(
+            "catalog", "Ningún sistema sigue en su máquina: la que cambia se prepara siempre."
+        )
     distro = config.get("WSL_RUNNER_DISTRO")
     if check != DISTRO_LEFT:
         return ""
@@ -2522,11 +2590,17 @@ def load_catalog() -> None:
                 "catalog",
                 "La máquina de Linux y la de Windows que corren los runners de todos los repos. "
                 "Cambiarla mueve los runners, y desmarcarla los quita y pasa sus jobs a GitHub. "
-                "Se puede repetir.",
+                "La que no cambia no se toca, salvo con «Preparar de nuevo».",
             ),
             axes=[
                 machine_axis("linux", QT_TRANSLATE_NOOP("catalog", "Linux"), RUNNER_LINUX),
                 machine_axis("windows", QT_TRANSLATE_NOOP("catalog", "Windows"), RUNNER_WINDOWS),
+                # Enabled while a system keeps its machine: one that
+                # changes is prepared anyway (`runners._move`).
+                replace(
+                    _box("again", QT_TRANSLATE_NOOP("catalog", "Preparar de nuevo")),
+                    enabled_if=KEPT_MACHINE,
+                ),
                 # Under Linux. Enabled while the distro exists and Linux
                 # is on another machine, or on none
                 # (`runners.drop_machine`).
@@ -2536,6 +2610,7 @@ def load_catalog() -> None:
                     under="linux",
                 ),
             ],
+            plan=RUNNER_PLAN,
             stub=True,
         )
     )

@@ -30,6 +30,7 @@ Hoy están vinculadas todas. `dev_env` no se vincula: declara `stub=False` a man
 | `concurrent` | Compuesta cuyos pasos se lanzan en paralelo, uno por pestaña |
 | `live_state` | Inventario que el panel muestra como cabecera de estado, con su ✕ por fila |
 | `preview` | Lo que va a hacer correrla, que el panel muestra arriba de los parámetros como casillas deshabilitadas: hoy, los paquetes de canone, marcados los que se instalan (`catalog.preview_checks`) |
+| `plan` | Lo que va a hacer correrla con lo marcado ahora, una línea por cosa, en «Al ejecutar» de «Deducido». Cambia con cada clic, así que no consulta nada fuera de esta PC (`catalog.plan_lines`): hoy, qué le pasa a cada sistema en «Máquinas de runners» |
 
 ## 3. Los ejes
 
@@ -52,7 +53,7 @@ Modificadores que resuelven casos concretos:
 | `remembered` | Con `False`, lo marcado o lo escrito no se guarda para la próxima corrida: los secretos a generar y si se reemplazan, y la carpeta de un esqueleto |
 | `marks` | Lo llena el panel desde la fuente consultada (`catalog.queried_marks`): qué está marcado hoy y qué no se puede cambiar, con su motivo en el tooltip (`registry.Marks`). Gana sobre los defaults y sobre lo marcado antes. Lo usan «Jobs propios», en sus casillas, «Runners de esta PC», en el modo en que está cada sistema y deshabilitado el que tiene su máquina en otra parte, y «Máquinas de runners», en la máquina de cada sistema |
 | `under` | Una casilla va en la sección de ese eje de opciones, bajo sus opciones, y no en «Opciones»: «Borrar distro» bajo «Linux» |
-| `enabled_if` | Una casilla se habilita solo si lo dice una comprobación de `catalog.box_check`, que el panel corre en un hilo (`BoxCheck`) con las demás opciones elegidas y vuelve a correr cuando cambian; si no, queda desmarcada y su tooltip dice por qué: «Borrar distro» cuando la distro existe y Linux está en otra máquina o en ninguna. El hilo no es hijo del panel y vive hasta terminar: cerrar la pestaña mientras pregunta no destruye un hilo que corre, cosa que Qt corta cerrando el proceso |
+| `enabled_if` | Una casilla se habilita solo si lo dice una comprobación de `catalog.box_check`, que el panel corre en un hilo (`BoxCheck`) con las demás opciones elegidas y vuelve a correr cuando cambian; si no, queda desmarcada y su tooltip dice por qué: «Borrar distro» cuando la distro existe y Linux está en otra máquina o en ninguna, y «Preparar de nuevo» cuando un sistema sigue en su máquina. Mientras pregunta, y cada vez que cambian las demás opciones, la casilla queda desmarcada. Se vuelve a preguntar también cuando el panel relee lo consultado: después de correr, las máquinas son otras. El hilo no es hijo del panel y vive hasta terminar: cerrar la pestaña mientras pregunta no destruye un hilo que corre, cosa que Qt corta cerrando el proceso |
 | `required` | Solo en `field`: vacío **no** es una elección (la URL a clonar) |
 | `default_from` | Solo en `field`: `(eje, valor → default)`. El default del campo sigue al valor elegido en ese eje y se muestra como marca de agua, en el tono tenue de los defaults de la configuración (`EnvRow`): el campo queda vacío y, vacío, la función toma ese default. Lo que el usuario escribió se queda. «Carpeta» de «Crear esqueleto» sigue al «Tipo» (`canone.SKELETON_FOLDERS`) |
 | `cast='int'` | El campo devuelve texto y la función hace aritmética |

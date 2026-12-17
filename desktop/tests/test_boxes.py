@@ -3,7 +3,7 @@
 from pathlib import Path
 
 import pytest
-from PySide6.QtCore import QSettings, Qt
+from PySide6.QtCore import QCoreApplication, QEvent, QSettings, Qt
 from PySide6.QtWidgets import QLabel, QLineEdit
 from pytestqt.qtbot import QtBot
 
@@ -137,6 +137,48 @@ def test_deleting_the_distro_waits_for_linux_on_another_machine(
     params_store.flush()
 
 
+def test_deduced_says_what_each_system_will_do(
+    tmp_path: Path, qtbot: QtBot, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """One that keeps its machine is not touched, unless prepared again.
+
+    «Preparar de nuevo» is off, with why, while no system keeps it.
+    """
+    chosen = {"linux": "ssh", "windows": ""}
+    monkeypatch.setattr(own_runners, "machine", lambda system: chosen[system])
+    panel = opened("runner_machines", tmp_path, qtbot)
+    (again,) = panel._options["again"].values()
+
+    def said() -> list[str]:
+        # The lines it replaced go with `deleteLater`.
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        return [label.text() for label in panel._plan_box.findChildren(QLabel)][1:]
+
+    qtbot.waitUntil(again.isEnabled, timeout=5000)
+    assert said() == [
+        "Linux",
+        "Sigue en Linux por SSH: no se toca",
+        "Windows",
+        "Sin máquina: sus jobs, en GitHub",
+    ]
+    # A linked box unchecks while its check is asked again.
+    panel._options["windows"]["windows_ssh"].setChecked(True)
+    qtbot.waitUntil(again.isEnabled, timeout=5000)
+    again.setChecked(True)
+    assert said()[1::2] == [
+        "Sigue en Linux por SSH: se prepara de nuevo",
+        "Pasa a Windows por SSH: se prepara y registra los runners",
+    ]
+    panel._options["linux"]["wsl"].setChecked(True)
+    qtbot.waitUntil(lambda: "Ningún sistema" in again.toolTip(), timeout=5000)
+    assert not again.isEnabled()
+    assert not again.isChecked()
+    assert said()[1] == "Pasa de Linux por SSH a Linux en esta PC: la nueva se prepara"
+    panel._options["linux"]["wsl"].click()
+    assert said()[1] == "Deja Linux por SSH: sus jobs pasan a GitHub"
+    params_store.flush()
+
+
 def test_each_system_is_marked_in_its_machine(
     tmp_path: Path, qtbot: QtBot, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -198,12 +240,18 @@ def test_the_modes_of_a_system_on_another_machine_are_disabled(
 
 
 def test_each_system_goes_under_its_own_title(tmp_path: Path, qtbot: QtBot) -> None:
-    """Linux and Windows, each once; the distro's boxes under Linux."""
+    """Linux and Windows, each once; the distro's box under Linux.
+
+    «Preparar de nuevo», of both, under «Opciones».
+    """
     panel = opened("runner_machines", tmp_path, qtbot)
     titles = [label.text() for label in panel.findChildren(QLabel)]
-    assert [titles.count(title) for title in ("LINUX", "WINDOWS", "OPCIONES")] == [1, 1, 0]
+    assert [titles.count(title) for title in ("LINUX", "WINDOWS", "OPCIONES")] == [1, 1, 1]
     sections = [names for _, names in panel._options_boxes]
-    assert sections == [["linux", "drop"], ["windows"]]
+    assert sections == [["linux", "drop"], ["windows"], ["again"]]
+    # The note «leyendo el catálogo…» goes with `deleteLater`: until
+    # then it is still a child.
+    QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
     assert panel._option_rows["linux"].findChildren(QLabel) == []
     params_store.flush()
 
@@ -212,7 +260,7 @@ def test_the_machine_keys_follow_the_chosen_machines(
     tmp_path: Path, qtbot: QtBot, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Like the repo's: only what the chosen machines read, or all."""
-    monkeypatch.setattr(own_runners, "machine", lambda system: "none")
+    monkeypatch.setattr(own_runners, "machine", lambda system: own_runners.NONE)
     panel = opened("runner_machines", tmp_path, qtbot)
     machine = MachinePanel(palettes.NEUTRAL, 160)
     qtbot.addWidget(machine)

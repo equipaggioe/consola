@@ -789,6 +789,7 @@ def _move(
     system: str,
     new: str,
     account: dict[str, tuple[bool, dict[str, str]]],
+    again: bool = False,
 ) -> None:
     """Put the runners of the system on `new`, and off the old one.
 
@@ -798,20 +799,31 @@ def _move(
     runner. With no machine, every job of the system passes to GitHub
     first, also one left asking for a runner with no machine, and waits
     for one (`_to_github`); with one, those come back first (`_back`).
-    Chosen again, the machine is prepared again and registers what is
-    missing.
+    The same machine is not touched: it is slow, on this PC it asks for
+    the administrator, and if it does not answer it stops the other
+    system's change. With `again` it is prepared again and registers
+    what is missing; a distro that no longer exists is created and
+    prepared anyway.
     """
     none = own_runners.NONE
     old = own_runners.machine(system)
     leaving = old not in (none, new)
     # The old one is not asked: it may not answer any more.
     runner = own_runners.runner(system)
+    distro = ctx.config.get("WSL_RUNNER_DISTRO")
+    lost = new == "wsl" and not own_runners.exists(distro)
+    if new == old != none and not again and not lost:
+        ctx.info(
+            QCoreApplication.translate("runners", "{0}: sigue en {1}, y no se toca.").format(
+                _system_label(system), _machine_label(new)
+            )
+        )
+        return
     if new == none:
         _to_github(ctx, login, system, account)
     else:
-        distro = ctx.config.get("WSL_RUNNER_DISTRO")
         # «Linux en esta PC» creates its distro if it does not exist.
-        if new == "wsl" and not own_runners.exists(distro):
+        if lost:
             create_machine(ctx, distro, ctx.config.get("WSL_RUNNER_DIR"))
         name = runner_name(ctx.config, new)
         if leaving and name.lower() == runner.lower():
@@ -852,15 +864,18 @@ def runner_machines(
     ctx: TaskContext,
     linux: str = "",
     windows: str = "",
+    again: bool = False,
     drop: bool = False,
 ) -> None:
     """Choose the machine of each system for the runners of every repo.
 
     Empty, none: it passes its jobs to GitHub and takes them off the one
     it had; another moves them (`_move`). «Linux en esta PC» first
-    creates its distro if it does not exist. With `drop`, the distro is
-    deleted at the end, when it is not the machine of Linux. Nothing is
-    asked: the log says what was done.
+    creates its distro if it does not exist. A system that keeps its
+    machine is not touched, unless `again` prepares it again. With
+    `drop`, the distro is deleted at the end, when it is not the machine
+    of Linux. Nothing is asked: the log says what was done, and
+    «Deducido» what it will do (`catalog.plan_lines`).
     """
     chosen = {"linux": linux, "windows": windows}
     for system, machine in chosen.items():
@@ -876,7 +891,7 @@ def runner_machines(
     login = owner(ctx)
     account = _account(ctx, login)
     for system, machine in chosen.items():
-        _move(ctx, login, system, machine, account)
+        _move(ctx, login, system, machine, account, again)
     if drop:
         drop_machine(ctx, distro)
 
