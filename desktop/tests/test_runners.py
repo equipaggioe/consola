@@ -431,7 +431,20 @@ def test_a_machine_with_no_repo_is_only_prepared(monkeypatch: pytest.MonkeyPatch
     ctx, called = _programs(monkeypatch, {"WSL_RUNNER_DISTRO": "runner", "WSL_RUNNER_JOBS": "2"})
     runners._install(ctx, "wsl", "dueno", [])
     runners._install(ctx, "windows", "dueno", [])
-    assert called == [("runner", ["prepare", "--jobs", "2"]), ("windows", ["prepare"])]
+    assert called == [
+        ("runner", ["prepare", "--jobs", "2"]),
+        ("windows", ["prepare", "-Jobs", "1"]),
+    ]
+
+
+def test_each_windows_pc_runs_its_jobs_at_a_time(monkeypatch: pytest.MonkeyPatch) -> None:
+    """This PC and the one by SSH, each with its key; 1 if empty."""
+    ctx, called = _programs(monkeypatch, {"WINDOWS_PC_RUNNER_JOBS": "2"})
+    runners._install(ctx, "windows", "dueno", [])
+    assert called == [("windows", ["prepare", "-Jobs", "2"])]
+    by_ssh = TaskContext("x", config=Config({"WINDOWS_RUNNER_JOBS": "3"}))
+    assert runners._jobs(by_ssh, "windows_ssh") == 3
+    assert runners._jobs(TaskContext("x", config=Config({})), "windows_ssh") == 1
 
 
 def test_the_runners_of_windows_take_the_mode_of_the_pc(
@@ -449,8 +462,11 @@ def test_the_runners_of_windows_take_the_mode_of_the_pc(
     runners._install(ctx, "windows", "dueno", ["a", "b"])
     runners._install(ctx, "windows", "dueno", ["a"])
     assert called == [
-        ("windows", ["install", "-Owner", "dueno", "-Repositories", "a,b", "-Manual"]),
-        ("windows", ["install", "-Owner", "dueno", "-Repositories", "a"]),
+        (
+            "windows",
+            ["install", "-Owner", "dueno", "-Repositories", "a,b", "-Jobs", "1", "-Manual"],
+        ),
+        ("windows", ["install", "-Owner", "dueno", "-Repositories", "a", "-Jobs", "1"]),
     ]
 
 
@@ -512,7 +528,7 @@ def test_the_runners_of_windows_by_ssh_run_runner_ps1_there(
     assert done == [
         "upload runner.ps1 consola-runner.ps1",
         "powershell -NoProfile -ExecutionPolicy Bypass -File consola-runner.ps1 install "
-        "-Owner dueno -Repositories repo",
+        "-Owner dueno -Repositories repo -Jobs 1",
         "del consola-runner.ps1",
     ]
     assert stdin == ["token\n", None]
@@ -586,7 +602,7 @@ def test_a_machine_takes_the_private_repos_whose_jobs_ask_for_it(
     runners.runner_machines(ctx, linux="wsl", windows="windows")
     assert called == [
         ("runner", ["install", "dueno", "a", "--jobs", "1"]),
-        ("windows", ["prepare"]),
+        ("windows", ["prepare", "-Jobs", "1"]),
     ]
     assert saved == {"linux": "wsl", "windows": "windows"}
     # Chosen again, it prepares again and registers what is missing.
@@ -594,7 +610,7 @@ def test_a_machine_takes_the_private_repos_whose_jobs_ask_for_it(
     runners.runner_machines(ctx, linux="wsl", windows="windows")
     assert called == [
         ("runner", ["install", "dueno", "a", "--jobs", "1"]),
-        ("windows", ["prepare"]),
+        ("windows", ["prepare", "-Jobs", "1"]),
     ]
     assert saved == {"linux": "wsl", "windows": "windows"}
 
@@ -644,7 +660,7 @@ def test_no_machine_uninstalls_it_and_passes_its_jobs_to_github(
     runners.runner_machines(ctx, linux="", windows="windows")
     assert called == [
         ("runner", ["remove", "dueno", "a", "--uninstall"]),
-        ("windows", ["prepare"]),
+        ("windows", ["prepare", "-Jobs", "1"]),
     ]
     assert ran == [
         [
@@ -1034,13 +1050,17 @@ def test_a_system_whose_machine_is_another_is_left(monkeypatch: pytest.MonkeyPat
 
 
 def test_the_status_of_a_machine_reads_its_counts_and_runners() -> None:
-    """runner.py says its counts; runner.ps1, only its runners."""
+    """runner.py and runner.ps1 say their counts and their runners."""
     linux = "jobs 2\nbusy 1\nwaiting 0\nrunner web active\nrunner app inactive\n"
     assert runners.parse_status(linux) == (
         {"jobs": 2, "busy": 1, "waiting": 0},
         {"web": "active", "app": "inactive"},
     )
-    assert runners.parse_status("runner web running\r\n") == ({}, {"web": "running"})
+    windows = "jobs 1\r\nbusy 0\r\nwaiting 0\r\nrunner web running\r\n"
+    assert runners.parse_status(windows) == (
+        {"jobs": 1, "busy": 0, "waiting": 0},
+        {"web": "running"},
+    )
 
 
 def test_the_queue_lists_the_runs_of_every_repo_oldest_first() -> None:

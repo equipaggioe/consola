@@ -530,9 +530,17 @@ _MACHINES = {
 }
 
 
+_JOBS = {
+    "wsl": "WSL_RUNNER_JOBS",
+    "ssh": "LINUX_RUNNER_JOBS",
+    "windows": "WINDOWS_PC_RUNNER_JOBS",
+    "windows_ssh": "WINDOWS_RUNNER_JOBS",
+}
+
+
 def _jobs(ctx: TaskContext, machine: str) -> int:
-    """Return how many jobs the machine of Linux runs at a time."""
-    raw = ctx.config.get("WSL_RUNNER_JOBS" if machine == "wsl" else "LINUX_RUNNER_JOBS") or "1"
+    """Return how many jobs the machine runs at a time."""
+    raw = ctx.config.get(_JOBS[machine]) or "1"
     if not raw.isdigit() or int(raw) < 1:
         raise TaskError(
             QCoreApplication.translate(
@@ -546,8 +554,8 @@ def _install(ctx: TaskContext, machine: str, login: str, repositories: list[str]
     """Prepare the machine and register on it those repos' runners.
 
     Both are idempotent: run again, it prepares again and registers only
-    what is missing; with no repo, it only prepares. On Linux it also
-    sets again how many jobs the machine runs at a time. On this PC a
+    what is missing; with no repo, it only prepares. It also sets again
+    how many jobs the machine runs at a time. On this PC a
     new runner takes the mode of its system, «Runners de esta PC»
     (`services/own_runners.py`), also one chosen before it had a runner:
     on Windows, with `-Manual` unless it is `always`; on Linux, the mode
@@ -559,7 +567,7 @@ def _install(ctx: TaskContext, machine: str, login: str, repositories: list[str]
             ["install", "-Owner", login, "-Repositories", ",".join(repositories)]
             if repositories
             else ["prepare"]
-        )
+        ) + ["-Jobs", str(_jobs(ctx, machine))]
         if machine == "windows_ssh":
             _windows_by_ssh(ctx, windows, tokens)
         elif repositories and own_runners.mode(own_runners.WINDOWS) != "always":
@@ -1192,8 +1200,8 @@ _SSH_MACHINES = ("ssh", "windows_ssh")
 def parse_status(output: str) -> tuple[dict[str, int], dict[str, str]]:
     """Read `status` of runner.py or runner.ps1.
 
-    Return its counts (`jobs`, `busy`, `waiting`; Windows has none) and
-    the state of each repo's runner.
+    Return its counts (`jobs`, `busy`, `waiting`) and the state of each
+    repo's runner.
     """
     counts: dict[str, int] = {}
     states: dict[str, str] = {}

@@ -2414,7 +2414,8 @@ def load_catalog() -> None:
     reads = {
         "ssh": {"LINUX_RUNNER_PORT", "LINUX_RUNNER_USER", "LINUX_RUNNER_JOBS"},
         "wsl": {"WSL_RUNNER_JOBS", "WSL_RUNNER_DIR"},
-        "windows_ssh": {"WINDOWS_RUNNER_PORT"},
+        "windows": {"WINDOWS_PC_RUNNER_JOBS"},
+        "windows_ssh": {"WINDOWS_RUNNER_PORT", "WINDOWS_RUNNER_JOBS"},
     }
 
     def machine_axis(system: str, label: str, source: str) -> AxisDef:

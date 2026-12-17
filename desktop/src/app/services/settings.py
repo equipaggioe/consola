@@ -781,6 +781,20 @@ SETTINGS: tuple[Setting, ...] = (
         scope="machine",
         used_by=_RUNNER_JOBS + _RUNNERS_STATUS,
     ),
+    Setting(
+        "WINDOWS_RUNNER_JOBS",
+        QT_TRANSLATE_NOOP("settings", "Runner de Windows"),
+        QT_TRANSLATE_NOOP("settings", "Jobs a la vez por SSH"),
+        default="1",
+        scope="machine",
+    ),
+    Setting(
+        "WINDOWS_PC_RUNNER_JOBS",
+        QT_TRANSLATE_NOOP("settings", "Runner de Windows"),
+        QT_TRANSLATE_NOOP("settings", "Jobs a la vez en esta PC"),
+        default="1",
+        scope="machine",
+    ),
     # The testing machine (`pruebas.md` of canone, `tasks/testing.py`).
     Setting(
         "TEST_DISTRO",

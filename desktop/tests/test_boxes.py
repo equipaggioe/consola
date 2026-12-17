@@ -242,6 +242,7 @@ def test_the_machine_keys_follow_the_chosen_machines(
         "WINDOWS_RUNNER_PORT",
         "WINDOWS_RUNNER_USER",
         "WINDOWS_RUNNER_KEY",
+        "WINDOWS_RUNNER_JOBS",
     }
     machine.filter_for(None)
     assert shown() == set(machine.rows)
