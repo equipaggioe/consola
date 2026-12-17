@@ -34,7 +34,10 @@ jobs:
             false) visibility=--publico ;;
             *) echo "GitHub did not say whether $GITHUB_REPOSITORY is private" >&2; exit 1 ;;
           esac
-          python3 .canone/scripts/verificar.py --repo . --variables "$VARIABLES" $visibility
+          # despliegue.md, «Versiones»: the tag release.yml builds is the version of the pieces.
+          tag=
+          if [ "$GITHUB_REF_TYPE" = tag ]; then tag="--tag $GITHUB_REF_NAME"; fi
+          python3 .canone/scripts/verificar.py --repo . --variables "$VARIABLES" $visibility $tag
 
   desktop:
     runs-on: ${{ fromJSON(vars.RUNNER_DESKTOP) }}

@@ -16,7 +16,7 @@ from typing import Any
 
 from PySide6.QtCore import QCoreApplication
 
-from app.services import canone, process, ssh
+from app.services import canone, process, ssh, versioning
 from app.services.context import TaskContext
 from app.services.errors import TaskError
 from app.services.host import HOST
@@ -206,11 +206,56 @@ def _watch(ctx: TaskContext, repo: str, tag: str) -> None:
         )
 
 
+def raise_version(ctx: TaskContext, version: str) -> None:
+    """Commit `version` in each piece, and raise each app's build.
+
+    despliegue.md of canone, «Versiones»: the tag points to this commit.
+    When the pieces already declare it, as on retaking a tag whose
+    commit went out, nothing changes and the build numbers stay. A
+    manifest with changes of its own stops it: the commit would take
+    them.
+    """
+    root = Path(ctx.root)
+    manifests = versioning.piece_manifests(root)
+    if not manifests:
+        raise TaskError(
+            QCoreApplication.translate(
+                "vps_release", "Ninguna pieza declara su versión: no hay qué subir a {0}."
+            ).format(version)
+        )
+    if all(versioning.read_version(m).partition("+")[0] == version for m in manifests):
+        ctx.info(
+            QCoreApplication.translate("vps_release", "Las piezas ya declaran {0}.").format(
+                version
+            )
+        )
+        return
+    locks = [m.parent / "uv.lock" for m in manifests if m.name == "pyproject.toml"]
+    paths = [str(p.relative_to(root)) for p in [*manifests, *locks] if p.is_file()]
+    dirty = ctx.capture(["git", "status", "--porcelain", "--", *paths])
+    if dirty:
+        raise TaskError(
+            QCoreApplication.translate(
+                "vps_release", "Estos manifiestos tienen cambios sin commitear:\n{0}"
+            ).format(dirty)
+        )
+    for manifest in manifests:
+        if manifest.name == "pyproject.toml" and (manifest.parent / "uv.lock").is_file():
+            # It writes uv.lock too, which --locked checks.
+            ctx.run(["uv", "version", version, "--no-sync"], cwd=manifest.parent)
+        else:
+            versioning.set_version(manifest, version)
+        versioning.raise_build(manifest)
+    ctx.run(["git", "add", "--", *paths])
+    ctx.run(["git", "commit", "-m", f"Sube la versión a {version}", "--", *paths])
+
+
 def create_tag(ctx: TaskContext, part: str = "patch", ignore_changes: bool = False) -> str:
-    """Create the tag after origin's last, push it and wait for CI.
+    """Raise the version, tag it, push both and wait for CI.
 
     The number comes from origin's tags and not the local ones: an
-    unpushed tag does not move the version forward. Before, it warns
+    unpushed tag does not move the version forward. The commit that
+    raises the version and the tag go out together. Before, it warns
     about each job whose runner of its own is not connected.
     """
     _pushed(ctx, ignore_changes)
@@ -222,8 +267,9 @@ def create_tag(ctx: TaskContext, part: str = "patch", ignore_changes: bool = Fal
     remote = ctx.capture(["git", "ls-remote", "--tags", "--refs", "origin", "v*"])
     tags = [line.rpartition("refs/tags/")[2] for line in remote.splitlines()]
     tag = canone.next_tag(tags, part)
+    raise_version(ctx, tag.removeprefix("v"))
     ctx.run(["git", "tag", "-a", tag, "-m", tag])
-    ctx.run(["git", "push", "origin", f"refs/tags/{tag}"])
+    ctx.run(["git", "push", "--atomic", "origin", "HEAD", f"refs/tags/{tag}"])
     _watch(ctx, repo, tag)
     ctx.ok(QCoreApplication.translate("vps_release", "{0} publicado.").format(tag))
     return tag
