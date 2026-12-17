@@ -83,7 +83,9 @@ class AxisDef:
     # expand='pick', the list brings a first empty entry and choosing it
     # means «let the function decide»: the emulator of 'App móvil' is
     # not chosen unless two are alive, and requiring it would leave the
-    # button amber when there is none.
+    # button amber when there is none. In an exclusive axis, clicking
+    # the checked option unchecks it, and nothing checked is none: the
+    # machine of a system of the runners.
     allow_empty: bool = False
     # what is checked saves for the next run. Not for what one wants
     # once: the secrets to generate, checked again on a later run, would
@@ -165,19 +167,14 @@ class AxisDef:
     # and what cannot change (`Marks`). The panel fills it, and it wins
     # over the defaults and over what was checked before.
     marks: Marks | None = None
-    # only an option axis: its options go in a section of their own,
-    # with this title in place of «Opciones» and none above them.
-    section: str = ""
-    # only a box: the name of another box. Checked, this one is enabled.
-    enabled_by: str = ""
-    # only a box: a check of `catalog.box_check` that also enables it,
-    # asked in a thread with the other options chosen: «Desinstalar la
-    # máquina» when no other repo keeps its runner there. Neither the
-    # other box nor the check, this one is disabled and unchecked.
+    # only a box: a check of `catalog.box_check` that enables it, asked
+    # in a thread with the other options chosen: «Borrar distro» when
+    # the distro exists and Linux is on another machine. Without it, the
+    # box is disabled and unchecked.
     enabled_if: str = ""
-    # only an option axis: (axis, value). It shows only while that axis
-    # has that value: «Crear distro» with «Linux en esta PC».
-    shown_with: tuple[str, str] = ("", "")
+    # only a box: the option axis whose section it goes in, under its
+    # options, and not in «Opciones»: «Borrar distro» under «Linux».
+    under: str = ""
 
     uses_env: dict[str, set[str]] = field(
         default_factory=dict
@@ -288,6 +285,9 @@ class AxisDef:
                 return marked[0]
         if self.default in options:
             return self.default
+        # Nothing checked is a choice of its own.
+        if self.allow_empty:
+            return ""
         return options[0] if options else ""
 
     @property
@@ -351,8 +351,6 @@ class AxisDef:
             return QCoreApplication.translate("AxisDef", "compactado en este repo")
         if self.source.startswith("releases"):
             return QCoreApplication.translate("AxisDef", "firmado en GitHub")
-        if self.source.startswith("runner_machines"):
-            return QCoreApplication.translate("AxisDef", "con el runner de este repo")
         return QCoreApplication.translate("AxisDef", "en esta máquina")
 
     @property
@@ -620,7 +618,10 @@ class Capability:
             return axis.join.join([base, *extra]) if axis.join else base
         # Absent or empty = the axis did not draw (a preset saved before
         # it existed, or a repo with one value to discover): the
-        # declared default holds, what the panel would have shown.
+        # declared default holds, what the panel would have shown. In an
+        # axis that allows it, empty is nothing checked.
+        if axis.allow_empty and raw is not None:
+            return raw
         return raw or axis.initial
 
     def applies_to(self, features: Collection[str]) -> bool:

@@ -1,6 +1,6 @@
 # ADR-0117 · «Preparar máquina» reemplaza a «Crear distro» en la marca
 
-- **Estado:** Aceptada. El desarrollador la pidió el 2026-12-16. Reemplaza el punto 1 del [ADR-0109](0109-la-marca-tiene-un-boton-por-cada-boton-de-runner-del-repo.md) en «Crear distro».
+- **Estado:** Reemplazada por [ADR-0118](0118-una-maquina-por-sistema-para-todos-los-repos.md). El desarrollador la pidió el 2026-12-16. Reemplaza el punto 1 del [ADR-0109](0109-la-marca-tiene-un-boton-por-cada-boton-de-runner-del-repo.md) en «Crear distro».
 - **Fecha:** 2026-12-16
 - **Alcance:** desktop: `services/catalog.py`, `services/tasks/runners.py`, `services/settings.py`
 

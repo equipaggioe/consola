@@ -241,17 +241,11 @@ PACKAGES = "packages"
 # of the CI, and those only of the release
 RUNNER_CI_JOBS = "runner_ci_jobs"
 RUNNER_RELEASE_JOBS = "runner_release_jobs"
-# the machines where the open repo has its runner
-RUNNER_MACHINES = "runner_machines"
 # the runs of the account that wait in GitHub's queue
 QUEUED_RUNS = "queued_runs"
-# The machines of a runner of its own, kept for all their buttons.
-_RUNNER_MACHINES = {
-    "wsl": QT_TRANSLATE_NOOP("catalog", "Linux en esta PC"),
-    "ssh": QT_TRANSLATE_NOOP("catalog", "Linux por SSH"),
-    "windows": QT_TRANSLATE_NOOP("catalog", "Windows en esta PC"),
-    "windows_ssh": QT_TRANSLATE_NOOP("catalog", "Windows por SSH"),
-}
+# the machines of the runners of each system, marked in the chosen one
+RUNNER_LINUX = "runner_linux"
+RUNNER_WINDOWS = "runner_windows"
 # the modes of the runners of each system of this PC, if it has one
 PC_RUNNERS_WINDOWS = "pc_runners_windows"
 PC_RUNNERS_WSL = "pc_runners_wsl"
@@ -317,8 +311,8 @@ def queried_values(
         return _random_secrets(config, root)
     if source in (RUNNER_CI_JOBS, RUNNER_RELEASE_JOBS):
         return _runner_jobs(root, "ci" if source == RUNNER_CI_JOBS else "release")
-    if source == RUNNER_MACHINES:
-        return _runner_machines(config, root, refresh=refresh)
+    if source in (RUNNER_LINUX, RUNNER_WINDOWS):
+        return _runner_machines(source)
     if source == QUEUED_RUNS:
         return _queued_runs()
     if source in (PC_RUNNERS_WINDOWS, PC_RUNNERS_WSL):
@@ -468,33 +462,30 @@ def _runner_jobs(root: Path | str | None, workflow: str) -> tuple[list[str], dic
     return list(chosen), {name: canone.job_label(name, jobs) for name, jobs in chosen.items()}
 
 
-def _runner_machines(
-    config: Config | None, root: Path | str | None, *, refresh: bool = False
-) -> tuple[list[str], dict[str, str]]:
-    """Return the machines where the open repo has its runner.
+def _system(source: str) -> str:
+    """Return the system of a source of the runners' machines."""
+    return "linux" if source == RUNNER_LINUX else "windows"
 
-    Cached for a minute per repo, like the VPS's services: it asks
-    GitHub and each machine. The end of a removal asks again.
+
+def _runner_machines(source: str) -> tuple[list[str], dict[str, str]]:
+    """Return the machines a system can choose for its runners.
+
+    None checked is none. «Windows en esta PC» only on Windows.
     """
-    if config is None or not root:
-        return [], {}
     # circular: tasks imports the registry
-    from app.services.tasks.runners import installed_machines
+    from app.services.tasks.runners import MACHINE_LABELS
 
-    key = "".join(c if c.isalnum() else "-" for c in str(root))
-    found = cache.cached(
-        f"runner-machines-{key}",
-        lambda: installed_machines(config, Path(root)),
-        max_age=_FRESH,
-        refresh=refresh,
-    )
-    return list(found), {machine: _RUNNER_MACHINES[machine] for machine in found}
+    machines = [
+        machine
+        for machine in own_runners.SYSTEM_MACHINES[_system(source)]
+        if machine != "windows" or HOST.system == "Windows"
+    ]
+    return machines, {machine: MACHINE_LABELS[machine] for machine in machines}
 
 
-# `AxisDef.enabled_if`: no other repo keeps its runner on the machine.
-RUNNERS_ALONE = "runners_alone"
-# `AxisDef.enabled_if`: the distro of «Linux en esta PC» does not exist.
-DISTRO_MISSING = "distro_missing"
+# `AxisDef.enabled_if`: the distro exists and is not the machine of
+# Linux chosen.
+DISTRO_LEFT = "distro_left"
 
 
 def box_check(
@@ -504,27 +495,17 @@ def box_check(
 
     It runs in a thread: it may ask a machine and GitHub.
     """
-    if check == DISTRO_MISSING:
-        distro = config.get("WSL_RUNNER_DISTRO")
-        if own_runners.exists(distro):
-            return QCoreApplication.translate("catalog", "La distro «{0}» ya existe.").format(
-                distro
-            )
+    del root
+    distro = config.get("WSL_RUNNER_DISTRO")
+    if check != DISTRO_LEFT:
         return ""
-    if check != RUNNERS_ALONE or not root:
-        return ""
-    # circular: tasks imports the registry
-    from app.services.tasks.runners import others_on
-
-    try:
-        others = others_on(config, Path(root), str(kwargs.get("machine", "ssh")))
-    except TaskError as exc:
-        return str(exc)
-    if not others:
-        return ""
-    return QCoreApplication.translate("catalog", "Quedan los runners de {0}.").format(
-        ", ".join(others)
-    )
+    if kwargs.get("linux") == "wsl":
+        return QCoreApplication.translate(
+            "catalog", "La distro «{0}» es la máquina de Linux elegida."
+        ).format(distro)
+    if not own_runners.exists(distro):
+        return QCoreApplication.translate("catalog", "La distro «{0}» no existe.").format(distro)
+    return ""
 
 
 # The boxes of the CI and those of the release come from one reading of
@@ -537,14 +518,16 @@ def queried_marks(
 ) -> Marks | None:
     """Return what a queried source says is checked now, or None.
 
-    «Jobs en el runner propio»: each box shows where its job runs today,
-    as GitHub says (`runners.job_state`). «Runners de esta PC»: the mode
-    each system is in.
+    «Jobs propios»: each box shows where its job runs today, as GitHub
+    says (`runners.job_state`). «Runners de esta PC»: the mode each
+    system is in. «Máquinas de runners»: the machine of each system.
     """
     if source in (PC_RUNNERS_WINDOWS, PC_RUNNERS_WSL):
         system = own_runners.WINDOWS if source == PC_RUNNERS_WINDOWS else own_runners.WSL
         distro = config.get("WSL_RUNNER_DISTRO") if config is not None else ""
         return Marks(checked=frozenset({own_runners.mode(system, distro)}))
+    if source in (RUNNER_LINUX, RUNNER_WINDOWS):
+        return Marks(checked=frozenset({own_runners.machine(_system(source))}))
     if source not in (RUNNER_CI_JOBS, RUNNER_RELEASE_JOBS) or not root:
         return None
     # circular: tasks imports the registry
@@ -553,7 +536,7 @@ def queried_marks(
     key = str(root)
     hit = _MARKS.get(key)
     if hit is None or time.monotonic() - hit[0] > 10:
-        hit = (time.monotonic(), job_state(process.capture, Path(root), config or Config())[3])
+        hit = (time.monotonic(), job_state(process.capture, Path(root), config or Config()).marks)
         _MARKS[key] = hit
     return hit[1]
 
@@ -2407,123 +2390,54 @@ def load_catalog() -> None:
     # --- Runners ---
     #
     # runner.md of canone: a machine of its own takes the jobs of the
-    # private repos. Installing and removing act on the open repo: a
-    # personal account registers one runner per repo. Each chooses the
-    # machine; its data are the machine's settings (`LINUX_RUNNER_*`),
-    # kept for all of them.
-    machines = _RUNNER_MACHINES
+    # private repos. «Máquinas de runners», in the brand's tab, chooses
+    # one machine of Linux and one of Windows, or none, for every repo;
+    # their data are the machine's settings (`LINUX_RUNNER_*`). Each
+    # repo chooses its jobs, and its runner follows them (ADR-0118).
     needs = {
         "ssh": {"LINUX_RUNNER_HOST", "LINUX_RUNNER_KEY"},
         "wsl": {"WSL_RUNNER_DISTRO"},
         "windows_ssh": {"WINDOWS_RUNNER_HOST", "WINDOWS_RUNNER_USER", "WINDOWS_RUNNER_KEY"},
     }
     # What each machine reads without requiring it: they have a default.
-    # Only on installing: the jobs at a time (`runner.py --jobs`) and
+    # The jobs at a time (`runner.py --jobs`), and where «Crear distro»
+    # leaves it.
     reads = {
-        "ssh": {"LINUX_RUNNER_PORT", "LINUX_RUNNER_USER"},
+        "ssh": {"LINUX_RUNNER_PORT", "LINUX_RUNNER_USER", "LINUX_RUNNER_JOBS"},
+        "wsl": {"WSL_RUNNER_JOBS", "WSL_RUNNER_DIR"},
         "windows_ssh": {"WINDOWS_RUNNER_PORT"},
     }
-    # where «Crear distro» leaves it.
-    installing = {"ssh": {"LINUX_RUNNER_JOBS"}, "wsl": {"WSL_RUNNER_JOBS", "WSL_RUNNER_DIR"}}
 
-    def machine_axis(*values: str, installs: bool = False) -> AxisDef:
+    def machine_axis(system: str, label: str, source: str) -> AxisDef:
+        """Return the axis of a system's machine, marked as it is.
+
+        None checked is none.
+        """
+        machines = own_runners.SYSTEM_MACHINES[system]
         return AxisDef(
-            "machine",
-            list(values),
+            system,
+            [],
             "scope",
-            label=QT_TRANSLATE_NOOP("catalog", "Máquina"),
-            section=QT_TRANSLATE_NOOP("catalog", "Máquinas"),
-            default="ssh",
-            labels={value: machines[value] for value in values},
-            requires_env={value: needs[value] for value in values if value in needs},
-            uses_env={
-                value: reads.get(value, set())
-                | (installing.get(value, set()) if installs else set())
-                for value in values
-            },
+            label=label,
+            source=source,
+            allow_empty=True,
+            remembered=False,
+            requires_env={value: needs[value] for value in machines if value in needs},
+            uses_env={value: reads[value] for value in machines if value in reads},
         )
 
-    registry.register(
-        Capability(
-            id="install_runner",
-            tools=("gh", "ssh", "wsl"),
-            name=QT_TRANSLATE_NOOP("catalog", "Instalar runner propio"),
-            group=QT_TRANSLATE_NOOP("catalog", "Runners"),
-            kind="once",
-            icon="🏃",
-            description=QT_TRANSLATE_NOOP(
-                "catalog",
-                "Prepara la máquina con runner.py o runner.ps1 de canone y registra en ella el "
-                "runner de este repo. Se puede repetir.",
-            ),
-            axes=[
-                machine_axis(*machines, installs=True),
-                # Only for «Linux en esta PC», and enabled while the
-                # distro does not exist (`runners.create_machine`).
-                replace(
-                    _box("create", QT_TRANSLATE_NOOP("catalog", "Crear distro")),
-                    enabled_if=DISTRO_MISSING,
-                    shown_with=("machine", "wsl"),
-                ),
-            ],
-            stub=True,
-        )
-    )
-    registry.register(
-        Capability(
-            id="remove_runner",
-            tools=("gh", "ssh", "wsl"),
-            name=QT_TRANSLATE_NOOP("catalog", "Quitar runner propio"),
-            group=QT_TRANSLATE_NOOP("catalog", "Runners"),
-            kind="once",
-            icon="🚫",
-            description=QT_TRANSLATE_NOOP(
-                "catalog",
-                "Da de baja de la máquina el runner de este repo, o los de todos, y puede "
-                "desinstalar la máquina.",
-            ),
-            # Only the machines where the repo has its runner, as
-            # GitHub and each machine say
-            # (`runners.installed_machines`).
-            axes=[
-                replace(
-                    machine_axis("wsl", "ssh", "windows", "windows_ssh"),
-                    values=[],
-                    source=RUNNER_MACHINES,
-                ),
-                _box(
-                    "every",
-                    QT_TRANSLATE_NOOP("catalog", "Quitar runners de todos los repos"),
-                    danger=True,
-                ),
-                replace(
-                    _box("uninstall", QT_TRANSLATE_NOOP("catalog", "Desinstalar máquina")),
-                    enabled_by="every",
-                    enabled_if=RUNNERS_ALONE,
-                ),
-                # Only for «Linux en esta PC», after uninstalling it
-                # (`runners.drop_machine`).
-                replace(
-                    _box("drop", QT_TRANSLATE_NOOP("catalog", "Borrar distro"), danger=True),
-                    enabled_by="uninstall",
-                    shown_with=("machine", "wsl"),
-                ),
-            ],
-            stub=True,
-        )
-    )
     registry.register(
         Capability(
             id="runner_jobs",
-            tools=("gh", "ssh"),
-            name=QT_TRANSLATE_NOOP("catalog", "Jobs en el runner propio"),
+            tools=("gh", "ssh", "wsl"),
+            name=QT_TRANSLATE_NOOP("catalog", "Jobs propios"),
             group=QT_TRANSLATE_NOOP("catalog", "Runners"),
             kind="once",
             icon="🧭",
             description=QT_TRANSLATE_NOOP(
                 "catalog",
                 "Cada job marcado corre en el runner propio de su sistema, y el que no, en "
-                "GitHub.",
+                "GitHub. El repo tiene el runner de un sistema mientras un job lo pida.",
             ),
             axes=[
                 AxisDef(
@@ -2581,57 +2495,35 @@ def load_catalog() -> None:
             stub=True,
         )
     )
-    # What «Instalar runner propio» and «Quitar runner propio» do to the
-    # machine, with no repo: only in the brand's tab, one button for
-    # each of them, with the same boxes (ADR-0109, ADR-0117).
+    # The machine of each system, for every repo: only in the brand's
+    # tab. Each system marked in the machine it has; changing it moves
+    # the runners, and unchecking it takes them off and passes their
+    # jobs to GitHub (`runners.runner_machines`).
     registry.register(
         Capability(
-            id="prepare_machine",
-            tools=("ssh", "wsl"),
-            name=QT_TRANSLATE_NOOP("catalog", "Preparar máquina"),
+            id="runner_machines",
+            tools=("gh", "ssh", "wsl"),
+            name=QT_TRANSLATE_NOOP("catalog", "Máquinas de runners"),
             group=QT_TRANSLATE_NOOP("catalog", "Runners"),
             kind="once",
             icon="🛠",
             scope="machine",
             description=QT_TRANSLATE_NOOP(
                 "catalog",
-                "Prepara la máquina con runner.py o runner.ps1 de canone sin registrar ningún "
-                "runner. Se puede repetir.",
+                "La máquina de Linux y la de Windows que corren los runners de todos los repos. "
+                "Cambiarla mueve los runners, y desmarcarla los quita y pasa sus jobs a GitHub. "
+                "Se puede repetir.",
             ),
             axes=[
-                machine_axis(*machines, installs=True),
-                # As in «Instalar runner propio», only for «Linux en
-                # esta PC» and while its distro does not exist.
-                replace(
-                    _box("create", QT_TRANSLATE_NOOP("catalog", "Crear distro")),
-                    enabled_if=DISTRO_MISSING,
-                    shown_with=("machine", "wsl"),
-                ),
-            ],
-            stub=True,
-        )
-    )
-    registry.register(
-        Capability(
-            id="uninstall_machine",
-            tools=("gh", "ssh", "wsl"),
-            name=QT_TRANSLATE_NOOP("catalog", "Desinstalar máquina"),
-            group=QT_TRANSLATE_NOOP("catalog", "Runners"),
-            kind="destructive",
-            icon="🧹",
-            scope="machine",
-            description=QT_TRANSLATE_NOOP(
-                "catalog",
-                "Quita de la máquina los runners de todos los repos de la cuenta, desinstala "
-                "el programa y puede borrar la distro.",
-            ),
-            axes=[
-                machine_axis(*machines),
-                # As in «Quitar runner propio», only for «Linux en esta
-                # PC» (`runners.drop_machine`).
+                machine_axis("linux", QT_TRANSLATE_NOOP("catalog", "Linux"), RUNNER_LINUX),
+                machine_axis("windows", QT_TRANSLATE_NOOP("catalog", "Windows"), RUNNER_WINDOWS),
+                # Under Linux. Enabled while the distro exists and Linux
+                # is on another machine, or on none
+                # (`runners.drop_machine`).
                 replace(
                     _box("drop", QT_TRANSLATE_NOOP("catalog", "Borrar distro"), danger=True),
-                    shown_with=("machine", "wsl"),
+                    enabled_if=DISTRO_LEFT,
+                    under="linux",
                 ),
             ],
             stub=True,

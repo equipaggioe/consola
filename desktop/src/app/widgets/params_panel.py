@@ -5,10 +5,10 @@ from __future__ import annotations
 import json
 from dataclasses import replace
 from functools import partial
-from typing import Any
+from typing import Any, override
 
-from PySide6.QtCore import QCoreApplication, Qt, QThread, Signal, Slot
-from PySide6.QtGui import QFont, QIntValidator, QPalette
+from PySide6.QtCore import QCoreApplication, QEvent, Qt, QThread, Signal, Slot
+from PySide6.QtGui import QEnterEvent, QFont, QIntValidator, QMouseEvent, QPalette
 from PySide6.QtWidgets import (
     QButtonGroup,
     QCheckBox,
@@ -51,6 +51,46 @@ class _SectionLabel(QLabel):
         super().__init__(text.upper(), parent)
         self.setFont(theme.caption())
         theme.ink(self, Colors.ON_SURFACE_VARIANT)
+
+
+class _GroupTitle(_SectionLabel):
+    """The title of a list of boxes: a click checks or unchecks them.
+
+    With no box of its own. While it can, under the cursor its text
+    goes in Highlight, as a menu item, and the cursor is a hand.
+    """
+
+    clicked = Signal()
+
+    def __init__(self, text: str, parent: QWidget | None = None) -> None:
+        """Build the title, not clickable until `set_active`."""
+        super().__init__(text, parent)
+        self.active = False
+
+    def set_active(self, active: bool) -> None:
+        """Let it be clicked, or not: then it is a plain title."""
+        self.active = active
+        self.setCursor(Qt.CursorShape.PointingHandCursor if active else Qt.CursorShape.ArrowCursor)
+        if not active:
+            theme.ink(self, Colors.ON_SURFACE_VARIANT)
+
+    @override
+    def enterEvent(self, event: QEnterEvent) -> None:
+        if self.active:
+            theme.ink(self, self.palette().color(QPalette.ColorRole.Highlight).name())
+        super().enterEvent(event)
+
+    @override
+    def leaveEvent(self, event: QEvent) -> None:
+        theme.ink(self, Colors.ON_SURFACE_VARIANT)
+        super().leaveEvent(event)
+
+    @override
+    def mouseReleaseEvent(self, event: QMouseEvent) -> None:
+        inside = self.rect().contains(event.position().toPoint())
+        if self.active and inside and event.button() == Qt.MouseButton.LeftButton:
+            self.clicked.emit()
+        super().mouseReleaseEvent(event)
 
 
 # Minimum width of a closed list, in characters. It is not the real
@@ -127,6 +167,8 @@ class ParamsPanel(QWidget):
 
         # axis -> value -> check
         self._checks: dict[str, dict[str, QCheckBox]] = {}
+        # axis -> its «Todos»
+        self._group_titles: dict[str, _GroupTitle] = {}
         # axis -> value -> check (exclusive)
         self._options: dict[str, dict[str, QCheckBox]] = {}
         # axis -> written value; axis -> long list with search; axis ->
@@ -154,7 +196,7 @@ class ParamsPanel(QWidget):
         # axis -> its row in «Opciones», hidden while it has one value
         self._option_rows: dict[str, QWidget] = {}
         # Each section of options with its axes: «Opciones», and
-        # one per axis with its own `section`.
+        # one per axis that is not a box.
         self._options_boxes: list[tuple[QWidget, list[str]]] = []
         # The answers of the checks of `enabled_if`, by box and by the
         # other options they depend on, and those being asked.
@@ -312,16 +354,16 @@ class ParamsPanel(QWidget):
         # nowhere to appear when the answer came.
         #
         # Each axis that is not a box goes in a section of its own,
-        # under its name or its `section`: a name is never a white
-        # label inside «Opciones», which is only for the boxes
-        # (12_interfaz §5).
+        # under its name: a name is never a white label inside
+        # «Opciones», which is only for the boxes (12_interfaz §5). A
+        # box of an axis (`under`) goes in its section, under it.
         singles = [a for a in self.capability.single_axes if a.values or a.is_queried]
         groups = [
-            ([a], QCoreApplication.translate("catalog", a.section) if a.section else a.display)
+            ([a, *(b for b in singles if b.is_box and b.under == a.name)], a.display)
             for a in singles
-            if a.section or not a.is_box
+            if not a.is_box
         ]
-        boxes = [a for a in singles if a.is_box and not a.section]
+        boxes = [a for a in singles if a.is_box and not a.under]
         if boxes:
             groups.append((boxes, QCoreApplication.translate("ParamsPanel", "Opciones")))
         for axes, title in groups:
@@ -562,8 +604,10 @@ class ParamsPanel(QWidget):
             check.setEnabled(value not in disabled)
             check.setCursor(Qt.CursorShape.PointingHandCursor)
             check.stateChanged.connect(self._refresh_summary)
+            check.stateChanged.connect(partial(self._sync_all, axis.name))
             self._checks[axis.name][value] = check
             lay.addWidget(check)
+        self._sync_all(axis.name)
         text = axis.query_error or QCoreApplication.translate(
             "ParamsPanel", "no hay ninguno {0}"
         ).format(axis.query_place)
@@ -762,7 +806,10 @@ class ParamsPanel(QWidget):
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setSpacing(7)
 
-        lay.addWidget(_SectionLabel(axis.display))
+        title = _GroupTitle(axis.display)
+        title.clicked.connect(partial(self._check_all, axis.name))
+        self._group_titles[axis.name] = title
+        lay.addWidget(title)
 
         self._multi_layouts[axis.name] = lay
         self._checks[axis.name] = {}
@@ -771,9 +818,32 @@ class ParamsPanel(QWidget):
             check.setChecked(axis.starts_checked(value))
             check.setCursor(Qt.CursorShape.PointingHandCursor)
             check.stateChanged.connect(self._refresh_summary)
+            check.stateChanged.connect(partial(self._sync_all, axis.name))
             self._checks[axis.name][value] = check
             lay.addWidget(check)
+        self._sync_all(axis.name)
         return box
+
+    def _check_all(self, axis_name: str, *_: object) -> None:
+        """Check every enabled box of the axis, or none if all were.
+
+        A box that cannot change is neither checked nor unchecked.
+        """
+        enabled = [c for c in self._checks.get(axis_name, {}).values() if c.isEnabled()]
+        wanted = not all(check.isChecked() for check in enabled)
+        for check in enabled:
+            check.setChecked(wanted)
+
+    def _sync_all(self, axis_name: str, *_: object) -> None:
+        """Let the axis's title be clicked with two boxes or more.
+
+        And at least one enabled: one alone is clicked by itself.
+        """
+        title = self._group_titles.get(axis_name)
+        if title is None:
+            return
+        checks = list(self._checks.get(axis_name, {}).values())
+        title.set_active(len(checks) > 1 and any(check.isEnabled() for check in checks))
 
     def _build_steps(self) -> QWidget:
         box = QWidget()
@@ -802,11 +872,7 @@ class ParamsPanel(QWidget):
 
     def _linked(self) -> list[AxisDef]:
         """Return the boxes that follow the other options."""
-        return [
-            a
-            for a in self.capability.single_axes
-            if a.enabled_by or a.enabled_if or a.shown_with[0]
-        ]
+        return [a for a in self.capability.single_axes if a.enabled_if]
 
     def _link_boxes(self) -> None:
         """Enable each linked box only when its box or check allow."""
@@ -839,36 +905,18 @@ class ParamsPanel(QWidget):
     def _sync_linked(self, axis: AxisDef) -> None:
         """Enable or disable a linked box, asking its check."""
         mine = self._options.get(axis.name, {}).get(axis.truthy)
-        if mine is None or not (axis.enabled_by or axis.enabled_if):
+        if mine is None or not axis.enabled_if:
             return
-        other_axis = self._axis(axis.enabled_by) if axis.enabled_by else None
-        other = (
-            self._options.get(other_axis.name, {}).get(other_axis.truthy) if other_axis else None
-        )
-        by_other = other is not None and other.isChecked()
         reason = QCoreApplication.translate("ParamsPanel", "Consultando la máquina…")
-        if axis.enabled_if:
-            key = self._check_key(axis)
-            if (axis.name, key) in self._checked:
-                reason = self._checked[axis.name, key]
-            elif (axis.name, key) not in self._checking:
-                self._ask_check(axis, key)
-        else:
-            reason = ""
-        enabled = by_other or (bool(axis.enabled_if) and not reason)
-        if not enabled:
+        key = self._check_key(axis)
+        if (axis.name, key) in self._checked:
+            reason = self._checked[axis.name, key]
+        elif (axis.name, key) not in self._checking:
+            self._ask_check(axis, key)
+        if reason:
             mine.setChecked(False)
-        mine.setEnabled(enabled)
-        hints = []
-        if other_axis is not None:
-            hints.append(
-                QCoreApplication.translate("ParamsPanel", "Se habilita con «{0}».").format(
-                    other_axis.text_of(other_axis.truthy)
-                )
-            )
-        if axis.enabled_if and reason:
-            hints.append(reason)
-        mine.setToolTip("" if enabled else "\n".join(hints))
+        mine.setEnabled(not reason)
+        mine.setToolTip(reason)
 
     def _ask_check(self, axis: AxisDef, key: str) -> None:
         """Ask `enabled_if` in a thread; its answer syncs the box."""
@@ -945,12 +993,15 @@ class ParamsPanel(QWidget):
             previous.deleteLater()
 
         group = QButtonGroup(self)
-        group.setExclusive(True)
+        # An axis that allows nothing checked is exclusive by hand
+        # (`_only`): Qt's exclusive group does not let the checked one
+        # be unchecked.
+        group.setExclusive(not axis.allow_empty)
         self._option_groups[axis.name] = group
         self._options[axis.name] = {}
         # An axis with one exclusive value is not chosen: it shows
-        # fixed.
-        locked = len(axis.exclusive_values) <= 1 and not axis.combine
+        # fixed. Unless nothing checked is a choice too.
+        locked = len(axis.exclusive_values) <= 1 and not axis.combine and not axis.allow_empty
         for value in axis.values:
             # `text_of` and not the bare value: an exclusive axis can
             # also have a value that does not read (`0.0.0.0`, the `''`
@@ -978,6 +1029,8 @@ class ParamsPanel(QWidget):
                     check.setToolTip(
                         QCoreApplication.translate("ParamsPanel", "Única opción disponible")
                     )
+            if axis.allow_empty:
+                check.toggled.connect(partial(self._only, axis.name, value))
             check.toggled.connect(self._refresh_summary)
             if self._boxes_linked:
                 check.toggled.connect(self._sync_all_linked)
@@ -1000,6 +1053,14 @@ class ParamsPanel(QWidget):
             self._empty_notes[axis.name] = note
             lay.addWidget(note)
         self._sync_fixed()
+
+    def _only(self, axis_name: str, value: str, checked: bool) -> None:
+        """Uncheck the other options of an axis when one is checked."""
+        if not checked:
+            return
+        for other, check in self._options.get(axis_name, {}).items():
+            if other != value:
+                check.setChecked(False)
 
     # --- «Deducido» -----------------------------------------------
     def _build_deduced(self) -> QWidget:
@@ -1079,10 +1140,8 @@ class ParamsPanel(QWidget):
             row = self._option_rows.get(axis.name)
             if row is None:
                 continue
-            locked = len(axis.values) == 1 and not axis.combine
-            other, wanted = axis.shown_with
-            shown = not other or self.option_value(other) == wanted
-            row.setVisible(not locked and shown)
+            locked = len(axis.values) == 1 and not axis.combine and not axis.allow_empty
+            row.setVisible(not locked)
             if locked:
                 fixed.append((axis.display, axis.text_of(axis.values[0])))
         for box, shown in self._options_boxes:
@@ -1292,10 +1351,11 @@ class ParamsPanel(QWidget):
                 checked = set(saved) if isinstance(saved, list) else {saved}
                 axis = self._axis(axis_name)
                 combine = axis.combine if axis else set()
+                empty = axis.allow_empty if axis else False
                 for value, check in checks.items():
                     if not check.isEnabled():
                         continue  # fixed axis: its mark stays untouched
-                    if value in combine:
+                    if value in combine or empty:
                         # A save without this value = an unchecked
                         # toggle.
                         check.setChecked(value in checked)

@@ -110,11 +110,13 @@ VALUES = {
     "RUNNER_DESKTOP_MACOS": '"macos-latest"',
 }
 LINUX = [_runner("offline", "self-hosted", "Linux", "X64")]
+LINUX_ONLY = {"linux": True, "windows": False}
+BOTH = {"linux": True, "windows": True}
 
 
 def test_a_box_is_checked_on_a_runner_of_its_own_and_disabled_with_why() -> None:
     """Without a runner of its system, on macOS or with no variable."""
-    marks = canone.job_marks(FOUND, VALUES, private=True, registered=LINUX, build_tools=None)
+    marks = canone.job_marks(FOUND, VALUES, private=True, machines=LINUX_ONLY, build_tools=None)
     assert marks.checked == {"RUNNER_ANDROID"}
     assert marks.disabled == {"RUNNER_DESKTOP_WINDOWS", "RUNNER_DESKTOP_MACOS", "RUNNER_IOS"}
     assert "Windows" in marks.reasons["RUNNER_DESKTOP_WINDOWS"]
@@ -122,20 +124,19 @@ def test_a_box_is_checked_on_a_runner_of_its_own_and_disabled_with_why() -> None
     assert "RUNNER_IOS" in marks.reasons["RUNNER_IOS"]
 
 
-def test_a_job_on_a_missing_runner_can_still_go_back_to_github() -> None:
-    """Its box stays enabled, checked, and says why it waits."""
+def test_a_job_of_a_system_with_no_machine_is_unchecked_and_disabled() -> None:
+    """Even asking for its runner: it runs on GitHub, or will."""
     values = {**VALUES, "RUNNER_DESKTOP_WINDOWS": '["self-hosted", "windows"]'}
-    marks = canone.job_marks(FOUND, values, private=True, registered=LINUX, build_tools=None)
-    assert "RUNNER_DESKTOP_WINDOWS" in marks.checked
-    assert "RUNNER_DESKTOP_WINDOWS" not in marks.disabled
+    marks = canone.job_marks(FOUND, values, private=True, machines=LINUX_ONLY, build_tools=None)
+    assert "RUNNER_DESKTOP_WINDOWS" not in marks.checked
+    assert "RUNNER_DESKTOP_WINDOWS" in marks.disabled
     assert "Windows" in marks.reasons["RUNNER_DESKTOP_WINDOWS"]
 
 
 def test_the_windows_installers_need_the_build_tools() -> None:
     """Only them: the other Windows jobs do not build the .exe."""
-    windows = [*LINUX, _runner("offline", "self-hosted", "Windows")]
-    without = canone.job_marks(FOUND, VALUES, private=True, registered=windows, build_tools=False)
-    unknown = canone.job_marks(FOUND, VALUES, private=True, registered=windows, build_tools=None)
+    without = canone.job_marks(FOUND, VALUES, private=True, machines=BOTH, build_tools=False)
+    unknown = canone.job_marks(FOUND, VALUES, private=True, machines=BOTH, build_tools=None)
     assert "Build Tools" in without.reasons["RUNNER_DESKTOP_WINDOWS"]
     assert "RUNNER_DESKTOP_WINDOWS" in without.disabled
     assert "RUNNER_DESKTOP_WINDOWS" not in unknown.disabled
@@ -143,16 +144,20 @@ def test_the_windows_installers_need_the_build_tools() -> None:
 
 def test_a_public_repo_only_lets_a_job_back_to_github() -> None:
     """In it, anyone's pull request would run on the machine."""
-    marks = canone.job_marks(FOUND, VALUES, private=False, registered=LINUX, build_tools=None)
+    marks = canone.job_marks(FOUND, VALUES, private=False, machines=LINUX_ONLY, build_tools=None)
     assert set(marks.reasons) == set(FOUND)
     assert marks.disabled == set(FOUND) - {"RUNNER_ANDROID"}
 
 
 class _GitHub:
-    """Answer the gh calls of «Dónde corre», and keep what it sets."""
+    """Answer the gh calls of «Jobs propios», and keep what it sets.
 
-    def __init__(self, values: dict[str, str]) -> None:
+    The repo has a runner of Linux; without `private`, it is public.
+    """
+
+    def __init__(self, values: dict[str, str], *, private: bool = True) -> None:
         self.values = values
+        self.private = private
         self.set: list[Sequence[str]] = []
 
     def capture(self, argv: Sequence[str], **_: object) -> str:
@@ -160,7 +165,7 @@ class _GitHub:
             return json.dumps([{"name": k, "value": v} for k, v in self.values.items()])
         if argv[-1] == ".runners":
             return json.dumps(LINUX)
-        return "true"
+        return "true" if self.private else "false"
 
     def run(self, argv: Sequence[str], **_: object) -> int:
         self.set.append(argv)
@@ -185,6 +190,7 @@ def _context(
     monkeypatch.setattr(runners, "_repo", repo)
     monkeypatch.setattr(ctx, "capture", github.capture)
     monkeypatch.setattr(ctx, "run", github.run)
+    _machines(monkeypatch, linux="wsl")
     return ctx
 
 
@@ -210,17 +216,138 @@ def test_checked_goes_to_its_runner_unchecked_to_github_and_disabled_stays(
     assert any(m.startswith("Instaladores de escritorio · macOS: GitHub") for m in messages)
 
 
-def _install(
-    monkeypatch: pytest.MonkeyPatch, machine: dict[str, str], private: bool = True
+def test_a_job_does_not_go_to_a_system_with_no_machine(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Checked again by hand, the task leaves it on GitHub."""
+    values = {"RUNNER_DESKTOP_WINDOWS": '"windows-latest"'}
+    github = _GitHub(values)
+    ctx = _context(_repo(tmp_path), [], github, monkeypatch)
+    _machines(monkeypatch)
+    runners.runner_jobs(ctx, release=["RUNNER_DESKTOP_WINDOWS"])
+    assert github.set == []
+
+
+def test_a_job_of_a_system_with_no_machine_passes_to_github_and_waits(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Asking for its runner, it is set to GitHub and kept waiting."""
+    values = {"RUNNER_ANDROID": '["self-hosted", "linux"]', "RUNNER_CANONE": '"ubuntu-latest"'}
+    github = _GitHub(values)
+    ctx = _context(_repo(tmp_path), [], github, monkeypatch)
+    _machines(monkeypatch)
+    runners.runner_jobs(ctx, ["RUNNER_ANDROID", "RUNNER_CANONE"])
+    assert github.set == [_set("RUNNER_ANDROID", '"ubuntu-latest"')]
+    assert runners.own_runners.wished("repo") == {"RUNNER_ANDROID"}
+
+
+def _follows(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, str, list[str]]]:
+    """Keep what is registered and removed, and on which machine."""
+    done: list[tuple[str, str, list[str]]] = []
+
+    def install(ctx: TaskContext, machine: str, login: str, repositories: list[str]) -> None:
+        del ctx, login
+        done.append(("install", machine, repositories))
+
+    def remove(
+        ctx: TaskContext, machine: str, login: str, repositories: list[str], *, uninstall: bool
+    ) -> None:
+        del ctx, login
+        assert not uninstall
+        done.append(("remove", machine, repositories))
+
+    monkeypatch.setattr(runners, "_install", install)
+    monkeypatch.setattr(runners, "_remove", remove)
+    return done
+
+
+def test_the_runner_of_a_system_follows_its_jobs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A job that asks registers it; with none left, it is removed."""
+    values = {"RUNNER_CANONE": '"ubuntu-latest"', "RUNNER_DESKTOP_WINDOWS": '"windows-latest"'}
+    github = _GitHub(values)
+    ctx = _context(_repo(tmp_path), [], github, monkeypatch)
+    _machines(monkeypatch, linux="ssh", windows="windows")
+    done = _follows(monkeypatch)
+    runners.runner_jobs(ctx, release=["RUNNER_DESKTOP_WINDOWS"])
+    assert github.set == [_set("RUNNER_DESKTOP_WINDOWS", '["self-hosted", "windows"]')]
+    assert done == [("remove", "ssh", ["repo"]), ("install", "windows", ["repo"])]
+
+
+def test_a_public_repo_only_gives_its_runner_up(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Its checked job stays, but no job of it can keep the runner."""
+    values = {"RUNNER_ANDROID": '["self-hosted", "linux"]'}
+    github = _GitHub(values, private=False)
+    ctx = _context(_repo(tmp_path), [], github, monkeypatch)
+    done = _follows(monkeypatch)
+    runners.runner_jobs(ctx, ["RUNNER_ANDROID"])
+    assert github.set == []
+    assert done == [("remove", "wsl", ["repo"])]
+
+
+def _machines(
+    monkeypatch: pytest.MonkeyPatch, names: dict[str, str] | None = None, **chosen: str
+) -> dict[str, str]:
+    """Give «Máquinas de runners» those machines, and keep changes.
+
+    Each saved with its runner name from `names`, NAMES if not given.
+    The waiting jobs (`own_runners.wished`) are kept here too, out of
+    the developer's settings.
+    """
+    saved = {"linux": "", "windows": "", **chosen}
+    named = {system: (names or NAMES).get(machine, "") for system, machine in saved.items()}
+
+    def machine(system: str) -> str:
+        return saved[system]
+
+    def runner(system: str) -> str:
+        return named[system]
+
+    def choose(system: str, machine: str, name: str) -> None:
+        saved[system] = machine
+        named[system] = name
+
+    waiting: dict[str, set[str]] = {}
+
+    def wished(repository: str) -> set[str]:
+        return set(waiting.get(repository, set()))
+
+    def wish(repository: str, variables: set[str]) -> None:
+        waiting[repository] = set(variables)
+
+    monkeypatch.setattr(runners.own_runners, "machine", machine)
+    monkeypatch.setattr(runners.own_runners, "runner", runner)
+    monkeypatch.setattr(runners.own_runners, "choose", choose)
+    monkeypatch.setattr(runners.own_runners, "wished", wished)
+    monkeypatch.setattr(runners.own_runners, "wish", wish)
+    return saved
+
+
+def _programs(
+    monkeypatch: pytest.MonkeyPatch, machine: dict[str, str], answer: str = "si"
 ) -> tuple[TaskContext, list[tuple[str, list[str]]]]:
     """Return a context whose runner programs say where they ran.
 
     As on Windows, where «Linux en esta PC» is a distro of WSL: on
     Linux it would be a container, which these tests do not create.
+    Every question is answered with `answer`.
     """
     monkeypatch.setattr(runners.HOST, "system", "Windows")
     called: list[tuple[str, list[str]]] = []
-    ctx = TaskContext("install_runner", project=Project("repo", ".", ""), config=Config(machine))
+
+    def ask(question: str, shape: str, danger: bool, expect: str) -> str:
+        del question, shape, danger, expect
+        return answer
+
+    ctx = TaskContext(
+        "runner_machines",
+        project=Project("repo", ".", ""),
+        config=Config(machine),
+        ask_sink=ask,
+    )
 
     def tokens(ctx: TaskContext, login: str, chosen: list[str], kind: str) -> str:
         del ctx, login, chosen, kind
@@ -234,33 +361,35 @@ def _install(
         del ctx, tokens
         called.append(("windows", arguments))
 
-    def repo(root: Path) -> tuple[str, str]:
-        del root
-        return "dueno/repo", "repo"
+    def ssh_entry(ctx: TaskContext, host: str, user: str, key: str, port: int) -> str:
+        del ctx
+        return f"{user}@{host}:{port} {key}"
 
-    monkeypatch.setattr(runners, "_gh", lambda: ["gh"])
-    monkeypatch.setattr(runners, "_repo", repo)
-    monkeypatch.setattr(runners, "_tokens", tokens)
-    monkeypatch.setattr(runners, "_in_wsl", in_wsl)
-    monkeypatch.setattr(runners, "_on_windows", on_windows)
+    def by_ssh(ctx: TaskContext, entry: str, arguments: list[str], tokens: str) -> None:
+        del ctx, tokens
+        called.append((entry, arguments))
 
     def start(distro: str) -> None:
         del distro
 
-    def capture(argv: Sequence[str], **_: object) -> str:
-        del argv
-        return "true" if private else "false"
-
     def wsl_power(ctx: TaskContext, distro: str, wanted: str) -> None:
         del ctx, distro, wanted
 
+    monkeypatch.setattr(runners, "_gh", lambda: ["gh"])
+    monkeypatch.setattr(runners, "_tokens", tokens)
+    monkeypatch.setattr(runners, "_in_wsl", in_wsl)
+    monkeypatch.setattr(runners, "_on_windows", on_windows)
+    monkeypatch.setattr(runners, "_ssh_entry", ssh_entry)
+    monkeypatch.setattr(runners, "_by_ssh", by_ssh)
     monkeypatch.setattr(runners.own_runners, "start", start)
+    monkeypatch.setattr(runners.own_runners, "forget_wsl", lambda distro: None)
+    # The distro exists: «Linux en esta PC» does not create it.
+    monkeypatch.setattr(runners.own_runners, "exists", lambda distro: True)
     monkeypatch.setattr(runners, "_wsl_power", wsl_power)
-    monkeypatch.setattr(ctx, "capture", capture)
     return ctx, called
 
 
-def test_the_runner_of_linux_goes_to_the_chosen_machine(
+def test_the_runners_of_linux_go_to_their_machine(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Each Linux machine with its own data and jobs at a time."""
@@ -271,48 +400,45 @@ def test_the_runner_of_linux_goes_to_the_chosen_machine(
         "LINUX_RUNNER_HOST": "vps",
         "LINUX_RUNNER_KEY": "llave",
     }
-    ctx, called = _install(monkeypatch, machine)
-    entries: list[tuple[str, list[str]]] = []
-
-    def ssh_entry(ctx: TaskContext, host: str, user: str, key: str, port: int) -> str:
-        del ctx
-        return f"{user}@{host}:{port} {key}"
-
-    def by_ssh(ctx: TaskContext, entry: str, arguments: list[str], tokens: str) -> None:
-        del ctx, tokens
-        entries.append((entry, arguments))
-
-    monkeypatch.setattr(runners, "_ssh_entry", ssh_entry)
-    monkeypatch.setattr(runners, "_by_ssh", by_ssh)
-    runners.install_runner(ctx, machine="wsl")
-    runners.install_runner(ctx, machine="ssh")
-    assert called == [("Runner", ["install", "dueno", "repo", "--jobs", "2"])]
-    assert entries == [("root@vps:22 llave", ["install", "dueno", "repo", "--jobs", "3"])]
+    ctx, called = _programs(monkeypatch, machine)
+    runners._install(ctx, "wsl", "dueno", ["a", "b"])
+    runners._install(ctx, "ssh", "dueno", ["a"])
+    assert called == [
+        ("Runner", ["install", "dueno", "a", "b", "--jobs", "2"]),
+        ("root@vps:22 llave", ["install", "dueno", "a", "--jobs", "3"]),
+    ]
 
 
-def test_the_runner_of_linux_needs_its_machine_and_one_job(
+def test_the_runners_of_linux_need_their_machine_and_one_job(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A chosen machine without its data stops, and so do zero jobs.
+    """A machine without its data stops, and so do zero jobs.
 
     The distro of this PC is `runner` if none is given.
     """
-    ctx, called = _install(monkeypatch, {})
+    ctx, called = _programs(monkeypatch, {})
     with pytest.raises(MissingConfig):
-        runners.install_runner(ctx, machine="ssh")
-    monkeypatch.setattr(runners.HOST, "system", "Windows")
-    runners.install_runner(ctx, machine="wsl")
-    assert called == [("runner", ["install", "dueno", "repo", "--jobs", "1"])]
-    ctx, _ = _install(monkeypatch, {"WSL_RUNNER_DISTRO": "Runner", "WSL_RUNNER_JOBS": "0"})
+        runners._install(ctx, "ssh", "dueno", ["a"])
+    runners._install(ctx, "wsl", "dueno", ["a"])
+    assert called == [("runner", ["install", "dueno", "a", "--jobs", "1"])]
+    ctx, _ = _programs(monkeypatch, {"WSL_RUNNER_DISTRO": "Runner", "WSL_RUNNER_JOBS": "0"})
     with pytest.raises(TaskError, match="al menos un job"):
-        runners.install_runner(ctx, machine="wsl")
+        runners._install(ctx, "wsl", "dueno", ["a"])
 
 
-def test_the_runner_of_windows_takes_the_mode_of_the_pc(
+def test_a_machine_with_no_repo_is_only_prepared(monkeypatch: pytest.MonkeyPatch) -> None:
+    """`prepare`, with no owner, no repo and no token."""
+    ctx, called = _programs(monkeypatch, {"WSL_RUNNER_DISTRO": "runner", "WSL_RUNNER_JOBS": "2"})
+    runners._install(ctx, "wsl", "dueno", [])
+    runners._install(ctx, "windows", "dueno", [])
+    assert called == [("runner", ["prepare", "--jobs", "2"]), ("windows", ["prepare"])]
+
+
+def test_the_runners_of_windows_take_the_mode_of_the_pc(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """`-Manual` unless the runners of Windows are always on."""
-    ctx, called = _install(monkeypatch, {})
+    ctx, called = _programs(monkeypatch, {})
     modes = iter(["consola", "always"])
 
     def mode(system: str) -> str:
@@ -320,112 +446,370 @@ def test_the_runner_of_windows_takes_the_mode_of_the_pc(
         return next(modes)
 
     monkeypatch.setattr(runners.own_runners, "mode", mode)
-    runners.install_runner(ctx, machine="windows")
-    runners.install_runner(ctx, machine="windows")
+    runners._install(ctx, "windows", "dueno", ["a", "b"])
+    runners._install(ctx, "windows", "dueno", ["a"])
     assert called == [
-        ("windows", ["install", "-Owner", "dueno", "-Repositories", "repo", "-Manual"]),
-        ("windows", ["install", "-Owner", "dueno", "-Repositories", "repo"]),
+        ("windows", ["install", "-Owner", "dueno", "-Repositories", "a,b", "-Manual"]),
+        ("windows", ["install", "-Owner", "dueno", "-Repositories", "a"]),
     ]
 
 
-def test_the_distro_is_created_and_deleted_only_when_asked(
+def test_a_runner_of_this_pc_takes_the_mode_chosen_before(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """On Windows, `wsl --install Debian` and `wsl --unregister`."""
-    ctx, called = _install(monkeypatch, {})
+    """Installing it puts the saved mode on the distro."""
+    ctx, _ = _programs(monkeypatch, {"WSL_RUNNER_DISTRO": "Runner"})
+    put: list[tuple[str, str]] = []
+
+    def wsl_power(ctx: TaskContext, distro: str, wanted: str) -> None:
+        del ctx
+        put.append((distro, wanted))
+
+    monkeypatch.setattr(runners, "_wsl_power", wsl_power)
+    monkeypatch.setattr(runners.own_runners, "saved_mode", lambda system: "always")
+    runners._install(ctx, "wsl", "dueno", ["a"])
+    runners._install(ctx, "wsl", "dueno", [])
+    assert put == [("Runner", "always")]
+
+
+def test_the_runners_of_windows_by_ssh_run_runner_ps1_there(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """It uploads runner.ps1, runs it with the tokens, deletes it."""
+    machine = {"WINDOWS_RUNNER_HOST": "pc", "WINDOWS_RUNNER_USER": "admin"}
+    ctx, _ = _programs(monkeypatch, {**machine, "WINDOWS_RUNNER_KEY": "llave"})
+    done: list[str] = []
+    stdin: list[object] = []
+
+    def program(ctx: TaskContext, name: str) -> Path:
+        del ctx
+        return Path(name)
+
+    def identity(key: str) -> Path:
+        return Path(key)
+
+    def reachable(remote: object) -> bool:
+        del remote
+        return True
+
+    def upload(ctx: TaskContext, remote: object, local: Path, path: str, **_: object) -> str:
+        del ctx, remote
+        done.append(f"upload {local} {path}")
+        return path
+
+    def run(ctx: TaskContext, remote: object, command: str, **kwargs: object) -> int:
+        del ctx, remote
+        done.append(command)
+        stdin.append(kwargs.get("stdin_text"))
+        return 0
+
+    monkeypatch.setattr(runners, "program", program)
+    monkeypatch.setattr(runners.ssh, "resolve_identity", identity)
+    monkeypatch.setattr(runners.ssh, "reachable", reachable)
+    monkeypatch.setattr(runners.ssh, "upload", upload)
+    monkeypatch.setattr(runners.ssh, "run", run)
+    runners._install(ctx, "windows_ssh", "dueno", ["repo"])
+    assert done == [
+        "upload runner.ps1 consola-runner.ps1",
+        "powershell -NoProfile -ExecutionPolicy Bypass -File consola-runner.ps1 install "
+        "-Owner dueno -Repositories repo",
+        "del consola-runner.ps1",
+    ]
+    assert stdin == ["token\n", None]
+
+
+# The repos of the account: `a` private and `b` public, whose jobs ask
+# for a runner of Linux, and `c` private, all on GitHub.
+ACCOUNT = {
+    "a": (True, {"RUNNER_SERVER": '["self-hosted", "linux"]', "OTRA": "x"}),
+    "b": (False, {"RUNNER_SERVER": '["self-hosted","linux"]'}),
+    "c": (
+        True,
+        {"RUNNER_SERVER": '"ubuntu-latest"', "RUNNER_DESKTOP_WINDOWS": '"windows-latest"'},
+    ),
+}
+
+
+def _account(
+    monkeypatch: pytest.MonkeyPatch, ctx: TaskContext, names: dict[str, str], *serves: str
+) -> list[list[str]]:
+    """Give the account ACCOUNT, the machines those runner names.
+
+    Each old machine serves the repos `serves`. Return what is set on
+    GitHub.
+    """
+    ran: list[list[str]] = []
+
+    def account(ctx: TaskContext, login: str) -> dict[str, tuple[bool, dict[str, str]]]:
+        del ctx
+        assert login == "dueno"
+        return {name: (private, dict(values)) for name, (private, values) in ACCOUNT.items()}
+
+    def name(config: Config, machine: str) -> str:
+        del config
+        return names[machine]
+
+    def on(capture: object, login: str, runner: str) -> list[str]:
+        del capture, login, runner
+        return list(serves)
+
+    def run(argv: Sequence[str], **_: object) -> int:
+        ran.append(list(argv))
+        return 0
+
+    monkeypatch.setattr(runners, "owner", lambda ctx: "dueno")
+    monkeypatch.setattr(runners, "_account", account)
+    monkeypatch.setattr(runners, "runner_name", name)
+    monkeypatch.setattr(runners, "repositories_on", on)
+    monkeypatch.setattr(ctx, "run", run)
+    return ran
+
+
+LINUX_MACHINES = {
+    "WSL_RUNNER_DISTRO": "runner",
+    "LINUX_RUNNER_HOST": "vps",
+    "LINUX_RUNNER_KEY": "llave",
+}
+NAMES = {"wsl": "pc-linux", "ssh": "vps-linux", "windows": "pc-windows"}
+
+
+def test_a_machine_takes_the_private_repos_whose_jobs_ask_for_it(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Not the public one, nor the one on GitHub; Windows, prepared."""
+    saved = _machines(monkeypatch)
+    ctx, called = _programs(monkeypatch, LINUX_MACHINES)
+    _account(monkeypatch, ctx, NAMES)
+    runners.runner_machines(ctx, linux="wsl", windows="windows")
+    assert called == [
+        ("runner", ["install", "dueno", "a", "--jobs", "1"]),
+        ("windows", ["prepare"]),
+    ]
+    assert saved == {"linux": "wsl", "windows": "windows"}
+    # Chosen again, it prepares again and registers what is missing.
+    called.clear()
+    runners.runner_machines(ctx, linux="wsl", windows="windows")
+    assert called == [
+        ("runner", ["install", "dueno", "a", "--jobs", "1"]),
+        ("windows", ["prepare"]),
+    ]
+    assert saved == {"linux": "wsl", "windows": "windows"}
+
+
+def test_moving_registers_on_the_new_machine_before_leaving_the_old(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The old one gives up the runners it had and is uninstalled."""
+    saved = _machines(monkeypatch, linux="ssh")
+    ctx, called = _programs(monkeypatch, LINUX_MACHINES)
+    ran = _account(monkeypatch, ctx, NAMES, "a", "b")
+    runners.runner_machines(ctx, linux="wsl")
+    assert called == [
+        ("runner", ["install", "dueno", "a", "--jobs", "1"]),
+        ("root@vps:22 llave", ["remove", "dueno", "a", "b", "--uninstall"]),
+    ]
+    assert saved["linux"] == "wsl"
+    assert ran == []
+
+
+def test_no_machine_uninstalls_it_and_passes_its_jobs_to_github(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """In every repo, also the public one; the other system stays."""
+    saved = _machines(monkeypatch, linux="wsl", windows="windows")
+    ctx, called = _programs(monkeypatch, LINUX_MACHINES)
+    ran = _account(monkeypatch, ctx, NAMES, "a")
+    runners.runner_machines(ctx, linux="", windows="windows")
+    assert called == [
+        ("runner", ["remove", "dueno", "a", "--uninstall"]),
+        ("windows", ["prepare"]),
+    ]
+    assert ran == [
+        [
+            "gh",
+            "variable",
+            "set",
+            "RUNNER_SERVER",
+            "--repo",
+            "dueno/a",
+            "--body",
+            '"ubuntu-latest"',
+        ],
+        [
+            "gh",
+            "variable",
+            "set",
+            "RUNNER_SERVER",
+            "--repo",
+            "dueno/b",
+            "--body",
+            '"ubuntu-latest"',
+        ],
+    ]
+    assert saved == {"linux": "", "windows": "windows"}
+    assert runners.own_runners.wished("a") == {"RUNNER_SERVER"}
+    assert runners.own_runners.wished("b") == {"RUNNER_SERVER"}
+
+
+def test_the_waiting_jobs_come_back_with_a_machine(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Only in a private repo; a public one stops waiting on GitHub.
+
+    With no machine before, the jobs still asking pass first to GitHub.
+    """
+    saved = _machines(monkeypatch)
+    ctx, called = _programs(monkeypatch, LINUX_MACHINES)
+    ran = _account(monkeypatch, ctx, NAMES)
+    runners.runner_machines(ctx)
+    assert [argv[3] + " " + argv[5] for argv in ran] == [
+        "RUNNER_SERVER dueno/a",
+        "RUNNER_SERVER dueno/b",
+    ]
+    runners.own_runners.wish("c", {"RUNNER_SERVER", "RUNNER_DESKTOP_WINDOWS", "RUNNER_GONE"})
+    ran.clear()
+    runners.runner_machines(ctx, linux="wsl")
+    assert ran == [
+        ["gh", "variable", "set", "RUNNER_SERVER", "--repo", "dueno/c"]
+        + ["--body", '["self-hosted", "linux"]'],
+    ]
+    assert called == [("runner", ["install", "dueno", "a", "c", "--jobs", "1"])]
+    assert saved["linux"] == "wsl"
+    assert runners.own_runners.wished("b") == set()
+    assert runners.own_runners.wished("c") == {"RUNNER_DESKTOP_WINDOWS"}
+
+
+def test_leaving_a_machine_asks_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A «no» to any question does not stop it: the log says it."""
+    saved = _machines(monkeypatch, linux="wsl")
+    ctx, called = _programs(monkeypatch, LINUX_MACHINES, answer="no")
+    _account(monkeypatch, ctx, NAMES, "a")
+    runners.runner_machines(ctx, linux="ssh")
+    assert [where for where, _ in called] == ["root@vps:22 llave", "runner"]
+    assert saved["linux"] == "ssh"
+
+
+def test_two_machines_with_one_name_do_not_move(monkeypatch: pytest.MonkeyPatch) -> None:
+    """GitHub would not tell their runners apart."""
+    saved = _machines(monkeypatch, {"ssh": "PC-linux"}, linux="ssh")
+    ctx, called = _programs(monkeypatch, LINUX_MACHINES)
+    _account(monkeypatch, ctx, NAMES, "a")
+    with pytest.raises(TaskError, match="se llaman"):
+        runners.runner_machines(ctx, linux="wsl")
+    assert (called, saved["linux"]) == ([], "ssh")
+
+
+def test_the_distro_is_created_with_linux_here_and_deleted_when_asked(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """On Windows, `wsl --install Debian` and `wsl --unregister`.
+
+    Created on choosing «Linux en esta PC» if it does not exist, and
+    deleted once Linux is on another machine.
+    """
+    saved = _machines(monkeypatch)
+    ctx, called = _programs(monkeypatch, LINUX_MACHINES)
+    _account(monkeypatch, ctx, NAMES, "a")
     ran: list[list[str]] = []
 
     def run(argv: Sequence[str], **_: object) -> int:
         ran.append(list(argv))
         return 0
 
-    there = iter([False, True])
+    there = {"runner": False}
     monkeypatch.setattr(ctx, "run", run)
-    monkeypatch.setattr(runners.HOST, "system", "Windows")
-    monkeypatch.setattr(runners.own_runners, "exists", lambda distro: next(there))
-    monkeypatch.setattr(runners.own_runners, "forget_wsl", lambda distro: None)
-    _machine_serves(monkeypatch, "repo")
-    runners.install_runner(ctx, machine="wsl", create=True)
-    runners.remove_runner(ctx, machine="wsl", uninstall=True, drop=True)
+    monkeypatch.setattr(runners.own_runners, "exists", lambda distro: there[distro])
+    runners.runner_machines(ctx, linux="wsl")
+    there["runner"] = True
+    runners.runner_machines(ctx, linux="ssh", drop=True)
     assert ran == [
         ["wsl.exe", "--install", "Debian", "--name", "runner", "--no-launch"],
         ["wsl.exe", "--unregister", "runner"],
     ]
-    assert [distro for distro, _ in called] == ["runner", "runner"]
+    assert [where for where, _ in called] == ["runner", "root@vps:22 llave", "runner"]
+    assert saved["linux"] == "ssh"
+    with pytest.raises(TaskError, match="no se borra"):
+        runners.runner_machines(ctx, linux="wsl", drop=True)
     with pytest.raises(TaskError, match="no sirve"):
         runners.create_machine(ctx, "../etc")
 
 
-def _confirming(answer: str) -> TaskContext:
-    """Return a context with no repo that answers every question so."""
+def test_the_distro_is_deleted_without_asking(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The red box is enough: a «no» to a question does not stop it."""
+    _machines(monkeypatch)
+    ctx, called = _programs(monkeypatch, LINUX_MACHINES, answer="no")
+    _account(monkeypatch, ctx, NAMES)
+    dropped: list[str] = []
+    monkeypatch.setattr(runners.own_runners, "exists", lambda distro: True)
+    monkeypatch.setattr(runners, "drop_machine", lambda ctx, distro: dropped.append(distro))
+    runners.runner_machines(ctx, drop=True)
+    assert (called, dropped) == ([], ["runner"])
 
-    def ask(question: str, shape: str, danger: bool, expect: str) -> str:
-        del question, shape, danger, expect
-        return answer
 
-    return TaskContext("uninstall_machine", config=Config({}), ask_sink=ask)
+def _unreachable(
+    monkeypatch: pytest.MonkeyPatch, ctx: TaskContext, called: list[tuple[str, list[str]]]
+) -> list[list[str]]:
+    """Make «Linux por SSH» not answer, and GitHub list its runners.
 
-
-def test_the_distro_is_created_and_deleted_with_no_repo(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """Deleting is «Borrar distro» of «Desinstalar máquina».
-
-    With no runner, it deletes the distro without uninstalling.
+    Return what is run against GitHub.
     """
-    _, called = _install(monkeypatch, {})
     ran: list[list[str]] = []
+
+    def by_ssh(ctx: TaskContext, entry: str, arguments: list[str], tokens: str) -> None:
+        del ctx, entry, tokens
+        if arguments[0] == "remove":
+            raise TaskError("No se entra a root@vps con la llave llave.")
+        called.append(("vps", arguments))
+
+    def capture(argv: Sequence[str], **_: object) -> str:
+        assert argv[-3].endswith("/actions/runners")
+        return json.dumps([{"id": 7, "name": "VPS-linux"}, {"id": 8, "name": "pc-linux"}])
 
     def run(argv: Sequence[str], **_: object) -> int:
         ran.append(list(argv))
         return 0
 
-    there = iter([False, True])
-    monkeypatch.setattr(runners.HOST, "system", "Windows")
-    monkeypatch.setattr(runners.own_runners, "exists", lambda distro: next(there))
-    monkeypatch.setattr(runners, "owner", lambda ctx: "dueno")
-    _machine_serves(monkeypatch)
-    ctx = _confirming("pc-linux")
+    monkeypatch.setattr(runners, "_by_ssh", by_ssh)
+    monkeypatch.setattr(ctx, "capture", capture)
     monkeypatch.setattr(ctx, "run", run)
-    runners.create_machine(ctx, "runner")
-    runners.uninstall_machine(ctx, machine="wsl", drop=True)
-    assert ran == [
-        ["wsl.exe", "--install", "Debian", "--name", "runner", "--no-launch"],
-        ["wsl.exe", "--unregister", "runner"],
-    ]
-    assert called == []
+    return ran
 
 
-def test_uninstalling_the_machine_takes_every_runner_off(
+def test_a_machine_that_does_not_answer_is_left_on_github(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """With no repo: every runner of the machine, its name typed."""
-    _, called = _install(monkeypatch, {})
-    _machine_serves(monkeypatch, "a", "b")
-    monkeypatch.setattr(runners, "owner", lambda ctx: "dueno")
-    monkeypatch.setattr(runners.HOST, "system", "Windows")
-    monkeypatch.setattr(runners.own_runners, "forget_wsl", lambda distro: None)
-    runners.uninstall_machine(_confirming("otra"), machine="wsl")
-    assert called == []
-    runners.uninstall_machine(_confirming("pc-linux"), machine="wsl")
-    assert called == [("runner", ["remove", "dueno", "a", "b", "--uninstall"])]
-    # With «Borrar distro», the distro goes after uninstalling.
-    called.clear()
-    dropped: list[str] = []
-    monkeypatch.setattr(runners, "drop_machine", lambda ctx, distro: dropped.append(distro))
-    runners.uninstall_machine(_confirming("pc-linux"), machine="wsl", drop=True)
-    assert called == [("runner", ["remove", "dueno", "a", "b", "--uninstall"])]
-    assert dropped == ["runner"]
+    """Unasked, GitHub deletes its runners by the saved name.
+
+    The machine is not asked its name: it may never answer again.
+    """
+    saved = _machines(monkeypatch, linux="ssh")
+    ctx, called = _programs(monkeypatch, LINUX_MACHINES, answer="no")
+    _account(monkeypatch, ctx, {"wsl": "pc-linux"}, "a", "b")
+    ran = _unreachable(monkeypatch, ctx, called)
+    runners.runner_machines(ctx, linux="wsl")
+    assert called == [("runner", ["install", "dueno", "a", "--jobs", "1"])]
+    assert ran == [
+        ["gh", "api", "-X", "DELETE", "repos/dueno/a/actions/runners/7"],
+        ["gh", "api", "-X", "DELETE", "repos/dueno/b/actions/runners/7"],
+    ]
+    assert saved["linux"] == "wsl"
 
 
-def test_a_machine_with_no_runner_is_uninstalled(monkeypatch: pytest.MonkeyPatch) -> None:
-    """With no repo to take off, `remove --uninstall` alone."""
-    _, called = _install(monkeypatch, {})
-    _machine_serves(monkeypatch)
-    monkeypatch.setattr(runners, "owner", lambda ctx: "dueno")
-    monkeypatch.setattr(runners.own_runners, "forget_wsl", lambda distro: None)
-    runners.uninstall_machine(_confirming("pc-linux"), machine="wsl")
-    assert called == [("runner", ["remove", "dueno", "--uninstall"])]
+def test_the_build_tools_are_looked_for_on_the_pc_of_the_runners(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """This PC here, another by SSH; with no machine, unknown."""
+    saved = _machines(monkeypatch, windows="windows")
+
+    def remote(config: Config) -> bool:
+        del config
+        return False
+
+    monkeypatch.setattr(runners, "_build_tools", lambda: True)
+    monkeypatch.setattr(runners, "_remote_build_tools", remote)
+    assert runners._windows_build_tools(Config()) is True
+    saved["windows"] = "windows_ssh"
+    assert runners._windows_build_tools(Config()) is False
+    saved["windows"] = ""
+    assert runners._windows_build_tools(Config()) is None
 
 
 def _root(monkeypatch: pytest.MonkeyPatch) -> list[tuple[list[str], str]]:
@@ -611,207 +995,6 @@ def test_a_system_without_runner_only_saves_its_mode(
     assert done == []
     assert saved == {"windows": "always", "wsl": "off"}
     assert sum("el modo se aplica al instalar el primero" in m for m in messages) == 2
-
-
-def test_a_runner_of_this_pc_takes_the_mode_chosen_before(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """Installing it puts the saved mode on the distro."""
-    ctx, _ = _install(monkeypatch, {"WSL_RUNNER_DISTRO": "Runner"})
-    put: list[tuple[str, str]] = []
-
-    def wsl_power(ctx: TaskContext, distro: str, wanted: str) -> None:
-        del ctx
-        put.append((distro, wanted))
-
-    monkeypatch.setattr(runners, "_wsl_power", wsl_power)
-    monkeypatch.setattr(runners.own_runners, "saved_mode", lambda system: "always")
-    runners.install_runner(ctx, machine="wsl")
-    assert put == [("Runner", "always")]
-
-
-def test_a_public_repo_gets_no_runner_but_can_remove_one(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """In it, anyone's pull request would run on the machine."""
-    ctx, called = _install(monkeypatch, {"WSL_RUNNER_DISTRO": "Runner"}, private=False)
-    with pytest.raises(TaskError, match="público"):
-        runners.install_runner(ctx, machine="wsl")
-    runners.remove_runner(ctx, machine="wsl")
-    assert called == [("Runner", ["remove", "dueno", "repo"])]
-
-
-def test_a_job_does_not_go_to_a_runner_the_repo_lacks(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """Checked again by hand, the task leaves it on GitHub."""
-    values = {"RUNNER_DESKTOP_WINDOWS": '"windows-latest"'}
-    github = _GitHub(values)
-    ctx = _context(_repo(tmp_path), [], github, monkeypatch)
-    runners.runner_jobs(ctx, release=["RUNNER_DESKTOP_WINDOWS"])
-    assert github.set == []
-
-
-def test_the_runner_of_windows_by_ssh_runs_runner_ps1_there(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """It uploads runner.ps1, runs it with the tokens, deletes it."""
-    machine = {"WINDOWS_RUNNER_HOST": "pc", "WINDOWS_RUNNER_USER": "admin"}
-    ctx, _ = _install(monkeypatch, {**machine, "WINDOWS_RUNNER_KEY": "llave"})
-    done: list[str] = []
-    stdin: list[object] = []
-
-    def program(ctx: TaskContext, name: str) -> Path:
-        del ctx
-        return Path(name)
-
-    def identity(key: str) -> Path:
-        return Path(key)
-
-    def reachable(remote: object) -> bool:
-        del remote
-        return True
-
-    def upload(ctx: TaskContext, remote: object, local: Path, path: str, **_: object) -> str:
-        del ctx, remote
-        done.append(f"upload {local} {path}")
-        return path
-
-    def run(ctx: TaskContext, remote: object, command: str, **kwargs: object) -> int:
-        del ctx, remote
-        done.append(command)
-        stdin.append(kwargs.get("stdin_text"))
-        return 0
-
-    monkeypatch.setattr(runners, "program", program)
-    monkeypatch.setattr(runners.ssh, "resolve_identity", identity)
-    monkeypatch.setattr(runners.ssh, "reachable", reachable)
-    monkeypatch.setattr(runners.ssh, "upload", upload)
-    monkeypatch.setattr(runners.ssh, "run", run)
-    runners.install_runner(ctx, machine="windows_ssh")
-    assert done == [
-        "upload runner.ps1 consola-runner.ps1",
-        "powershell -NoProfile -ExecutionPolicy Bypass -File consola-runner.ps1 install "
-        "-Owner dueno -Repositories repo",
-        "del consola-runner.ps1",
-    ]
-    assert stdin == ["token\n", None]
-
-
-def test_the_build_tools_are_looked_for_on_the_pc_of_the_runner(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """This PC by its name, another by SSH; with no runner, unknown."""
-    here = _runner("offline", "self-hosted", "Windows") | {
-        "name": f"{runners.socket.gethostname()}-windows"
-    }
-    other = _runner("offline", "self-hosted", "Windows") | {"name": "otra-windows"}
-
-    def remote(config: Config) -> bool:
-        del config
-        return False
-
-    monkeypatch.setattr(runners, "_build_tools", lambda: True)
-    monkeypatch.setattr(runners, "_remote_build_tools", remote)
-    with_host = Config({"WINDOWS_RUNNER_HOST": "pc"})
-    assert runners._windows_build_tools([here], with_host) is True
-    assert runners._windows_build_tools([other], with_host) is False
-    assert runners._windows_build_tools([other], Config()) is None
-    assert runners._windows_build_tools(LINUX, with_host) is None
-
-
-def _machine_serves(monkeypatch: pytest.MonkeyPatch, *repositories: str) -> None:
-    """Make the machine's runners be those of the repos given."""
-
-    def name(config: Config, machine: str) -> str:
-        del config, machine
-        return "pc-linux"
-
-    def on(capture: object, login: str, runner: str) -> list[str]:
-        del capture, login
-        assert runner == "pc-linux"
-        return list(repositories)
-
-    monkeypatch.setattr(runners, "runner_name", name)
-    monkeypatch.setattr(runners, "repositories_on", on)
-
-
-def test_removing_offers_only_the_machines_with_the_runner_of_the_repo(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """By the names GitHub gives; without data or answer, left out."""
-    names = {"ssh": "vps-linux", "wsl": "pc-linux", "windows": "PC-windows"}
-
-    def name(config: Config, machine: str) -> str:
-        del config
-        if machine == "windows_ssh":
-            raise TaskError("no contesta")
-        return names[machine]
-
-    def capture(argv: Sequence[str], **_: object) -> str:
-        assert argv[-3] == "repos/dueno/repo/actions/runners"
-        return "pc-windows\nvps-linux\n"
-
-    def repo(root: Path) -> tuple[str, str]:
-        del root
-        return "dueno/repo", "repo"
-
-    monkeypatch.setattr(runners, "_gh", lambda: ["gh"])
-    monkeypatch.setattr(runners, "_repo", repo)
-    monkeypatch.setattr(runners, "runner_name", name)
-    monkeypatch.setattr(runners.process, "capture", capture)
-    monkeypatch.setattr(runners.HOST, "system", "Windows")
-    config = Config(
-        {
-            "LINUX_RUNNER_HOST": "vps",
-            "LINUX_RUNNER_KEY": "llave",
-            "WSL_RUNNER_DISTRO": "Runner",
-            "WINDOWS_RUNNER_HOST": "pc",
-            "WINDOWS_RUNNER_USER": "admin",
-            "WINDOWS_RUNNER_KEY": "llave",
-        }
-    )
-    assert runners.installed_machines(config, Path(".")) == ["ssh", "windows"]
-    assert runners.installed_machines(Config(), Path(".")) == ["windows"]
-
-
-def test_removing_every_runner_and_the_machine(monkeypatch: pytest.MonkeyPatch) -> None:
-    """The repos come from GitHub, by the name of the runners."""
-    ctx, called = _install(monkeypatch, {"WSL_RUNNER_DISTRO": "Runner"})
-    _machine_serves(monkeypatch, "otro", "repo")
-    runners.remove_runner(ctx, machine="wsl", every=True, uninstall=True)
-    runners.remove_runner(ctx, machine="windows", every=True)
-    assert called == [
-        ("Runner", ["remove", "dueno", "otro", "repo", "--uninstall"]),
-        ("windows", ["remove", "-Owner", "dueno", "-Repositories", "otro,repo"]),
-    ]
-
-
-def test_the_machine_uninstalls_alone_only_without_other_runners(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """Another repo's runner stops it; this one's alone goes with it."""
-    ctx, called = _install(monkeypatch, {"WSL_RUNNER_DISTRO": "Runner"})
-    _machine_serves(monkeypatch, "otro", "repo")
-    with pytest.raises(TaskError, match="otro"):
-        runners.remove_runner(ctx, machine="wsl", uninstall=True)
-    assert called == []
-    _machine_serves(monkeypatch, "repo")
-    runners.remove_runner(ctx, machine="wsl", uninstall=True)
-    _machine_serves(monkeypatch)
-    runners.remove_runner(ctx, machine="wsl", uninstall=True)
-    assert called == [
-        ("Runner", ["remove", "dueno", "repo", "--uninstall"]),
-        ("Runner", ["remove", "dueno", "--uninstall"]),
-    ]
-
-
-def test_preparing_the_machine_registers_no_runner(monkeypatch: pytest.MonkeyPatch) -> None:
-    """`prepare`, with no owner, no repo and no token."""
-    ctx, called = _install(monkeypatch, {"WSL_RUNNER_DISTRO": "runner", "WSL_RUNNER_JOBS": "2"})
-    runners.prepare_machine(ctx, machine="wsl")
-    runners.prepare_machine(ctx, machine="windows")
-    assert called == [("runner", ["prepare", "--jobs", "2"]), ("windows", ["prepare"])]
 
 
 def test_the_status_of_a_machine_reads_its_counts_and_runners() -> None:

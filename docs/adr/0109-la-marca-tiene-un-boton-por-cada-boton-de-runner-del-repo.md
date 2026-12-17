@@ -1,6 +1,6 @@
 # ADR-0109 · La marca tiene un botón por cada botón de runner del repo
 
-- **Estado:** Aceptada. El desarrollador la pidió el 2026-12-15, con los nombres sin artículos.
+- **Estado:** Aceptada. El desarrollador la pidió el 2026-12-15, con los nombres sin artículos. Los puntos 1 y 3 los reemplaza el [ADR-0118](0118-una-maquina-por-sistema-para-todos-los-repos.md).
 - **Fecha:** 2026-12-15
 - **Alcance:** desktop: `services/catalog.py`, `services/tasks/runners.py`, `services/settings.py`
 

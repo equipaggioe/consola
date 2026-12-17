@@ -1865,8 +1865,9 @@ class TabPanel(ReorderableBar):
                 # the next start.
                 self.machine_changed.emit()
             # A task changes exactly what its group's panels list:
-            # creating an AVD, the AVDs; removing a runner, the machines
-            # that have one. They reread, skipping the cache.
+            # creating an AVD, the AVDs; choosing the machines of the
+            # runners, the one each system has. They reread, skipping
+            # the cache.
             for other in self._params.values():
                 if other.capability.group == capability.group:
                     other.refresh_machine()

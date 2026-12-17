@@ -67,7 +67,7 @@ Formatos, claves y archivos. Lo que **significa** cada uno está en el documento
 | `LINUX_RUNNER_KEY` | Runner de Linux | Llave SSH de ~/.ssh | `scope='machine'` | | exige |
 | `LINUX_RUNNER_JOBS` | Runner de Linux | Jobs a la vez por SSH | `scope='machine'`; `runner.py --jobs` | `1` | usa |
 | `WSL_RUNNER_DISTRO` | Runner de Linux | Distro de esta PC | `scope='machine'`; la distro de WSL en Windows, el contenedor en Linux | `runner` | usa |
-| `WSL_RUNNER_DIR` | Runner de Linux | Carpeta de la distro | `scope='machine'`; donde «Crear distro» la deja. La marca de agua es la carpeta real: en Windows, donde WSL tiene la distro, y nada si todavía no existe; en Linux, `/var/lib/machines/<distro>` | la de WSL; en Linux, `/var/lib/machines/<distro>` | usa |
+| `WSL_RUNNER_DIR` | Runner de Linux | Carpeta de la distro | `scope='machine'`; donde se crea la distro al elegir «Linux en esta PC». La marca de agua es la carpeta real: en Windows, donde WSL tiene la distro, y nada si todavía no existe; en Linux, `/var/lib/machines/<distro>` | la de WSL; en Linux, `/var/lib/machines/<distro>` | usa |
 | `WSL_RUNNER_JOBS` | Runner de Linux | Jobs a la vez en esta PC | `scope='machine'`; `runner.py --jobs` | `1` | usa |
 | `WINDOWS_RUNNER_HOST` | Runner de Windows | Host SSH | `scope='machine'` | | exige |
 | `WINDOWS_RUNNER_PORT` | Runner de Windows | Puerto SSH | `scope='machine'` | `22` | usa |
@@ -120,6 +120,10 @@ Archivo INI: `%APPDATA%\Equipaggio\Consola.ini` en Windows y `~/.config/Equipagg
 | `params/machine/<capability_id>` | Parámetros de las acciones `scope='machine'` |
 | `params/tabs` | JSON con las pestañas abiertas de la marca, como `@tabs` de `params.json` |
 | `machine/<CLAVE>` | Valores de las claves `scope='machine'` de `services/settings.py` |
+| `machine/runners/<sistema>` | Modo de los runners de esta PC de ese sistema: `always`, `consola` u `off` (`own_runners.saved_mode`) |
+| `machine/runner-machine/<sistema>` | Máquina de los runners de `linux` o `windows` en «Máquinas de runners», o vacío (`own_runners.machine`) |
+| `machine/runner-name/<sistema>` | Nombre de los runners de esa máquina, guardado al elegirla (`own_runners.runner`) |
+| `machine/runner-wish/<repo>` | JSON con las variables `RUNNER_` del repo que esperan máquina de su sistema (`own_runners.wished`) |
 | `main_window/geometry` | Tamaño y posición de la ventana al cerrarse; se restaura al abrir |
 | `main_window/state` | Estado de las barras de la ventana al cerrarse; se restaura al abrir |
 
@@ -147,7 +151,7 @@ Archivo INI: `%APPDATA%\Equipaggio\Consola.ini` en Windows y `~/.config/Equipagg
 | `/swapfile` y su línea de `/etc/fstab`, de `swap.py` | `create_swap` |
 | Lo que instalan `install.py` y `credentials.py` | `install_infra`, `load_credentials`, `load_setup_code` |
 | `/tmp/consola-canone/` | `install_software`, `create_swap`, `install_infra`, `load_credentials` y `load_setup_code`; se borra al terminar |
-| Lo que instala `runner.py` de canone, en la máquina de un runner | `install_runner` y `remove_runner`, que suben `/tmp/consola-runner.py` y lo borran al terminar |
+| Lo que instala `runner.py` de canone, en la máquina de un runner | `runner_machines` y `runner_jobs`, que suben `/tmp/consola-runner.py` y lo borran al terminar |
 
 ### En esta máquina
 
@@ -233,12 +237,9 @@ Archivo INI: `%APPDATA%\Equipaggio\Consola.ini` en Windows y `~/.config/Equipagg
 |  | `ssh_login` | Abrir sesión SSH | A | interactiva |
 |  | `revoke_ssh` | Quitar acceso SSH | C | destructiva |
 |  | `clean_vps` | Vaciar VPS | A | destructiva |
-| Runners | `install_runner` | Instalar runner propio | A |  |
-|  | `remove_runner` | Quitar runner propio | A |  |
-|  | `runner_jobs` | Jobs en el runner propio | A |  |
+| Runners | `runner_jobs` | Jobs propios | A |  |
 |  | `runners_power` | Runners de esta PC | A | ⌂ |
-|  | `prepare_machine` | Preparar máquina | A | ⌂ |
-|  | `uninstall_machine` | Desinstalar máquina | A | destructiva, ⌂ |
+|  | `runner_machines` | Máquinas de runners | A | ⌂ |
 |  | `runners_status` | Estado de los runners | A | ⌂ |
 |  | `cancel_queued` | Cancelar jobs en espera | A | destructiva, ⌂ |
 | Pruebas | `prepare_test_distro` | Preparar distro de pruebas | A | ⌂ |

@@ -434,35 +434,44 @@ def job_workflow(jobs: Sequence[str]) -> str:
     return "ci" if any(job.endswith("(ci.yml)") for job in jobs) else "release"
 
 
+def own_systems(registered: Sequence[Mapping[str, Any]]) -> set[str]:
+    """Return the systems of a repo's runners of its own, in lower case.
+
+    `registered` is `GET /repos/{repo}/actions/runners`'s list.
+    """
+    return {
+        str(label["name"]).lower()
+        for runner in registered
+        if "self-hosted" in {str(label["name"]).lower() for label in runner.get("labels", [])}
+        for label in runner.get("labels", [])
+    } & set(RUNNERS)
+
+
 def job_marks(
     found: Mapping[str, Sequence[str]],
     values: Mapping[str, str],
     *,
     private: bool,
-    registered: Sequence[Mapping[str, Any]],
+    machines: Mapping[str, bool],
     build_tools: bool | None,
 ) -> Marks:
     """Return where each job runs and which can move, with why not.
 
     A box checked is a job on a runner of its own. A job cannot go to
     it when the repo is public, its system is macOS (canone has no
-    runner for it), the repo has no runner of its system or, for the
-    Windows installers, this PC lacks the Build Tools: its box is
+    runner for it), no machine takes the runners of its system
+    (`machines`, «Máquinas de runners») or, for the Windows installers,
+    the PC of the runners of Windows lacks the Build Tools: its box is
     disabled if on GitHub, and only unchecks if not, since GitHub is
-    always a way back. A job whose variable is missing or is no runs-on
-    of canone cannot change at all. `build_tools` is None when it is not
-    known.
+    always a way back. With no machine it is disabled and unchecked:
+    the job runs on GitHub, or passes to it on running the task. A job
+    whose variable is missing or is no runs-on of canone cannot change
+    at all. `build_tools` is None when it is not known.
     """
     checked: set[str] = set()
     disabled: set[str] = set()
     reasons: dict[str, str] = {}
     labels: dict[str, str] = {}
-    systems = {
-        str(label["name"]).lower()
-        for runner in registered
-        if "self-hosted" in {str(label["name"]).lower() for label in runner.get("labels", [])}
-        for label in runner.get("labels", [])
-    }
     for variable, jobs in found.items():
         value = values.get(variable)
         system = runner_system(value) if value else ""
@@ -492,15 +501,18 @@ def job_marks(
             reasons[variable] = QCoreApplication.translate(
                 "canone", "canone no tiene runner propio de macOS."
             )
-        elif system not in systems:
+        elif not machines.get(system):
+            # It runs on GitHub, or passes to it on running the task.
             reasons[variable] = QCoreApplication.translate(
-                "canone", "Este repo no tiene runner propio de {0}: se pone con «Instalar runner»."
+                "canone", "Falta la máquina de {0}: se elige en «Máquinas de runners»."
             ).format(system_name)
+            checked.discard(variable)
+            disabled.add(variable)
         elif variable == "RUNNER_DESKTOP_WINDOWS" and build_tools is False:
             reasons[variable] = QCoreApplication.translate(
                 "canone",
-                "Esta PC no tiene las Build Tools con MSVC x64, que el instalador de Windows "
-                "necesita.",
+                "La PC de los runners de Windows no tiene las Build Tools con MSVC x64, que el "
+                "instalador de Windows necesita.",
             )
         if variable in reasons and variable not in checked:
             disabled.add(variable)

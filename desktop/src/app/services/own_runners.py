@@ -24,6 +24,7 @@ start of the services of Windows and enabling the container, is in
 
 from __future__ import annotations
 
+import json
 import os
 import subprocess
 import threading
@@ -38,6 +39,11 @@ from app.services.language import QT_TRANSLATE_NOOP
 
 WINDOWS = "windows"
 WSL = "wsl"
+# «Máquinas de runners»: each system has one machine for the runners of
+# every repo, or none (empty), saved in QSettings with the name of its
+# runners (`tasks/runners.py`).
+NONE = ""
+SYSTEM_MACHINES = {"linux": ("wsl", "ssh"), "windows": ("windows", "windows_ssh")}
 MODES = ("always", "consola", "off")
 MODE_LABELS = {
     "always": QT_TRANSLATE_NOOP("catalog", "Siempre"),
@@ -75,6 +81,57 @@ def saved_mode(system: str) -> str:
 def save_mode(system: str, mode: str) -> None:
     """Keep the mode chosen for the system."""
     QSettings().setValue(f"machine/runners/{system}", mode)
+
+
+def machine(system: str) -> str:
+    """Return the machine of the runners of the system, or empty."""
+    value = str(QSettings().value(f"machine/runner-machine/{system}", "") or "")
+    return value if value in SYSTEM_MACHINES[system] else NONE
+
+
+def runner(system: str) -> str:
+    """Return the name of the runners of the system's machine.
+
+    Kept on choosing it: leaving a machine that does not answer still
+    finds its runners on GitHub.
+    """
+    return str(QSettings().value(f"machine/runner-name/{system}", "") or "")
+
+
+def choose(system: str, chosen: str, name: str) -> None:
+    """Keep the machine of the runners of the system and their name.
+
+    Empty, none.
+    """
+    QSettings().setValue(f"machine/runner-machine/{system}", chosen)
+    QSettings().setValue(f"machine/runner-name/{system}", name)
+
+
+def wished(repository: str) -> set[str]:
+    """Return the repo's jobs that wait for a machine of their system.
+
+    The RUNNER_ variables that asked for the runner of their own when
+    their system was left with no machine: they run on GitHub, and go
+    back to their runner when the system gets one (`tasks/runners.py`).
+    """
+    raw = str(QSettings().value(f"{_WISH}/{repository}", "") or "")
+    try:
+        found = json.loads(raw) if raw else []
+    except json.JSONDecodeError:
+        return set()
+    return {str(variable) for variable in found} if isinstance(found, list) else set()
+
+
+def wish(repository: str, variables: set[str]) -> None:
+    """Keep those jobs of the repo as waiting; none, forget it."""
+    key = f"{_WISH}/{repository}"
+    if variables:
+        QSettings().setValue(key, json.dumps(sorted(variables)))
+    else:
+        QSettings().remove(key)
+
+
+_WISH = "machine/runner-wish"
 
 
 def mode(system: str, distro: str = "") -> str:

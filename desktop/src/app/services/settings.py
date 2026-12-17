@@ -63,10 +63,10 @@ class Setting:
         return QCoreApplication.translate("settings", self.default_hint)
 
 
-# The runner keys are claimed by the machine chosen in «Instalar runner
-# propio» and «Quitar runner propio» (`AxisDef.requires_env` and
-# `uses_env` of the catalog): only those of that machine show. These two
-# buttons read some without choosing a machine.
+# The runner keys are claimed by the machines chosen in «Máquinas de
+# runners» (`AxisDef.requires_env` and `uses_env` of the catalog): only
+# those of the chosen machines show. These two buttons read some
+# without choosing a machine.
 _RUNNERS_POWER = ("runners_power",)
 _RUNNER_JOBS = ("runner_jobs",)
 # The button that reads the runner machines by SSH, with no axis.
@@ -658,10 +658,8 @@ SETTINGS: tuple[Setting, ...] = (
             "create_skeleton",
             "verify_canone",
             "update_copies",
-            "install_runner",
-            "remove_runner",
-            "uninstall_machine",
-            "prepare_machine",
+            "runner_machines",
+            "runner_jobs",
             "runners_status",
             "prepare_test_distro",
             "install_flutter_sdk",
@@ -685,10 +683,11 @@ SETTINGS: tuple[Setting, ...] = (
         used_by=("bootstrap_vps",),
     ),
     # runner.md of canone: the machines of the runners of their own.
-    # The data of each are kept, and each button chooses which. «Jobs a
-    # la vez» is `runner.py --jobs`: it belongs to the machine, since it
-    # holds for every repo and depends on its cores and memory, and each
-    # install sets it again.
+    # The data of each are kept, and «Máquinas de runners» chooses
+    # which.
+    # «Jobs a la vez» is `runner.py --jobs`: it belongs to the machine,
+    # since it holds for every repo and depends on its cores and memory,
+    # and each install sets it again.
     Setting(
         "LINUX_RUNNER_HOST",
         QT_TRANSLATE_NOOP("settings", "Runner de Linux"),

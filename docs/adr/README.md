@@ -125,3 +125,4 @@ La serie se escribió de una vez, al reconstruir la documentación desde el cód
 | [0115](0115-un-boton-muestra-el-ultimo-log-del-emulador.md) | Un botón muestra el último log del emulador |
 | [0116](0116-el-disco-de-pruebas-se-compacta-con-diskpart-y-no-es-sparse.md) | El disco de pruebas se compacta con diskpart y no es *sparse* |
 | [0117](0117-preparar-maquina-reemplaza-a-crear-distro-en-la-marca.md) | «Preparar máquina» reemplaza a «Crear distro» en la marca |
+| [0118](0118-una-maquina-por-sistema-para-todos-los-repos.md) | Una máquina por sistema para los runners de todos los repos |

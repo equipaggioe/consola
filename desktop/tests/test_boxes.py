@@ -3,12 +3,13 @@
 from pathlib import Path
 
 import pytest
-from PySide6.QtCore import QSettings
+from PySide6.QtCore import QSettings, Qt
 from PySide6.QtWidgets import QLabel, QLineEdit
 from pytestqt.qtbot import QtBot
 
-from app.services import axes_loader, own_runners, palettes, params_store, protection
+from app.services import own_runners, palettes, params_store, protection
 from app.services.catalog import load_catalog
+from app.services.host import HOST
 from app.services.projects import Project
 from app.services.registry import Capability, registry
 from app.services.settings import names
@@ -102,128 +103,46 @@ def test_two_alternatives_stay_two_values() -> None:
     assert chosen["runs_in"] == "window"
 
 
-def test_uninstalling_the_machine_waits_for_every_repo(tmp_path: Path, qtbot: QtBot) -> None:
-    """«Desinstalar máquina» is off until «todos los repos» is on."""
-    panel = opened("remove_runner", tmp_path, qtbot)
-    (every,) = panel._options["every"].values()
-    (uninstall,) = panel._options["uninstall"].values()
-    assert not uninstall.isEnabled()
-    every.setChecked(True)
-    assert uninstall.isEnabled()
-    uninstall.setChecked(True)
-    every.setChecked(False)
-    assert not uninstall.isEnabled()
-    assert not uninstall.isChecked()
-    params_store.flush()
-
-
-def test_uninstalling_the_machine_alone_when_no_other_repo_has_a_runner(
+def test_deleting_the_distro_waits_for_linux_on_another_machine(
     tmp_path: Path, qtbot: QtBot, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The check of the machine enables it without «todos los repos»."""
-
-    def alone(check: str, kwargs: dict[str, object], **_: object) -> str:
-        del check, kwargs
-        return ""
-
-    monkeypatch.setattr(axes_loader, "box_check", alone)
-    panel = opened("remove_runner", tmp_path, qtbot)
-    (uninstall,) = panel._options["uninstall"].values()
-    qtbot.waitUntil(uninstall.isEnabled, timeout=5000)
-    params_store.flush()
-
-
-@pytest.mark.parametrize("missing", [True, False])
-def test_creating_the_distro_shows_with_linux_here_enabled_if_it_is_missing(
-    tmp_path: Path, qtbot: QtBot, monkeypatch: pytest.MonkeyPatch, missing: bool
-) -> None:
-    """Hidden for another machine; disabled, with why, if it exists."""
-
-    def check(name: str, kwargs: dict[str, object], **_: object) -> str:
-        assert name == "distro_missing"
-        del kwargs
-        return "" if missing else "La distro «runner» ya existe."
-
-    monkeypatch.setattr(axes_loader, "box_check", check)
-    panel = opened("install_runner", tmp_path, qtbot)
-    (create,) = panel._options["create"].values()
-    panel._options["machine"]["ssh"].setChecked(True)
-    assert panel._option_rows["create"].isHidden()
-    panel._options["machine"]["wsl"].setChecked(True)
-    assert not panel._option_rows["create"].isHidden()
-    if missing:
-        qtbot.waitUntil(create.isEnabled, timeout=5000)
-    else:
-        qtbot.waitUntil(lambda: "ya existe" in create.toolTip(), timeout=5000)
-        assert not create.isEnabled()
-    params_store.flush()
-
-
-def test_deleting_the_distro_waits_for_uninstalling_linux_here(
-    tmp_path: Path, qtbot: QtBot, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """«Borrar distro» is off until «Desinstalar máquina»."""
-
-    def queried(source: str, **_: object) -> tuple[list[str], dict[str, str]]:
-        del source
-        return ["wsl", "ssh"], {}
-
-    def others(check: str, kwargs: dict[str, object], **_: object) -> str:
-        del check, kwargs
-        return "Quedan los runners de otro."
-
-    monkeypatch.setattr(axes_loader, "queried_values", queried)
-    monkeypatch.setattr(axes_loader, "box_check", others)
-    panel = opened("remove_runner", tmp_path, qtbot)
-    qtbot.waitUntil(lambda: "wsl" in panel._options["machine"], timeout=5000)
-    (every,) = panel._options["every"].values()
-    (uninstall,) = panel._options["uninstall"].values()
+    """«Borrar distro» is off, with why, while Linux is on it."""
+    monkeypatch.setattr(own_runners, "exists", lambda distro: True)
+    panel = opened("runner_machines", tmp_path, qtbot)
     (drop,) = panel._options["drop"].values()
-    panel._options["machine"]["wsl"].setChecked(True)
-    assert not panel._option_rows["drop"].isHidden()
+    panel._options["linux"]["wsl"].setChecked(True)
+    qtbot.waitUntil(lambda: "máquina de Linux" in drop.toolTip(), timeout=5000)
     assert not drop.isEnabled()
-    every.setChecked(True)
-    uninstall.setChecked(True)
-    assert drop.isEnabled()
-    panel._options["machine"]["ssh"].setChecked(True)
-    assert panel._option_rows["drop"].isHidden()
+    panel._options["linux"]["wsl"].setChecked(False)
+    qtbot.waitUntil(drop.isEnabled, timeout=5000)
     params_store.flush()
 
 
-def test_removing_shows_only_the_machines_with_a_runner(
+def test_each_system_is_marked_in_its_machine(
     tmp_path: Path, qtbot: QtBot, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The machine axis is what the query says, not the four."""
+    """None checked is none; Windows here only on Windows.
 
-    def queried(source: str, **_: object) -> tuple[list[str], dict[str, str]]:
-        assert source == "runner_machines"
-        return ["wsl"], {"wsl": "Linux en esta PC"}
-
-    monkeypatch.setattr(axes_loader, "queried_values", queried)
-    panel = opened("remove_runner", tmp_path, qtbot)
-    qtbot.waitUntil(lambda: list(panel._options["machine"]) == ["wsl"], timeout=5000)
-    params_store.flush()
-
-
-@pytest.mark.parametrize(
-    ("error", "said"),
-    [("", "no hay ninguno con el runner de este repo"), ("gh falló", "gh falló")],
-)
-def test_an_empty_machine_axis_says_why_once_read(
-    tmp_path: Path, qtbot: QtBot, monkeypatch: pytest.MonkeyPatch, error: str, said: str
-) -> None:
-    """Once read, it says there is none, or the error."""
-
-    def queried(source: str, **_: object) -> tuple[list[str], dict[str, str]]:
-        del source
-        if error:
-            raise axes_loader.TaskError(error)
-        return [], {}
-
-    monkeypatch.setattr(axes_loader, "queried_values", queried)
-    panel = opened("remove_runner", tmp_path, qtbot)
-    qtbot.waitUntil(lambda: not panel._loading, timeout=5000)
-    assert panel._empty_notes["machine"].text() == said
+    One is checked at a time, and the checked one unchecks, also when
+    it is the only one.
+    """
+    chosen = {"linux": "ssh", "windows": ""}
+    monkeypatch.setattr(own_runners, "machine", lambda system: chosen[system])
+    panel = opened("runner_machines", tmp_path, qtbot)
+    linux, windows = panel._options["linux"], panel._options["windows"]
+    assert list(linux) == ["wsl", "ssh"]
+    assert linux["ssh"].isChecked()
+    assert not any(check.isChecked() for check in windows.values())
+    assert ("windows" in windows) == (HOST.system == "Windows")
+    kwargs = panel.capability.kwargs_from(panel.payload())
+    assert (kwargs["linux"], kwargs["windows"]) == ("ssh", "")
+    linux["wsl"].setChecked(True)
+    assert not linux["ssh"].isChecked()
+    linux["wsl"].click()
+    assert panel.capability.kwargs_from(panel.payload())["linux"] == ""
+    windows["windows_ssh"].click()
+    assert not panel._option_rows["windows"].isHidden()
+    assert panel.capability.kwargs_from(panel.payload())["windows"] == "windows_ssh"
     params_store.flush()
 
 
@@ -242,26 +161,30 @@ def test_the_runners_of_this_pc_are_chosen_with_no_runner(
     params_store.flush()
 
 
-def test_the_machines_go_under_their_own_title(tmp_path: Path, qtbot: QtBot) -> None:
-    """«Máquinas» goes in its own section, once."""
-    panel = opened("install_runner", tmp_path, qtbot)
+def test_each_system_goes_under_its_own_title(tmp_path: Path, qtbot: QtBot) -> None:
+    """Linux and Windows, each once; the distro's boxes under Linux."""
+    panel = opened("runner_machines", tmp_path, qtbot)
     titles = [label.text() for label in panel.findChildren(QLabel)]
-    assert "MÁQUINAS" in titles
-    assert titles.count("MÁQUINAS") == 1
-    assert panel._option_rows["machine"].findChildren(QLabel) == []
+    assert [titles.count(title) for title in ("LINUX", "WINDOWS", "OPCIONES")] == [1, 1, 0]
+    sections = [names for _, names in panel._options_boxes]
+    assert sections == [["linux", "drop"], ["windows"]]
+    assert panel._option_rows["linux"].findChildren(QLabel) == []
     params_store.flush()
 
 
-def test_the_machine_keys_follow_the_chosen_machine(tmp_path: Path, qtbot: QtBot) -> None:
-    """Like the repo's: only what the chosen machine reads, or all."""
-    panel = opened("install_runner", tmp_path, qtbot)
+def test_the_machine_keys_follow_the_chosen_machines(
+    tmp_path: Path, qtbot: QtBot, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Like the repo's: only what the chosen machines read, or all."""
+    monkeypatch.setattr(own_runners, "machine", lambda system: "none")
+    panel = opened("runner_machines", tmp_path, qtbot)
     machine = MachinePanel(palettes.NEUTRAL, 160)
     qtbot.addWidget(machine)
 
     def shown() -> set[str]:
         return {key for key, row in machine.rows.items() if not row.isHidden()}
 
-    panel._options["machine"]["ssh"].setChecked(True)
+    panel._options["linux"]["ssh"].setChecked(True)
     machine.filter_for(panel.relevant_keys())
     assert shown() == {
         "CANONE_DIR",
@@ -271,14 +194,52 @@ def test_the_machine_keys_follow_the_chosen_machine(tmp_path: Path, qtbot: QtBot
         "LINUX_RUNNER_KEY",
         "LINUX_RUNNER_JOBS",
     }
-    panel._options["machine"]["wsl"].setChecked(True)
+    panel._options["linux"]["wsl"].setChecked(True)
+    panel._options["windows"]["windows_ssh"].setChecked(True)
     machine.filter_for(panel.relevant_keys())
-    assert shown() == {"CANONE_DIR", "WSL_RUNNER_DISTRO", "WSL_RUNNER_DIR", "WSL_RUNNER_JOBS"}
-    panel._options["machine"]["windows"].setChecked(True)
-    machine.filter_for(panel.relevant_keys())
-    assert shown() == {"CANONE_DIR"}
+    assert shown() == {
+        "CANONE_DIR",
+        "WSL_RUNNER_DISTRO",
+        "WSL_RUNNER_DIR",
+        "WSL_RUNNER_JOBS",
+        "WINDOWS_RUNNER_HOST",
+        "WINDOWS_RUNNER_PORT",
+        "WINDOWS_RUNNER_USER",
+        "WINDOWS_RUNNER_KEY",
+    }
     machine.filter_for(None)
     assert shown() == set(machine.rows)
+    params_store.flush()
+
+
+def test_the_title_checks_or_unchecks_every_box_of_its_axis(tmp_path: Path, qtbot: QtBot) -> None:
+    """With some unchecked it checks them all; with all, none."""
+    panel = opened("clean_artifacts", tmp_path, qtbot)
+    title = panel._group_titles["families"]
+    checks = list(panel._checks["families"].values())
+    assert title.active
+    assert title.cursor().shape() == Qt.CursorShape.PointingHandCursor
+    for check in checks:
+        check.setChecked(True)
+    checks[0].setChecked(False)
+    qtbot.mouseClick(title, Qt.MouseButton.LeftButton)
+    assert all(check.isChecked() for check in checks)
+    qtbot.mouseClick(title, Qt.MouseButton.LeftButton)
+    assert not any(check.isChecked() for check in checks)
+    params_store.flush()
+
+
+def test_the_title_leaves_a_box_that_cannot_change(tmp_path: Path, qtbot: QtBot) -> None:
+    """Only the enabled boxes count and change."""
+    panel = opened("clean_artifacts", tmp_path, qtbot)
+    title = panel._group_titles["families"]
+    checks = list(panel._checks["families"].values())
+    for check in checks:
+        check.setChecked(False)
+    checks[0].setEnabled(False)
+    qtbot.mouseClick(title, Qt.MouseButton.LeftButton)
+    assert not checks[0].isChecked()
+    assert all(check.isChecked() for check in checks[1:])
     params_store.flush()
 
 
