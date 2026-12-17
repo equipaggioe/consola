@@ -745,12 +745,14 @@ class ParamsPanel(QWidget):
         lay.setSpacing(9)
 
         for axis in axes:
-            # `values[0]` is the default, written in the field and not
-            # left as a watermark: so one sees what will be used.
+            # `values[0]` is the default: a watermark of the empty
+            # field, in the dim tone of the defaults of the settings
+            # (`EnvRow`), and empty, the function takes it
+            # (12_interfaz.md, §5).
             default = axis.values[0] if axis.values else ""
             if axis.multiline:
                 # It grows with what is written, one empty line over.
-                field = GrowField(default)
+                field = GrowField()
                 # Tab goes to the next field, as in a QLineEdit: a list
                 # has one value per line, and a tab inside one is never
                 # wanted.
@@ -758,7 +760,7 @@ class ParamsPanel(QWidget):
                 field.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
                 field.textChanged.connect(self._refresh_summary)
             else:
-                field = QLineEdit(default)
+                field = QLineEdit()
                 field.setFixedHeight(Metrics.FIELD)
                 if axis.cast == "int":
                     # An axis declaring `cast='int'` accepts nothing
@@ -1401,7 +1403,14 @@ class ParamsPanel(QWidget):
             for axis_name, field in self._fields.items():
                 saved = fields.get(axis_name)
                 # A saved empty string is a valid choice (it returns to
-                # the function's default); a new axis is not.
+                # the default); a new axis is not. The default saved
+                # when it was written in the field goes back to the
+                # watermark.
+                default = next(
+                    (a.values[0] for a in self.capability.field_axes if a.name == axis_name), ""
+                )
+                if saved is not None and default and saved.strip() == default:
+                    saved = ""
                 if saved is not None:
                     if isinstance(field, QPlainTextEdit):
                         field.setPlainText(saved)

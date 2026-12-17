@@ -39,7 +39,7 @@ Hoy están vinculadas todas. `dev_env` no se vincula: declara `stub=False` a man
 |---|---|---|
 | `checks` | Casillas | `select='many'`: pedir dos es legítimo (panel + backoffice) |
 | `scope` / `buttons` / `menu` | Segmentado | `select='one'`: pedir dos es un absurdo (start + stop) |
-| `field` | Campo de texto | El valor se escribe: una ruta, un puerto, una URL. `values[0]` es el default |
+| `field` | Campo de texto | El valor se escribe: una ruta, un puerto, una URL. `values[0]` es el default, que el campo vacío muestra como marca de agua y con el que corre ([12](12_interfaz.md) §5) |
 | `pick` | Lista larga con búsqueda | Catálogo cerrado de cientos de valores: dispositivos, system images, AVD |
 
 Modificadores que resuelven casos concretos:

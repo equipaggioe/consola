@@ -575,9 +575,12 @@ class Capability:
         each axis fell in, which is what its `expand` and `select` say.
         """
         if axis.expand == "field":
-            # Empty is a valid choice: whoever cleared the field asks
-            # for the function's default, not the catalog's.
+            # Empty is the default, `values[0]`, which the field shows
+            # as a watermark (12_interfaz.md, §5).
             written = (payload.get("fields") or {}).get(axis.name, "")
+            default = axis.values[0] if axis.values else ""
+            if not written.strip():
+                written = default
             # A multi-line box IS a list: one value per line. The line
             # break separates it, not a comma that would have to be
             # explained next to the field.
@@ -588,7 +591,7 @@ class Capability:
                 # above: clearing the port means «the usual», not «port
                 # zero».
                 text = written.strip()
-                return int(text) if text.lstrip("-").isdigit() else int(axis.values[0] or 0)
+                return int(text) if text.lstrip("-").isdigit() else int(default or 0)
             return written
         if axis.expand == "pick":
             return (payload.get("picks") or {}).get(axis.name, "")

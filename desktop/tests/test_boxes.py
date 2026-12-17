@@ -66,6 +66,25 @@ def test_a_box_starts_as_declared_and_reaches_the_function(tmp_path: Path, qtbot
     params_store.flush()
 
 
+def test_a_written_default_is_a_watermark_and_empty_runs_it(tmp_path: Path, qtbot: QtBot) -> None:
+    """The field stays empty; what is written wins; a saved default too.
+
+    A default saved when it was written in the field goes back to the
+    watermark.
+    """
+    panel = opened("install_android_sdk", tmp_path, qtbot)
+    folder = panel._fields["install_dir"]
+    assert isinstance(folder, QLineEdit)
+    assert (folder.text(), folder.placeholderText()) == ("", r"D:\Android")
+    kwargs = panel.capability.kwargs_from(panel.payload())
+    assert (kwargs["install_dir"], kwargs["api_level"]) == (r"D:\Android", "36")
+    folder.setText(r"E:\sdk")
+    assert panel.capability.kwargs_from(panel.payload())["install_dir"] == r"E:\sdk"
+    panel.apply_state({"fields": {"install_dir": r"D:\Android"}})
+    assert folder.text() == ""
+    params_store.flush()
+
+
 def test_a_box_reads_what_the_two_values_saved() -> None:
     """A run saved with the old two values keeps its meaning."""
     cap = capability("backend")
