@@ -82,7 +82,7 @@ acción entrega datos, no texto, y la sección elige el dibujo por tipo.
 |---|---|---|
 | Health check | Semáforo de servicio y API; barras de disco y memoria; carga | `vps.health` devuelve `service`, `api`, `uptime`, carga, disco y memoria. Comprobado, aunque disco y memoria llegan como texto de `df -h` y `free -h`: habría que pedirlos en bytes |
 | Ver eventos | Hace cuánto del último evento, del último crítico y del último respaldo, en color si pasa un umbral; barra de disco | `canone.events_summary` lee `lastEventAt`, `lastCriticalAt`, `lastBackupAt`, `diskFreeBytes` y `diskTotalBytes`. Comprobado. No hay cuenta de eventos por hora: para una línea de tiempo, `/api/health/events` tendría que darla |
-| Estado de los runners | Por máquina, ranuras ocupadas y libres y jobs en espera; por repo, runner en línea u ocupado | `runners_status` lo arma con `registered_runners` y `queued_runs`. Sin verificar la forma exacta |
+| Estado de runners | Por máquina, ranuras ocupadas y libres y jobs en espera; por repo, runner en línea u ocupado | `runners_status` lo arma con `registered_runners` y `queued_runs`. Sin verificar la forma exacta |
 | Compilar SPA / app Flutter / ejecutable | Peso de cada archivo de salida frente a un límite, y el cambio desde la compilación anterior | La carpeta de salida (`compile_spa` la devuelve). El límite y la compilación anterior no existen: la anterior saldría del historial (§3) |
 | Verificar con canone | Incumplimientos por convención y por repo | Sin verificar: `verificar.py` escribe texto y habría que ver si da una salida estructurada |
 | Respaldar base / Explorar datos | Tamaño de cada tabla y de cada respaldo en el tiempo | Sin verificar: `pg_total_relation_size` y los archivos de respaldo |
@@ -96,7 +96,7 @@ acción entrega datos, no texto, y la sección elige el dibujo por tipo.
 | G1 | Cómo entrega los datos la tarea | Un método nuevo, `ctx.figure(kind, data)`, que la sección recibe por su propio canal, como el endpoint | El valor que devuelve la tarea, que hoy ya es un `dict` en dos de ellas pero no en las demás |
 | G2 | Cómo dice la acción que tiene gráfico | `Capability.figure`, como `preview` | Sin declarar: la sección aparece cuando llega un dato |
 | G3 | Qué se ve al abrir la pestaña | La última lectura, con su fecha, sacada del historial | Vacía hasta correr |
-| G4 | Por dónde empezar | «Health check» y «Ver eventos»: los datos ya existen y se miran seguido | «Estado de los runners» |
+| G4 | Por dónde empezar | «Health check» y «Ver eventos»: los datos ya existen y se miran seguido | «Estado de runners» |
 | G5 | Cómo se dibuja | Con widgets de Qt pintados con `theme.py` (barras y LED como los de la barra de estado), sin una biblioteca de gráficos | Qt Charts |
 
 ## 5. Decisiones de «Corrida» *(propuesta)*

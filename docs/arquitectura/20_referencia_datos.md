@@ -242,7 +242,7 @@ Archivo INI: `%APPDATA%\Equipaggio\Consola.ini` en Windows y `~/.config/Equipagg
 | Runners | `runner_jobs` | Jobs propios | A |  |
 |  | `runners_power` | Runners de esta PC | A | ⌂ |
 |  | `runner_machines` | Máquinas de runners | A | ⌂ |
-|  | `runners_status` | Estado de los runners | A | ⌂ |
+|  | `runners_status` | Estado de runners | A | ⌂ |
 |  | `cancel_queued` | Cancelar jobs en espera | A | destructiva, ⌂ |
 | Pruebas | `prepare_test_distro` | Preparar distro de pruebas | A | ⌂ |
 |  | `drop_test_distro` | Borrar distro de pruebas | A | destructiva, ⌂ |

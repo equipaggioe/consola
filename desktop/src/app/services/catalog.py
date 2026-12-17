@@ -836,7 +836,7 @@ REBUILD_DB_STEPS = [
     ),
     Step(
         "empty",
-        QT_TRANSLATE_NOOP("catalog", "Vaciar la base y los archivos subidos"),
+        QT_TRANSLATE_NOOP("catalog", "Vaciar base y archivos subidos"),
         scopes=_REMOTE,
     ),
     Step(
@@ -876,10 +876,10 @@ MIGRATE_DB_STEPS = [
 # it is needed only after reinstalling the VPS.
 BOOTSTRAP_VPS_STEPS = [
     Step("known_host", QT_TRANSLATE_NOOP("catalog", "Refrescar known_hosts"), default=False),
-    Step("key", QT_TRANSLATE_NOOP("catalog", "Poner la llave")),
+    Step("key", QT_TRANSLATE_NOOP("catalog", "Poner llave")),
     Step("software", QT_TRANSLATE_NOOP("catalog", "Instalar paquetes y uv")),
     Step("swap", QT_TRANSLATE_NOOP("catalog", "Crear swap")),
-    Step("proxy", QT_TRANSLATE_NOOP("catalog", "Buscar el proxy del proveedor")),
+    Step("proxy", QT_TRANSLATE_NOOP("catalog", "Buscar proxy del proveedor")),
     Step(
         "infra",
         QT_TRANSLATE_NOOP("catalog", "Instalar infraestructura"),
@@ -890,7 +890,7 @@ BOOTSTRAP_VPS_STEPS = [
         QT_TRANSLATE_NOOP("catalog", "Cargar credenciales"),
         requires_env={"RESTIC_PASSWORD"},
     ),
-    Step("deploy", QT_TRANSLATE_NOOP("catalog", "Desplegar el último release")),
+    Step("deploy", QT_TRANSLATE_NOOP("catalog", "Desplegar último release")),
 ]
 
 # Tag, `release.yml`, signature, `deploy.py`. Keys go per step: creating
@@ -1625,7 +1625,7 @@ def load_catalog() -> None:
                     truthy="add",
                     combine={"add"},
                     labels={
-                        "add": QT_TRANSLATE_NOOP("catalog", "Agregar los archivos de las cuentas"),
+                        "add": QT_TRANSLATE_NOOP("catalog", "Agregar archivos de cuentas"),
                     },
                 ),
             ],
@@ -2273,8 +2273,8 @@ def load_catalog() -> None:
                     label=QT_TRANSLATE_NOOP("catalog", "IP"),
                     default="vps",
                     labels={
-                        "vps": QT_TRANSLATE_NOOP("catalog", "La del VPS"),
-                        "detect": QT_TRANSLATE_NOOP("catalog", "La pública de esta máquina"),
+                        "vps": QT_TRANSLATE_NOOP("catalog", "IP del VPS"),
+                        "detect": QT_TRANSLATE_NOOP("catalog", "IP pública de esta máquina"),
                         "static": QT_TRANSLATE_NOOP("catalog", "Otra"),
                     },
                     requires_env={"vps": {"VPS_IP"}},
@@ -2546,7 +2546,7 @@ def load_catalog() -> None:
         Capability(
             id="runners_status",
             tools=("gh", "ssh"),
-            name=QT_TRANSLATE_NOOP("catalog", "Estado de los runners"),
+            name=QT_TRANSLATE_NOOP("catalog", "Estado de runners"),
             group=QT_TRANSLATE_NOOP("catalog", "Runners"),
             kind="once",
             icon="📋",
@@ -2746,7 +2746,7 @@ def load_catalog() -> None:
                 ),
                 _box(
                     "wipe",
-                    QT_TRANSLATE_NOOP("catalog", "Borrar los datos al arrancar"),
+                    QT_TRANSLATE_NOOP("catalog", "Borrar datos al arrancar"),
                     value="wipe_data",
                     danger=True,
                 ),

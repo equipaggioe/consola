@@ -81,7 +81,7 @@ Cada botón con ámbito remoto corre un comando de `database.py` (`canone.databa
 
 `empty` detiene el servidor, borra la base y `/var/lib/<app>/files/`, y la crea otra vez como `install.py`: vacía y sin migrar. `migrate` corre las migraciones y los seeders de la versión activa, en una transacción, y arranca el servidor; el `seed` siguiente corre los seeders otra vez, que son idempotentes.
 
-Los pasos de «Reconstruir base» dependen del ámbito: `Step.scopes` deja «Borrar tablas» y «Crear particiones» solo en local, y «Vaciar la base y los archivos subidos» solo en el VPS. El panel oculta los del otro ámbito y no los corre (`Capability.kwargs_from`, `ParamsPanel.active_steps`), pero guarda sus casillas: volver al otro ámbito las deja como estaban. «Borrar tablas» pide `PG_SUPERUSER` y `PG_PASSWORD`, que el VPS no usa.
+Los pasos de «Reconstruir base» dependen del ámbito: `Step.scopes` deja «Borrar tablas» y «Crear particiones» solo en local, y «Vaciar base y archivos subidos» solo en el VPS. El panel oculta los del otro ámbito y no los corre (`Capability.kwargs_from`, `ParamsPanel.active_steps`), pero guarda sus casillas: volver al otro ámbito las deja como estaban. «Borrar tablas» pide `PG_SUPERUSER` y `PG_PASSWORD`, que el VPS no usa.
 
 ### Solo en desarrollo
 
@@ -96,7 +96,7 @@ No tiene botón. Se hace con los que hay:
 1. «Reiniciar historial de migraciones», en local.
 2. Commit, a mano.
 3. «Publicar versión», sin el paso de desplegar.
-4. «Reconstruir base» remota, solo con «Vaciar la base y los archivos subidos».
+4. «Reconstruir base» remota, solo con «Vaciar base y archivos subidos».
 5. «Desplegar versión»: los heads cambiaron, así que `deploy.py` migra desde la base vacía, y corre los seeders.
 6. «Correr mock seeders» remoto, si se quieren datos de ejemplo.
 

@@ -1,4 +1,4 @@
-"""«Poner la llave»: root enters once with its password.
+"""«Poner llave»: root enters once with its password.
 
 SSH is replaced: these cover what the error says when it cannot.
 """

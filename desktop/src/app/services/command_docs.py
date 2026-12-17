@@ -1704,7 +1704,7 @@ DOCS: dict[str, CommandDoc] = {
             ),
             QT_TRANSLATE_NOOP(
                 "command_docs",
-                "Con «Agregar los archivos de las cuentas», suma los de un servidor con cuentas. "
+                "Con «Agregar archivos de cuentas», suma los de un servidor con cuentas. "
                 "Reemplaza los del repo que se llaman igual, como routers/auth.py.",
             ),
             QT_TRANSLATE_NOOP(

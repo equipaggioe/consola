@@ -138,6 +138,16 @@ Con la pestaña de la marca seleccionada no hay repo de quién tomar el tono: la
 
 Los menús de acciones son los grupos del catálogo, en el orden en que `services/catalog.py` los declara, y dentro las acciones en ese mismo orden: el del uso real, de preparar a usar a mirar. Cada acción va por su nombre, sin el emoji; una destructiva lleva `⚠` al final. Una favorita se marca con el filete de su fila en el buscador o con la estrella del pie, junto a Ejecutar ([§5](#5-la-columna-derecha)).
 
+**Un nombre lleva artículo solo si nombra una cosa única.** Vale para botones, rótulos de opciones y títulos de sección:
+
+| Caso | Artículo | Ejemplos |
+|---|---|---|
+| Al principio | Nunca | «Estado de runners», no «El estado de runners» |
+| Lo que sigue al verbo | No | «Borrar distro», «Subir artefacto al VPS», «Instalar paquetes del SDK» |
+| Tras una preposición, un tipo de cosa | No | «Máquinas de runners», «Estado de runners», «Preparar distro de pruebas» |
+| Tras una preposición, una cosa única | Sí: «del», «al», «de la», «a la», «desde la» | «Ver log del emulador», «Control del servicio», «Otorgar permisos al rol», «Restaurar desde la copia» |
+| Con «todo», «cada» o «ambos» | Como suena natural | «Levantar todo el entorno», «Toda la red» |
+
 Después va **Ver**, que tiene «Solo favoritos», una casilla por sección de la columna derecha y, tras un separador, una por sección de la izquierda, «Animaciones», «RAM disponible» y «Almacenamiento disponible» ([§10](#10-accesibilidad)) y, tras un separador, una opción por idioma ([04](04_conceptos_transversales.md) §10), sin submenú ni encabezado: todas son preferencias de la aplicación, no del repo.
 
 Dentro de un menú **no hay encabezados de sección**: los tramos se cortan con rayas. Una raya sale de `Capability.cut` —el catálogo declara que ese botón abre un tramo— o de ser el primer destructivo del grupo, que va siempre al fondo detrás de una raya sin que nadie lo declare ([ADR-0043](../adr/0043-un-menu-sin-secciones.md)). Un menú que se quedó sin acciones aplicables desaparece de la barra, y cada raya se dibuja solo si quedó algo visible de los dos lados.
@@ -183,7 +193,7 @@ Qué secciones quedan abiertas o plegadas también se guarda, en las dos columna
 
 En Parámetros, un campo de texto o una lista va a la derecha de su rótulo, como en Configuración del repo: la columna de rótulos tiene el ancho de la de Configuración (`EnvPanel.label_width`) y los dos cuerpos tienen los mismos márgenes, así que los campos de las dos secciones empiezan en la misma x y tienen el mismo ancho. Un rótulo más largo que la columna se parte en dos líneas. Las casillas (componentes, pasos, opciones) siguen en columna bajo su título, y los campos de texto van al final, debajo de ellas: «Otra IP» de Cloudflare queda bajo la opción que la pide.
 
-**Un grupo de opciones se titula con el título de sección, nunca con un rótulo.** Cada eje de opciones que no es una casilla va en una sección propia, con su nombre como título gris en mayúsculas, el mismo de «Opciones» (`_SectionLabel`): «LINUX» y «WINDOWS» en «Runners de esta PC» y en «Máquinas de runners», «GPU» en «Abrir emulador». El nombre del eje no se dibuja como un rótulo blanco en minúsculas encima de sus opciones, porque se lee como otro tipo de encabezado. «Opciones» queda solo para las casillas sueltas, y no aparece si el botón no tiene ninguna. Una casilla que es de un eje (`AxisDef.under`) va en la sección de ese eje, bajo sus opciones: «Crear distro» y «Borrar distro» bajo «LINUX».
+**Un grupo de opciones se titula con el título de sección, nunca con un rótulo.** Cada eje de opciones que no es una casilla va en una sección propia, con su nombre como título gris en mayúsculas, el mismo de «Opciones» (`_SectionLabel`): «LINUX» y «WINDOWS» en «Runners de esta PC» y en «Máquinas de runners», «GPU» en «Abrir emulador». El nombre del eje no se dibuja como un rótulo blanco en minúsculas encima de sus opciones, porque se lee como otro tipo de encabezado. «Opciones» queda solo para las casillas sueltas, y no aparece si el botón no tiene ninguna. Una casilla que es de un eje (`AxisDef.under`) va en la sección de ese eje, bajo sus opciones: «Borrar distro» bajo «LINUX».
 
 **El título de una lista de casillas las marca o las desmarca.** El título de cada eje de casillas, sin casilla propia, es clicable cuando el eje tiene dos o más y alguna habilitada (`params_panel._GroupTitle`): un clic marca todas las habilitadas, o las desmarca si ya estaban todas. Una casilla deshabilitada no cuenta ni cambia. Bajo el cursor, el título pasa del gris al color de `Highlight`, como el ítem de un menú, y el cursor es la mano; no se subraya. Con menos de dos casillas, o ninguna habilitada, es un título común.
 

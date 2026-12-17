@@ -37,7 +37,7 @@ Encontrados al leer el código para esta serie, **sin confirmar**. No se tratan 
 
 ### Pedidos concretos sin hacer
 
-- **Un botón que cambie la llave de un VPS.** Pedido el 2026-11-24. Debe agregar la llave nueva de `VPS_KEY_NAME` a `/etc/ssh/authorized_keys/<admin>` y a `/etc/<app>/allowed_signers`, comprobar que entra con ella y después quitar la vieja de los dos archivos. Hoy no hay forma de hacerlo desde Consola: `install.py` solo agrega llaves (`add_signers`) y «Poner la llave» solo entra con la contraseña de root si la llave no entra. Ese día se hizo a mano en equipaggio: entró `vps_xs1` y salió `vps_xs152`. Sin decidir: si el programa que quita llaves va en `plantilla/infra/` de canone o en Consola.
+- **Un botón que cambie la llave de un VPS.** Pedido el 2026-11-24. Debe agregar la llave nueva de `VPS_KEY_NAME` a `/etc/ssh/authorized_keys/<admin>` y a `/etc/<app>/allowed_signers`, comprobar que entra con ella y después quitar la vieja de los dos archivos. Hoy no hay forma de hacerlo desde Consola: `install.py` solo agrega llaves (`add_signers`) y «Poner llave» solo entra con la contraseña de root si la llave no entra. Ese día se hizo a mano en equipaggio: entró `vps_xs1` y salió `vps_xs152`. Sin decidir: si el programa que quita llaves va en `plantilla/infra/` de canone o en Consola.
 
 ### Decididos y sin construir
 
@@ -92,7 +92,7 @@ Construido y nunca probado en condiciones reales:
 - **«Instalar paquetes base» con `packages.py` de canone, contra un VPS.** Se comprobó el 2026-11-09 que `packages.py` instala los catorce paquetes con `--extension postgis --turn --logs` en un Debian 13 de WSL, y que el panel muestra la lista de `--list` desde Windows. Que Consola lo suba y lo corra con `sudo` en un VPS no se probó.
 - **Desplegar un repo que no sea `equipaggio`.** Solo `equipaggio` se publicó y se desplegó con Consola (`v0.1.0` y `v0.1.1`, en un VPS de prueba). Ningún otro repo de canone se probó.
 - **«Vaciar VPS» desde la ventana, y `scripts/infra/uninstall.sh` de canone** ([ADR-0083](../adr/0083-vaciar-vps-corre-uninstall-py-de-canone.md)). El 2026-11-09, sin la ventana, cada nivel corrió contra el VPS de prueba y después «Configurar VPS» lo dejó sirviendo: `/api/health` respondió 204 las tres veces (con «La base», además «Reconstruir base» → migrar). «La máquina» corrió en su forma actual, sin purgar paquetes. `uninstall.sh` corre en el `infra.yml` de canone al empujar.
-- **«Poner la llave» contra un VPS nuevo.** El 2026-11-09 corrió contra el sshd de la distribución `CanoneTest` de WSL, entrando como root con contraseña: con `ROOT_PASSWORD`, pedida y equivocada, con una contraseña con `%`, `^`, `&`, `!` y `"`, y otra vez con la llave ya puesta. Falta un VPS recién creado del proveedor y la ventana.
+- **«Poner llave» contra un VPS nuevo.** El 2026-11-09 corrió contra el sshd de la distribución `CanoneTest` de WSL, entrando como root con contraseña: con `ROOT_PASSWORD`, pedida y equivocada, con una contraseña con `%`, `^`, `&`, `!` y `"`, y otra vez con la llave ya puesta. Falta un VPS recién creado del proveedor y la ventana.
 - **«Abrir sesión SSH».** Abre una terminal externa, y no se probó.
 - **La comprobación de la raíz del panel en `caddy.sh` de canone.** Aquí no hay Caddy, así que corre por primera vez en `infra.yml` cuando se empuje canone. El arreglo del `Caddyfile` sí se comprobó en el VPS de prueba.
 

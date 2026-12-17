@@ -1192,7 +1192,7 @@ def runners_ready(ctx: TaskContext) -> None:
 
 # --- the state of the runners and the queue ---
 
-# The machines by SSH that «Estado de los runners» asks: those of this
+# The machines by SSH that «Estado de runners» asks: those of this
 # PC have «Runners de esta PC».
 _SSH_MACHINES = ("ssh", "windows_ssh")
 

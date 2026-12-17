@@ -236,7 +236,7 @@ def test_cloudflare_with_other_and_no_ip_stops(
 def test_cloudflare_points_to_this_machine(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """«La pública de esta máquina» sends the detected IP."""
+    """«IP pública de esta máquina» sends the detected IP."""
     fake = FakeCloudflare({})
     monkeypatch.setattr(utils.http, "request", fake.request)
 
