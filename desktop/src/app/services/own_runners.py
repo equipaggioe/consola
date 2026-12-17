@@ -89,6 +89,17 @@ def machine(system: str) -> str:
     return value if value in SYSTEM_MACHINES[system] else NONE
 
 
+def here(system: str) -> bool:
+    """Return whether the runners of a system of this PC run on it.
+
+    `windows` or `wsl`, as the modes: its machine of «Máquinas de
+    runners» is this PC.
+    """
+    if system == WINDOWS:
+        return machine("windows") == WINDOWS
+    return machine("linux") == WSL
+
+
 def runner(system: str) -> str:
     """Return the name of the runners of the system's machine.
 

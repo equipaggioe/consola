@@ -1031,6 +1031,12 @@ class ParamsPanel(QWidget):
                     check.setToolTip(
                         QCoreApplication.translate("ParamsPanel", "Única opción disponible")
                     )
+            # What the source says cannot change now, with why
+            # (12_interfaz.md, §5): «Runners de esta PC» when the
+            # system's machine is not this PC.
+            if axis.marks is not None and value in axis.marks.disabled:
+                check.setEnabled(False)
+                check.setToolTip(axis.marks.reasons.get(value, ""))
             if axis.allow_empty:
                 check.toggled.connect(partial(self._only, axis.name, value))
             check.toggled.connect(self._refresh_summary)

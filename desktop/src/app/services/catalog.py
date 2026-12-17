@@ -525,7 +525,16 @@ def queried_marks(
     if source in (PC_RUNNERS_WINDOWS, PC_RUNNERS_WSL):
         system = own_runners.WINDOWS if source == PC_RUNNERS_WINDOWS else own_runners.WSL
         distro = config.get("WSL_RUNNER_DISTRO") if config is not None else ""
-        return Marks(checked=frozenset({own_runners.mode(system, distro)}))
+        checked = frozenset({own_runners.mode(system, distro)})
+        if own_runners.here(system):
+            return Marks(checked=checked)
+        # Its runners are on another machine, or on none: nothing of
+        # this PC to start or stop.
+        why = QCoreApplication.translate(
+            "catalog", "La máquina de {0} no es esta PC: se elige en «Máquinas de runners»."
+        ).format("Windows" if system == own_runners.WINDOWS else "Linux")
+        modes = frozenset(own_runners.MODES)
+        return Marks(checked=checked, disabled=modes, reasons=dict.fromkeys(modes, why))
     if source in (RUNNER_LINUX, RUNNER_WINDOWS):
         return Marks(checked=frozenset({own_runners.machine(_system(source))}))
     if source not in (RUNNER_CI_JOBS, RUNNER_RELEASE_JOBS) or not root:
@@ -2400,8 +2409,8 @@ def load_catalog() -> None:
         "windows_ssh": {"WINDOWS_RUNNER_HOST", "WINDOWS_RUNNER_USER", "WINDOWS_RUNNER_KEY"},
     }
     # What each machine reads without requiring it: they have a default.
-    # The jobs at a time (`runner.py --jobs`), and where «Crear distro»
-    # leaves it.
+    # The jobs at a time (`runner.py --jobs`), and where choosing «Linux
+    # en esta PC» creates its distro.
     reads = {
         "ssh": {"LINUX_RUNNER_PORT", "LINUX_RUNNER_USER", "LINUX_RUNNER_JOBS"},
         "wsl": {"WSL_RUNNER_JOBS", "WSL_RUNNER_DIR"},

@@ -887,8 +887,18 @@ def runners_power(ctx: TaskContext, windows: str = "", wsl: str = "") -> None:
     (`_install`). Changing the start of the services of Windows,
     to or from `always`, is `runner.ps1 mode`, and Windows asks for the
     administrator; the rest needs no administrator. Stopping cuts a
-    running job.
+    running job. A system whose machine is not this PC is left: its
+    modes are disabled in the panel.
     """
+    for system, chosen in ((own_runners.WINDOWS, windows), (own_runners.WSL, wsl)):
+        if chosen in own_runners.MODES and not own_runners.here(system):
+            ctx.info(
+                QCoreApplication.translate(
+                    "runners", "{0}: su máquina no es esta PC, y no se toca."
+                ).format("Windows" if system == own_runners.WINDOWS else "Linux")
+            )
+    windows = windows if own_runners.here(own_runners.WINDOWS) else ""
+    wsl = wsl if own_runners.here(own_runners.WSL) else ""
     if windows in own_runners.MODES:
         present = own_runners.installed(own_runners.WINDOWS, "")
         if present and (windows == "always") != (

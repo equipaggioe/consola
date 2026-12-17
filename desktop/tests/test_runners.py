@@ -979,6 +979,8 @@ def _modes(
     monkeypatch.setattr(runners.own_runners, "save_mode", save_mode)
     monkeypatch.setattr(runners.own_runners, "windows_now", windows_now)
     monkeypatch.setattr(runners.own_runners, "wsl_mode", wsl_mode)
+    # Both machines of «Máquinas de runners» are this PC.
+    monkeypatch.setattr(runners.own_runners, "here", lambda system: True)
     return ctx, done, saved
 
 
@@ -1017,6 +1019,18 @@ def test_a_system_without_runner_only_saves_its_mode(
     assert done == []
     assert saved == {"windows": "always", "wsl": "off"}
     assert sum("el modo se aplica al instalar el primero" in m for m in messages) == 2
+
+
+def test_a_system_whose_machine_is_another_is_left(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Its mode is neither saved nor put: the log says so."""
+    ctx, done, saved = _modes(monkeypatch, "consola")
+    monkeypatch.setattr(runners.own_runners, "here", lambda system: system == "windows")
+    messages: list[str] = []
+    ctx.log_sink = lambda text, level: messages.append(text)
+    runners.runners_power(ctx, windows="off", wsl="always")
+    assert done == ["windows off"]
+    assert saved == {"windows": "off"}
+    assert "Linux: su máquina no es esta PC, y no se toca." in messages
 
 
 def test_the_status_of_a_machine_reads_its_counts_and_runners() -> None:

@@ -169,6 +169,7 @@ def test_the_runners_of_this_pc_are_chosen_with_no_runner(
     tmp_path: Path, qtbot: QtBot, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Each system shows its modes, marked in the one it is in."""
+    monkeypatch.setattr(own_runners, "here", lambda system: True)
     monkeypatch.setattr(own_runners, "installed", lambda system, distro: False)
     monkeypatch.setattr(own_runners, "mode", lambda system, distro="": "off")
     panel = opened("runners_power", tmp_path, qtbot)
@@ -177,6 +178,22 @@ def test_the_runners_of_this_pc_are_chosen_with_no_runner(
     assert panel._options["wsl"]["off"].isChecked()
     assert panel.blockers() == []
     assert panel.capability.kwargs_from(panel.payload())["wsl"] == "off"
+    params_store.flush()
+
+
+def test_the_modes_of_a_system_on_another_machine_are_disabled(
+    tmp_path: Path, qtbot: QtBot, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Marked in its mode, with why in the tooltip."""
+    monkeypatch.setattr(own_runners, "installed", lambda system, distro: False)
+    monkeypatch.setattr(own_runners, "mode", lambda system, distro="": "off")
+    monkeypatch.setattr(own_runners, "here", lambda system: False)
+    panel = opened("runners_power", tmp_path, qtbot)
+    qtbot.waitUntil(lambda: not panel._loading, timeout=5000)
+    modes = panel._options["wsl"]
+    assert modes["off"].isChecked()
+    assert not any(check.isEnabled() for check in modes.values())
+    assert "no es esta PC" in modes["always"].toolTip()
     params_store.flush()
 
 
