@@ -245,8 +245,13 @@ def _follows(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, str, list[str]]
     """Keep what is registered and removed, and on which machine."""
     done: list[tuple[str, str, list[str]]] = []
 
-    def install(ctx: TaskContext, machine: str, login: str, repositories: list[str]) -> None:
+    def install(
+        ctx: TaskContext, machine: str, login: str, repositories: list[str], prepare: bool
+    ) -> None:
         del ctx, login
+        # «Jobs propios» only registers: «Máquinas de runners»
+        # prepares.
+        assert not prepare
         done.append(("install", machine, repositories))
 
     def remove(
@@ -401,11 +406,11 @@ def test_the_runners_of_linux_go_to_their_machine(
         "LINUX_RUNNER_KEY": "llave",
     }
     ctx, called = _programs(monkeypatch, machine)
-    runners._install(ctx, "wsl", "dueno", ["a", "b"])
-    runners._install(ctx, "ssh", "dueno", ["a"])
+    runners._install(ctx, "wsl", "dueno", ["a", "b"], prepare=True)
+    runners._install(ctx, "ssh", "dueno", ["a"], prepare=True)
     assert called == [
-        ("Runner", ["install", "dueno", "a", "b", "--jobs", "2"]),
-        ("root@vps:22 llave", ["install", "dueno", "a", "--jobs", "3"]),
+        ("Runner", ["install", "dueno", "a", "b", "--prepare", "--jobs", "2"]),
+        ("root@vps:22 llave", ["install", "dueno", "a", "--prepare", "--jobs", "3"]),
     ]
 
 
@@ -418,19 +423,31 @@ def test_the_runners_of_linux_need_their_machine_and_one_job(
     """
     ctx, called = _programs(monkeypatch, {})
     with pytest.raises(MissingConfig):
-        runners._install(ctx, "ssh", "dueno", ["a"])
-    runners._install(ctx, "wsl", "dueno", ["a"])
-    assert called == [("runner", ["install", "dueno", "a", "--jobs", "1"])]
+        runners._install(ctx, "ssh", "dueno", ["a"], prepare=True)
+    runners._install(ctx, "wsl", "dueno", ["a"], prepare=True)
+    assert called == [("runner", ["install", "dueno", "a", "--prepare", "--jobs", "1"])]
     ctx, _ = _programs(monkeypatch, {"WSL_RUNNER_DISTRO": "Runner", "WSL_RUNNER_JOBS": "0"})
     with pytest.raises(TaskError, match="al menos un job"):
-        runners._install(ctx, "wsl", "dueno", ["a"])
+        runners._install(ctx, "wsl", "dueno", ["a"], prepare=True)
+
+
+def test_registering_alone_does_not_prepare(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Without `prepare`, neither `--prepare` nor the jobs at a time."""
+    ctx, called = _programs(monkeypatch, {"WSL_RUNNER_DISTRO": "runner", "WSL_RUNNER_JOBS": "2"})
+    monkeypatch.setattr(runners.own_runners, "mode", lambda system: "always")
+    runners._install(ctx, "wsl", "dueno", ["a"], prepare=False)
+    runners._install(ctx, "windows", "dueno", ["a"], prepare=False)
+    assert called == [
+        ("runner", ["install", "dueno", "a"]),
+        ("windows", ["install", "-Owner", "dueno", "-Repositories", "a"]),
+    ]
 
 
 def test_a_machine_with_no_repo_is_only_prepared(monkeypatch: pytest.MonkeyPatch) -> None:
     """`prepare`, with no owner, no repo and no token."""
     ctx, called = _programs(monkeypatch, {"WSL_RUNNER_DISTRO": "runner", "WSL_RUNNER_JOBS": "2"})
-    runners._install(ctx, "wsl", "dueno", [])
-    runners._install(ctx, "windows", "dueno", [])
+    runners._install(ctx, "wsl", "dueno", [], prepare=True)
+    runners._install(ctx, "windows", "dueno", [], prepare=True)
     assert called == [
         ("runner", ["prepare", "--jobs", "2"]),
         ("windows", ["prepare", "-Jobs", "1"]),
@@ -440,7 +457,7 @@ def test_a_machine_with_no_repo_is_only_prepared(monkeypatch: pytest.MonkeyPatch
 def test_each_windows_pc_runs_its_jobs_at_a_time(monkeypatch: pytest.MonkeyPatch) -> None:
     """This PC and the one by SSH, each with its key; 1 if empty."""
     ctx, called = _programs(monkeypatch, {"WINDOWS_PC_RUNNER_JOBS": "2"})
-    runners._install(ctx, "windows", "dueno", [])
+    runners._install(ctx, "windows", "dueno", [], prepare=True)
     assert called == [("windows", ["prepare", "-Jobs", "2"])]
     by_ssh = TaskContext("x", config=Config({"WINDOWS_RUNNER_JOBS": "3"}))
     assert runners._jobs(by_ssh, "windows_ssh") == 3
@@ -459,14 +476,18 @@ def test_the_runners_of_windows_take_the_mode_of_the_pc(
         return next(modes)
 
     monkeypatch.setattr(runners.own_runners, "mode", mode)
-    runners._install(ctx, "windows", "dueno", ["a", "b"])
-    runners._install(ctx, "windows", "dueno", ["a"])
+    runners._install(ctx, "windows", "dueno", ["a", "b"], prepare=True)
+    runners._install(ctx, "windows", "dueno", ["a"], prepare=True)
     assert called == [
         (
             "windows",
-            ["install", "-Owner", "dueno", "-Repositories", "a,b", "-Jobs", "1", "-Manual"],
+            ["install", "-Owner", "dueno", "-Repositories", "a,b"]
+            + ["-Prepare", "-Jobs", "1", "-Manual"],
         ),
-        ("windows", ["install", "-Owner", "dueno", "-Repositories", "a", "-Jobs", "1"]),
+        (
+            "windows",
+            ["install", "-Owner", "dueno", "-Repositories", "a", "-Prepare", "-Jobs", "1"],
+        ),
     ]
 
 
@@ -483,8 +504,8 @@ def test_a_runner_of_this_pc_takes_the_mode_chosen_before(
 
     monkeypatch.setattr(runners, "_wsl_power", wsl_power)
     monkeypatch.setattr(runners.own_runners, "saved_mode", lambda system: "always")
-    runners._install(ctx, "wsl", "dueno", ["a"])
-    runners._install(ctx, "wsl", "dueno", [])
+    runners._install(ctx, "wsl", "dueno", ["a"], prepare=True)
+    runners._install(ctx, "wsl", "dueno", [], prepare=True)
     assert put == [("Runner", "always")]
 
 
@@ -524,11 +545,11 @@ def test_the_runners_of_windows_by_ssh_run_runner_ps1_there(
     monkeypatch.setattr(runners.ssh, "reachable", reachable)
     monkeypatch.setattr(runners.ssh, "upload", upload)
     monkeypatch.setattr(runners.ssh, "run", run)
-    runners._install(ctx, "windows_ssh", "dueno", ["repo"])
+    runners._install(ctx, "windows_ssh", "dueno", ["repo"], prepare=True)
     assert done == [
         "upload runner.ps1 consola-runner.ps1",
         "powershell -NoProfile -ExecutionPolicy Bypass -File consola-runner.ps1 install "
-        "-Owner dueno -Repositories repo -Jobs 1",
+        "-Owner dueno -Repositories repo -Prepare -Jobs 1",
         "del consola-runner.ps1",
     ]
     assert stdin == ["token\n", None]
@@ -601,18 +622,22 @@ def test_a_machine_takes_the_private_repos_whose_jobs_ask_for_it(
     _account(monkeypatch, ctx, NAMES)
     runners.runner_machines(ctx, linux="wsl", windows="windows")
     assert called == [
-        ("runner", ["install", "dueno", "a", "--jobs", "1"]),
+        ("runner", ["install", "dueno", "a", "--prepare", "--jobs", "1"]),
         ("windows", ["prepare", "-Jobs", "1"]),
     ]
     assert saved == {"linux": "wsl", "windows": "windows"}
     # Chosen again, it is not touched; with «Preparar de nuevo», it
     # prepares again and registers what is missing.
     called.clear()
+    # Nor is GitHub asked: nothing changes.
+    monkeypatch.setattr(runners, "_account", lambda ctx, login: pytest.fail("asked"))
+    monkeypatch.setattr(runners, "owner", lambda ctx: pytest.fail("asked"))
     runners.runner_machines(ctx, linux="wsl", windows="windows")
     assert called == []
+    _account(monkeypatch, ctx, NAMES)
     runners.runner_machines(ctx, linux="wsl", windows="windows", again=True)
     assert called == [
-        ("runner", ["install", "dueno", "a", "--jobs", "1"]),
+        ("runner", ["install", "dueno", "a", "--prepare", "--jobs", "1"]),
         ("windows", ["prepare", "-Jobs", "1"]),
     ]
     assert saved == {"linux": "wsl", "windows": "windows"}
@@ -630,7 +655,7 @@ def test_only_the_system_that_changes_is_touched(monkeypatch: pytest.MonkeyPatch
     monkeypatch.setattr(ctx, "info", said.append)
     runners.runner_machines(ctx, linux="wsl", windows="windows")
     assert called == [("windows", ["prepare", "-Jobs", "1"])]
-    assert "Linux: sigue en Linux en esta PC, y no se toca." in said
+    assert said[0] == "Linux. Sigue en Linux en esta PC: no se toca."
     called.clear()
     created: list[str] = []
     monkeypatch.setattr(runners.own_runners, "exists", lambda distro: False)
@@ -658,7 +683,7 @@ def test_a_machine_registers_only_what_github_lacks_with_its_name(
     called.clear()
     _account(monkeypatch, ctx, NAMES)
     runners.runner_machines(ctx, linux="wsl", again=True)
-    assert called == [("runner", ["install", "dueno", "a", "--jobs", "1"])]
+    assert called == [("runner", ["install", "dueno", "a", "--prepare", "--jobs", "1"])]
 
 
 def test_moving_registers_on_the_new_machine_before_leaving_the_old(
@@ -670,7 +695,7 @@ def test_moving_registers_on_the_new_machine_before_leaving_the_old(
     ran = _account(monkeypatch, ctx, NAMES, "a", "b")
     runners.runner_machines(ctx, linux="wsl")
     assert called == [
-        ("runner", ["install", "dueno", "a", "--jobs", "1"]),
+        ("runner", ["install", "dueno", "a", "--prepare", "--jobs", "1"]),
         ("root@vps:22 llave", ["remove", "dueno", "a", "b", "--uninstall"]),
     ]
     assert saved["linux"] == "wsl"
@@ -733,7 +758,7 @@ def test_the_waiting_jobs_come_back_with_a_machine(monkeypatch: pytest.MonkeyPat
         ["gh", "variable", "set", "RUNNER_SERVER", "--repo", "dueno/c"]
         + ["--body", '["self-hosted", "linux"]'],
     ]
-    assert called == [("runner", ["install", "dueno", "a", "c", "--jobs", "1"])]
+    assert called == [("runner", ["install", "dueno", "a", "c", "--prepare", "--jobs", "1"])]
     assert saved["linux"] == "wsl"
     assert runners.own_runners.wished("b") == set()
     assert runners.own_runners.wished("c") == {"RUNNER_DESKTOP_WINDOWS"}
@@ -847,7 +872,7 @@ def test_a_machine_that_does_not_answer_is_left_on_github(
     _account(monkeypatch, ctx, {"wsl": "pc-linux"}, "a", "b")
     ran = _unreachable(monkeypatch, ctx, called)
     runners.runner_machines(ctx, linux="wsl")
-    assert called == [("runner", ["install", "dueno", "a", "--jobs", "1"])]
+    assert called == [("runner", ["install", "dueno", "a", "--prepare", "--jobs", "1"])]
     assert ran == [
         ["gh", "api", "-X", "DELETE", "repos/dueno/a/actions/runners/7"],
         ["gh", "api", "-X", "DELETE", "repos/dueno/b/actions/runners/7"],

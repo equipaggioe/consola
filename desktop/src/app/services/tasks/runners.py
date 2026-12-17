@@ -550,13 +550,16 @@ def _jobs(ctx: TaskContext, machine: str) -> int:
     return int(raw)
 
 
-def _install(ctx: TaskContext, machine: str, login: str, repositories: list[str]) -> None:
-    """Prepare the machine and register on it those repos' runners.
+def _install(
+    ctx: TaskContext, machine: str, login: str, repositories: list[str], prepare: bool
+) -> None:
+    """Register on the machine those repos' runners, and only that.
 
-    Both are idempotent: run again, it prepares again and registers only
-    what is missing; with no repo, it only prepares. It also sets again
-    how many jobs the machine runs at a time. On this PC a
-    new runner takes the mode of its system, «Runners de esta PC»
+    With `prepare`, it prepares the machine first: what only «Máquinas
+    de runners» does, which also sets again how many jobs it runs at a
+    time; with no repo, it only prepares. «Jobs propios» only registers,
+    and canone's program stops if the machine is not prepared. On this
+    PC a new runner takes the mode of its system, «Runners de esta PC»
     (`services/own_runners.py`), also one chosen before it had a runner:
     on Windows, with `-Manual` unless it is `always`; on Linux, the mode
     is put again on the distro.
@@ -567,7 +570,9 @@ def _install(ctx: TaskContext, machine: str, login: str, repositories: list[str]
             ["install", "-Owner", login, "-Repositories", ",".join(repositories)]
             if repositories
             else ["prepare"]
-        ) + ["-Jobs", str(_jobs(ctx, machine))]
+        )
+        if prepare:
+            windows += (["-Prepare"] if repositories else []) + ["-Jobs", str(_jobs(ctx, machine))]
         if machine == "windows_ssh":
             _windows_by_ssh(ctx, windows, tokens)
         elif repositories and own_runners.mode(own_runners.WINDOWS) != "always":
@@ -576,7 +581,9 @@ def _install(ctx: TaskContext, machine: str, login: str, repositories: list[str]
             _on_windows(ctx, windows, tokens)
     else:
         linux = ["install", login, *repositories] if repositories else ["prepare"]
-        _on_linux(ctx, machine, [*linux, "--jobs", str(_jobs(ctx, machine))], tokens)
+        if prepare:
+            linux += (["--prepare"] if repositories else []) + ["--jobs", str(_jobs(ctx, machine))]
+        _on_linux(ctx, machine, linux, tokens)
     if not repositories:
         return
     # The new runner starts now as its mode says, not on the next start:
@@ -783,6 +790,17 @@ def _back(
         )
 
 
+def _stays(ctx: TaskContext, system: str, new: str, again: bool) -> bool:
+    """Return whether the system keeps its machine and is not touched.
+
+    Not with `again`, nor when its distro no longer exists: that one is
+    created and prepared.
+    """
+    if again or new != own_runners.machine(system) or new == own_runners.NONE:
+        return False
+    return new != "wsl" or own_runners.exists(ctx.config.get("WSL_RUNNER_DISTRO"))
+
+
 def _move(
     ctx: TaskContext,
     login: str,
@@ -811,19 +829,13 @@ def _move(
     # The old one is not asked: it may not answer any more.
     runner = own_runners.runner(system)
     distro = ctx.config.get("WSL_RUNNER_DISTRO")
-    lost = new == "wsl" and not own_runners.exists(distro)
-    if new == old != none and not again and not lost:
-        ctx.info(
-            QCoreApplication.translate("runners", "{0}: sigue en {1}, y no se toca.").format(
-                _system_label(system), _machine_label(new)
-            )
-        )
+    if _stays(ctx, system, new, again):
         return
     if new == none:
         _to_github(ctx, login, system, account)
     else:
         # «Linux en esta PC» creates its distro if it does not exist.
-        if lost:
+        if new == "wsl" and not own_runners.exists(distro):
             create_machine(ctx, distro, ctx.config.get("WSL_RUNNER_DIR"))
         name = runner_name(ctx.config, new)
         if leaving and name.lower() == runner.lower():
@@ -842,7 +854,7 @@ def _move(
         # Only what GitHub lacks with its name: a runner left on it
         # while it did not answer registers anew (ADR-0302 of canone).
         have = repositories_on(ctx.capture, login, name) if wanting else []
-        _install(ctx, new, login, [r for r in wanting if r not in have])
+        _install(ctx, new, login, [r for r in wanting if r not in have], prepare=True)
         own_runners.choose(system, new, name)
         ctx.ok(
             QCoreApplication.translate("runners", "{0}: {1}, con los runners de {2}.").format(
@@ -874,9 +886,13 @@ def runner_machines(
     creates its distro if it does not exist. A system that keeps its
     machine is not touched, unless `again` prepares it again. With
     `drop`, the distro is deleted at the end, when it is not the machine
-    of Linux. Nothing is asked: the log says what was done, and
-    «Deducido» what it will do (`catalog.plan_lines`).
+    of Linux. Nothing is asked: the log starts with what it will do to
+    each system, the lines of «Al ejecutar» (`catalog.plan_lines`), and
+    says what was done. GitHub is not asked when no system changes.
     """
+    # Here: the catalog imports this module.
+    from app.services.catalog import RUNNER_PLAN, plan_lines
+
     chosen = {"linux": linux, "windows": windows}
     for system, machine in chosen.items():
         if machine not in (own_runners.NONE, *own_runners.SYSTEM_MACHINES[system]):
@@ -888,8 +904,11 @@ def runner_machines(
                 "runners", "La distro «{0}» no se borra: no existe o es la máquina de Linux."
             ).format(distro)
         )
-    login = owner(ctx)
-    account = _account(ctx, login)
+    for system, line in plan_lines(RUNNER_PLAN, {**chosen, "again": again}):
+        ctx.info(f"{system}. {line}.")
+    moving = not all(_stays(ctx, system, machine, again) for system, machine in chosen.items())
+    login = owner(ctx) if moving else ""
+    account = _account(ctx, login) if moving else {}
     for system, machine in chosen.items():
         _move(ctx, login, system, machine, account, again)
     if drop:
@@ -1148,7 +1167,7 @@ def _follow(ctx: TaskContext, state: JobState) -> None:
         if machine == own_runners.NONE or asks == (system in have):
             continue
         if asks:
-            _install(ctx, machine, login, [name])
+            _install(ctx, machine, login, [name], prepare=False)
             ctx.ok(
                 QCoreApplication.translate("runners", "Runner de {0} registrado en {1}.").format(
                     _system_label(system), _machine_label(machine)
