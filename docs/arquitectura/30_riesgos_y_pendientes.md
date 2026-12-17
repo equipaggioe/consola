@@ -71,6 +71,7 @@ Encontrados al leer el código para esta serie, **sin confirmar**. No se tratan 
 - **Dónde vive la parte Dart del kit de la cámara**: un paquete de Consola con dependencia `path:` o una copia por app Flutter ([ADR-0051](../adr/0051-el-kit-de-la-camara-viaja-en-un-argumento.md)).
 - **Dónde vive la parte Flet del kit de la cámara.** `banditore/demo/camera/flet_camera.py` corre una app Flet en modo web y le da al recorrido `tap`, `wait_for_text` y `shoot`. No depende de banditore, salvo por cómo siembra la sesión. Se importa desde la app, así que tampoco puede llegar como ruta en `--kit` ([ADR-0051](../adr/0051-el-kit-de-la-camara-viaja-en-un-argumento.md)).
 - **`OFFLINE_KEY` de esta máquina es de prueba.** `~/.ssh/vps_offline.pub` es una copia de la pública de `~/.ssh/vps_offline_prueba`, cuya privada está en esta misma computadora, y la clave es una sola para todos los VPS. Antes de un VPS real hay que cambiarla por una guardada fuera; en un VPS ya instalado, `install.py` solo agrega llaves y la de prueba queda hasta quitarla a mano.
+- **Ver y editar las convenciones de canone.** Pedido el 2026-12-15: una ventana que filtre y seleccione las convenciones, con su fuente, sus relaciones y sus plantillas, y que las edite y ordene. Pide una excepción a «no edita el código de los repos que administra» del [01](01_contexto.md) §2: [convenciones.md](../planes/convenciones.md).
 - **Una sola base por repo.** `DB_NAME` es una. Si un repo tuviera dos sería otro eje, y no hace falta decidirlo antes de que pase.
 
 ### Sin verificar
