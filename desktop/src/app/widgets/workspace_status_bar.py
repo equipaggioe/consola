@@ -454,13 +454,12 @@ class _DiskRow(QWidget):
 
 
 class WorkspaceStatusBar(QFrame):
-    """The window's bottom bar: the repo at left, the machines at right.
+    """The window's bottom bar: from the repo, at left, to this PC.
 
-    At left, what belongs to the active repo: its guards, and the
-    background services when someone reports them. At right, the tools
-    of this machine, which hold for every repo, and the RAM and the
-    disks of the active repo's VPS, or of this machine in the brand's
-    tab.
+    At left, what belongs to the active repo: its guards. At right, the
+    RAM and the disks of the active repo's VPS, or of this machine in
+    the brand's tab, and last the tools of this machine, which hold for
+    every repo and change the least.
     """
 
     # a padlock was clicked: the id of its target
@@ -490,28 +489,10 @@ class WorkspaceStatusBar(QFrame):
         self._security_row.setSpacing(10)
         layout.addWidget(self.security_box)
 
-        self.services_layout = QHBoxLayout()
-        self.services_layout.setSpacing(10)
-        layout.addLayout(self.services_layout)
-
         layout.addStretch()
 
-        # --- this machine and the VPS ---
+        # --- the VPS, and this machine ---
         #
-        # The tools of this machine the active tab's buttons use.
-        self.tools_layout = QHBoxLayout()
-        self.tools_layout.setSpacing(10)
-        layout.addLayout(self.tools_layout)
-        self._tools: dict[str, _ToolButton] = {}
-        # The checks a click started, by tool: one at a time each.
-        self._checks: dict[str, toolstatus.ToolCheck] = {}
-        # The tools the active tab's buttons use: none until it is set.
-        self._shown: set[str] = set()
-        self.refresh_tools()
-
-        self._sep_ram = self._divider()
-        layout.addWidget(self._sep_ram)
-
         # In a repo's tab, the repo's VPS, not this machine: what fills
         # up while deploying is the server. In the brand's tab, this
         # machine (`set_local`). A title says the state it is in when
@@ -530,6 +511,22 @@ class WorkspaceStatusBar(QFrame):
         self.storage_box = _DiskRow(self._sep_storage)
         self.storage_box.clicked.connect(self.refresh_vps)
         layout.addWidget(self.storage_box)
+
+        # The tools of this machine the active tab's buttons use, past a
+        # line that shows only with something of the VPS before it.
+        self._sep_tools = self._divider()
+        layout.addWidget(self._sep_tools)
+        self.tools_layout = QHBoxLayout()
+        self.tools_layout.setSpacing(10)
+        layout.addLayout(self.tools_layout)
+        self._tools: dict[str, _ToolButton] = {}
+        # The checks a click started, by tool: one at a time each.
+        self._checks: dict[str, toolstatus.ToolCheck] = {}
+        # The tools the active tab's buttons use: none until it is set.
+        self._shown: set[str] = set()
+        # Whether the VPS's part shows something (`_paint_vps`).
+        self._vps_shown = False
+        self.refresh_tools()
 
         self._config: Config | None = None
         self._remote: ssh.Remote | None = None
@@ -581,7 +578,13 @@ class WorkspaceStatusBar(QFrame):
             button = self._tools[tool.key]
             button.show_found(tool)
             button.setVisible(tool.key in self._shown)
+        self._sync_tools_line()
         return tools
+
+    def _sync_tools_line(self) -> None:
+        """Show the line before the tools only between two parts."""
+        tools = any(key in self._shown for key in self._tools)
+        self._sep_tools.setVisible(self._vps_shown and tools)
 
     def show_tools(self, keys: set[str], *, check: bool = False) -> None:
         """Show only the tools the active tab's buttons use.
@@ -804,7 +807,8 @@ class WorkspaceStatusBar(QFrame):
         # While asking again the same VPS, its figures stay and so does
         # the title that says it is asking.
         self.vps_button.setVisible(bool(title))
-        self._sep_ram.setVisible(bool(title) or ram is not None)
+        self._vps_shown = bool(title) or ram is not None or bool(disks)
+        self._sync_tools_line()
         self.vps_button.setText(title)
         self.vps_button.setToolTip(tip)
         self.vps_button.setAccessibleName(title)
@@ -838,26 +842,6 @@ class WorkspaceStatusBar(QFrame):
             _free_of(free, total),
             color,
         )
-
-    def add_service(self, name: str) -> None:
-        """Add a service indicator."""
-        container = QWidget()
-        container.setObjectName(f"service_{name}")
-        clayout = QHBoxLayout(container)
-        clayout.setContentsMargins(0, 0, 0, 0)
-        clayout.setSpacing(5)
-
-        led = LedIndicator(size=9)
-        led.setAccessibleName(name)
-        led.set_state("green")
-        clayout.addWidget(led)
-
-        label = QLabel(name)
-        label.setFont(theme.font(Fonts.SIZE_XS))
-        theme.ink(label, Colors.ON_SURFACE_VARIANT)
-        clayout.addWidget(label)
-
-        self.services_layout.addWidget(container)
 
     def clear(self) -> None:
         """Show no guards: the brand's tab, which has no repo.
@@ -916,5 +900,5 @@ class WorkspaceStatusBar(QFrame):
     def _restyle(self) -> None:
         bar = theme.STATUS_BAR.on(self.pal)
         bar.band(self, "top")
-        bar.band(self._sep_ram, "left")
+        bar.band(self._sep_tools, "left")
         bar.band(self._sep_storage, "left")
