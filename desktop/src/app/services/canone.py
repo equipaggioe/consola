@@ -315,6 +315,7 @@ def published(variables: Mapping[str, str], piece: str, platform: str) -> bool:
 CI = Path(".github") / "workflows" / "ci.yml"
 _JOB = re.compile(r"^  ([\w-]+):\s*$")
 _RUNS_ON = re.compile(r"^    runs-on:\s*(.+?)\s*$")
+_NAME = re.compile(r"^    name:\s*(.+?)\s*$")
 _FROM_VARIABLE = re.compile(r"^\$\{\{ fromJSON\(vars\.(RUNNER_\w+)\) \}\}$")
 MATRIX = "${{ matrix.os }}"
 SYSTEMS = ("LINUX", "WINDOWS", "MACOS")
@@ -353,16 +354,15 @@ JOB_NAMES = {
     "RUNNER_FLET_MOBILE": QT_TRANSLATE_NOOP("canone", "App móvil de Flet, Android"),
     "RUNNER_FLET_IOS": QT_TRANSLATE_NOOP("canone", "App móvil de Flet, iOS"),
     "RUNNER_CHECKSUMS": QT_TRANSLATE_NOOP("canone", "Sumas de verificación"),
-    # Consola's release.yml: the draft release, before the installers.
-    "RUNNER_DRAFT": QT_TRANSLATE_NOOP("canone", "Borrador del release"),
 }
 
 
 def job_name(variable: str, jobs: Sequence[str] = ()) -> str:
     """Return what the jobs of a RUNNER_ variable do: «Android».
 
-    A job canone does not name reads by its own name in the workflow,
-    and with no workflow at hand, by its variable.
+    A job of canone reads by `JOB_NAMES`. One the repo adds reads by
+    its `name:` in the workflow, or by its key if it has none
+    (`runner_variables`); with no workflow at hand, by its variable.
     """
     name = JOB_NAMES.get(variable)
     if name:
@@ -370,31 +370,63 @@ def job_name(variable: str, jobs: Sequence[str] = ()) -> str:
     return ", ".join(dict.fromkeys(job.rsplit(" (", 1)[0] for job in jobs)) or variable
 
 
-def runner_variables(root: Path) -> dict[str, list[str]]:
-    """Return each RUNNER_ variable of the workflows, with its jobs.
+def _workflow_jobs(root: Path) -> list[tuple[str, dict[str, str]]]:
+    """Return each job of ci.yml and release.yml with its workflow.
 
-    A job is `<name> (<workflow>)`; two jobs with one name in `ci.yml`
-    and `release.yml` share the variable. The desktop matrix gives one
-    variable per system, `<job> <system> (release.yml)`.
+    A job is its `key`, its `runs_on` and its `name`, if it has one with
+    no expression, in any order.
     """
-    found: dict[str, list[str]] = {}
+    found: list[tuple[str, dict[str, str]]] = []
     for workflow in (CI, RELEASE):
         path = root / workflow
         if not path.is_file():
             continue
-        job = ""
+        jobs: list[dict[str, str]] = []
         for line in path.read_text(encoding="utf-8").splitlines():
             if named := _JOB.match(line):
-                job = named[1]
-            elif job and (runs_on := _RUNS_ON.match(line)):
-                if runs_on[1] == MATRIX:
-                    for system in SYSTEMS:
-                        found.setdefault(f"RUNNER_DESKTOP_{system}", []).append(
-                            f"{job} {system.lower()} ({workflow.name})"
-                        )
-                elif variable := _FROM_VARIABLE.match(runs_on[1]):
-                    found.setdefault(variable[1], []).append(f"{job} ({workflow.name})")
+                jobs.append({"key": named[1]})
+            elif jobs and (runs_on := _RUNS_ON.match(line)):
+                jobs[-1]["runs_on"] = runs_on[1]
+            elif jobs and (title := _NAME.match(line)) and "${{" not in title[1]:
+                jobs[-1]["name"] = title[1].strip("'\"")
+        found += [(workflow.name, job) for job in jobs]
     return found
+
+
+def runner_variables(root: Path) -> dict[str, list[str]]:
+    """Return each RUNNER_ variable of the workflows, with its jobs.
+
+    A job is `<key> (<workflow>)`, or `<name> (<workflow>)` if it has a
+    `name:` with no expression; two jobs with one key in `ci.yml` and
+    `release.yml` share the variable. The desktop matrix gives one
+    variable per system, `<job> <system> (release.yml)`.
+    """
+    found: dict[str, list[str]] = {}
+    for workflow, job in _workflow_jobs(root):
+        runs_on = job.get("runs_on", "")
+        if runs_on == MATRIX:
+            for system in SYSTEMS:
+                found.setdefault(f"RUNNER_DESKTOP_{system}", []).append(
+                    f"{job['key']} {system.lower()} ({workflow})"
+                )
+        elif variable := _FROM_VARIABLE.match(runs_on):
+            name = job.get("name", job["key"])
+            found.setdefault(variable[1], []).append(f"{name} ({workflow})")
+    return found
+
+
+def unnamed_jobs(root: Path) -> list[str]:
+    """Return the jobs with no nickname, `<key> (<workflow>)`.
+
+    A job of canone has its own in `JOB_NAMES`; one the repo adds, its
+    `name:` (12_interfaz.md, §3). Without it, it reads by its key.
+    """
+    unnamed = []
+    for workflow, job in _workflow_jobs(root):
+        variable = _FROM_VARIABLE.match(job.get("runs_on", ""))
+        if variable and variable[1] not in JOB_NAMES and "name" not in job:
+            unnamed.append(f"{job['key']} ({workflow})")
+    return unnamed
 
 
 def runner_labels(value: str) -> list[str]:

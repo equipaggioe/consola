@@ -76,12 +76,19 @@ def _scope_axis() -> AxisDef:
 
 
 def _box(
-    name: str, label: str, *, value: str = "", default: bool = False, danger: bool = False
+    name: str,
+    label: str,
+    *,
+    value: str = "",
+    default: bool = False,
+    danger: bool = False,
+    uses_env: frozenset[str] = frozenset(),
 ) -> AxisDef:
     """Return a boolean: one box whose text says it all (ADR-0099).
 
     `value` is what the payload carries when it is checked, the axis's
-    name if empty; `default` starts it checked.
+    name if empty; `default` starts it checked. `uses_env` are the keys
+    it reads only when checked.
     """
     value = value or name
     return AxisDef(
@@ -93,6 +100,7 @@ def _box(
         default=value if default else "",
         danger={value} if danger else set(),
         labels={value: label},
+        uses_env={value: set(uses_env)} if uses_env else {},
     )
 
 
@@ -2794,9 +2802,11 @@ def load_catalog() -> None:
                 "la copia.",
             ),
             axes=[
+                # The copy's folder matters only to restore from it.
                 _box(
                     "again",
                     QT_TRANSLATE_NOOP("catalog", "Restaurar desde la copia"),
+                    uses_env=frozenset({"TEST_COPY_DIR"}),
                 )
             ],
             stub=True,

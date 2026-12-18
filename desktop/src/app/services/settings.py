@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 
 from PySide6.QtCore import QCoreApplication
 
+from app.services import own_runners
 from app.services.language import QT_TRANSLATE_NOOP
 
 
@@ -51,6 +52,11 @@ class Setting:
     # reads `turn_secret` (ADR-0085). Without it, the form does not show
     # the key (`widgets/env_panel.py`).
     needs: str = ""
+    # The machine of «Máquinas de runners» the key is of
+    # (`own_runners.SYSTEM_MACHINES`): the actions of `required_by` and
+    # `used_by` look at it only while that machine is chosen, so a
+    # Windows PC by SSH asks nothing when Windows has another machine.
+    machine: str = ""
 
     @property
     def display(self) -> str:
@@ -65,8 +71,9 @@ class Setting:
 
 # The runner keys are claimed by the machines chosen in «Máquinas de
 # runners» (`AxisDef.requires_env` and `uses_env` of the catalog): only
-# those of the chosen machines show. These two buttons read some
-# without choosing a machine.
+# those of the chosen machines show. These three buttons read some
+# without choosing a machine there, and only those of the machine
+# chosen (`Setting.machine`).
 _RUNNERS_POWER = ("runners_power",)
 _RUNNER_JOBS = ("runner_jobs",)
 # The button that reads the runner machines by SSH, with no axis.
@@ -693,6 +700,7 @@ SETTINGS: tuple[Setting, ...] = (
         QT_TRANSLATE_NOOP("settings", "Runner de Linux"),
         QT_TRANSLATE_NOOP("settings", "Host SSH"),
         scope="machine",
+        machine="ssh",
         used_by=_RUNNERS_STATUS,
     ),
     Setting(
@@ -701,6 +709,7 @@ SETTINGS: tuple[Setting, ...] = (
         QT_TRANSLATE_NOOP("settings", "Puerto SSH"),
         default="22",
         scope="machine",
+        machine="ssh",
         used_by=_RUNNERS_STATUS,
     ),
     Setting(
@@ -709,6 +718,7 @@ SETTINGS: tuple[Setting, ...] = (
         QT_TRANSLATE_NOOP("settings", "Cuenta SSH"),
         default="root",
         scope="machine",
+        machine="ssh",
         used_by=_RUNNERS_STATUS,
     ),
     Setting(
@@ -716,6 +726,7 @@ SETTINGS: tuple[Setting, ...] = (
         QT_TRANSLATE_NOOP("settings", "Runner de Linux"),
         QT_TRANSLATE_NOOP("settings", "Llave SSH de ~/.ssh"),
         scope="machine",
+        machine="ssh",
         used_by=_RUNNERS_STATUS,
     ),
     Setting(
@@ -724,6 +735,7 @@ SETTINGS: tuple[Setting, ...] = (
         QT_TRANSLATE_NOOP("settings", "Jobs a la vez por SSH"),
         default="1",
         scope="machine",
+        machine="ssh",
     ),
     # «Linux en esta PC»: a distro of WSL on Windows, a container of
     # systemd-nspawn on Linux (`tasks/runners.py`).
@@ -733,6 +745,7 @@ SETTINGS: tuple[Setting, ...] = (
         QT_TRANSLATE_NOOP("settings", "Distro de esta PC"),
         default="runner",
         scope="machine",
+        machine="wsl",
         used_by=_RUNNERS_POWER,
     ),
     # Where «Crear distro» leaves it. Empty, where WSL leaves it, or
@@ -743,6 +756,7 @@ SETTINGS: tuple[Setting, ...] = (
         QT_TRANSLATE_NOOP("settings", "Runner de Linux"),
         QT_TRANSLATE_NOOP("settings", "Carpeta de la distro"),
         scope="machine",
+        machine="wsl",
     ),
     Setting(
         "WSL_RUNNER_JOBS",
@@ -750,6 +764,7 @@ SETTINGS: tuple[Setting, ...] = (
         QT_TRANSLATE_NOOP("settings", "Jobs a la vez en esta PC"),
         default="1",
         scope="machine",
+        machine="wsl",
     ),
     # A Windows PC with OpenSSH, entered with an administrator account.
     Setting(
@@ -757,6 +772,7 @@ SETTINGS: tuple[Setting, ...] = (
         QT_TRANSLATE_NOOP("settings", "Runner de Windows"),
         QT_TRANSLATE_NOOP("settings", "Host SSH"),
         scope="machine",
+        machine="windows_ssh",
         used_by=_RUNNER_JOBS + _RUNNERS_STATUS,
     ),
     Setting(
@@ -765,6 +781,7 @@ SETTINGS: tuple[Setting, ...] = (
         QT_TRANSLATE_NOOP("settings", "Puerto SSH"),
         default="22",
         scope="machine",
+        machine="windows_ssh",
         used_by=_RUNNER_JOBS + _RUNNERS_STATUS,
     ),
     Setting(
@@ -772,6 +789,7 @@ SETTINGS: tuple[Setting, ...] = (
         QT_TRANSLATE_NOOP("settings", "Runner de Windows"),
         QT_TRANSLATE_NOOP("settings", "Cuenta SSH"),
         scope="machine",
+        machine="windows_ssh",
         used_by=_RUNNER_JOBS + _RUNNERS_STATUS,
     ),
     Setting(
@@ -779,6 +797,7 @@ SETTINGS: tuple[Setting, ...] = (
         QT_TRANSLATE_NOOP("settings", "Runner de Windows"),
         QT_TRANSLATE_NOOP("settings", "Llave SSH de ~/.ssh"),
         scope="machine",
+        machine="windows_ssh",
         used_by=_RUNNER_JOBS + _RUNNERS_STATUS,
     ),
     Setting(
@@ -787,6 +806,7 @@ SETTINGS: tuple[Setting, ...] = (
         QT_TRANSLATE_NOOP("settings", "Jobs a la vez por SSH"),
         default="1",
         scope="machine",
+        machine="windows_ssh",
     ),
     Setting(
         "WINDOWS_PC_RUNNER_JOBS",
@@ -794,6 +814,7 @@ SETTINGS: tuple[Setting, ...] = (
         QT_TRANSLATE_NOOP("settings", "Jobs a la vez en esta PC"),
         default="1",
         scope="machine",
+        machine="windows",
     ),
     # The testing machine (`pruebas.md` of canone, `tasks/testing.py`).
     Setting(
@@ -813,13 +834,15 @@ SETTINGS: tuple[Setting, ...] = (
         scope="machine",
         required_by=_TESTING,
     ),
-    # Where `clean.tar.gz` goes; empty, in «Carpeta de pruebas».
+    # Where `clean.tar.gz` goes; empty, in «Carpeta de pruebas». «Borrar
+    # distro de pruebas» reads it only to restore from the copy: its box
+    # claims it (`uses_env` of the catalog).
     Setting(
         "TEST_COPY_DIR",
         QT_TRANSLATE_NOOP("settings", "Pruebas"),
         QT_TRANSLATE_NOOP("settings", "Carpeta de la copia de pruebas"),
         scope="machine",
-        used_by=_TESTING,
+        used_by=("prepare_test_distro",),
     ),
 )
 
@@ -900,12 +923,37 @@ def _named(key: str) -> str:
     return setting.display
 
 
+# A key an action claims only with one of these machines chosen in
+# «Máquinas de runners»: canone's runner programs are for a machine.
+# «Estado de runners» runs them only on a machine by SSH, and «Jobs
+# propios» only to install or remove a runner.
+_ONLY_WITH = {
+    ("CANONE_DIR", "runners_status"): {"ssh", "windows_ssh"},
+    ("CANONE_DIR", "runner_jobs"): {"wsl", "ssh", "windows", "windows_ssh"},
+}
+
+
+def _claims(setting: Setting, capability_id: str) -> bool:
+    """Return whether the action looks at the key with these machines.
+
+    A key of a runner machine (`Setting.machine`), only while it is
+    chosen; one of `_ONLY_WITH`, only with one of its machines.
+    """
+    chosen = {own_runners.machine(s) for s in own_runners.SYSTEM_MACHINES}
+    if setting.machine and setting.machine not in chosen:
+        return False
+    machines = _ONLY_WITH.get((setting.key, capability_id))
+    return machines is None or bool(machines & chosen)
+
+
 def required_keys_for(capability_id: str) -> list[str]:
     """Return those without which the action cannot run.
 
     Its button stays amber.
     """
-    return [s.key for s in SETTINGS if capability_id in s.required_by]
+    return [
+        s.key for s in SETTINGS if capability_id in s.required_by and _claims(s, capability_id)
+    ]
 
 
 def relevant_keys_for(capability_id: str) -> list[str]:
@@ -915,5 +963,8 @@ def relevant_keys_for(capability_id: str) -> list[str]:
     not mean it is not where one looks for it with that tab open.
     """
     return [
-        s.key for s in SETTINGS if capability_id in s.required_by or capability_id in s.used_by
+        s.key
+        for s in SETTINGS
+        if (capability_id in s.required_by or capability_id in s.used_by)
+        and _claims(s, capability_id)
     ]

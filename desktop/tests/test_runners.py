@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 
-from app.services import canone
+from app.services import canone, own_runners, settings
 from app.services.context import TaskContext
 from app.services.envfile import Config
 from app.services.errors import MissingConfig, TaskError
@@ -90,9 +90,36 @@ def test_a_job_reads_by_what_it_does_its_system_and_its_workflows() -> None:
 
 
 def test_every_job_of_consola_has_a_name() -> None:
-    """None of Consola's own workflows reads by its key."""
+    """None of Consola's own workflows reads by its key.
+
+    Those of canone by `JOB_NAMES`; `draft`, Consola's own, by its
+    `name:` in release.yml.
+    """
     found = canone.runner_variables(Path(__file__).parents[2])
-    assert set(found) <= set(canone.JOB_NAMES)
+    assert set(found) - set(canone.JOB_NAMES) == {"RUNNER_DRAFT"}
+    assert canone.job_name("RUNNER_DRAFT", found["RUNNER_DRAFT"]) == "Borrador del release"
+
+
+def test_a_job_of_the_repo_reads_by_its_name(tmp_path: Path) -> None:
+    """A job canone does not name reads by its `name:`, or its key."""
+    workflows = tmp_path / ".github" / "workflows"
+    workflows.mkdir(parents=True)
+    (workflows / "ci.yml").write_text(
+        "jobs:\n"
+        "  draft:\n"
+        "    runs-on: ${{ fromJSON(vars.RUNNER_DRAFT) }}\n"
+        "    name: Borrador\n"
+        "    steps:\n"
+        "      - name: Paso\n"
+        "  lint:\n"
+        "    runs-on: ${{ fromJSON(vars.RUNNER_LINT) }}\n",
+        encoding="utf-8",
+    )
+    found = canone.runner_variables(tmp_path)
+    assert canone.job_name("RUNNER_DRAFT", found["RUNNER_DRAFT"]) == "Borrador"
+    assert canone.job_name("RUNNER_LINT", found["RUNNER_LINT"]) == "lint"
+    # with no nickname: it is said
+    assert canone.unnamed_jobs(tmp_path) == ["lint (ci.yml)"]
 
 
 def test_a_job_with_no_name_reads_by_its_key_or_its_variable() -> None:
@@ -1207,7 +1234,46 @@ def test_the_status_says_each_runner_of_a_machine(monkeypatch: pytest.MonkeyPatc
     monkeypatch.setattr(runners, "queued_runs", queued)
     monkeypatch.setattr(runners, "runner_name", name)
     monkeypatch.setattr(runners, "_machine_status", status)
+    chosen = {"linux": "ssh", "windows": ""}
+    monkeypatch.setattr(runners.own_runners, "machine", chosen.__getitem__)
     runners.runners_status(TaskContext("runners_status", config=config, log_sink=log))
     web = next(level for level, text in said if text.strip().startswith("web:"))
     app = next(level for level, text in said if text.strip().startswith("app:"))
     assert (web, app) == ("ok", "warn")
+
+    # with its data, but Linux has no machine by SSH: it is not asked
+    said.clear()
+    chosen["linux"] = "wsl"
+    runners.runners_status(TaskContext("runners_status", config=config, log_sink=log))
+    assert not [text for _, text in said if text.strip().startswith("web:")]
+
+
+def test_a_runner_key_shows_only_with_its_machine(monkeypatch: pytest.MonkeyPatch) -> None:
+    """«Estado de runners» asks for Windows by SSH only if chosen."""
+    chosen = {"linux": "ssh", "windows": "windows"}
+    monkeypatch.setattr(own_runners, "machine", chosen.__getitem__)
+    keys = settings.relevant_keys_for("runners_status")
+    assert "LINUX_RUNNER_HOST" in keys
+    assert "WINDOWS_RUNNER_HOST" not in keys
+    assert "WINDOWS_RUNNER_HOST" not in settings.relevant_keys_for("runner_jobs")
+    assert "WSL_RUNNER_DISTRO" not in settings.relevant_keys_for("runners_power")
+    chosen.update(linux="wsl", windows="windows_ssh")
+    keys = settings.relevant_keys_for("runners_status")
+    assert "LINUX_RUNNER_HOST" not in keys
+    assert "WINDOWS_RUNNER_HOST" in keys
+    assert "WINDOWS_RUNNER_HOST" in settings.relevant_keys_for("runner_jobs")
+    assert "WSL_RUNNER_DISTRO" in settings.relevant_keys_for("runners_power")
+
+
+def test_canone_is_required_only_with_a_machine(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Its runner programs are for a machine: none chosen, no folder."""
+    chosen = {"linux": "", "windows": ""}
+    monkeypatch.setattr(own_runners, "machine", chosen.__getitem__)
+    assert "CANONE_DIR" not in settings.required_keys_for("runners_status")
+    assert "CANONE_DIR" not in settings.required_keys_for("runner_jobs")
+    assert "CANONE_DIR" in settings.required_keys_for("runner_machines")
+    chosen["windows"] = "windows"
+    assert "CANONE_DIR" not in settings.required_keys_for("runners_status")
+    assert "CANONE_DIR" in settings.required_keys_for("runner_jobs")
+    chosen["linux"] = "ssh"
+    assert "CANONE_DIR" in settings.required_keys_for("runners_status")

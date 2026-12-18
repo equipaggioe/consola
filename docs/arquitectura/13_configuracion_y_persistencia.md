@@ -31,8 +31,11 @@ El archivo se pierde al formatear la máquina, así que el menú «Configuració
 | `required_by` | Sin ella, esas acciones no pueden correr |
 | `used_by` | Esas acciones la miran, pero corren igual sin ella |
 | `needs` | El campo de `Settings` que el repo declara cuando la clave le corresponde. Sin él, el formulario no la muestra, salvo que ya tenga un valor, para poder borrarlo. Hoy `TURN_IP` y `TURN_SECRET`, con `turn_secret` ([ADR-0085](../adr/0085-turn-sale-de-turn-secret.md)); `MAIL_SECRET`, con `mail_secret`, y `VALKEY_URL`, con `valkey_url` |
+| `machine` | La máquina de «Máquinas de runners» de la que es la clave (`ssh`, `wsl`, `windows_ssh`, `windows`). Las acciones de `required_by` y `used_by` la miran solo mientras esa máquina está elegida: «Estado de runners» no pide los datos de Windows por SSH si Windows corre en esta PC o no tiene máquina; tampoco «Jobs propios», que los usa para ver las Build Tools, ni «Runners de esta PC» la distro de esta PC si Linux corre por SSH |
 
-La distinción entre las dos últimas es la que evita un ámbar falso: `backend` nunca lee `API_URL` —quien la lee es el build de Flutter, que la exige—, así que exigirla dejaba el Backend bloqueado por una clave que jamás iba a mirar.
+La distinción entre `required_by` y `used_by` es la que evita un ámbar falso: `backend` nunca lee `API_URL` —quien la lee es el build de Flutter, que la exige—, así que exigirla dejaba el Backend bloqueado por una clave que jamás iba a mirar.
+
+Una clave puede valer para una acción solo en un estado de esta máquina, y entonces esa acción no la muestra ni la exige fuera de él (`settings._ONLY_WITH`): «Carpeta de canone» la exigen «Estado de runners» solo con una máquina por SSH elegida, porque solo ahí corre los programas de runner de canone, y «Jobs propios» solo con alguna máquina elegida, para instalar o quitar el runner. Si la clave depende de una opción de la acción, la reclama la opción (`AxisDef.uses_env`): «Carpeta de la copia de pruebas» aparece en «Borrar distro de pruebas» solo con «Restaurar desde la copia» marcada.
 
 ### Las tres fuentes de una clave
 

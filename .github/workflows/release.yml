@@ -14,6 +14,8 @@ jobs:
 
   # A draft until checksums: a failed job leaves no half release.
   draft:
+    # Consola's own job (ADR-0081): canone does not name it, so it says what it does.
+    name: Borrador del release
     needs: ci
     runs-on: ${{ fromJSON(vars.RUNNER_DRAFT) }}
     permissions:

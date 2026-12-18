@@ -1107,6 +1107,13 @@ def runner_jobs(
     """
     state = job_state(ctx.capture, ctx.root, ctx.config)
     found, values, marks = state.found, state.values, state.marks
+    for job in canone.unnamed_jobs(ctx.root):
+        ctx.warn(
+            QCoreApplication.translate(
+                "runners",
+                "El job {0} no tiene apodo y se lee por su clave: le falta name: en el workflow.",
+            ).format(job)
+        )
     chosen = set(ci or []) | set(release or [])
     name = state.repo.split("/", 1)[1]
     for system in own_runners.SYSTEM_MACHINES:
@@ -1355,14 +1362,20 @@ def runners_status(ctx: TaskContext) -> None:
     repo's runner is online and busy. Then the runs of the account that
     wait in GitHub's queue: they can be cancelled with «Jobs en espera».
     """
-    machines = [m for m in _SSH_MACHINES if all(ctx.config.get(k) for k in _MACHINES[m])]
+    # Only the machines chosen in «Máquinas de runners»: the form shows
+    # no other's data (`Setting.machine`).
+    chosen = {own_runners.machine(system) for system in own_runners.SYSTEM_MACHINES}
+    machines = [
+        m for m in _SSH_MACHINES if m in chosen and all(ctx.config.get(k) for k in _MACHINES[m])
+    ]
     login = owner(ctx)
     repositories = account_repositories(ctx.capture, login)
     registered = registered_runners(ctx.capture, login, repositories)
     if not machines:
         ctx.warn(
             QCoreApplication.translate(
-                "runners", "La configuración de la máquina no tiene runners por SSH."
+                "runners",
+                "«Máquinas de runners» no tiene una máquina por SSH con sus datos.",
             )
         )
     for machine in machines:

@@ -37,15 +37,16 @@ class SystemJobs:
 
     `own` and `github` are the jobs on the runner of its own and on
     GitHub, by what they do, as the boxes of «Jobs propios» read
-    (`canone.job_label`): one per RUNNER_ variable. `machine` is the
-    one of «Máquinas de runners», or empty. `runner` is what GitHub
-    says of the repo's runner of this system (`status`, `busy`,
-    `name`), or None if it has none.
+    (`canone.job_label`), each with how many jobs it moves: a
+    variable of `ci.yml` and `release.yml` is one name and two jobs.
+    `machine` is the one of «Máquinas de runners», or empty. `runner`
+    is what GitHub says of the repo's runner of this system (`status`,
+    `busy`, `name`), or None if it has none.
     """
 
     system: str
-    own: list[str]
-    github: list[str]
+    own: dict[str, int]
+    github: dict[str, int]
     machine: str
     runner: dict[str, Any] | None
 
@@ -132,15 +133,15 @@ def read(root: Path) -> RepoRunners:
     queued = ask("run", "list", "--repo", repo, "--status", "queued", "--json", "databaseId")
     systems = []
     for system in SYSTEMS:
-        own: list[str] = []
-        github: list[str] = []
+        own: dict[str, int] = {}
+        github: dict[str, int] = {}
         for variable, jobs in found.items():
             value = values.get(variable)
             if not value or canone.runner_system(value) != system:
                 continue
-            (own if canone.runner_labels(value) else github).append(
-                canone.job_label(variable, jobs)
-            )
+            side = own if canone.runner_labels(value) else github
+            label = canone.job_label(variable, jobs)
+            side[label] = side.get(label, 0) + len(jobs)
         if own or github:
             systems.append(
                 SystemJobs(

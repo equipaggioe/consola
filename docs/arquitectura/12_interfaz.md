@@ -148,6 +148,17 @@ Los menús de acciones son los grupos del catálogo, en el orden en que `service
 | Tras una preposición, una cosa única | Sí: «del», «al», «de la», «a la», «desde la» | «Ver log del emulador», «Control del servicio», «Otorgar permisos al rol», «Restaurar desde la copia» |
 | Con «todo», «cada» o «ambos» | Como suena natural | «Levantar todo el entorno», «Toda la red» |
 
+**Un job se muestra por su apodo**, que dice lo que hace, nunca por su clave del workflow ni por su variable `RUNNER_`. Vale para todo lo que lo nombra: las casillas de «Jobs propios», el tooltip de los runners de la barra de estado y lo que dicen las tareas en la consola.
+
+| Job | Su apodo | Ejemplo |
+|---|---|---|
+| De las plantillas de canone | El de `canone.JOB_NAMES`, que se traduce. Un job nuevo en las plantillas obliga a agregarlo ahí | `server` → «Servidor» |
+| Que el repo agrega | Su `name:` en el workflow | `draft` de Consola → «Borrador del release» |
+
+- Un job sin apodo es un error del repo: se lee por su clave y «Jobs propios» lo avisa en la consola (`canone.unnamed_jobs`).
+- Sin el workflow a mano, en los repos de la cuenta que no son el abierto, un job propio se lee por su variable.
+- La variable se nombra solo cuando el texto habla de ella: que falta en GitHub, que no vale un runs-on de canone o que no es de ningún job.
+
 Después va **Ver**, que tiene «Solo favoritos», una casilla por sección de la columna derecha y, tras un separador, una por sección de la izquierda y, tras un separador, una opción por idioma ([04](04_conceptos_transversales.md) §10), sin submenú ni encabezado: todas son preferencias de la aplicación, no del repo.
 
 Dentro de un menú **no hay encabezados de sección**: los tramos se cortan con rayas. Una raya sale de `Capability.cut` —el catálogo declara que ese botón abre un tramo— o de ser el primer destructivo del grupo, que va siempre al fondo detrás de una raya sin que nadie lo declare ([ADR-0043](../adr/0043-un-menu-sin-secciones.md)). Un menú que se quedó sin acciones aplicables desaparece de la barra, y cada raya se dibuja solo si quedó algo visible de los dos lados.

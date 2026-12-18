@@ -84,12 +84,12 @@ def test_counts_the_jobs_of_each_system(github: dict[str, object], qtbot: QtBot)
     answer = runner_status.read(Path())
     linux, windows = answer.systems
     # by what they do, not by their key in the workflow
-    assert linux.own == [QCoreApplication.translate("canone", "Servidor")]
-    assert linux.github == [QCoreApplication.translate("canone", "Web")]
+    assert linux.own == {QCoreApplication.translate("canone", "Servidor"): 1}
+    assert linux.github == {QCoreApplication.translate("canone", "Web"): 1}
     assert linux.machine == "ssh"
     assert linux.runner is not None
     assert linux.runner["name"] == "vps-linux"
-    assert (windows.own, windows.runner) == ([], None)
+    assert (windows.own, windows.runner) == ({}, None)
     assert answer.queued == 2
     for jobs, text in ((linux, "Linux: SSH 1/2"), (windows, "Windows: GitHub")):
         button = runner_button(jobs)

@@ -256,6 +256,15 @@ def test_each_system_goes_under_its_own_title(tmp_path: Path, qtbot: QtBot) -> N
     params_store.flush()
 
 
+def test_the_copy_folder_shows_only_to_restore(tmp_path: Path, qtbot: QtBot) -> None:
+    """«Borrar distro de pruebas» reads it only from the copy."""
+    panel = opened("drop_test_distro", tmp_path, qtbot)
+    assert "TEST_COPY_DIR" not in panel.relevant_keys()
+    panel._options["again"]["again"].setChecked(True)
+    assert "TEST_COPY_DIR" in panel.relevant_keys()
+    params_store.flush()
+
+
 def test_the_machine_keys_follow_the_chosen_machines(
     tmp_path: Path, qtbot: QtBot, monkeypatch: pytest.MonkeyPatch
 ) -> None:

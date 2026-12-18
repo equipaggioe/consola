@@ -344,7 +344,8 @@ def runner_button(jobs: runner_status.SystemJobs) -> _RunnerButton:
     from app.services.tasks.runners import MACHINE_LABELS
 
     name = QCoreApplication.translate("canone", canone.SYSTEM_NAMES[jobs.system])
-    total = len(jobs.own) + len(jobs.github)
+    count = sum(jobs.own.values())
+    total = count + sum(jobs.github.values())
     again = QCoreApplication.translate("WorkspaceStatusBar", "Clic para actualizar.")
     lines: list[str] = []
     if not jobs.own:
@@ -362,7 +363,7 @@ def runner_button(jobs: runner_status.SystemJobs) -> _RunnerButton:
             if place
             else QCoreApplication.translate("WorkspaceStatusBar", "Sin máquina")
         )
-        text = f"{name}: {where} {len(jobs.own)}/{total}"
+        text = f"{name}: {where} {count}/{total}"
         led, said = _runner_led(jobs)
         color = Colors.ON_SURFACE_VARIANT if place else Colors.WARNING
         machine = (
@@ -375,7 +376,7 @@ def runner_button(jobs: runner_status.SystemJobs) -> _RunnerButton:
         lines.append(
             QCoreApplication.translate(
                 "WorkspaceStatusBar", "{0}: {1} de {2} jobs en el runner propio. Máquina: {3}."
-            ).format(name, len(jobs.own), total, machine)
+            ).format(name, count, total, machine)
         )
         runner = jobs.runner.get("name", "") if jobs.runner else ""
         lines.append(f"{runner}: {said}" if runner else said[:1].upper() + said[1:] + ".")
