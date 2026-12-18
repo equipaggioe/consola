@@ -21,6 +21,7 @@ from app.services import (
     process,
     shots,
     ssh,
+    tailor,
     targets,
     toolchain,
     vps,
@@ -223,6 +224,15 @@ EMULATOR_LOGS = "emulator_logs"  # the emulators' logs, the latest first
 VPS_SERVICES = "vps_services"  # systemd services existing on the VPS
 BACKUP_FILES = "backup_files"  # backups of this repo already saved
 RELEASES = "releases"  # the repo's signed releases on GitHub
+# The executable made to measure (`services/tailor.py`): the tags that
+# can be built, the systems, the functions that go or not, those
+# written, and the file it is left as
+TAILOR_VERSIONS = "tailor_versions"
+TAILOR_SYSTEMS = "tailor_systems"
+TAILOR_BOXES = "tailor_boxes"
+TAILOR_TEXTS = "tailor_texts"
+TAILOR_NAME = "tailor_name"
+_TAILOR = (TAILOR_VERSIONS, TAILOR_SYSTEMS, TAILOR_BOXES, TAILOR_TEXTS, TAILOR_NAME)
 # the latest compactions of the repo's Claude Code conversations
 CLAUDE_COMPACTIONS = "claude_compactions"
 # what the repo's camera says it captures: its apps, themes and
@@ -352,6 +362,8 @@ def queried_values(
         return _backup_files(config, root)
     if source == RELEASES:
         return _releases(root)
+    if source in _TAILOR:
+        return _tailor(source, root)
     if source == CLAUDE_COMPACTIONS:
         return _claude_compactions(root)
     if source in _SHOTS_AXES:
@@ -502,6 +514,28 @@ def _releases(root: Path | str | None) -> tuple[list[str], dict[str, str]]:
         [r["tag_name"] for r in signed],
         {r["tag_name"]: f"{r['tag_name']}  ({r['published_at'][:10]})" for r in signed},
     )
+
+
+def _tailor(source: str, root: Path | str | None) -> tuple[list[str], dict[str, str]]:
+    """Return what the catalog of the executable made to measure says.
+
+    From the catalog on disk, and the tags from git: the build checks
+    the options against the catalog of the tag it builds
+    (`tasks/tailored.py`).
+    """
+    if not root:
+        return [], {}
+    if source == TAILOR_VERSIONS:
+        return tailor.versions(root), {}
+    functions = tailor.catalog(root)
+    systems = tailor.systems(functions)
+    if source == TAILOR_SYSTEMS:
+        return systems, {s: tailor.SYSTEM_LABELS.get(s, s) for s in systems}
+    if source == TAILOR_BOXES:
+        return tailor.kind_of(functions, tailor.CHECKBOX)
+    if source == TAILOR_TEXTS:
+        return tailor.kind_of(functions, tailor.TEXT)
+    return [tailor.default_name(root, systems[0] if systems else "")], {}
 
 
 def _runner_jobs(root: Path | str | None, workflow: str) -> tuple[list[str], dict[str, str]]:
@@ -1461,6 +1495,66 @@ def load_catalog() -> None:
                 _semver_axis(),
             ],
             steps=BUILD_BINARY_STEPS,
+            stub=True,
+        )
+    )
+    # An executable with the functions chosen, built by the repo's CI:
+    # Consola knows none, it draws those of the piece's `funciones.toml`
+    # (`services/tailor.py`, 17_builds_y_artefactos.md).
+    registry.register(
+        Capability(
+            id="build_tailored",
+            tools=("git", "gh"),
+            name=QT_TRANSLATE_NOOP("catalog", "Construir ejecutable"),
+            group=QT_TRANSLATE_NOOP("catalog", "Compilar"),
+            kind="once",
+            icon="🧩",
+            description=QT_TRANSLATE_NOOP(
+                "catalog",
+                "Construye en GitHub un ejecutable con las funciones elegidas y lo baja "
+                "a una carpeta.",
+            ),
+            requires_repo=targets.TAILORED,
+            axes=[
+                AxisDef(
+                    "version",
+                    [],
+                    "pick",
+                    label=QT_TRANSLATE_NOOP("catalog", "Versión"),
+                    source=TAILOR_VERSIONS,
+                ),
+                AxisDef(
+                    "system",
+                    [],
+                    "scope",
+                    label=QT_TRANSLATE_NOOP("catalog", "Sistema"),
+                    source=TAILOR_SYSTEMS,
+                ),
+                AxisDef(
+                    "functions",
+                    [],
+                    "checks",
+                    select="many",
+                    label=QT_TRANSLATE_NOOP("catalog", "Funciones"),
+                    source=TAILOR_BOXES,
+                    # Unchecking all is an executable with none.
+                    allow_empty=True,
+                ),
+                AxisDef("texts", [], "fields", source=TAILOR_TEXTS, allow_empty=True),
+                AxisDef(
+                    "name",
+                    [],
+                    "field",
+                    label=QT_TRANSLATE_NOOP("catalog", "Nombre del archivo"),
+                    source=TAILOR_NAME,
+                ),
+                AxisDef(
+                    "folder",
+                    [str(Path.home() / "Downloads")],
+                    "field",
+                    label=QT_TRANSLATE_NOOP("catalog", "Carpeta de salida"),
+                ),
+            ],
             stub=True,
         )
     )

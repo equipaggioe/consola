@@ -42,6 +42,7 @@ Hoy están vinculadas todas. `dev_env` no se vincula: declara `stub=False` a man
 | `scope` / `buttons` / `menu` | Segmentado | `select='one'`: pedir dos es un absurdo (start + stop) |
 | `field` | Campo de texto | El valor se escribe: una ruta, un puerto, una URL. `values[0]` es el default, que el campo vacío muestra como marca de agua y con el que corre ([12](12_interfaz.md) §5) |
 | `pick` | Lista larga con búsqueda | Catálogo cerrado de cientos de valores: dispositivos, system images, AVD |
+| `fields` | Un campo de texto por valor, con la etiqueta del valor | Los valores los declara el repo y se consultan (`source=`): los textos de «Construir ejecutable», como «Sitio fijo» ([17](17_builds_y_artefactos.md) §9). La función recibe `{valor: texto}`, y lo escrito se guarda bajo el eje en el balde `fields` |
 
 Modificadores que resuelven casos concretos:
 
@@ -55,6 +56,7 @@ Modificadores que resuelven casos concretos:
 | `under` | Una casilla va en la sección de ese eje de opciones, bajo sus opciones, y no en «Opciones»: «Borrar distro» bajo «Linux» |
 | `enabled_if` | Una casilla se habilita solo si lo dice una comprobación de `catalog.box_check`, que el panel corre en un hilo (`BoxCheck`) con las demás opciones elegidas y vuelve a correr cuando cambian; si no, queda desmarcada y su tooltip dice por qué: «Borrar distro» cuando la distro existe y Linux está en otra máquina o en ninguna, y «Preparar de nuevo» cuando un sistema sigue en su máquina. Mientras pregunta, y cada vez que cambian las demás opciones, la casilla queda desmarcada. Se vuelve a preguntar también cuando el panel relee lo consultado: después de correr, las máquinas son otras. El hilo no es hijo del panel y vive hasta terminar: cerrar la pestaña mientras pregunta no destruye un hilo que corre, cosa que Qt corta cerrando el proceso |
 | `required` | Solo en `field`: vacío **no** es una elección (la URL a clonar) |
+| `source` en un `field` | El default del campo se consulta: su `values[0]` llega con lo consultado y se muestra como marca de agua. Vacío, la función recibe vacío y calcula el mismo default: «Nombre del archivo» de «Construir ejecutable» es el nombre del repo |
 | `default_from` | Solo en `field`: `(eje, valor → default)`. El default del campo sigue al valor elegido en ese eje y se muestra como marca de agua, en el tono tenue de los defaults de la configuración (`EnvRow`): el campo queda vacío y, vacío, la función toma ese default. Lo que el usuario escribió se queda. «Carpeta» de «Crear esqueleto» sigue al «Tipo» (`canone.SKELETON_FOLDERS`) |
 | `cast='int'` | El campo devuelve texto y la función hace aritmética |
 | `combine` + `truthy` | Un booleano: una sola casilla, sin etiqueta encima, cuyo texto lo dice todo, como «Reemplazar los que ya tienen valor» (`AxisDef.is_box`). Un booleano nunca es un segmentado de dos valores, y `truthy` va solo así ([ADR-0099](../adr/0099-un-booleano-es-una-sola-casilla.md)); `tests/test_boxes.py` lo comprueba en todo el catálogo. Arranca sin marcar, o marcada con `default` igual a su valor. Se declara con `catalog._box` |
@@ -90,7 +92,7 @@ Un `Step` es una casilla de una compuesta, y su `id` es el nombre del booleano d
 {'capability_id', 'project',
  'variants': {eje: [valores]},     # casillas
  'options':  {eje: valor|[valores]},# excluyentes
- 'fields':   {eje: texto},          # escritos
+ 'fields':   {eje: texto | {valor: texto}},  # escritos
  'picks':    {eje: valor},          # listas largas
  'steps':    [ids marcados],
  'missing_env': [claves]}

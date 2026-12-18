@@ -87,3 +87,32 @@ Con Qt copia `plantilla/qt/` de `CANONE_DIR`, con `theme.py` en `src/app/` y el 
 Con Flet copia `plantilla/flet/`, con `theme.py` en `src/`, el nombre del repo en lugar de `PRODUCTO` y la carpeta en lugar de `PIEZA`, también en la ruta del catálogo `.po`. Con `DOMAIN` en la configuración del repo, el `bundle_id` es ese dominio al revés seguido de la carpeta, con `_` en lugar de cada guion. Después, como con Qt: el `.gitignore`, el icono provisional en `src/assets/`, `scripts/tokens.py`, `uv lock`, `uv sync --locked`, `datamodel-codegen` si hay servidor, `pybabel compile` de los catálogos y `ruff format`. Avisa los datos que la plantilla deja para el producto y siguen sin llenar: `EMPRESA`, `EQUIPO`, `PERFIL` y, sin `DOMAIN`, `DOMINIO-INVERSO`.
 
 Con Flutter corre `flutter create` para Android e iOS, con la carpeta como nombre del paquete (con `_` en lugar de cada guion) y, con `DOMAIN`, ese dominio al revés como organización; sin él queda `com.example` y lo avisa. Borra la prueba del contador y el `README.md` que deja `flutter create`, copia encima `plantilla/flutter/`, con el bundle id de iOS que escribió `flutter create` en `ios/ExportOptions.plist`, y el `gradle-wrapper.properties` de `plantilla/android/`, y corre `scripts/tokens.py`, que genera `lib/ui/core/themes/colors.dart`. Después hace lo que hace el CI antes de analizar: `flutter pub get`, `swagger_parser` si hay servidor, `build_runner`, `flutter gen-l10n` y `dart format`. Avisa que `EQUIPO` y `PERFIL`, de `ios/ExportOptions.plist`, son del producto.
+
+## 9. Ejecutable a medida
+
+«Construir ejecutable» (`build_tailored`) construye en GitHub un ejecutable con las funciones que se eligen en el panel y lo baja a una carpeta ([plan](../planes/ejecutables-a-medida.md)). Consola no conoce ninguna función: las lee del repo (`services/tailor.py`). El botón existe en un repo con una carpeta de primer nivel que tenga `funciones.toml` (`targets.TAILORED`), y con dos corta.
+
+El contrato con el repo lo documenta Consola mientras lo use uno solo, percorso; su lado está en `docs/arquitectura/desktop/03_ejecucion.md` de percorso.
+
+| Parte | Qué es |
+|---|---|
+| `<pieza>/funciones.toml` | Una tabla por función: `name` (lo que muestra Consola), `kind` (`checkbox` o `text`), `number` (potencia de 2, solo en `checkbox`) y `systems` (dónde se ofrece). Lo demás es del repo |
+| `<pieza>-build.yml` | Workflow con `workflow_dispatch` y tres entradas: `ref` (un tag `v*`), `system` y `options` |
+| `options` | Objeto JSON con una clave por función que el catálogo del tag ofrece en ese sistema, ni más ni menos: `true` o `false` en un `checkbox`, el texto en un `text` |
+| Artefacto `<pieza>-<sistema>` | Lo deja la corrida, con un solo archivo: el ejecutable |
+| Código de «Acerca de» | La suma, en hexadecimal de dos dígitos, de los `number` de las casillas que quedaron fuera |
+
+| Eje | De dónde sale |
+|---|---|
+| «Versión» | Los tags `v*` cuyo árbol tiene `<pieza>/funciones.toml`, el más nuevo primero |
+| «Sistema» | Los `systems` del catálogo. Con uno solo no se dibuja y lo dice «Deducido» |
+| «Funciones» | Una casilla por `checkbox`, con su `name`, todas marcadas al empezar |
+| Un campo por `text` | Con su `name`: «Sitio fijo» (`expand='fields'`, [10](10_catalogo_de_capacidades.md) §3) |
+| «Nombre del archivo» | Vacío, el del repo, con `.exe` en Windows: `percorso.exe` |
+| «Carpeta de salida» | Vacía, `Downloads` de la cuenta |
+
+El panel dibuja el catálogo del disco, pero la corrida arma las opciones con el del tag, que es contra el que comprueba el workflow: una casilla que el tag no ofrece en ese sistema y se desmarcó, o un texto escrito que no ofrece, no cambia el ejecutable y se avisa; una casilla del tag que el disco ya no tiene va marcada.
+
+Para saber cuál es su corrida, lista con `gh run list` las de `workflow_dispatch` de ese workflow antes de dispararlo, y después espera la que no estaba. La sigue como «Publicar versión» a `release.yml` (`vps_release.follow_run`); si no termina bien, muestra los pasos fallidos y corta. Baja el artefacto con `gh run download` a una carpeta temporal y copia su archivo a la de salida; si ya hay uno con ese nombre, lo reemplaza y lo avisa. Al final dice el código que mostrará «Acerca de».
+
+Un tag con `funciones.toml` puede no construir: en percorso, `v0.1.6` lo tiene y su `tailor.py` falla con las rutas de Windows; el primero que construye es `v0.1.7`. El workflow lo dice al fallar.

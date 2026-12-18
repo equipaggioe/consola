@@ -178,6 +178,10 @@ class ParamsPanel(QWidget):
         # (`services/registry.py::Facet`); its value is still the whole
         # id, so it travels in the payload's same `picks` bucket.
         self._fields: dict[str, QLineEdit | QPlainTextEdit] = {}
+        # axis -> value -> its field, and where they go: the fields the
+        # repo declares (`expand='fields'`), one per value.
+        self._field_groups: dict[str, dict[str, QLineEdit]] = {}
+        self._field_group_layouts: dict[str, QVBoxLayout] = {}
         self._picks: dict[str, QComboBox] = {}
         self._facets: dict[str, dict[str, QComboBox]] = {}
         # axis -> where its checkboxes go
@@ -292,6 +296,11 @@ class ParamsPanel(QWidget):
                     self._fill_multi(axis)
                 elif axis.name in self._option_layouts:
                     self._fill_options(axis)
+                elif axis.name in self._field_group_layouts:
+                    self._fill_field_group(axis)
+                elif isinstance(field := self._fields.get(axis.name), QLineEdit):
+                    # A field whose default is asked: the repo's name.
+                    field.setPlaceholderText(axis.values[0] if axis.values else "")
             self._fill_live(resolved.get(LIVE, ([], {})), resolved[ERRORS].get(LIVE, ""))
             self._fill_preview(resolved.get(PREVIEW, ([], [])), resolved[ERRORS].get(PREVIEW, ""))
         finally:
@@ -381,7 +390,7 @@ class ParamsPanel(QWidget):
 
         # The written fields go last, under the choices: «Otra IP» reads
         # below the option that asks for it.
-        fields = self.capability.field_axes
+        fields = [a for a in self.capability.axes if a.expand in ("field", "fields")]
         if fields:
             lay.addWidget(self._build_fields(fields))
             self._link_field_defaults()
@@ -750,6 +759,15 @@ class ParamsPanel(QWidget):
         lay.setSpacing(9)
 
         for axis in axes:
+            if axis.expand == "fields":
+                group = QVBoxLayout()
+                group.setContentsMargins(0, 0, 0, 0)
+                group.setSpacing(9)
+                self._field_group_layouts[axis.name] = group
+                self._field_groups[axis.name] = {}
+                self._fill_field_group(axis)
+                lay.addLayout(group)
+                continue
             # `values[0]` is the default: a watermark of the empty
             # field, in the dim tone of the defaults of the settings
             # (`EnvRow`), and empty, the function takes it
@@ -783,6 +801,42 @@ class ParamsPanel(QWidget):
             self._fields[axis.name] = field
             lay.addLayout(self._labeled(axis.display, field, top=axis.multiline))
         return box
+
+    def _fill_field_group(self, axis: AxisDef) -> None:
+        """Recreate the fields the repo declares, keeping their text.
+
+        One per value, under its label: «Sitio fijo», not `site`.
+        Empty, the function gets an empty text.
+        """
+        group = self._field_group_layouts.get(axis.name)
+        if group is None:
+            return
+        written = self.field_group_value(axis.name)
+        while group.count():
+            item = group.takeAt(0)
+            row = item.widget() if item is not None else None
+            if row is not None:
+                row.deleteLater()
+        self._field_groups[axis.name] = {}
+        for value in axis.values:
+            field = QLineEdit(written.get(value, ""))
+            field.setFixedHeight(Metrics.FIELD)
+            field.setToolTip(value if axis.text_of(value) != value else "")
+            field.textChanged.connect(self._refresh_summary)
+            self._dress_field(field)
+            self._field_groups[axis.name][value] = field
+            row = QWidget()
+            row_layout = self._labeled(axis.text_of(value), field)
+            row_layout.setContentsMargins(0, 0, 0, 0)
+            row.setLayout(row_layout)
+            group.addWidget(row)
+
+    def field_group_value(self, axis_name: str) -> dict[str, str]:
+        """Return what is written in each field of a group, by value."""
+        return {
+            value: field.text().strip()
+            for value, field in self._field_groups.get(axis_name, {}).items()
+        }
 
     def _link_field_defaults(self) -> None:
         """Make each field whose default follows an option follow it."""
@@ -1354,7 +1408,12 @@ class ParamsPanel(QWidget):
                 name: self._option_payload(name) for name in self._options if name in remembered
             },
             "fields": {
-                name: self.field_value(name) for name in self._fields if name in remembered
+                **{name: self.field_value(name) for name in self._fields if name in remembered},
+                **{
+                    name: self.field_group_value(name)
+                    for name in self._field_groups
+                    if name in remembered
+                },
             },
             "picks": {name: self.pick_value(name) for name in self._pick_names()},
         }
@@ -1443,8 +1502,15 @@ class ParamsPanel(QWidget):
                 # the default); a new axis is not. The default saved
                 # when it was written in the field goes back to the
                 # watermark.
+                # A default still being asked (the repo's name) has no
+                # value yet.
                 default = next(
-                    (a.values[0] for a in self.capability.field_axes if a.name == axis_name), ""
+                    (
+                        a.values[0]
+                        for a in self.capability.field_axes
+                        if a.name == axis_name and a.values
+                    ),
+                    "",
                 )
                 if saved is not None and default and saved.strip() == default:
                     saved = ""
@@ -1453,6 +1519,13 @@ class ParamsPanel(QWidget):
                         field.setPlainText(saved)
                     else:
                         field.setText(saved)
+            for axis_name, group in self._field_groups.items():
+                written = fields.get(axis_name)
+                if not isinstance(written, dict):
+                    continue
+                for value, line in group.items():
+                    if value in written:
+                        line.setText(written[value])
         finally:
             self._restoring = previous
 
@@ -1468,7 +1541,7 @@ class ParamsPanel(QWidget):
         for axis in self.capability.axes:
             if not (axis.is_queried and not axis.values):
                 continue
-            for bucket in ("variants", "picks"):
+            for bucket in ("variants", "picks", "fields"):
                 previous = saved.get(bucket) or {}
                 if axis.name in previous:
                     state[bucket][axis.name] = previous[axis.name]
@@ -1486,7 +1559,10 @@ class ParamsPanel(QWidget):
             "variants": {name: self.selection(name) for name in self._checks},
             "steps": [s.id for s in self.active_steps()],
             "options": {name: self._option_payload(name) for name in self._options},
-            "fields": {name: self.field_value(name) for name in self._fields},
+            "fields": {
+                **{name: self.field_value(name) for name in self._fields},
+                **{name: self.field_group_value(name) for name in self._field_groups},
+            },
             "picks": {name: self.pick_value(name) for name in self._pick_names()},
             "missing_env": self._missing_keys(),
         }
@@ -1521,6 +1597,9 @@ class ParamsPanel(QWidget):
                 button.setFont(theme.font(Fonts.SIZE_SM))
         for field in self._fields.values():
             self._dress_field(field)
+        for group in self._field_groups.values():
+            for line in group.values():
+                self._dress_field(line)
         combos = list(self._picks.values())
         combos += [c for facets in self._facets.values() for c in facets.values()]
         for combo in combos:

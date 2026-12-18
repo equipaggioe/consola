@@ -10,6 +10,7 @@ from typing import Any
 
 from PySide6.QtCore import QCoreApplication
 
+from app.services import tailor
 from app.services.errors import TaskError
 from app.services.files import read_text
 
@@ -54,6 +55,9 @@ MOBILE_APP = (FLUTTER_APP, FLET_APP)
 # version its schema does not have «generar migración» turned off: it
 # does not have it.
 MIGRATIONS = "migrations"
+# A piece declares the functions of an executable made to measure
+# (`services/tailor.py`): without it there is nothing to build.
+TAILORED = "tailored"
 
 IGNORED = {
     "node_modules",
@@ -315,4 +319,7 @@ def has_migrations(root: Path) -> bool:
 
 def features(root: Path) -> frozenset[str]:
     """Return the features this repo has, for what requires them."""
-    return frozenset({MIGRATIONS} if has_migrations(root) else ())
+    found = {MIGRATIONS} if has_migrations(root) else set()
+    if _shared(("tailored", str(root)), lambda: bool(tailor.pieces(root))):
+        found.add(TAILORED)
+    return frozenset(found)

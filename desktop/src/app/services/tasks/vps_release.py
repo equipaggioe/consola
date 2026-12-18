@@ -173,14 +173,15 @@ def _run_id(ctx: TaskContext, gh: list[str], repo: str, tag: str) -> str:
     )
 
 
-def _watch(ctx: TaskContext, repo: str, tag: str) -> None:
-    """Wait for `release.yml`, and stop if it does not end well."""
-    gh = _gh()
-    run = _run_id(ctx, gh, repo, tag)
+def follow_run(ctx: TaskContext, gh: list[str], repo: str, run: str, workflow: str) -> str:
+    """Log the state of a run until it ends, and return its conclusion.
+
+    Ending badly, it logs the steps that failed.
+    """
     ctx.info(
         QCoreApplication.translate(
             "vps_release", "{0} corre en https://github.com/{1}/actions/runs/{2}"
-        ).format(WORKFLOW, repo, run)
+        ).format(workflow, repo, run)
     )
     seen = ""
     while True:
@@ -192,17 +193,25 @@ def _watch(ctx: TaskContext, repo: str, tag: str) -> None:
         )
         if state["status"] != seen:
             seen = state["status"]
-            ctx.info(f"{WORKFLOW}: {seen}")
+            ctx.info(f"{workflow}: {seen}")
         if seen == "completed":
             break
         ctx.wait_cancelled(_POLL)
         ctx.raise_if_cancelled()
     if state["conclusion"] != "success":
         ctx.run([*gh, "run", "view", run, "--repo", repo, "--log-failed"], check=False)
+    return str(state["conclusion"])
+
+
+def _watch(ctx: TaskContext, repo: str, tag: str) -> None:
+    """Wait for `release.yml`, and stop if it does not end well."""
+    gh = _gh()
+    conclusion = follow_run(ctx, gh, repo, _run_id(ctx, gh, repo, tag), WORKFLOW)
+    if conclusion != "success":
         raise TaskError(
             QCoreApplication.translate(
                 "vps_release", "{0} terminó en {1}: {2} no se publicó."
-            ).format(WORKFLOW, state["conclusion"], tag)
+            ).format(WORKFLOW, conclusion, tag)
         )
 
 

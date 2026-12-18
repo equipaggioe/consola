@@ -1,10 +1,9 @@
 # Plan: builder de ejecutables a medida
 
-> **Estado (verificado 2026-12-16).** Nada construido. El primer repositorio que lo usa es
-> percorso, cuyo plan `docs/planes/ejecutables-a-medida.md` define el catálogo de funciones y el
-> workflow que compila. Hoy Consola tiene `build_binary` (PyInstaller, en esta máquina;
-> [17](../arquitectura/17_builds_y_artefactos.md)), que no sirve aquí: canone pide empaquetar con
-> `pyside6-deploy` en CI, y Linux y macOS solo se compilan en su propio sistema.
+> **Estado (verificado 2026-12-17).** Fases 1 y 2 construidas: «Construir ejecutable»
+> (`build_tailored`), que documenta [17](../arquitectura/17_builds_y_artefactos.md) §9 con el
+> contrato. Falta la fase 3, «Leer código». El lado de percorso está en su
+> `docs/arquitectura/desktop/03_ejecucion.md` y sus ADR-0042 y ADR-0043.
 >
 > Las decisiones con fecha son del usuario. Las marcadas *(propuesta)* no están confirmadas.
 
@@ -62,8 +61,8 @@ de sus funciones desactivadas, y cada número sale del catálogo del repositorio
 
 ## Fases
 
-1. Leer el catálogo y dibujar el formulario.
-2. Disparar, seguir y bajar.
+1. Leer el catálogo y dibujar el formulario. Hecha.
+2. Disparar, seguir y bajar. Hecha.
 3. «Leer código».
 
 ## Cómo llega el exe al cliente

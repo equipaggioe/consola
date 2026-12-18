@@ -320,6 +320,46 @@ DOCS: dict[str, CommandDoc] = {
         ],
     ),
     # --- Images ---
+    "build_tailored": CommandDoc(
+        summary=QT_TRANSLATE_NOOP(
+            "command_docs",
+            "Construye en GitHub un ejecutable con las funciones elegidas, con el workflow "
+            "<pieza>-build.yml del repo, y lo baja a la carpeta de salida. Las funciones son "
+            "las de <pieza>/funciones.toml.",
+        ),
+        steps=[
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Lee <pieza>/funciones.toml del disco y, con git show, el de la versión elegida.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Arma las opciones: una por función que la versión ofrece en el sistema, "
+                "true o false si es una casilla y el texto escrito si es un campo. Avisa de "
+                "lo elegido que la versión no ofrece.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Lista con gh run list las corridas de <pieza>-build.yml y la dispara con gh "
+                "workflow run -f ref=<tag> -f system=<sistema> -f options=<JSON>.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Espera la corrida nueva y la sigue con gh run view hasta que termina; si falla, "
+                "muestra los pasos fallidos y corta.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Baja el artefacto <pieza>-<sistema> con gh run download y deja su archivo en "
+                "la carpeta de salida con el nombre elegido, o el del repo.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Dice el código que muestra «Acerca de»: la suma, en hexadecimal, de los "
+                "números de las funciones que quedaron fuera.",
+            ),
+        ],
+    ),
     "generate_icons": CommandDoc(
         summary=QT_TRANSLATE_NOOP(
             "command_docs",

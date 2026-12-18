@@ -21,6 +21,7 @@ from app.services.tasks import (
     images,
     launchers,
     runners,
+    tailored,
     testing,
     utils,
     vps_ops,
@@ -32,6 +33,7 @@ from app.services.tasks import (
 MODULES = (
     launchers,
     builders,
+    tailored,
     images,
     emulators,
     git,
@@ -59,6 +61,7 @@ __all__ = [
     "images",
     "launchers",
     "runners",
+    "tailored",
     "testing",
     "utils",
     "vps_ops",

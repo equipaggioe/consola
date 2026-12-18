@@ -64,6 +64,9 @@ class AxisDef:
     name: str
     values: list[str]
     # 'checks' | 'buttons' | 'menu' | 'field' | 'scope' | 'pick'
+    # | 'fields': one written field per value, under its label, and the
+    # function gets value -> text. The values are the repo's, asked
+    # (`source`): the texts of the executable made to measure.
     expand: str
     danger: set[str] = field(default_factory=set)
     label: str = ""
@@ -351,6 +354,12 @@ class AxisDef:
             return QCoreApplication.translate("AxisDef", "compactado en este repo")
         if self.source.startswith("releases"):
             return QCoreApplication.translate("AxisDef", "firmado en GitHub")
+        # The tags are versions of the repo, but only those whose piece
+        # has its catalog can be built.
+        if self.source.startswith("tailor_versions"):
+            return QCoreApplication.translate("AxisDef", "con funciones.toml")
+        if self.source.startswith("tailor"):
+            return QCoreApplication.translate("AxisDef", "en funciones.toml")
         return QCoreApplication.translate("AxisDef", "en esta máquina")
 
     @property
@@ -510,7 +519,9 @@ class Capability:
         value is written (an install path, an API level) instead of
         chosen from a closed list.
         """
-        return [a for a in self.axes if not a.is_multi and a.expand not in ("field", "pick")]
+        return [
+            a for a in self.axes if not a.is_multi and a.expand not in ("field", "fields", "pick")
+        ]
 
     @property
     def field_axes(self) -> list[AxisDef]:
@@ -578,6 +589,9 @@ class Capability:
         the written, `picks` the long lists), so one has to know which
         each axis fell in, which is what its `expand` and `select` say.
         """
+        if axis.expand == "fields":
+            written = (payload.get("fields") or {}).get(axis.name)
+            return dict(written) if isinstance(written, dict) else {}
         if axis.expand == "field":
             # Empty is the default, `values[0]`, which the field shows
             # as a watermark (12_interfaz.md, §5).
