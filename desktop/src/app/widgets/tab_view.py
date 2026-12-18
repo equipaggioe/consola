@@ -13,6 +13,7 @@ column's (`widgets/accordion_section.py`).
 from __future__ import annotations
 
 from collections.abc import Callable
+from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -223,7 +224,8 @@ class TabView(QWidget):
         """Put a section in the splitter, with its fold and its menu."""
         self._split.insertWidget(index, section)
         self._split.setStretchFactor(index, 1)
-        section.toggled.connect(self.fit_sections)
+        section.expanded_changed.connect(self.fit_sections)
+        section.may_fold = partial(self._another_open, section)
         header = section.header
         header.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
 
@@ -231,6 +233,17 @@ class TabView(QWidget):
             self._show_sections_menu(header.mapToGlobal(pos))
 
         header.customContextMenuRequested.connect(on_menu)
+
+    def _another_open(self, section: AccordionSection) -> bool:
+        """Return whether a section other than this one shows open.
+
+        The open sections share the whole height: the only open one does
+        not fold, or the space would be left empty.
+        """
+        return any(
+            s is not section and not s.isHidden() and s.is_expanded()
+            for _sid, s, _has in self._sections()
+        )
 
     def _sections(self) -> list[tuple[str, AccordionSection, bool]]:
         """Return each section, its id and whether it has content."""
@@ -265,7 +278,8 @@ class TabView(QWidget):
         A section shows if it has something and the Ver menu does not
         hide it. A folded one keeps only its header; the open ones split
         the rest in equal parts, which the bars then change by hand.
-        With all folded, the stretch below takes the rest.
+        One always stays open; with none showing, the stretch below
+        takes the rest.
         """
         hidden = section_visibility.hidden_sections()
         shown = []
@@ -273,6 +287,11 @@ class TabView(QWidget):
             section.setVisible(has and sid not in hidden)
             if not section.isHidden():
                 shown.append(section)
+        if shown and not any(s.is_expanded() for s in shown):
+            # Hidden from Ver, or saved folded: the last one opens,
+            # without saving it.
+            shown[-1].set_expanded(True, announce=False)
+            return  # it fits again on `expanded_changed`
         for section in shown:
             folded = section.header.HEIGHT
             section.setMaximumHeight(_NO_MAXIMUM if section.is_expanded() else folded)

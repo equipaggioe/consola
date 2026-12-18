@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import override
 
 from PySide6.QtCore import QObject, QRectF, Qt, Signal, Slot
@@ -134,9 +135,17 @@ class AccordionSection(QWidget):
     the column that holds the sections is the one that scrolls
     (`TabPanel.right_scroll`), so no section scrolls on its own. Closed,
     only the header shows.
+
+    Its column keeps the space below the headers filled: the last open
+    section takes what is left, and the folded ones below it go to the
+    bottom. `may_fold` says whether a click may fold it: no, when it is
+    the only one open.
     """
 
+    # The user opened or folded it.
     toggled = Signal(bool)
+    # It opened or folded, by the user or by the app.
+    expanded_changed = Signal(bool)
 
     def __init__(
         self, title: str, body: QWidget, expanded: bool = True, parent: QWidget | None = None
@@ -144,6 +153,7 @@ class AccordionSection(QWidget):
         """Build the section around its body."""
         super().__init__(parent)
         self.body = body
+        self.may_fold: Callable[[], bool] = lambda: True
 
         root = QVBoxLayout(self)
         root.setContentsMargins(0, 0, 0, 0)
@@ -177,12 +187,15 @@ class AccordionSection(QWidget):
         changed.expanded = True  # pyrefly: ignore[bad-assignment]
         changed.collapsed = True  # pyrefly: ignore[bad-assignment]
         QAccessible.updateAccessibility(QAccessibleStateChangeEvent(self.header, changed))
+        self.expanded_changed.emit(value)
         if announce:
             self.toggled.emit(value)
 
     @Slot()
     def toggle(self) -> None:
-        """Flip open and closed."""
+        """Flip open and closed, unless it may not fold now."""
+        if self._expanded and not self.may_fold():
+            return
         self.set_expanded(not self._expanded)
 
     def set_summary(self, text: str, detail: str = "", warn: bool = False) -> None:

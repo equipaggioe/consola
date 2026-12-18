@@ -74,6 +74,18 @@ def test_space_and_enter_fold_a_section(qtbot: QtBot) -> None:
     assert interface.state().expanded
 
 
+def test_the_only_open_section_does_not_fold(qtbot: QtBot) -> None:
+    """A click does not fold a section its column keeps open."""
+    section = AccordionSection("Consola", QWidget(), expanded=True)
+    qtbot.addWidget(section)
+    section.may_fold = lambda: False
+    QTest.keyClick(section.header, Qt.Key.Key_Space)
+    assert section.is_expanded()
+    section.may_fold = lambda: True
+    QTest.keyClick(section.header, Qt.Key.Key_Space)
+    assert not section.is_expanded()
+
+
 class _Bar(ReorderableBar):
     def __init__(self) -> None:
         super().__init__()

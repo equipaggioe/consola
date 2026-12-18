@@ -191,6 +191,8 @@ La columna no tiene cabecera propia: empieza por la primera sección visible. La
 
 Qué secciones quedan abiertas o plegadas también se guarda, en las dos columnas, como preferencia global (`services/layout_store.py`): se guarda solo lo que el usuario abre o pliega. Sin nada guardado, «Acción» y «Seguridad» empiezan plegadas y las demás, abiertas. Parámetros se abre igual con cada acción, y el explorador, con «Explorar base».
 
+Ninguna columna deja un espacio vacío debajo de sus cabeceras. En la derecha, lo que sobra del alto va justo debajo de la última sección abierta, que tiene el mismo fondo, y las plegadas que siguen bajan al fondo de la columna: plegar la de abajo la lleva hacia abajo y deja más alta a la última abierta (`TabPanel._fit_column`). En la izquierda, las abiertas se reparten todo el alto. En las dos, la única sección abierta no se pliega: su clic, Espacio o Enter no hace nada (`AccordionSection.may_fold`). Si quedan todas plegadas sin un clic —porque Ver oculta la única abierta o porque así se guardaron—, se abre la última visible, sin guardarlo.
+
 
 En todo campo —de texto, de varias líneas o una lista, cerrada o con búsqueda— el texto y la marca de agua empiezan a 8 px del borde izquierdo (`Metrics.FIELD_PADDING`). Lo pone `Style` para los campos de texto y las listas, y `GrowField` para los de varias líneas: ningún widget fija sus márgenes de texto.
 

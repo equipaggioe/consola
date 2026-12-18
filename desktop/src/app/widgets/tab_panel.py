@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import time
+from functools import partial
 from typing import Any, override
 
 from PySide6.QtCore import (
@@ -40,6 +41,7 @@ from PySide6.QtWidgets import (
     QPushButton,
     QScrollArea,
     QSizePolicy,
+    QSpacerItem,
     QStackedWidget,
     QVBoxLayout,
     QWidget,
@@ -562,6 +564,8 @@ class TabPanel(ReorderableBar):
                 layout_store.set_expanded(s, value)
 
             section.toggled.connect(on_toggled)
+            section.expanded_changed.connect(self._fit_column)
+            section.may_fold = partial(self._another_open, section)
 
         # One scroll for the whole column: an open section shows
         # whole, and a long one is seen by scrolling the column.
@@ -577,8 +581,12 @@ class TabPanel(ReorderableBar):
 
             section.header.customContextMenuRequested.connect(on_section_menu)
             self._column.addWidget(section, 0)
-        # What is left below the last section.
-        self._column.addStretch(1)
+        # What is left of the height, right below the last open section:
+        # it reads as that section's, which has the same background, and
+        # the folded ones below it go to the bottom (`_fit_column`).
+        self._filler = QSpacerItem(0, 0, QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Expanding)
+        self._column.addItem(self._filler)
+        self._column.setStretch(self._column.count() - 1, 1)
         self.right_scroll = _ColumnScroll()
         self.right_scroll.setWidgetResizable(True)
         self.right_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
@@ -1476,6 +1484,7 @@ class TabPanel(ReorderableBar):
         hidden = section_visibility.hidden_sections()
         for section in self._all_sections:
             section.setHidden(self._section_ids[section] in hidden)
+        self._fit_column()
         for view in self._views.values():
             view.fit_sections()
 
@@ -1489,6 +1498,39 @@ class TabPanel(ReorderableBar):
         panel = None if tab is None else self._params.get(tab)
         if panel is not None:
             panel.reload_catalogs()
+
+    def _another_open(self, section: AccordionSection) -> bool:
+        """Return whether a section other than this one shows open.
+
+        The only open section does not fold: the space it fills would be
+        left empty.
+        """
+        return any(
+            s is not section and not s.isHidden() and s.is_expanded() for s in self._all_sections
+        )
+
+    @Slot()
+    def _fit_column(self) -> None:
+        """Put what is left of the height right below the last open one.
+
+        With none open, which happens when the Ver menu hides the only
+        open one or when they were saved folded, the last one showing
+        opens, without saving it.
+        """
+        shown = [s for s in self._all_sections if not s.isHidden()]
+        if shown and not any(s.is_expanded() for s in shown):
+            shown[-1].set_expanded(True, announce=False)
+            return  # it fits again on `expanded_changed`
+        # Out first: while it is in, the sections below it count one
+        # more, and it would go back in one place too low.
+        self._column.removeItem(self._filler)
+        last = max(
+            (self._column.indexOf(s) for s in shown if s.is_expanded()),
+            default=self._column.count() - 1,
+        )
+        self._column.insertItem(last + 1, self._filler)
+        # Only the filler grows: the sections keep their height.
+        self._column.setStretch(last + 1, 1)
 
     def _show_sections_menu(self, global_pos: QPoint) -> None:
         menu = QMenu(self)
