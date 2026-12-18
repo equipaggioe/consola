@@ -14,6 +14,7 @@ from PySide6.QtCore import (
     QRectF,
     QSize,
     Qt,
+    QTimer,
     Signal,
     Slot,
 )
@@ -354,8 +355,12 @@ class TabPanel(ReorderableBar):
     params_changed = Signal()  # some panel saved new parameters
     # a favorite was marked or unmarked from a footer's star
     favorite_changed = Signal()
-    # a button of the Runners group ended: where the jobs run may differ
+    # a button of the Runners group ended, and where the jobs run may
+    # differ; or one that pushed, RUNS_DELAY later: runs may be queued
     runners_changed = Signal()
+    # GitHub takes a moment to queue the runs a push starts
+    # (`Capability.starts_runs`).
+    RUNS_DELAY = 5000  # ms
     machine_changed = (
         Signal()
         # a machine task changed the environment (SDK installed, AVD
@@ -1914,6 +1919,8 @@ class TabPanel(ReorderableBar):
                     self.env_panel.take_written()
             if capability.group == "Runners":
                 self.runners_changed.emit()
+            elif ok and capability.starts_runs:
+                QTimer.singleShot(self.RUNS_DELAY, self.runners_changed.emit)
             if capability.group == "SDKs" and "android" in capability.tools:
                 # The SDK changed: its catalogs of devices and images
                 # are asked again (`services/cache.py`).

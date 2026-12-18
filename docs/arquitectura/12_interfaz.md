@@ -153,9 +153,9 @@ Los menús de acciones son los grupos del catálogo, en el orden en que `service
 | Job | Su apodo | Ejemplo |
 |---|---|---|
 | De las plantillas de canone | El de `canone.JOB_NAMES`, que se traduce. Un job nuevo en las plantillas obliga a agregarlo ahí | `server` → «Servidor» |
-| Que el repo agrega | Su `name:` en el workflow | `draft` de Consola → «Borrador del release» |
+| Que el repo agrega | Su `name:` en el workflow, que exige canone (`repositorio.md`, «CI») | `draft` de Consola → «Borrador del release» |
 
-- Un job sin apodo es un error del repo: se lee por su clave y «Jobs propios» lo avisa en la consola (`canone.unnamed_jobs`).
+- Un job sin apodo es un error del repo, que el job `canone` de su CI ya rechaza: si llega igual, se lee por su clave y «Jobs propios» lo avisa en la consola (`canone.unnamed_jobs`).
 - Sin el workflow a mano, en los repos de la cuenta que no son el abierto, un job propio se lee por su variable.
 - La variable se nombra solo cuando el texto habla de ella: que falta en GitHub, que no vale un runs-on de canone o que no es de ningún job.
 
@@ -254,7 +254,7 @@ Tras los candados y una raya, dónde corren los jobs del repo activo ([ADR-0120]
 | «Actions: 800 libres de 2000 min» | Siempre: lo que queda del mes de lo que incluye el plan de la cuenta, en minutos de Linux ([ADR-0122](../adr/0122-la-barra-dice-los-minutos-libres-de-lo-que-incluye-el-plan.md)). El tooltip da lo incluido y lo libre en USD, los minutos de los repos privados con lo que gastaron, los de los públicos, que no gastan lo incluido, los de este repo y lo que queda a pagar. En color de aviso sin minutos libres o con algo a pagar | Ninguno |
 | «Minutos sin respuesta», en color de aviso | La facturación de GitHub no contesta, como cuando el token de `gh` no tiene el permiso `user`; el tooltip dice el motivo y el comando que lo agrega | Ninguno |
 
-El tooltip lleva la máquina, el nombre y el estado del runner, los jobs de cada lado, por su nombre como en «Jobs propios» ([15](15_vps_y_despliegue.md#7-runners)) y, si el runner es de esta PC y no está conectado, el modo de «Runners de esta PC», que explica por qué. Se pregunta con seis llamadas a `gh`, en un hilo —las variables, los runners y la cola del repo; la cuenta del token con su plan, sus repos con su visibilidad y el detalle de facturación del mes (`users/<login>/settings/billing/usage`)—: al entrar al repo, con un clic en cualquiera de esos botones y al terminar un botón del grupo Runners. Mientras pregunta se lee «Consultando runners», y si `gh` falla, «Runners sin respuesta» en color de aviso, con el motivo en el tooltip. Un repo cuyos workflows no leen ninguna variable `RUNNER_` y la pestaña de la marca no muestran nada.
+El tooltip lleva la máquina, el nombre y el estado del runner, los jobs de cada lado, por su nombre como en «Jobs propios» ([15](15_vps_y_despliegue.md#7-runners)) y, si el runner es de esta PC y no está conectado, el modo de «Runners de esta PC», que explica por qué. Se pregunta con seis llamadas a `gh`, en un hilo —las variables, los runners y la cola del repo; la cuenta del token con su plan, sus repos con su visibilidad y el detalle de facturación del mes (`users/<login>/settings/billing/usage`)—: al entrar al repo, con un clic en cualquiera de esos botones, al terminar un botón del grupo Runners y 5 s después de terminar bien una acción que sube a GitHub, «Publicar versión» o «Force push»: los workflows que lanzan pueden dejar runs en «En cola», y GitHub tarda un momento en encolarlos (`Capability.starts_runs`, `TabPanel.RUNS_DELAY`). Mientras pregunta se lee «Consultando runners», y si `gh` falla, «Runners sin respuesta» en color de aviso, con el motivo en el tooltip. Un repo cuyos workflows no leen ninguna variable `RUNNER_` y la pestaña de la marca no muestran nada.
 
 | Rótulo | Cuándo | Tooltip |
 | :--- | :--- | :--- |

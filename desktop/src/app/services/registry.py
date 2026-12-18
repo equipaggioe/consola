@@ -486,6 +486,10 @@ class Capability:
     # the task writes the repo's `config.env`: at its end the Settings
     # form rereads it, so a later Save does not write back the old value
     writes_config: bool = False
+    # the task pushes to GitHub, which starts the repo's workflows: at
+    # its end the status bar asks the runners again, and the runs that
+    # wait show in «En cola» (`TabPanel.RUNS_DELAY`)
+    starts_runs: bool = False
     # the function takes `dry_run`: the footer shows Simulacro, which
     # runs it with True, and Run with False. It is no parameter of the
     # panel: the button is the only way to ask for it.

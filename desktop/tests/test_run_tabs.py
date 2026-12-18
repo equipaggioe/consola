@@ -12,7 +12,8 @@ from pytestqt.qtbot import QtBot
 from app.api import http
 from app.services import axes_loader
 from app.services.catalog import applicable_ids, load_catalog
-from app.services.registry import registry
+from app.services.errors import TaskError
+from app.services.registry import Capability, registry
 from app.services.tasks import bind_all
 from app.widgets import params_panel
 from app.widgets.tab_panel import TabPanel
@@ -174,3 +175,27 @@ def test_a_narrow_window_still_narrows(workspace: TabPanel, qtbot: QtBot) -> Non
     before = window.minimumSizeHint().width()
     _open_many(workspace, 20)
     assert window.minimumSizeHint().width() == before
+
+
+def test_a_task_that_pushed_asks_the_runners_again(workspace: TabPanel, qtbot: QtBot) -> None:
+    """After a push, the runs it starts may wait in GitHub's queue."""
+
+    def task(ctx: object) -> None:
+        del ctx
+
+    def failing(ctx: object) -> None:
+        raise TaskError("sonda")
+
+    workspace.RUNS_DELAY = 10
+    tab = workspace.tabs[0]
+    asked: list[bool] = []
+    workspace.runners_changed.connect(lambda: asked.append(True))
+    for func in (failing, task):
+        capability = Capability(
+            id="sonda", name="Sonda", group="", kind="once", func=func, starts_runs=True
+        )
+        workspace._run_real(tab, workspace._consoles[tab], capability, {})
+        qtbot.waitUntil(lambda: tab not in workspace._busy, timeout=10000)
+        qtbot.wait(100)
+        # only the one that ended well pushed
+        assert asked == ([True] if func is task else [])
