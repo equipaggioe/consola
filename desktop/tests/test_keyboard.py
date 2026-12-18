@@ -1,26 +1,22 @@
-"""What WCAG asks of the keyboard, of motion and of status messages.
+"""What WCAG asks of the keyboard and of status messages.
 
 The whole window is measured by `test_accessibility.py`; here, each
 piece.
 """
 
-from collections.abc import Iterator
 from pathlib import Path
 from typing import override
 
 import pytest
-from PySide6.QtCore import QAbstractAnimation, QRect, QSettings, Qt
+from PySide6.QtCore import QRect, QSettings, Qt
 from PySide6.QtGui import QAccessible, QAccessibleAnnouncementEvent, QAccessibleEvent
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QWidget
 from pytestqt.qtbot import QtBot
 
-from app.services import motion
 from app.services.announce import announce
 from app.theme import Metrics
 from app.widgets.accordion_section import AccordionSection
-from app.widgets.console_view import ConsoleView
-from app.widgets.led_indicator import LedIndicator
 from app.widgets.reorderable_bar import ReorderableBar
 from app.widgets.reorderable_tab import ReorderableTab
 from app.widgets.window_menu import WindowMenu
@@ -28,41 +24,10 @@ from app.windows.main_window import _lines
 
 
 @pytest.fixture(autouse=True)
-def settings(tmp_path: Path) -> Iterator[None]:
+def settings(tmp_path: Path) -> None:
     """Keep the preferences in a temporary INI, not the user's."""
     QSettings.setDefaultFormat(QSettings.Format.IniFormat)
     QSettings.setPath(QSettings.Format.IniFormat, QSettings.Scope.UserScope, str(tmp_path))
-    yield
-    motion.set_animated(True)
-
-
-def test_animations_off_stops_the_led_and_the_cursor(qtbot: QtBot) -> None:
-    """Unchecking «Animaciones» stops both; checking it starts them."""
-    led = LedIndicator()
-    console = ConsoleView()
-    qtbot.addWidget(led)
-    qtbot.addWidget(console)
-    led.set_state("green")
-    assert led.animation.state() == QAbstractAnimation.State.Running
-    assert console.cursor_timer.isActive()
-
-    motion.set_animated(False)
-    assert led.animation.state() == QAbstractAnimation.State.Stopped
-    assert not console.cursor_timer.isActive()
-    assert "▍" not in console.toPlainText()
-
-    motion.set_animated(True)
-    assert led.animation.state() == QAbstractAnimation.State.Running
-    assert console.cursor_timer.isActive()
-
-
-def test_a_led_born_with_animations_off_does_not_pulse(qtbot: QtBot) -> None:
-    """The preference holds for a LED built after it was saved."""
-    motion.set_animated(False)
-    led = LedIndicator()
-    qtbot.addWidget(led)
-    led.set_state("green")
-    assert led.animation.state() == QAbstractAnimation.State.Stopped
 
 
 def _placed(parent: QWidget, name: str, x: int, y: int, w: int, h: int) -> QWidget:

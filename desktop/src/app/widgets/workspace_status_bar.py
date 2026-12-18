@@ -20,7 +20,6 @@ from PySide6.QtWidgets import (
 
 from app import theme
 from app.services import (
-    motion,
     protection,
     ssh,
     sysinfo,
@@ -520,9 +519,7 @@ class WorkspaceStatusBar(QFrame):
         # answer, the available RAM and, past another line, the space
         # left on each disk, free and total (`services/sysinfo.py`).
         # It asks on entering the tab and on clicking the title, the
-        # RAM or a disk; never by itself. «RAM disponible» and
-        # «Almacenamiento disponible» of Ver hide them
-        # (`services/motion.py`), and with both hidden nothing asks.
+        # RAM or a disk; never by itself.
         self.vps_button = _TextButton()
         self.vps_button.clicked.connect(self.refresh_vps)
         layout.addWidget(self.vps_button)
@@ -542,7 +539,7 @@ class WorkspaceStatusBar(QFrame):
         # Whether the next look at the config asks the VPS even if it
         # is the same: entering the repo asks, saving the config not.
         self._ask = False
-        # off (no repo, or both hidden), none, asking, failed, live
+        # off (no repo), none, asking, failed, live
         self._vps_state = "off"
         self._vps_reason = ""
         self._sample: sysinfo.Sample | None = None
@@ -552,7 +549,6 @@ class WorkspaceStatusBar(QFrame):
         self._vps_timer.setSingleShot(True)
         self._vps_timer.setInterval(800)
         self._vps_timer.timeout.connect(self._update_vps)
-        motion.notifier.changed.connect(self._update_vps)
         self._paint_vps()
 
         self._restyle()
@@ -693,7 +689,7 @@ class WorkspaceStatusBar(QFrame):
     def _resolve_vps(self) -> tuple[str, ssh.Remote | None, str]:
         """Return the VPS's state, its `Remote` and why it has none."""
         config = self._config
-        if config is None or not (motion.ram_shown() or motion.storage_shown()):
+        if config is None:
             return "off", None, ""
         if not config.get("VPS_IP"):
             return "none", None, ""
@@ -733,12 +729,7 @@ class WorkspaceStatusBar(QFrame):
         self._paint_vps()
 
     def _update_local(self, ask: bool) -> None:
-        """Ask this machine if it must; with both hidden, show none."""
-        if not (motion.ram_shown() or motion.storage_shown()):
-            self._stop_probe()
-            self._vps_state, self._sample = "off", None
-            self._paint_vps()
-            return
+        """Ask this machine if it must."""
         if not ask:
             self._paint_vps()
             return
@@ -808,8 +799,8 @@ class WorkspaceStatusBar(QFrame):
             # live, or off: the figures say it
             title = tip = ""
         sample = self._sample if state in ("live", "asking") else None
-        ram = sample.ram if sample and motion.ram_shown() else None
-        disks = sample.disks if sample and motion.storage_shown() else []
+        ram = sample.ram if sample else None
+        disks = sample.disks if sample else []
         # While asking again the same VPS, its figures stay and so does
         # the title that says it is asking.
         self.vps_button.setVisible(bool(title))

@@ -7,7 +7,7 @@ from PySide6.QtGui import QAction, QActionGroup
 from PySide6.QtWidgets import QMenu, QMenuBar, QMessageBox, QSizePolicy, QWidget
 
 from app import theme
-from app.services import favorites, language, motion, section_visibility
+from app.services import favorites, language, section_visibility
 from app.services.palettes import NEUTRAL, Palette
 from app.services.registry import Capability, registry
 from app.theme import Colors
@@ -162,15 +162,11 @@ class ActionMenuBar(QMenuBar):
         return action
 
     def _build_view_menu(self) -> None:
-        """Build «Solo favoritos», the visible sections and what moves.
+        """Build «Solo favoritos», the sections shown and the languages.
 
         All are preferences of the app, not of the repo: they hold for
         every tab. The checks are read again on opening the menu, since
         a section also hides from its header's right click.
-
-        «Animaciones» stops the console's cursor and the pulse of the
-        LEDs, and «RAM disponible» hides the RAM of the status bar,
-        which refreshes by itself (`services/motion.py`).
         """
         menu = self._add_menu(QCoreApplication.translate("ActionMenuBar", "Ver"))
         self._view_menu = menu
@@ -199,28 +195,6 @@ class ActionMenuBar(QMenuBar):
             self._section_actions[section_id] = action
             menu.addAction(action)
 
-        menu.addSeparator()
-        self.animations_action = QAction(
-            QCoreApplication.translate("ActionMenuBar", "Animaciones"), self
-        )
-        self.animations_action.setCheckable(True)
-        self.animations_action.setChecked(motion.animated())
-        self.animations_action.toggled.connect(motion.set_animated)
-        menu.addAction(self.animations_action)
-        self.ram_action = QAction(
-            QCoreApplication.translate("ActionMenuBar", "RAM disponible"), self
-        )
-        self.ram_action.setCheckable(True)
-        self.ram_action.setChecked(motion.ram_shown())
-        self.ram_action.toggled.connect(motion.set_ram_shown)
-        menu.addAction(self.ram_action)
-        self.storage_action = QAction(
-            QCoreApplication.translate("ActionMenuBar", "Almacenamiento disponible"), self
-        )
-        self.storage_action.setCheckable(True)
-        self.storage_action.setChecked(motion.storage_shown())
-        self.storage_action.toggled.connect(motion.set_storage_shown)
-        menu.addAction(self.storage_action)
         menu.addSeparator()
         self._build_language_options(menu)
         menu.aboutToShow.connect(self._sync_view_checks)

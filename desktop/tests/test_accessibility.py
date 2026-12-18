@@ -20,7 +20,6 @@ from typing import Protocol
 
 import pytest
 from PySide6.QtCore import (
-    QAbstractAnimation,
     QCoreApplication,
     QEvent,
     QPoint,
@@ -29,7 +28,6 @@ from PySide6.QtCore import (
     QRectF,
     QSizeF,
     Qt,
-    QTimer,
 )
 from PySide6.QtGui import (
     QAccessible,
@@ -96,7 +94,6 @@ class Screen(Protocol):
     - `window`: the main window, shown, with the content one uses.
     - `bands`: its parts in reading order, top to bottom and left to
       right; Tab goes through them in that order.
-    - `stop_motion`: stops what moves and what refreshes by itself.
     - `status_changes`: what changes a state while the focus is
       elsewhere, by name.
     """
@@ -104,10 +101,6 @@ class Screen(Protocol):
     window: QWidget
     bands: Sequence[QWidget]
     status_changes: Sequence[tuple[str, Callable[[], None]]]
-
-    def stop_motion(self) -> None:
-        """Stop what moves and what refreshes by itself."""
-        ...
 
 
 def settle(rounds: int = 20) -> None:
@@ -516,23 +509,6 @@ def test_tab_follows_reading(screen: Screen) -> None:
         if backwards:
             failures.append(f"{name(before)} → {name(after)}: va hacia atrás")
     assert not failures
-
-
-def test_motion_stops(screen: Screen) -> None:
-    """2.2.2: nothing moves nor refreshes by itself once stopped."""
-    screen.stop_motion()
-    settle()
-    window = screen.window
-    moving = [
-        f"QTimer de {type(t.parent()).__name__} cada {t.interval()} ms"
-        for t in window.findChildren(QTimer)
-        if t.isActive() and not t.isSingleShot()
-    ] + [
-        f"animación sin fin de {type(a.parent()).__name__}"
-        for a in window.findChildren(QAbstractAnimation)
-        if a.state() == QAbstractAnimation.State.Running and a.loopCount() == -1
-    ]
-    assert not moving
 
 
 def test_status_messages_announced(screen: Screen, monkeypatch: pytest.MonkeyPatch) -> None:

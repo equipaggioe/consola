@@ -23,7 +23,6 @@ from PySide6.QtGui import (
 from PySide6.QtWidgets import QLineEdit, QMenu, QTextEdit, QWidget
 
 from app import theme
-from app.services import motion
 from app.services.palettes import NEUTRAL, Palette
 from app.theme import Colors, Fonts, Spacing, mono
 
@@ -40,9 +39,6 @@ class ConsoleView(QTextEdit):
     its date: the date stays alone at the left. It is a `QTextEdit`
     and not a `QPlainTextEdit` for that, whose layout ignores the
     margins of a paragraph.
-
-    The cursor blinks only while «Animaciones» of the Ver menu is on
-    (`services/motion.py`); off, there is none.
     """
 
     # Each line appended, with its level: the filter chips of the
@@ -74,8 +70,7 @@ class ConsoleView(QTextEdit):
         self.cursor_timer = QTimer(self)
         self.cursor_timer.setInterval(600)
         self.cursor_timer.timeout.connect(self._toggle_cursor)
-        motion.notifier.changed.connect(self._blink)
-        self._blink()
+        self.cursor_timer.start()
 
         # Ctrl+F opens it; it finds as one types, Enter goes to the next
         # match and Shift+Enter to the previous one, both wrapping
@@ -242,16 +237,6 @@ class ConsoleView(QTextEdit):
             "info",
         )
         self.append_log(QCoreApplication.translate("ConsoleView", "Stub ejecutado"), "ok")
-
-    @Slot()
-    def _blink(self) -> None:
-        """Blink if things may move, or take the cursor out."""
-        if motion.animated():
-            self.cursor_timer.start()
-            return
-        self.cursor_timer.stop()
-        if self.cursor_visible:
-            self._toggle_cursor()
 
     @Slot()
     def _toggle_cursor(self) -> None:

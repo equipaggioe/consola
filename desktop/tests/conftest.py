@@ -69,13 +69,6 @@ class ConsolaScreen:
             ("una tarea que falla", lambda: self._run(fails=True)),
         ]
 
-    def stop_motion(self) -> None:
-        """Uncheck what moves in Ver: animations, RAM and storage."""
-        menu = self._window.action_menu
-        for action in (menu.animations_action, menu.ram_action, menu.storage_action):
-            if action.isChecked():
-                action.trigger()
-
     def _run(self, *, fails: bool) -> None:
         """Run a task that ends at once, well or with an error."""
 

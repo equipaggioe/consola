@@ -1,6 +1,7 @@
 # ADR-0095 · Tab sigue el orden de lectura, Ver detiene lo que se mueve y los cambios de estado se anuncian
 
-- **Estado:** Aceptada. El usuario la confirmó el 2026-11-21 entera, para revisarla en la app y
+- **Estado:** Aceptada. El punto 4 lo reemplaza el
+  [ADR-0119](0119-ver-no-detiene-las-animaciones-ni-oculta-la-ram-ni-los-discos.md). El usuario la confirmó el 2026-11-21 entera, para revisarla en la app y
   cambiar lo que no le guste. `transversal.md` de canone pide los criterios de WCAG; cómo se
   cumplen en Consola, cada punto de abajo, se eligió al implementar
 - **Fecha:** 2026-11-21

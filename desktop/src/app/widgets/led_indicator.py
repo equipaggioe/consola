@@ -23,7 +23,6 @@ from PySide6.QtGui import (
 )
 from PySide6.QtWidgets import QAccessibleWidget, QWidget
 
-from app.services import motion
 from app.services.language import QT_TRANSLATE_NOOP
 from app.theme import Colors
 
@@ -36,10 +35,6 @@ class LedIndicator(QWidget):
     tool, uses 'on': the same green without animation. Without that
     difference each status bar indicator would leave an animation
     looping forever, and it would lie about what it reports.
-
-    The pulse stops with «Animaciones» in the Ver menu
-    (`services/motion.py`): the LED stays lit, and its state is still in
-    its description.
     """
 
     STEADY = ("off", "on", "amber", "red")
@@ -75,7 +70,6 @@ class LedIndicator(QWidget):
         self.animation.setEasingCurve(QEasingCurve.Type.InOutSine)
         self.animation.setLoopCount(-1)
         self.animation.valueChanged.connect(self._glow)
-        motion.notifier.changed.connect(self._pulse)
 
     def set_state(self, state: str) -> None:
         """Set the state, and start or stop the pulse."""
@@ -88,8 +82,8 @@ class LedIndicator(QWidget):
 
     @Slot()
     def _pulse(self) -> None:
-        """Pulse if green and things may move; else stay lit."""
-        if self._state == "green" and motion.animated():
+        """Pulse if green; else stay lit."""
+        if self._state == "green":
             if self.animation.state() != QVariantAnimation.State.Running:
                 self.animation.start()
         else:
