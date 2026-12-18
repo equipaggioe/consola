@@ -132,7 +132,6 @@ class ActionSearch(QWidget):
     def _restyle_box(self) -> None:
         theme.SEARCH_FIELD.on(self.pal).dress(self.box, fill=False)
         self.box.setFont(theme.font(Fonts.SIZE_SM))
-        self.box.setTextMargins(Spacing.XS, 0, Spacing.XS, 0)
 
     def _restyle_popup(self) -> None:
         """Repaint the list when the repo changes.

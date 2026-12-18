@@ -21,7 +21,9 @@ from PySide6.QtWidgets import (
     QStyleHintReturn,
     QStyleOption,
     QStyleOptionButton,
+    QStyleOptionComboBox,
     QStyleOptionComplex,
+    QStyleOptionFrame,
     QStyleOptionMenuItem,
     QStyleOptionSlider,
     QStyleOptionTab,
@@ -196,6 +198,14 @@ class Metrics:
     # What a grip or a splitter moves with each arrow key.
     KEY_STEP = 16
     FIELD = 24
+    # From the left border of a field to its text, and from its text to
+    # the right border: a QLineEdit, a closed or searchable list, a text
+    # of several lines, with text or with its watermark.
+    FIELD_PADDING = Spacing.SM
+    # What Qt puts by itself before the text of a QLineEdit, and Fusion
+    # before the text of a closed list: `FIELD_PADDING` counts them.
+    LINE_EDIT_INSET = 2
+    CLOSED_LIST_INSET = 1
     # The width of the chevron of a closed list.
     CHEVRON = 10
     # The side and the top padding of the menu bar, and of each title.
@@ -418,12 +428,43 @@ class Style(QProxyStyle):
         sub: QStyle.SubControl,
         widget: QWidget | None = None,
     ) -> QRect:
-        """Lay out a scroll bar with no arrows."""
+        """Lay out a scroll bar with no arrows, and a list's text."""
         if control == QStyle.ComplexControl.CC_ScrollBar and isinstance(
             option, QStyleOptionSlider
         ):
             return scroll_part(option, sub)
-        return self.baseStyle().subControlRect(control, option, sub, widget)
+        found = self.baseStyle().subControlRect(control, option, sub, widget)
+        if (
+            control == QStyle.ComplexControl.CC_ComboBox
+            and sub == QStyle.SubControl.SC_ComboBoxEditField
+        ):
+            # The text of a closed list, and that of the field of a
+            # searchable one, start `FIELD_PADDING` in, as in a field.
+            editable = isinstance(option, QStyleOptionComboBox) and option.editable
+            inset = Metrics.LINE_EDIT_INSET if editable else Metrics.CLOSED_LIST_INSET
+            found.setLeft(cast(QRect, option.rect).left() + Metrics.FIELD_PADDING - inset)
+        return found
+
+    @override
+    def subElementRect(
+        self, element: QStyle.SubElement, option: QStyleOption, widget: QWidget | None = None
+    ) -> QRect:
+        """Start a framed QLineEdit's text `FIELD_PADDING` in.
+
+        Fusion leaves 4 px. One without a frame, such as the field of a
+        searchable list, is already placed by its list.
+        """
+        found = self.baseStyle().subElementRect(element, option, widget)
+        if (
+            element == QStyle.SubElement.SE_LineEditContents
+            and isinstance(option, QStyleOptionFrame)
+            and cast(int, option.lineWidth) > 0
+        ):
+            rect = cast(QRect, option.rect)
+            inset = Metrics.FIELD_PADDING - Metrics.LINE_EDIT_INSET
+            found.setLeft(rect.left() + inset)
+            found.setRight(rect.right() - inset)
+        return found
 
     @override
     def pixelMetric(

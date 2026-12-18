@@ -8,6 +8,8 @@ from PySide6.QtCore import QEvent, Slot
 from PySide6.QtGui import QResizeEvent
 from PySide6.QtWidgets import QPlainTextEdit, QWidget
 
+from app.theme import Metrics
+
 # It starts at two lines, grows with what is written up to ten, and
 # from there it scrolls.
 MIN_ROWS = 2
@@ -26,6 +28,12 @@ class GrowField(QPlainTextEdit):
     def __init__(self, text: str = "", parent: QWidget | None = None) -> None:
         """Build the field and fit it to its text."""
         super().__init__(text, parent)
+        # The text starts `FIELD_PADDING` from the border, as a
+        # QLineEdit's (`theme.Style.subElementRect`).
+        side = max(
+            0, Metrics.FIELD_PADDING - self.frameWidth() - int(self.document().documentMargin())
+        )
+        self.setViewportMargins(side, 0, side, 0)
         self.textChanged.connect(self._fit)
         self._fit()
 
