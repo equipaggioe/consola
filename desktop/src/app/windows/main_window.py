@@ -628,6 +628,7 @@ class MainWindow(QMainWindow):
         self._apply_palette(NEUTRAL)
         self.status_bar.clear()
         self.status_bar.set_local()
+        self.brand_workspace.reload_active()
         self.setWindowTitle("Consola")
 
     @Slot(object)
@@ -640,6 +641,7 @@ class MainWindow(QMainWindow):
         self._apply_palette(palettes.get(project.theme))
         self._refresh_protection(workspace)
         self.status_bar.set_vps(Config.for_project(project.path))
+        workspace.reload_active()
         self.setWindowTitle(
             QCoreApplication.translate("MainWindow", "Consola — {0}").format(project.name)
         )

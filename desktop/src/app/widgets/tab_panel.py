@@ -1477,6 +1477,17 @@ class TabPanel(ReorderableBar):
         for view in self._views.values():
             view.fit_sections()
 
+    def reload_active(self) -> None:
+        """Reread what the open action queries: its repo came to view.
+
+        Coming back to a repo is looking at the list again, as coming
+        back to an action tab is (`_activate`).
+        """
+        tab = next((t for t in self.tabs if t.is_active), None)
+        panel = None if tab is None else self._params.get(tab)
+        if panel is not None:
+            panel.reload_catalogs()
+
     def _show_sections_menu(self, global_pos: QPoint) -> None:
         menu = QMenu(self)
         menu.addSection(QCoreApplication.translate("TabPanel", "Secciones visibles"))

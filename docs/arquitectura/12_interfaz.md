@@ -212,7 +212,7 @@ El pie con **Limpiar · ☆ · Simulacro · Ejecutar** vive fuera del acordeón,
 
 ## 6. Cuándo se relee lo consultado
 
-Los ejes que salen de preguntarle al SDK o al VPS se releen **al mostrar la pestaña** (`reload_catalogs`), respetando la caché: lo que caduca en un minuto —los AVD, los servicios del VPS— se vuelve a preguntar de verdad, y los dos catálogos grandes del SDK no. No hay botón de recargar: abrir la pestaña es el momento en que se mira la lista ([ADR-0034](../adr/0034-refrescar-al-abrir.md)).
+Los ejes que salen de preguntarle al SDK o al VPS se releen **cada vez que se muestran**: al abrir o volver a la pestaña de la acción, y al volver a su repo o a la marca, la acción que quedó abierta (`reload_catalogs`, `TabPanel.reload_active`). Respetan la caché: lo que caduca en un minuto —los AVD, los servicios del VPS— se vuelve a preguntar de verdad, y los dos catálogos grandes del SDK no. No hay botón de recargar: abrir la pestaña es el momento en que se mira la lista ([ADR-0034](../adr/0034-refrescar-al-abrir.md)).
 
 El camino forzado, que saltea la caché, lo usan dos cosas: el botón Recargar de Configuración, que solo se habilita con cambios sin guardar (§5) (y que además puede haber cambiado **a qué VPS** se pregunta), y el final de una tarea de máquina.
 
