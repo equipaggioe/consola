@@ -45,7 +45,7 @@ La dirección es estricta: la interfaz (`windows/`, `dialogs/`, `widgets/` y `mo
 | `vps.py` | Rutas del repo desplegado, los servicios systemd y su journal |
 | `database.py` | Resolver la base local o la remota por túnel, y el canal de superusuario |
 | `runner.py` | Corre el código del repo con el venv de aquí, contra la base local |
-| `own_runners.py` | La máquina de los runners de cada sistema, y cuándo corren los de esta PC: siempre, solo con Consola abierta o apagados. Arranca al abrirse lo que su modo pide, y al cerrarse detiene lo que sigue a Consola |
+| `own_runners.py` | La máquina de los runners de cada sistema, y cuándo corren los de esta PC: solo con Consola abierta, siempre o apagados. Arranca al abrirse lo que su modo pide, y al cerrarse detiene lo que sigue a Consola |
 | `db_explorer.py` | Introspección de solo lectura sobre `pg_catalog` |
 | `db_models.py` | Los modelos del repo, importados con su propio Python, para comparar contra la base |
 | `versioning.py` | Leer y subir la versión de `pubspec.yaml`, `package.json` o `pyproject.toml` |

@@ -2556,8 +2556,8 @@ def load_catalog() -> None:
             scope="machine",
             description=QT_TRANSLATE_NOOP(
                 "catalog",
-                "Cuándo corren los runners de Linux y de Windows de esta PC: siempre, solo con "
-                "Consola abierta o nunca.",
+                "Cuándo corren los runners de Linux y de Windows de esta PC: solo con Consola "
+                "abierta, siempre o nunca.",
             ),
             # Each system marked in the mode it is in, also with no
             # runner yet (`services/own_runners.py`). Windows only on

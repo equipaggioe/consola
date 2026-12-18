@@ -4011,8 +4011,8 @@ shows here</translation>
     </message>
     <message>
         <location filename="../services/catalog.py" line="2557"/>
-        <source>Cuándo corren los runners de Linux y de Windows de esta PC: siempre, solo con Consola abierta o nunca.</source>
-        <translation>When the Linux and Windows runners of this PC run: always, only while Consola is open, or never.</translation>
+        <source>Cuándo corren los runners de Linux y de Windows de esta PC: solo con Consola abierta, siempre o nunca.</source>
+        <translation>When the Linux and Windows runners of this PC run: only while Consola is open, always, or never.</translation>
     </message>
     <message>
         <location filename="../services/catalog.py" line="2677"/>

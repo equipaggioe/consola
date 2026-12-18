@@ -44,10 +44,11 @@ WSL = "wsl"
 # runners (`tasks/runners.py`).
 NONE = ""
 SYSTEM_MACHINES = {"linux": ("wsl", "ssh"), "windows": ("windows", "windows_ssh")}
-MODES = ("always", "consola", "off")
+# In the panel's order: first the default (`saved_mode`).
+MODES = ("consola", "always", "off")
 MODE_LABELS = {
-    "always": QT_TRANSLATE_NOOP("catalog", "Siempre"),
     "consola": QT_TRANSLATE_NOOP("catalog", "Solo con Consola abierta"),
+    "always": QT_TRANSLATE_NOOP("catalog", "Siempre"),
     "off": QT_TRANSLATE_NOOP("catalog", "Apagados"),
 }
 # The task of this account that keeps the distro alive in `always`. Its

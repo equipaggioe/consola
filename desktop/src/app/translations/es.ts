@@ -4004,7 +4004,7 @@ aparece aquí</source>
     </message>
     <message>
         <location filename="../services/catalog.py" line="2557"/>
-        <source>Cuándo corren los runners de Linux y de Windows de esta PC: siempre, solo con Consola abierta o nunca.</source>
+        <source>Cuándo corren los runners de Linux y de Windows de esta PC: solo con Consola abierta, siempre o nunca.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
