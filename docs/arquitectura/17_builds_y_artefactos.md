@@ -115,4 +115,4 @@ El panel dibuja el catálogo del disco, pero la corrida arma las opciones con el
 
 Para saber cuál es su corrida, lista con `gh run list` las de `workflow_dispatch` de ese workflow antes de dispararlo, y después espera la que no estaba. La sigue como «Publicar versión» a `release.yml` (`vps_release.follow_run`); si no termina bien, muestra los pasos fallidos y corta. Baja el artefacto con `gh run download` a una carpeta temporal y copia su archivo a la de salida; si ya hay uno con ese nombre, lo reemplaza y lo avisa. Al final dice el código que mostrará «Acerca de».
 
-Un tag con `funciones.toml` puede no construir: en percorso, `v0.1.6` lo tiene y su `tailor.py` falla con las rutas de Windows; el primero que construye es `v0.1.7`. El workflow lo dice al fallar.
+Consola no sabe si un tag construye: lo ofrece si tiene `funciones.toml`. Un tag que no construye se borra en el repo; mientras exista, el workflow lo dice al fallar.
