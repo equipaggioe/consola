@@ -745,7 +745,7 @@ def _to_github(
                 + ["--body", github]
             )
             values[variable] = github
-            moved.append(f"{repository} {variable}")
+            moved.append(f"{repository}: {canone.job_name(variable)}")
     if moved:
         ctx.ok(
             QCoreApplication.translate("runners", "Pasan a GitHub: {0}.").format(", ".join(moved))
@@ -781,7 +781,7 @@ def _back(
                 + ["--body", own]
             )
             values[variable] = own
-            back.append(f"{repository} {variable}")
+            back.append(f"{repository}: {canone.job_name(variable)}")
     if back:
         ctx.ok(
             QCoreApplication.translate("runners", "Vuelven al runner propio: {0}.").format(
@@ -1198,9 +1198,10 @@ def runners_ready(ctx: TaskContext) -> None:
         )
     )
     values = {item["name"]: item["value"] for item in listed}
+    found = canone.runner_variables(ctx.root)
     used = {
         variable: values[variable]
-        for variable in canone.runner_variables(ctx.root)
+        for variable in found
         if variable in values
         and (
             not variable.startswith("RUNNER_DESKTOP_")
@@ -1220,7 +1221,7 @@ def runners_ready(ctx: TaskContext) -> None:
                 "runners",
                 "{0} pide un runner propio {1}, y ninguno está conectado: el job espera "
                 "en la cola.",
-            ).format(variable, used[variable])
+            ).format(canone.job_label(variable, found[variable]), used[variable])
         )
 
 
@@ -1352,8 +1353,7 @@ def runners_status(ctx: TaskContext) -> None:
     time, the slots busy, the jobs that wait for one, and the service of
     each runner. GitHub, by the machine's runner name: whether each
     repo's runner is online and busy. Then the runs of the account that
-    wait in GitHub's queue: they can be cancelled with «Cancelar jobs en
-    espera».
+    wait in GitHub's queue: they can be cancelled with «Jobs en espera».
     """
     machines = [m for m in _SSH_MACHINES if all(ctx.config.get(k) for k in _MACHINES[m])]
     login = owner(ctx)

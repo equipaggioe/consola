@@ -1667,7 +1667,7 @@ shows here</translation>
 <context>
     <name>WorkspaceStatusBar</name>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="530"/>
+        <location filename="../widgets/workspace_status_bar.py" line="539"/>
         <source>{0} libres de {1}</source>
         <translation>{0} free of {1}</translation>
     </message>
@@ -1676,8 +1676,8 @@ shows here</translation>
         <location filename="../widgets/workspace_status_bar.py" line="113"/>
         <location filename="../widgets/workspace_status_bar.py" line="348"/>
         <location filename="../widgets/workspace_status_bar.py" line="407"/>
-        <location filename="../widgets/workspace_status_bar.py" line="936"/>
-        <location filename="../widgets/workspace_status_bar.py" line="1101"/>
+        <location filename="../widgets/workspace_status_bar.py" line="1017"/>
+        <location filename="../widgets/workspace_status_bar.py" line="1176"/>
         <source>Clic para actualizar.</source>
         <translation>Click to refresh.</translation>
     </message>
@@ -1785,77 +1785,57 @@ shows here</translation>
         <translation>GitHub billing needs the user scope of the token: gh auth refresh -h github.com -s user</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="432"/>
-        <source>Minutos de GitHub Actions de {0}, de toda la cuenta.</source>
-        <translation>GitHub Actions minutes of {0}, for the whole account.</translation>
-    </message>
-    <message>
-        <location filename="../widgets/workspace_status_bar.py" line="436"/>
-        <source>Este repo: {0}</source>
-        <translation>This repo: {0}</translation>
-    </message>
-    <message>
-        <location filename="../widgets/workspace_status_bar.py" line="439"/>
-        <source>Valen {0:.2f} USD; a pagar, {1:.2f} USD.</source>
-        <translation>Worth {0:.2f} USD; to pay, {1:.2f} USD.</translation>
-    </message>
-    <message>
-        <location filename="../widgets/workspace_status_bar.py" line="445"/>
-        <source>Actions: {0} min</source>
-        <translation>Actions: {0} min</translation>
-    </message>
-    <message>
-        <location filename="../widgets/workspace_status_bar.py" line="820"/>
+        <location filename="../widgets/workspace_status_bar.py" line="901"/>
         <source>{0}: {1}</source>
         <translation>{0}: {1}</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="943"/>
+        <location filename="../widgets/workspace_status_bar.py" line="1024"/>
         <source>En cola: {0}</source>
         <translation>Queued: {0}</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="950"/>
+        <location filename="../widgets/workspace_status_bar.py" line="1031"/>
         <source>Runs de este repo que esperan un runner en GitHub.</source>
         <translation>Runs of this repo waiting for a runner on GitHub.</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="963"/>
+        <location filename="../widgets/workspace_status_bar.py" line="1044"/>
         <source>Consultando runners</source>
         <translation>Checking runners</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="966"/>
+        <location filename="../widgets/workspace_status_bar.py" line="1047"/>
         <source>Preguntándole a GitHub dónde corren los jobs.</source>
         <translation>Asking GitHub where the jobs run.</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="974"/>
+        <location filename="../widgets/workspace_status_bar.py" line="1055"/>
         <source>Runners sin respuesta</source>
         <translation>Runners not answering</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="1104"/>
+        <location filename="../widgets/workspace_status_bar.py" line="1179"/>
         <source>Sin datos de esta máquina</source>
         <translation>No data from this machine</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="1111"/>
+        <location filename="../widgets/workspace_status_bar.py" line="1186"/>
         <source>Sin VPS</source>
         <translation>No VPS</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="1112"/>
+        <location filename="../widgets/workspace_status_bar.py" line="1187"/>
         <source>La configuración del repo no tiene {0}.</source>
         <translation>The repo&apos;s configuration has no {0}.</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="1116"/>
+        <location filename="../widgets/workspace_status_bar.py" line="1191"/>
         <source>Consultando el VPS</source>
         <translation>Asking the VPS</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="1161"/>
+        <location filename="../widgets/workspace_status_bar.py" line="1237"/>
         <source>RAM:</source>
         <translation>RAM:</translation>
     </message>
@@ -1881,7 +1861,47 @@ shows here</translation>
         <translation>Used: {0} ({1} %)</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="1119"/>
+        <location filename="../widgets/workspace_status_bar.py" line="428"/>
+        <source>GitHub Actions, {0}.</source>
+        <translation>GitHub Actions, {0}.</translation>
+    </message>
+    <message>
+        <location filename="../widgets/workspace_status_bar.py" line="431"/>
+        <source>El plan {0} incluye {1:.2f} USD al mes: {2} min de Linux.</source>
+        <translation>The {0} plan includes {1:.2f} USD a month: {2} min of Linux.</translation>
+    </message>
+    <message>
+        <location filename="../widgets/workspace_status_bar.py" line="434"/>
+        <source>Libres: {0:.2f} USD. Un minuto de Windows gasta como {1} de Linux.</source>
+        <translation>Free: {0:.2f} USD. A Windows minute spends like {1} of Linux.</translation>
+    </message>
+    <message>
+        <location filename="../widgets/workspace_status_bar.py" line="438"/>
+        <source>Repos privados: {0} min, {1:.2f} USD.</source>
+        <translation>Private repos: {0} min, {1:.2f} USD.</translation>
+    </message>
+    <message>
+        <location filename="../widgets/workspace_status_bar.py" line="441"/>
+        <source>Repos públicos, que no gastan lo incluido: {0} min.</source>
+        <translation>Public repos, which do not spend the included amount: {0} min.</translation>
+    </message>
+    <message>
+        <location filename="../widgets/workspace_status_bar.py" line="444"/>
+        <source>Este repo: {0} min.</source>
+        <translation>This repo: {0} min.</translation>
+    </message>
+    <message>
+        <location filename="../widgets/workspace_status_bar.py" line="447"/>
+        <source>A pagar: {0:.2f} USD.</source>
+        <translation>To pay: {0:.2f} USD.</translation>
+    </message>
+    <message>
+        <location filename="../widgets/workspace_status_bar.py" line="454"/>
+        <source>Actions: {0} libres de {1} min</source>
+        <translation>Actions: {0} free of {1} min</translation>
+    </message>
+    <message>
+        <location filename="../widgets/workspace_status_bar.py" line="1194"/>
         <source>VPS sin respuesta</source>
         <translation>VPS not answering</translation>
     </message>
@@ -2354,59 +2374,59 @@ shows here</translation>
         <translation>There is no packages.py in {0}: update the canone copy.</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="428"/>
+        <location filename="../services/canone.py" line="437"/>
         <source>también el del release</source>
         <translation>the release one too</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="506"/>
+        <location filename="../services/canone.py" line="515"/>
         <source>Falta la máquina de {0}: se elige en «Máquinas de runners».</source>
         <translation>There is no {0} machine: choose it in “Runner machines”.</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="512"/>
+        <location filename="../services/canone.py" line="521"/>
         <source>La PC de los runners de Windows no tiene las Build Tools con MSVC x64, que el instalador de Windows necesita.</source>
         <translation>The PC of the Windows runners lacks the Build Tools with MSVC x64, which the Windows installer needs.</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="584"/>
+        <location filename="../services/canone.py" line="593"/>
         <source>/proc/meminfo del VPS no trae MemTotal.</source>
         <translation>The VPS&apos;s /proc/meminfo has no MemTotal.</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="633"/>
+        <location filename="../services/canone.py" line="642"/>
         <source>No hay {0}: el servidor no trae las tareas de canone.</source>
         <translation>There is no {0}: the server does not include canone&apos;s tasks.</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="650"/>
+        <location filename="../services/canone.py" line="659"/>
         <source>{0} no declara el diccionario TASKS.</source>
         <translation>{0} does not declare the TASKS dictionary.</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="681"/>
+        <location filename="../services/canone.py" line="690"/>
         <source>{0}: {1} está en TIMERS y en BROWSER_TIMERS.</source>
         <translation>{0}: {1} is in TIMERS and in BROWSER_TIMERS.</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="707"/>
-        <location filename="../services/canone.py" line="738"/>
+        <location filename="../services/canone.py" line="716"/>
+        <location filename="../services/canone.py" line="747"/>
         <source>{0}: cada tarea de {1} es un texto.</source>
         <translation>{0}: each task of {1} is a string.</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="744"/>
+        <location filename="../services/canone.py" line="753"/>
         <source>{0}: el calendario de {1} en {2} es un texto, como minutely.</source>
         <translation>{0}: the schedule of {1} in {2} is a string, like minutely.</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="713"/>
-        <location filename="../services/canone.py" line="750"/>
+        <location filename="../services/canone.py" line="722"/>
+        <location filename="../services/canone.py" line="759"/>
         <source>{0}: {1} está en {2} y no en TASKS.</source>
         <translation>{0}: {1} is in {2} and not in TASKS.</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="590"/>
+        <location filename="../services/canone.py" line="599"/>
         <source>{0} tiene que ser un número, como 12.5: {1!r}.</source>
         <translation>{0} must be a number, like 12.5: {1!r}.</translation>
     </message>
@@ -2523,113 +2543,118 @@ shows here</translation>
         <translation>Checksums</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="481"/>
+        <location filename="../services/canone.py" line="357"/>
+        <source>Borrador del release</source>
+        <translation>Release draft</translation>
+    </message>
+    <message>
+        <location filename="../services/canone.py" line="490"/>
         <source>Falta la variable {0} en GitHub.</source>
         <translation>The variable {0} is missing on GitHub.</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="487"/>
+        <location filename="../services/canone.py" line="496"/>
         <source>{0} vale {1}, que no es un runs-on de canone.</source>
         <translation>{0} is {1}, which is not a runs-on of canone.</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="495"/>
+        <location filename="../services/canone.py" line="504"/>
         <source>El repo es público: corre solo en GitHub, porque el pull request de cualquiera correría en la máquina.</source>
         <translation>The repo is public: it runs only on GitHub, because anyone&apos;s pull request would run on the machine.</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="501"/>
+        <location filename="../services/canone.py" line="510"/>
         <source>canone no tiene runner propio de macOS.</source>
         <translation>canone has no self-hosted runner for macOS.</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="596"/>
+        <location filename="../services/canone.py" line="605"/>
         <source>{0} va de 0 a 100: {1}.</source>
         <translation>{0} goes from 0 to 100: {1}.</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="719"/>
+        <location filename="../services/canone.py" line="728"/>
         <source>{0}: {1} está en WORKERS y en TIMERS o BROWSER_TIMERS.</source>
         <translation>{0}: {1} is in WORKERS and in TIMERS or BROWSER_TIMERS.</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="780"/>
+        <location filename="../services/canone.py" line="789"/>
         <source>{0} van los tres juntos o ninguno.</source>
         <translation>{0} go all three together or none.</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="856"/>
+        <location filename="../services/canone.py" line="865"/>
         <source>{0} sin {1} en Settings: --turn-ip necesita --turn. Bórrala de config.env.</source>
         <translation>{0} without {1} in Settings: --turn-ip needs --turn. Delete it from config.env.</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="884"/>
+        <location filename="../services/canone.py" line="893"/>
         <source>No se sube {0!r}: es una de {1}.</source>
         <translation>{0!r} is not uploaded: it is one of {1}.</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="944"/>
+        <location filename="../services/canone.py" line="953"/>
         <source>No es una firma SSH.</source>
         <translation>It is not an SSH signature.</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="953"/>
+        <location filename="../services/canone.py" line="962"/>
         <source>ninguno</source>
         <translation>none</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="955"/>
+        <location filename="../services/canone.py" line="964"/>
         <source>último evento</source>
         <translation>last event</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="956"/>
+        <location filename="../services/canone.py" line="965"/>
         <source>último crítico</source>
         <translation>last critical</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="957"/>
+        <location filename="../services/canone.py" line="966"/>
         <source>último respaldo</source>
         <translation>last backup</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="958"/>
+        <location filename="../services/canone.py" line="967"/>
         <source>disco libre</source>
         <translation>free disk</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="958"/>
+        <location filename="../services/canone.py" line="967"/>
         <source>{0:.1f} GB de {1:.1f} GB</source>
         <translation>{0:.1f} GB of {1:.1f} GB</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="971"/>
+        <location filename="../services/canone.py" line="980"/>
         <source>{0!r} no es un tag como v1.4.0.</source>
         <translation>{0!r} is not a tag like v1.4.0.</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="992"/>
+        <location filename="../services/canone.py" line="1001"/>
         <source>DATABASE_URL no nombra su rol: hace falta para entrar como el dueño.</source>
         <translation>DATABASE_URL does not name its role: it is needed to log in as the owner.</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="1012"/>
-        <location filename="../services/canone.py" line="1100"/>
+        <location filename="../services/canone.py" line="1021"/>
+        <location filename="../services/canone.py" line="1109"/>
         <source>Faltan en config.env: {0}.</source>
         <translation>Missing in config.env: {0}.</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="1075"/>
+        <location filename="../services/canone.py" line="1084"/>
         <source>No hay campos de Settings en {0}.</source>
         <translation>There are no Settings fields in {0}.</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="1083"/>
+        <location filename="../services/canone.py" line="1092"/>
         <source>Estas claves de config.env no son de Consola ni campos de Settings: {0}. Bórralas antes de cargar las credenciales.</source>
         <translation>These config.env keys are neither Consola&apos;s nor Settings fields: {0}. Delete them before loading the credentials.</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="1107"/>
+        <location filename="../services/canone.py" line="1116"/>
         <source>{0} tiene un salto de linea: credentials.py lee una por linea.</source>
         <translation>{0} has a line break: credentials.py reads one per line.</translation>
     </message>
@@ -4082,16 +4107,12 @@ shows here</translation>
         <translation>Says how each runner machine by SSH is set, which runners it has and whether GitHub sees them online, and which jobs wait in the queue.</translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2715"/>
-        <source>Cancelar jobs en espera</source>
-        <translation>Cancel queued jobs</translation>
-    </message>
-    <message>
         <location filename="../services/catalog.py" line="2720"/>
         <source>Cancela los jobs marcados de los repos de la cuenta que esperan un runner en la cola de GitHub.</source>
         <translation>Cancels the checked jobs of the account&apos;s repos that wait for a runner in GitHub&apos;s queue.</translation>
     </message>
     <message>
+        <location filename="../services/catalog.py" line="2715"/>
         <location filename="../services/catalog.py" line="2731"/>
         <source>Jobs en espera</source>
         <translation>Queued jobs</translation>
@@ -7682,6 +7703,14 @@ Commit them, or check «Discard uncommitted changes».</translation>
     </message>
 </context>
 <context>
+    <name>runner_status</name>
+    <message>
+        <location filename="../services/runner_status.py" line="168"/>
+        <source>No se sabe cuánto incluye el plan {0} de GitHub.</source>
+        <translation>It is not known how much the GitHub {0} plan includes.</translation>
+    </message>
+</context>
+<context>
     <name>runners</name>
     <message>
         <location filename="../services/tasks/runners.py" line="64"/>
@@ -7825,7 +7854,7 @@ Commit them, or check «Discard uncommitted changes».</translation>
         <translation>This PC has no {0} runners yet: the mode applies when the first one is installed.</translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1340"/>
+        <location filename="../services/tasks/runners.py" line="1341"/>
         <source>{0} · {1} · {2} · desde {3}</source>
         <translation>{0} · {1} · {2} · since {3}</translation>
     </message>
@@ -7940,7 +7969,7 @@ Commit them, or check «Discard uncommitted changes».</translation>
         <translation>{0} runner removed: no job asks for it.</translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1219"/>
+        <location filename="../services/tasks/runners.py" line="1220"/>
         <source>{0} pide un runner propio {1}, y ninguno está conectado: el job espera en la cola.</source>
         <translation>{0} asks for an own runner {1}, and none is connected: the job waits in the queue.</translation>
     </message>

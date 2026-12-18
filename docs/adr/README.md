@@ -129,3 +129,5 @@ La serie se escribió de una vez, al reconstruir la documentación desde el cód
 | [0119](0119-ver-no-detiene-las-animaciones-ni-oculta-la-ram-ni-los-discos.md) | Ver no detiene las animaciones ni oculta la RAM ni los discos |
 | [0120](0120-la-barra-de-estado-dice-donde-corren-los-jobs-del-repo.md) | La barra de estado dice dónde corren los jobs del repo |
 | [0121](0121-el-estado-se-pregunta-cada-vez-y-solo-se-cachea-el-catalogo.md) | El estado se pregunta cada vez, y solo se cachea el catálogo |
+| [0122](0122-la-barra-dice-los-minutos-libres-de-lo-que-incluye-el-plan.md) | La barra dice los minutos libres de lo que incluye el plan |
+| [0123](0123-al-angostar-la-barra-se-ocultan-primero-las-herramientas-y-despues-los-candados.md) | Al angostar la barra se ocultan primero las herramientas y después los candados |

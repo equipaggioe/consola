@@ -89,6 +89,18 @@ def test_a_job_reads_by_what_it_does_its_system_and_its_workflows() -> None:
     assert canone.job_label("RUNNER_LINT", ["lint (ci.yml)"], "linux") == "lint · Linux"
 
 
+def test_every_job_of_consola_has_a_name() -> None:
+    """None of Consola's own workflows reads by its key."""
+    found = canone.runner_variables(Path(__file__).parents[2])
+    assert set(found) <= set(canone.JOB_NAMES)
+
+
+def test_a_job_with_no_name_reads_by_its_key_or_its_variable() -> None:
+    """Its key in the workflow; with no workflow, its variable."""
+    assert canone.job_name("RUNNER_LINT", ["lint (ci.yml)"]) == "lint"
+    assert canone.job_name("RUNNER_LINT") == "RUNNER_LINT"
+
+
 def test_a_value_reads_its_system_with_or_without_spaces() -> None:
     """GitHub keeps the text as written."""
     assert canone.runner_system('["self-hosted","windows"]') == "windows"

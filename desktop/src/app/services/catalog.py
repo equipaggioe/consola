@@ -2712,7 +2712,7 @@ def load_catalog() -> None:
         Capability(
             id="cancel_queued",
             tools=("gh",),
-            name=QT_TRANSLATE_NOOP("catalog", "Cancelar jobs en espera"),
+            name=QT_TRANSLATE_NOOP("catalog", "Jobs en espera"),
             group=QT_TRANSLATE_NOOP("catalog", "Runners"),
             kind="destructive",
             icon="⏹",

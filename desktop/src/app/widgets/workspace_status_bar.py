@@ -423,30 +423,39 @@ def minutes_button(answer: runner_status.RepoRunners) -> _RunnerButton:
                 ]
             ),
         )
-    systems = " · ".join(
-        f"{QCoreApplication.translate('canone', canone.SYSTEM_NAMES.get(name, name))}: "
-        f"{round(amount)}"
-        for name, amount in sorted(minutes.by_system.items())
-    )
+    plan = minutes.plan.capitalize()
     lines = [
+        QCoreApplication.translate("WorkspaceStatusBar", "GitHub Actions, {0}.").format(
+            minutes.month
+        ),
         QCoreApplication.translate(
-            "WorkspaceStatusBar", "Minutos de GitHub Actions de {0}, de toda la cuenta."
-        ).format(minutes.month),
-        systems,
-        QCoreApplication.translate("WorkspaceStatusBar", "Este repo: {0}").format(
+            "WorkspaceStatusBar", "El plan {0} incluye {1:.2f} USD al mes: {2} min de Linux."
+        ).format(plan, minutes.included, minutes.total_minutes),
+        QCoreApplication.translate(
+            "WorkspaceStatusBar",
+            "Libres: {0:.2f} USD. Un minuto de Windows gasta como {1} de Linux.",
+        ).format(minutes.free_usd, "1.7"),
+        QCoreApplication.translate(
+            "WorkspaceStatusBar", "Repos privados: {0} min, {1:.2f} USD."
+        ).format(round(minutes.private), minutes.private_usd),
+        QCoreApplication.translate(
+            "WorkspaceStatusBar", "Repos públicos, que no gastan lo incluido: {0} min."
+        ).format(round(minutes.public)),
+        QCoreApplication.translate("WorkspaceStatusBar", "Este repo: {0} min.").format(
             round(minutes.repo)
         ),
-        QCoreApplication.translate(
-            "WorkspaceStatusBar", "Valen {0:.2f} USD; a pagar, {1:.2f} USD."
-        ).format(minutes.gross, minutes.net),
+        QCoreApplication.translate("WorkspaceStatusBar", "A pagar: {0:.2f} USD.").format(
+            minutes.net
+        ),
         again,
     ]
+    spent = minutes.free_minutes == 0 or minutes.net > 0
     return _RunnerButton(
-        QCoreApplication.translate("WorkspaceStatusBar", "Actions: {0} min").format(
-            round(minutes.total)
+        QCoreApplication.translate("WorkspaceStatusBar", "Actions: {0} libres de {1} min").format(
+            minutes.free_minutes, minutes.total_minutes
         ),
         "",
-        Colors.WARNING if minutes.net > 0 else Colors.ON_SURFACE_VARIANT,
+        Colors.WARNING if spent else Colors.ON_SURFACE_VARIANT,
         "\n".join(lines),
     )
 
@@ -638,6 +647,20 @@ class _DiskRow(QWidget):
             item.setGeometry(left, top, size.width(), size.height())
 
 
+class _Folding(QWidget):
+    """A part of the bar that hides when it does not fit.
+
+    Its minimum width is zero, so it never stops the window from
+    narrowing: the bar decides whether it shows
+    (`WorkspaceStatusBar._fit`).
+    """
+
+    @override
+    def minimumSizeHint(self) -> QSize:
+        """Return no width: the bar hides it rather than cut it."""
+        return QSize(0, super().minimumSizeHint().height())
+
+
 class WorkspaceStatusBar(QFrame):
     """The window's bottom bar: from the repo, at left, to this PC.
 
@@ -645,6 +668,11 @@ class WorkspaceStatusBar(QFrame):
     RAM and the disks of the active repo's VPS, or of this machine in
     the brand's tab, and last the tools of this machine, which hold for
     every repo and change the least.
+
+    When it does not all fit, parts hide in the order of `_fit`, not of
+    their place: first the tools, then the padlocks; the runners, the
+    minutes, the RAM and the disks stay, and the disks that do not fit
+    hide last (`_DiskRow`).
     """
 
     # a padlock was clicked: the id of its target
@@ -668,11 +696,14 @@ class WorkspaceStatusBar(QFrame):
         # (`services/protection.py`), each with its open or closed
         # padlock, always in view whichever action is open above
         # (`ADR-0018` §4). A click on one protects or unprotects it.
-        self.security_box = QWidget()
+        self.security_box = _Folding()
         self._security_row = QHBoxLayout(self.security_box)
         self._security_row.setContentsMargins(0, 0, 0, 0)
         self._security_row.setSpacing(10)
         layout.addWidget(self.security_box)
+        # Whether the repo's padlocks are there to show: the brand's tab
+        # has none (`clear`). Whether they show is `_fit`'s.
+        self._padlocks = False
 
         # Where the repo's jobs run, past a line: one button per system
         # with jobs, and the runs that wait in GitHub's queue
@@ -717,11 +748,16 @@ class WorkspaceStatusBar(QFrame):
 
         # The tools of this machine the active tab's buttons use, past a
         # line that shows only with something of the VPS before it.
+        self.tools_box = _Folding()
+        tools_row = QHBoxLayout(self.tools_box)
+        tools_row.setContentsMargins(0, 0, 0, 0)
+        tools_row.setSpacing(12)
         self._sep_tools = self._divider()
-        layout.addWidget(self._sep_tools)
+        tools_row.addWidget(self._sep_tools)
         self.tools_layout = QHBoxLayout()
         self.tools_layout.setSpacing(10)
-        layout.addLayout(self.tools_layout)
+        tools_row.addLayout(self.tools_layout)
+        layout.addWidget(self.tools_box)
         self._tools: dict[str, _ToolButton] = {}
         # The checks a click started, by tool: one at a time each.
         self._checks: dict[str, toolstatus.ToolCheck] = {}
@@ -787,8 +823,53 @@ class WorkspaceStatusBar(QFrame):
 
     def _sync_tools_line(self) -> None:
         """Show the line before the tools only between two parts."""
-        tools = any(key in self._shown for key in self._tools)
-        self._sep_tools.setVisible(self._vps_shown and tools)
+        self._sep_tools.setVisible(self._vps_shown)
+        self._fit()
+
+    def _wanted(self, widget: QWidget) -> bool:
+        """Return whether a part of the bar has something to show."""
+        if widget is self.tools_box:
+            return any(key in self._shown for key in self._tools)
+        if widget is self.security_box:
+            return self._padlocks
+        if widget is self._sep_runners:
+            return self._padlocks and not self.runners_box.isHidden()
+        return not widget.isHidden()
+
+    def _fit(self) -> None:
+        """Show what fits in the bar's width, and hide the rest.
+
+        What hides first is what says least while working in the repo:
+        first the tools, all at once, then the padlocks with their line.
+        It goes by these parts, not by their place in the bar. The
+        disks hide last, on their own (`_DiskRow`).
+        """
+        layout = self.layout()
+        margins = layout.contentsMargins()
+        parts = [layout.itemAt(n).widget() for n in range(layout.count())]
+        wanted = [part for part in parts if part is not None and self._wanted(part)]
+        folds = [{self.tools_box}, {self.security_box, self._sep_runners}]
+        dropped: set[QWidget] = set()
+
+        def need() -> int:
+            kept = [part for part in wanted if part not in dropped]
+            width = sum(part.sizeHint().width() for part in kept)
+            return (
+                width + layout.spacing() * max(0, len(kept) - 1) + margins.left() + margins.right()
+            )
+
+        for fold in folds:
+            if need() <= self.width():
+                break
+            dropped |= fold
+        for part in (self.tools_box, self.security_box, self._sep_runners):
+            part.setVisible(self._wanted(part) and part not in dropped)
+
+    @override
+    def resizeEvent(self, event: QResizeEvent) -> None:
+        """Show again what fits in the new width, or hide what not."""
+        super().resizeEvent(event)
+        self._fit()
 
     def show_tools(self, keys: set[str], *, check: bool = False) -> None:
         """Show only the tools the active tab's buttons use.
@@ -981,13 +1062,7 @@ class WorkspaceStatusBar(QFrame):
             button.clicked.connect(self.refresh_runners)
             self._runners_row.addWidget(button)
         self.runners_box.setVisible(bool(buttons))
-        self._sync_runners_line()
-
-    def _sync_runners_line(self) -> None:
-        """Show the line between the padlocks and the runners."""
-        self._sep_runners.setVisible(
-            not self.security_box.isHidden() and not self.runners_box.isHidden()
-        )
+        self._fit()
 
     def shutdown(self) -> None:
         """Cut a query in progress: Consola is closing."""
@@ -1139,6 +1214,7 @@ class WorkspaceStatusBar(QFrame):
         self._paint_ram(ram)
         self.storage_box.setVisible(bool(disks))
         self.storage_box.set_disks(disks)
+        self._fit()
 
     def _paint_ram(self, ram: tuple[float, float] | None) -> None:
         """Show the available and total RAM, to a tenth of a GB.
@@ -1169,8 +1245,8 @@ class WorkspaceStatusBar(QFrame):
 
         See `windows/main_window.py::_on_brand_selected`.
         """
-        self.security_box.setVisible(False)
-        self._sync_runners_line()
+        self._padlocks = False
+        self._fit()
 
     def set_protection(self, state: dict[str, Any]) -> None:
         """Refresh the padlocks with the state of EACH target.
@@ -1194,8 +1270,7 @@ class WorkspaceStatusBar(QFrame):
             if widget:
                 widget.deleteLater()
 
-        self.security_box.setVisible(True)
-        self._sync_runners_line()
+        self._padlocks = True
         for target in protection.TARGETS:
             protected = protection.is_protected(state, target)
             chip = _PadlockChip(
@@ -1209,6 +1284,7 @@ class WorkspaceStatusBar(QFrame):
             self._security_row.addWidget(chip)
             if target.id == focused:
                 chip.setFocus(Qt.FocusReason.OtherFocusReason)
+        self._fit()
         self._restyle()
 
     def set_palette(self, pal: Palette) -> None:
@@ -1217,7 +1293,7 @@ class WorkspaceStatusBar(QFrame):
         self._restyle()
         # Padlocks paint in the accent when closed, so they have to be
         # redone; with an empty bar there are none to redo.
-        if self.security_box.isVisible():
+        if self._padlocks:
             self.set_protection(self._protection)
 
     def _restyle(self) -> None:

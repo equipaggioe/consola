@@ -22,7 +22,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, override
 
-from PySide6.QtCore import QThread, Signal
+from PySide6.QtCore import QCoreApplication, QThread, Signal
 
 from app.services import canone, own_runners, process
 from app.services.errors import TaskError
@@ -35,10 +35,12 @@ SYSTEMS = ("linux", "windows")
 class SystemJobs:
     """The repo's jobs of one system and its runner.
 
-    `own` and `github` are the jobs, by name, on the runner of its own
-    and on GitHub. `machine` is the one of «Máquinas de runners», or
-    empty. `runner` is what GitHub says of the repo's runner of this
-    system (`status`, `busy`, `name`), or None if it has none.
+    `own` and `github` are the jobs on the runner of its own and on
+    GitHub, by what they do, as the boxes of «Jobs propios» read
+    (`canone.job_label`): one per RUNNER_ variable. `machine` is the
+    one of «Máquinas de runners», or empty. `runner` is what GitHub
+    says of the repo's runner of this system (`status`, `busy`,
+    `name`), or None if it has none.
     """
 
     system: str
@@ -48,25 +50,49 @@ class SystemJobs:
     runner: dict[str, Any] | None
 
 
+# What each plan of a personal account includes of GitHub Actions a
+# month, in USD, and what a minute of Linux 2-core costs: GitHub gives
+# the included amount in money, and its API does not say it
+# (docs.github.com/en/billing/concepts/product-billing/github-actions,
+# read 2026-12-17). Public repos do not spend it.
+INCLUDED_USD = {"free": 12.0, "pro": 18.0}
+LINUX_USD = 0.006
+
+
 @dataclass(frozen=True)
 class Minutes:
     """The minutes of GitHub Actions of the month, as billing says.
 
-    `by_system` are the account's, by system (`linux`, `windows`,
-    `macos`); `repo`, this repo's; `gross`, what they are worth, and
-    `net`, what is left to pay after what the plan includes.
+    `plan` and `included` are the account's plan and what it includes,
+    in USD. `private` and `public` are the minutes of the account's
+    private and public repos, `private_usd` what the private ones spent
+    of the included amount, `repo` this repo's minutes and `net` what is
+    left to pay.
     """
 
     month: str
-    by_system: dict[str, float]
+    plan: str
+    included: float
+    private: float
+    private_usd: float
+    public: float
     repo: float
-    gross: float
     net: float
 
     @property
-    def total(self) -> float:
-        """Return the account's minutes of every system."""
-        return sum(self.by_system.values())
+    def free_usd(self) -> float:
+        """Return what is left of the included amount, never below 0."""
+        return max(0.0, self.included - self.private_usd)
+
+    @property
+    def free_minutes(self) -> int:
+        """Return what is left, in minutes of Linux."""
+        return round(self.free_usd / LINUX_USD)
+
+    @property
+    def total_minutes(self) -> int:
+        """Return what the plan includes, in minutes of Linux."""
+        return round(self.included / LINUX_USD)
 
 
 @dataclass(frozen=True)
@@ -112,7 +138,9 @@ def read(root: Path) -> RepoRunners:
             value = values.get(variable)
             if not value or canone.runner_system(value) != system:
                 continue
-            (own if canone.runner_labels(value) else github).extend(jobs)
+            (own if canone.runner_labels(value) else github).append(
+                canone.job_label(variable, jobs)
+            )
         if own or github:
             systems.append(
                 SystemJobs(
@@ -128,33 +156,51 @@ def read(root: Path) -> RepoRunners:
 
 
 def _minutes(ask: Callable[..., Any], app: str) -> Minutes:
-    """Return the month's minutes, the account's and the repo's.
+    """Return the month's minutes and what is left of the included.
 
     Billing is of the account of the token, the one `gh api user` says.
+    Its detail of the month says the repo of each minute, and the list
+    of the account's repos which ones are private.
     """
-    login = str(ask("api", "user")["login"])
+    user = ask("api", "user")
+    login, plan = str(user["login"]), str(user["plan"]["name"])
+    if plan not in INCLUDED_USD:
+        raise TaskError(
+            QCoreApplication.translate(
+                "runner_status", "No se sabe cuánto incluye el plan {0} de GitHub."
+            ).format(plan)
+        )
+    listed = ask("repo", "list", login, "--limit", "1000", "--json", "name,visibility")
+    private = {repo["name"] for repo in listed if repo["visibility"] != "PUBLIC"}
     now = datetime.now(UTC)
-    summary = ask("api", f"users/{login}/settings/billing/usage/summary")
-    by_system: dict[str, float] = {}
-    gross = net = 0.0
-    for item in summary.get("usageItems", []):
-        if item.get("product") != "Actions":
-            continue
-        gross += float(item.get("grossAmount", 0))
-        net += float(item.get("netAmount", 0))
-        if item.get("unitType") != "minutes":
-            continue
-        system = str(item.get("sku", "")).removeprefix("actions_").split("_")[0]
-        by_system[system] = by_system.get(system, 0.0) + float(item.get("grossQuantity", 0))
     usage = ask("api", f"users/{login}/settings/billing/usage?year={now.year}&month={now.month}")
-    repo = sum(
-        float(item.get("quantity", 0))
-        for item in usage.get("usageItems", [])
-        if item.get("product") == "actions"
-        and item.get("unitType") == "Minutes"
-        and item.get("repositoryName") == app
+    minutes = {"private": 0.0, "public": 0.0, "repo": 0.0}
+    private_usd = net = 0.0
+    for item in usage.get("usageItems", []):
+        if item.get("product") != "actions":
+            continue
+        net += float(item.get("netAmount", 0))
+        if item.get("unitType") != "Minutes":
+            continue
+        quantity = float(item.get("quantity", 0))
+        name = item.get("repositoryName")
+        if name in private:
+            minutes["private"] += quantity
+            private_usd += float(item.get("grossAmount", 0))
+        else:
+            minutes["public"] += quantity
+        if name == app:
+            minutes["repo"] += quantity
+    return Minutes(
+        f"{now.year}-{now.month:02d}",
+        plan,
+        INCLUDED_USD[plan],
+        minutes["private"],
+        private_usd,
+        minutes["public"],
+        minutes["repo"],
+        net,
     )
-    return Minutes(f"{now.year}-{now.month:02d}", by_system, repo, gross, net)
 
 
 def _runner(runners: list[dict[str, Any]], system: str) -> dict[str, Any] | None:

@@ -1,6 +1,7 @@
 # ADR-0120 · La barra de estado dice dónde corren los jobs del repo
 
-- **Estado:** Aceptada. El desarrollador la pidió el 2026-12-17: «Linux: SSH 3/5», con los números
+- **Estado:** Aceptada. El punto 4 lo reemplaza el
+  [ADR-0122](0122-la-barra-dice-los-minutos-libres-de-lo-que-incluye-el-plan.md). El desarrollador la pidió el 2026-12-17: «Linux: SSH 3/5», con los números
   aunque vayan todos al runner propio, «Local» para esta PC, si el runner está conectado, los jobs
   en cola, el modo de esta PC y los minutos de GitHub. El modo va en el tooltip del LED, como se le
   propuso.

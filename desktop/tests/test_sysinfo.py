@@ -324,6 +324,34 @@ def test_the_brand_tab_shows_this_machine(
     assert not bar.storage_box.isVisible()
 
 
+def test_narrowing_hides_the_tools_then_the_padlocks(
+    bar: WorkspaceStatusBar, qtbot: QtBot, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """First all the tools, then the padlocks; the RAM stays."""
+    monkeypatch.setattr(sysinfo, "local_sample", lambda: LOCAL)
+    bar.set_local()
+    bar.set_protection({})
+    bar.show_tools({"git", "gh", "python"})
+    qtbot.waitUntil(bar.ram_label.isVisible, timeout=10000)
+    bar.resize(3000, 34)
+    qtbot.waitUntil(bar.tools_box.isVisible, timeout=3000)
+    assert bar.security_box.isVisible()
+    everything = bar.layout().sizeHint().width()
+
+    bar.resize(everything - 1, 34)
+    qtbot.waitUntil(lambda: not bar.tools_box.isVisible(), timeout=3000)
+    assert bar.security_box.isVisible()
+
+    bar.resize(bar.layout().sizeHint().width() - 1, 34)
+    qtbot.waitUntil(lambda: not bar.security_box.isVisible(), timeout=3000)
+    assert bar.ram_label.isVisible()
+    qtbot.waitUntil(bar.storage_box.labels["C:\\"].isVisible, timeout=3000)
+
+    bar.resize(3000, 34)
+    qtbot.waitUntil(bar.tools_box.isVisible, timeout=3000)
+    assert bar.security_box.isVisible()
+
+
 def test_this_machine_without_figures_says_so(
     bar: WorkspaceStatusBar, qtbot: QtBot, monkeypatch: pytest.MonkeyPatch
 ) -> None:

@@ -353,7 +353,21 @@ JOB_NAMES = {
     "RUNNER_FLET_MOBILE": QT_TRANSLATE_NOOP("canone", "App móvil de Flet, Android"),
     "RUNNER_FLET_IOS": QT_TRANSLATE_NOOP("canone", "App móvil de Flet, iOS"),
     "RUNNER_CHECKSUMS": QT_TRANSLATE_NOOP("canone", "Sumas de verificación"),
+    # Consola's release.yml: the draft release, before the installers.
+    "RUNNER_DRAFT": QT_TRANSLATE_NOOP("canone", "Borrador del release"),
 }
+
+
+def job_name(variable: str, jobs: Sequence[str] = ()) -> str:
+    """Return what the jobs of a RUNNER_ variable do: «Android».
+
+    A job canone does not name reads by its own name in the workflow,
+    and with no workflow at hand, by its variable.
+    """
+    name = JOB_NAMES.get(variable)
+    if name:
+        return QCoreApplication.translate("canone", name)
+    return ", ".join(dict.fromkeys(job.rsplit(" (", 1)[0] for job in jobs)) or variable
 
 
 def runner_variables(root: Path) -> dict[str, list[str]]:
@@ -413,12 +427,7 @@ def job_label(variable: str, jobs: Sequence[str], system: str = "") -> str:
     says it moves the release's job too. A job canone does not name
     reads by its own name.
     """
-    name = JOB_NAMES.get(variable)
-    text = (
-        QCoreApplication.translate("canone", name)
-        if name
-        else ", ".join(dict.fromkeys(job.rsplit(" (", 1)[0] for job in jobs))
-    )
+    text = job_name(variable, jobs)
     if variable.startswith("RUNNER_DESKTOP_"):
         system = variable.removeprefix("RUNNER_DESKTOP_").lower()
     parts = [text]
