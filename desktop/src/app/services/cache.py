@@ -87,7 +87,7 @@ def cached(
     """Return the cached value, or compute and save it with `producer`.
 
     `max_age` defaults to a month: SDK catalogs grow when a new API
-    ships, not during a work session. `refresh=True` is the panel's ↻
+    ships, not during a work session. `refresh=True` is the panel's ⟳
     button.
     """
     if not refresh:

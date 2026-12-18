@@ -51,6 +51,7 @@ from app import theme
 from app.dialogs.blocked_dialog import BlockedDialog
 from app.dialogs.reminder_dialog import ReminderDialog
 from app.services import (
+    android,
     context,
     layout_store,
     palettes,
@@ -61,7 +62,7 @@ from app.services import (
     settings,
 )
 from app.services.announce import announce
-from app.services.catalog import RANDOM_SECRETS, forget_machine_cache
+from app.services.catalog import RANDOM_SECRETS
 from app.services.palettes import Palette
 from app.services.projects import Project
 from app.services.registry import Capability, registry
@@ -1913,10 +1914,11 @@ class TabPanel(ReorderableBar):
                     self.env_panel.take_written()
             if capability.group == "Runners":
                 self.runners_changed.emit()
+            if capability.group == "SDKs" and "android" in capability.tools:
+                # The SDK changed: its catalogs of devices and images
+                # are asked again (`services/cache.py`).
+                android.forget_catalogs()
             if capability.is_machine_wide:
-                # What is cached of the machine is forgotten: otherwise
-                # a fresh AVD does not appear until reopening the tab.
-                forget_machine_cache()
                 # Installing an SDK changes the machine's environment:
                 # the bar's indicators have to reflect it now, not on
                 # the next start.

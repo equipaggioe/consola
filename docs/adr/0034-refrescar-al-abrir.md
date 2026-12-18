@@ -1,6 +1,6 @@
 # ADR-0034 · Lo que se consulta se relee al mostrar la pestaña, sin botón de recargar
 
-- **Estado:** Aceptada
+- **Estado:** Aceptada. Los puntos 2, 3 y 4 los reemplaza el [ADR-0121](0121-el-estado-se-pregunta-cada-vez-y-solo-se-cachea-el-catalogo.md), que agrega un botón de actualizar
 - **Fecha:** 2026-09-21
 - **Alcance:** ui/params_panel.py, ui/tab_panel.py
 

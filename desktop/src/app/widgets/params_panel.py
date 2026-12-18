@@ -39,7 +39,7 @@ from app.services.palettes import Palette
 from app.services.projects import Project
 from app.services.registry import AxisDef, Capability, Step, registry
 from app.services.settings import Setting, names, relevant_keys_for, required_keys_for
-from app.theme import Colors, Fonts, Metrics
+from app.theme import Colors, Fonts, Metrics, tint
 from app.widgets.favorite_star import FavoriteStar
 from app.widgets.grow_field import GrowField
 
@@ -192,6 +192,12 @@ class ParamsPanel(QWidget):
         self._empty_notes: dict[str, QLabel] = {}
         self._loader: AxesLoader | None = None
         self._loading = any(a.is_queried for a in self.capability.axes)
+        # Whether a query already answered: asking again then keeps the
+        # last answer in view and Run enabled until the new one comes.
+        self._answered = False
+        # A query asked for while another ran, and whether it skips the
+        # cache; None: none waits.
+        self._pending: bool | None = None
         # axis -> its live exclusive group. A dict and not a list
         # because a queried axis refills each time the tab shows, and
         # the group it replaces has to be let go.
@@ -248,10 +254,15 @@ class ParamsPanel(QWidget):
         return any(a.is_queried for a in cap.axes) or bool(cap.live_state or cap.preview)
 
     def _load_machine(self, refresh: bool = False) -> None:
-        """Ask for the SDK and VPS catalogs, not blocking the window."""
+        """Ask for the SDK and VPS catalogs, not blocking the window.
+
+        With a query already running, this one runs when it ends: what
+        a task just changed, or the ⟳, would be lost otherwise.
+        """
         if self._loader is not None:
+            self._pending = refresh or bool(self._pending)
             return
-        self._loading = any(a.is_queried for a in self.capability.axes)
+        self._loading = not self._answered and any(a.is_queried for a in self.capability.axes)
         self._refresh_summary()
         self._loader = AxesLoader(
             self.capability,
@@ -268,8 +279,11 @@ class ParamsPanel(QWidget):
 
     @Slot()
     def _on_loader_finished(self) -> None:
-        """Let a new query start: this one ended."""
+        """Let a new query start, and run the one that waited."""
         self._loader = None
+        pending, self._pending = self._pending, None
+        if pending is not None:
+            self._load_machine(refresh=pending)
 
     @Slot(dict)
     def _on_machine_ready(self, resolved: dict[str, Any]) -> None:
@@ -278,6 +292,7 @@ class ParamsPanel(QWidget):
         # Before filling: an axis left empty says «no hay ninguno», not
         # «leyendo el catálogo…», which nothing would replace.
         self._loading = False
+        self._answered = True
         self._restoring = True
         try:
             for axis in self.capability.axes:
@@ -315,10 +330,10 @@ class ParamsPanel(QWidget):
     def refresh_machine(self) -> None:
         """Ask again, skipping the cache.
 
-        It is the forced path: the Settings Reload button uses it, since
-        besides rereading `config.env` it may have changed WHICH VPS is
-        asked, and so does the end of a task that just touched the
-        machine.
+        It is the forced path: the ⟳ of the footer, the Settings Reload
+        button, since besides rereading `config.env` it may have changed
+        WHICH VPS is asked, and the end of a task that just touched the
+        machine. It also renews the catalogs of the SDK.
         """
         self._load_machine(refresh=True)
 
@@ -326,11 +341,10 @@ class ParamsPanel(QWidget):
         """Reread what is queried on showing the tab.
 
         Opening the tab is when the list is looked at, so that is when
-        it has to be up to date; asking also for a click on a reload
-        button asks twice for the same. It respects the cache on
-        purpose: what expires in a minute (AVDs, the VPS's services) is
-        truly asked again, and the SDK's two large catalogs, which only
-        change when the SDK updates, are not reread on each click.
+        it has to be up to date. What is state (the AVDs, the VPS's
+        services) is always asked again, while the last answer stays in
+        view; the SDK's two large catalogs, which only change when the
+        SDK does, come from the cache (`services/cache.py`).
         """
         if self._asks():
             self._load_machine()
@@ -1267,6 +1281,23 @@ class ParamsPanel(QWidget):
         self.clear_btn = clear_btn
         lay.addWidget(clear_btn)
 
+        # After Limpiar, an icon as the star: ask again what the panel
+        # queries, skipping the cache. Only where something is queried.
+        self.refresh_btn = QPushButton("⟳")
+        self.refresh_btn.setFixedSize(Metrics.TARGET, Metrics.TARGET)
+        self.refresh_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.refresh_btn.setFocusPolicy(Qt.FocusPolicy.TabFocus)
+        self.refresh_btn.setFont(theme.font(Fonts.SIZE_LG))
+        self.refresh_btn.setAccessibleName(QCoreApplication.translate("ParamsPanel", "Actualizar"))
+        tip = QCoreApplication.translate(
+            "ParamsPanel", "Actualizar: volver a preguntar las listas de esta acción"
+        )
+        self.refresh_btn.setToolTip(tip)
+        self.refresh_btn.setAccessibleDescription(tip)
+        self.refresh_btn.clicked.connect(self.refresh_machine)
+        self.refresh_btn.setVisible(self._asks())
+        lay.addWidget(self.refresh_btn, 0, Qt.AlignmentFlag.AlignVCenter)
+
         # After Limpiar, at left, away from Run: it marks the action
         # being looked at, the other place being the search row's
         # stripe.
@@ -1298,6 +1329,7 @@ class ParamsPanel(QWidget):
 
         lay.addWidget(self.run_btn)
         self._restyle_run()
+        self._restyle_refresh()
         return foot
 
     @Slot(bool)
@@ -1581,6 +1613,11 @@ class ParamsPanel(QWidget):
         self.pal = pal
         self._restyle()
         self.fav_star.set_accent(pal.accent)
+        self._restyle_refresh()
+
+    def _restyle_refresh(self) -> None:
+        # As the star: the glyph in the text, the hover in the accent.
+        theme.glyph(self.refresh_btn, Colors.ON_SURFACE, tint(self.pal.accent, 0.16))
 
     def _restyle(self) -> None:
         # The panel is the BODY of the «Parámetros» section; its check

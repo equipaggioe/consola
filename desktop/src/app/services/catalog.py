@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-import time
+import threading
+from collections.abc import Callable
 from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
@@ -12,7 +13,6 @@ from PySide6.QtCore import QCoreApplication, QDateTime, QLocale
 
 from app.services import (
     android,
-    cache,
     canone,
     fields,
     files,
@@ -269,11 +269,28 @@ PREVIEW_HINTS = {
     )
 }
 
-# What is installed and created changes while Consola is open, so they
-# cache for a minute and no more: enough not to repeat the query on
-# opening three tabs in a row, and not enough to lie after an install.
-# The two large catalogs use the month default of `services/cache.py`.
-_FRESH = 60.0
+# Only what a tool publishes is cached: the two large catalogs of the
+# SDK, for the month of `services/cache.py`. What is state (installed,
+# created, running, on the VPS) is asked each time it shows, and the
+# panel keeps the last answer in view meanwhile. One reading serves the
+# axes of one query that ask the same (`_once`): each query runs in its
+# own thread, so what one read is not another's.
+_PASS = threading.local()
+
+
+def new_pass() -> None:
+    """Forget what the previous query of this thread read."""
+    _PASS.read = {}
+
+
+def _once(key: str, producer: Callable[[], Any]) -> Any:
+    """Return what this query already read under `key`, or read it."""
+    if not hasattr(_PASS, "read"):
+        new_pass()
+    read: dict[str, Any] = _PASS.read
+    if key not in read:
+        read[key] = producer()
+    return read[key]
 
 
 def preview_checks(
@@ -357,7 +374,7 @@ def queried_values(
     place of the axis: an empty axis would hide it (ADR-0076).
     """
     if source == VPS_SERVICES:
-        return _vps_services(config, root, refresh=refresh)
+        return _vps_services(config, root)
     if source == BACKUP_FILES:
         return _backup_files(config, root)
     if source == RELEASES:
@@ -367,7 +384,7 @@ def queried_values(
     if source == CLAUDE_COMPACTIONS:
         return _claude_compactions(root)
     if source in _SHOTS_AXES:
-        return _shots_axis(source, config, root, refresh=refresh)
+        return _shots_axis(source, config, root)
     if source == ICON_APPS:
         return _icon_apps(root)
     if source == RANDOM_SECRETS:
@@ -391,16 +408,11 @@ def queried_values(
         catalog = android.image_catalog(sdk, refresh=refresh)
         return [i.package for i in catalog], _image_labels(catalog)
     if source == ANDROID_IMAGES_INSTALLED:
-        packages = cache.cached(
-            "android-installed", lambda: android.list_images(sdk), max_age=_FRESH, refresh=refresh
-        )
+        packages = android.list_images(sdk)
         images = sorted((android.parse_image(p) for p in packages), key=lambda i: i.order)
         return [i.package for i in images], _image_labels(images)
     if source == ANDROID_AVDS:
-        names = cache.cached(
-            "android-avds", lambda: android.list_avds(sdk), max_age=_FRESH, refresh=refresh
-        )
-        return list(names), {}
+        return list(android.list_avds(sdk)), {}
     if source == ANDROID_RUNNING:
         # Never cached: it is state, not catalog. An old answer here
         # would offer stopping an emulator that no longer exists.
@@ -446,29 +458,20 @@ def _image_labels(images: list[android.Image]) -> dict[str, str]:
 
 
 def _vps_services(
-    config: Config | None, root: Path | str | None, *, refresh: bool = False
+    config: Config | None, root: Path | str | None
 ) -> tuple[list[str], dict[str, str]]:
     """Return the services that exist on THIS repo's VPS.
 
     Without configuration there is nobody to ask, and returning them all
     would offer coturn in a repo that has no IP yet: the axis stays
-    empty and the panel says so, as when no AVDs exist.
-
-    The cache is per host and not global: two open repos are almost
-    always two VPSs, and sharing the answer would show one the other's
-    services.
+    empty and the panel says so, as when no AVDs exist. Uncached: it
+    is state.
     """
     if config is None or root is None or not config.get("VPS_IP"):
         return [], {}
     remote = ssh.resolve_remote(config)
     _, app = canone.origin(Path(root))
-    key = "".join(c if c.isalnum() else "-" for c in remote.target)
-    values = cache.cached(
-        f"vps-units-{key}",
-        lambda: vps.installed_services(remote, app),
-        max_age=_FRESH,
-        refresh=refresh,
-    )
+    values = vps.installed_services(remote, app)
     return list(values), vps.service_labels(values)
 
 
@@ -610,11 +613,6 @@ def box_check(
     return ""
 
 
-# The boxes of the CI and those of the release come from one reading of
-# GitHub: the two axes ask for it one after the other.
-_MARKS: dict[str, tuple[float, Marks]] = {}
-
-
 def queried_marks(
     source: str, *, root: Path | str | None = None, config: Config | None = None
 ) -> Marks | None:
@@ -644,12 +642,11 @@ def queried_marks(
     # circular: tasks imports the registry
     from app.services.tasks.runners import job_state
 
-    key = str(root)
-    hit = _MARKS.get(key)
-    if hit is None or time.monotonic() - hit[0] > 10:
-        hit = (time.monotonic(), job_state(process.capture, Path(root), config or Config()).marks)
-        _MARKS[key] = hit
-    return hit[1]
+    # The boxes of the CI and those of the release come from one reading
+    # of GitHub: the two axes ask for it one after the other.
+    return _once(
+        f"jobs:{root}", lambda: job_state(process.capture, Path(root), config or Config()).marks
+    )
 
 
 def _claude_compactions(root: Path | str | None) -> tuple[list[str], dict[str, str]]:
@@ -729,26 +726,19 @@ def _icon_apps(root: Path | str | None) -> tuple[list[str], dict[str, str]]:
 
 
 def _shots_axis(
-    source: str, config: Config | None, root: Path | str | None, *, refresh: bool = False
+    source: str, config: Config | None, root: Path | str | None
 ) -> tuple[list[str], dict[str, str]]:
     """Return a camera axis, with what it says it captures (ADR-0054).
 
-    Asking it means starting node, and the three axes ask the same: it
-    caches per repo for a minute, like AVDs. A changed camera shows in a
-    minute or with Reload.
+    Asking it means starting node, and the three axes ask the same:
+    one reading serves the three (`_once`).
     """
     if config is None or not root:
         return [], {}
     # circular: tasks imports the registry
     from app.services.tasks.images import camera_supported
 
-    key = "".join(c if c.isalnum() else "-" for c in str(Path(root).resolve()))
-    declared = cache.cached(
-        f"shots-supported-{key}",
-        lambda: camera_supported(Path(root), config),
-        max_age=_FRESH,
-        refresh=refresh,
-    )
+    declared = _once(f"shots:{Path(root).resolve()}", lambda: camera_supported(Path(root), config))
     axis = _SHOTS_AXES[source]
     labels = (
         {
@@ -779,16 +769,6 @@ def _backup_label(path: Path) -> str:
     locale = QLocale()
     stamp = locale.toString(QDateTime(when), QLocale.FormatType.ShortFormat)
     return f"{stamp}  ·  {files.human_size(files.size_of(path), locale)}"
-
-
-def forget_machine_cache() -> None:
-    """Forget what changes on installing, creating or deleting.
-
-    The UI calls it when a machine task ends: the next panel sees the
-    new state.
-    """
-    cache.forget("android-installed")
-    cache.forget("android-avds")
 
 
 # The SDKs' default values. They live here, with the rest of the

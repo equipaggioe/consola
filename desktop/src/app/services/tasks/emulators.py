@@ -25,7 +25,7 @@ from pathlib import Path
 
 from PySide6.QtCore import QCoreApplication, QLocale
 
-from app.services import android, cache, files, session
+from app.services import android, files, session
 from app.services.context import Level, TaskContext
 from app.services.elevation import as_admin, as_root
 from app.services.errors import Cancelled, TaskError
@@ -56,7 +56,6 @@ def install_system_image(ctx: TaskContext, image: str = "") -> str:
     spec = android.parse_image(image)
     ctx.info(QCoreApplication.translate("emulators", "Maquina: {0}").format(spec.label))
     android.ensure_image(ctx, sdk, image)
-    cache.forget("android-installed")
     return image
 
 
@@ -92,7 +91,6 @@ def create_avd(ctx: TaskContext, device: str = "", image: str = "") -> str:
     sdk = android.resolve_sdk()
     spec = android.AvdSpec(name.strip() or derived, device, image)
     created = android.ensure_avd(ctx, sdk, spec)
-    cache.forget("android-avds")
     ctx.ok(QCoreApplication.translate("emulators", "AVD listo: {0}").format(created))
     return created
 
@@ -412,8 +410,6 @@ def purge_emulators(
             QCoreApplication.translate("emulators", "Maquina desinstalada: {0}").format(package)
         )
 
-    cache.forget("android-avds")
-    cache.forget("android-installed")
     ctx.note(
         QCoreApplication.translate(
             "emulators", "Limpieza de emuladores: {0} AVD, {1} maquina(s)."

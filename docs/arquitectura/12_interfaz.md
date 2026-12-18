@@ -11,7 +11,7 @@ barra de menú     catálogo por grupo · Ver · buscador
  consola | navegador; EXPLORADOR (base)      │ Parámetros
                                              │ Configuración del repo
                                              ├──────────────────────────────
-                                             │ Limpiar · ☆ · Simulacro · Ejecutar
+                                             │ Limpiar · ⟳ · ☆ · Simulacro · Ejecutar
 ─────────────────────────────────────────────┴──────────────────────────────
 barra de estado   candados del repo    herramientas · VPS · RAM · discos
 ```
@@ -210,15 +210,15 @@ En Parámetros, un campo de texto o una lista va a la derecha de su rótulo, com
 
 Una opción se muestra por lo que significa para quien elige, nunca solo por su clave: un job es «Pruebas del servidor» y no `RUNNER_SERVER`, y un destino es «GitHub, Linux» y no `"ubuntu-latest"`. La clave va en el tooltip, o detrás del nombre si hace falta para reconocerla, como los rótulos de Configuración del repo, que dicen «IP del servidor» y no `VPS_IP`.
 
-El pie con **Limpiar · ☆ · Simulacro · Ejecutar** vive fuera del acordeón, fijo al fondo: el botón no se pliega con su sección ni hay que bajar hasta él. La estrella marca o desmarca como favorita la acción abierta, y se pone al día cuando se marca desde el buscador. «Simulacro» aparece en las acciones que lo declaran (`Capability.dry_run`) y corre esa vez en simulacro, sin tocar lo guardado; es la única forma de pedirlo ([ADR-0100](../adr/0100-el-simulacro-es-solo-el-boton-simulacro.md)).
+El pie con **Limpiar · ⟳ · ☆ · Simulacro · Ejecutar** vive fuera del acordeón, fijo al fondo: el botón no se pliega con su sección ni hay que bajar hasta él. ⟳ «Actualizar», un ícono sin texto como la estrella, aparece en las acciones que consultan algo y vuelve a preguntar todo sin usar la caché (§6). La estrella marca o desmarca como favorita la acción abierta, y se pone al día cuando se marca desde el buscador. «Simulacro» aparece en las acciones que lo declaran (`Capability.dry_run`) y corre esa vez en simulacro, sin tocar lo guardado; es la única forma de pedirlo ([ADR-0100](../adr/0100-el-simulacro-es-solo-el-boton-simulacro.md)).
 
 ## 6. Cuándo se relee lo consultado
 
-Los ejes que salen de preguntarle al SDK o al VPS se releen **cada vez que se muestran**: al abrir o volver a la pestaña de la acción, y al volver a su repo o a la marca, la acción que quedó abierta (`reload_catalogs`, `TabPanel.reload_active`). Respetan la caché: lo que caduca en un minuto —los AVD, los servicios del VPS— se vuelve a preguntar de verdad, y los dos catálogos grandes del SDK no. No hay botón de recargar: abrir la pestaña es el momento en que se mira la lista ([ADR-0034](../adr/0034-refrescar-al-abrir.md)).
+Los ejes que salen de preguntarle al SDK, al VPS o a GitHub se releen **cada vez que se muestran**: al abrir o volver a la pestaña de la acción, y al volver a su repo o a la marca, la acción que quedó abierta (`reload_catalogs`, `TabPanel.reload_active`). Lo que es estado —las imágenes instaladas, los AVD, los emuladores vivos, los servicios del VPS, los jobs de GitHub, lo que la cámara sabe capturar— se pregunta siempre; solo los dos catálogos del SDK salen de la caché ([13](13_configuracion_y_persistencia.md) §8, [ADR-0121](../adr/0121-el-estado-se-pregunta-cada-vez-y-solo-se-cachea-el-catalogo.md)).
 
-El camino forzado, que saltea la caché, lo usan dos cosas: el botón Recargar de Configuración, que solo se habilita con cambios sin guardar (§5) (y que además puede haber cambiado **a qué VPS** se pregunta), y el final de una tarea de máquina.
+Mientras la consulta corre, el panel sigue mostrando la última respuesta y Ejecutar sigue habilitado. Solo la primera vez, sin respuesta todavía, las listas están vacías y Ejecutar dice «leyendo el catálogo…». Una consulta pedida mientras otra corre se hace al terminar esa, no se pierde.
 
-Mientras la consulta corre, el panel se dibuja con las listas vacías y el botón Ejecutar dice «leyendo el catálogo…».
+El camino forzado, que tampoco usa la caché del SDK, lo usan ⟳ «Actualizar» del pie, el botón Recargar de Configuración, que solo se habilita con cambios sin guardar (§5) y que además puede haber cambiado **a qué VPS** se pregunta, y el final de una tarea del mismo grupo.
 
 ## 7. Cuando un eje queda vacío
 

@@ -107,16 +107,13 @@ Un archivo roto a mano se trata como si no hubiera nada, y el primer guardado lo
 
 ## 8. Cachés
 
-`services/cache.py` guarda en `%LOCALAPPDATA%\Consola\cache` (o `~/.cache/consola`) lo que es **catálogo** —listas publicadas por una herramienta, que no cambian en una sesión— y nunca lo que es **estado**:
+`services/cache.py` guarda en `%LOCALAPPDATA%\Consola\cache` (o `~/.cache/consola`) solo lo que es **catálogo** —listas que publica una herramienta y que cambian cuando se actualiza— y nunca lo que es **estado** ([ADR-0121](../adr/0121-el-estado-se-pregunta-cada-vez-y-solo-se-cachea-el-catalogo.md)):
 
-| Entrada | Edad máxima |
-|---|---|
-| `android-devices`, `android-images` | Un mes (el default) |
-| `android-installed`, `android-avds` | 60 s |
-| `vps-services-<host>` | 60 s, y la clave lleva el host: dos repos son casi siempre dos VPS |
-| Emuladores vivos | No se cachea nunca |
+| Entrada | Edad máxima | Se renueva |
+|---|---|---|
+| `android-devices`, `android-images` | Un mes (el default) | Con ⟳ «Actualizar» y al terminar un botón del grupo SDKs que usa el SDK de Android (`android.forget_catalogs`) |
 
-Una entrada que no existe o que venció se vuelve a pedir. Una que no se puede leer o escribir corta la tarea con `TaskError`, nombrando el archivo (`services/cache.py`). Al terminar una tarea de máquina, `forget_machine_cache()` olvida lo instalado y lo creado.
+El estado se pregunta cada vez que se muestra. Los ejes de una misma consulta que preguntan lo mismo —las casillas de CI y de release de «Jobs propios», los tres ejes de la cámara— lo leen una sola vez (`catalog._once`, por hilo). Una entrada que no existe o que venció se vuelve a pedir. Una que no se puede leer o escribir corta la tarea con `TaskError`, nombrando el archivo (`services/cache.py`).
 
 ## 9. El `.env` del servidor
 

@@ -20,11 +20,11 @@ Antes eran tres constantes escritas a mano (`pixel_4`, `pixel_8`, `resizable`) e
 |---|---|---|
 | `avdmanager list device` | Perfiles de dispositivo | Un mes |
 | `sdkmanager --list` | System images publicadas | Un mes |
-| `sdkmanager --list_installed` | Imágenes ya bajadas | 60 s |
-| `avdmanager list avd` | AVD creados | 60 s |
+| `sdkmanager --list_installed` | Imágenes ya bajadas | Nunca |
+| `avdmanager list avd` | AVD creados | Nunca |
 | `adb devices` + consola del emulador | Emuladores vivos | **Nunca** |
 
-Lo que cambia mientras Consola está abierta se cachea por un minuto: alcanza para no repetir la consulta al abrir tres pestañas seguidas, y no alcanza para mentir después de una instalación. Lo que es estado no se cachea nunca.
+Lo que cambia mientras Consola está abierta es estado y no se cachea: se pregunta cada vez que se muestra el panel, que mientras tanto sigue mostrando la última respuesta ([12](12_interfaz.md) §6).
 
 Las dos consultas grandes tardan de segundos a decenas de segundos, así que corren fuera del hilo de la interfaz ([12](12_interfaz.md) §6).
 

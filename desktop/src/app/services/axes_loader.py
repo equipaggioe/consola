@@ -8,6 +8,7 @@ from PySide6.QtCore import QObject, QThread, Signal
 
 from app.services.catalog import (
     box_check,
+    new_pass,
     preview_checks,
     queried_marks,
     queried_values,
@@ -54,6 +55,7 @@ class AxesLoader(QThread):
 
     @override
     def run(self) -> None:
+        new_pass()
         resolved: dict[str, Any] = {}
         errors: dict[str, str] = {}
         marked: dict[str, Marks] = {}
