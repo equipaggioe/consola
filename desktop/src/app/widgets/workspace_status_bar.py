@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from functools import partial
+from pathlib import Path
 from typing import Any, override
 
 from PySide6.QtCore import QCoreApplication, QRect, QRectF, QSize, Qt, QTimer, Signal, Slot
@@ -20,7 +21,10 @@ from PySide6.QtWidgets import (
 
 from app import theme
 from app.services import (
+    canone,
+    own_runners,
     protection,
+    runner_status,
     ssh,
     sysinfo,
     toolstatus,
@@ -28,6 +32,7 @@ from app.services import (
 from app.services.announce import announce
 from app.services.envfile import Config
 from app.services.errors import TaskError
+from app.services.language import QT_TRANSLATE_NOOP
 from app.services.palettes import Palette
 from app.services.settings import names
 from app.services.toolstatus import Tool
@@ -266,6 +271,137 @@ class _ToolButton(QPushButton):
         self.setAccessibleDescription(text)
 
 
+class _RunnerButton(QPushButton):
+    """Where the repo's jobs of one system run, as text of the bar.
+
+    Its LED, when the system has jobs on its own runner, says what
+    GitHub says of the repo's runner: pulsing while it runs a job, lit
+    while it is connected and free, red if it is disconnected or the
+    repo has none. A click asks GitHub again.
+    """
+
+    def __init__(self, text: str, led: str, color: str, tip: str) -> None:
+        """Build it with its text, its LED (empty: none) and its tip."""
+        super().__init__()
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.setFocusPolicy(Qt.FocusPolicy.TabFocus)
+        theme.glyph(self, color, "transparent")
+        row = QHBoxLayout(self)
+        row.setContentsMargins(3, 0, 3, 0)
+        row.setSpacing(5)
+        self._row = row
+        if led:
+            light = LedIndicator(size=8)
+            light.setAccessibleName(text)
+            light.set_state(led)
+            row.addWidget(light)
+        label = QLabel(text)
+        label.setFont(theme.font(Fonts.SIZE_XS))
+        theme.ink(label, color)
+        row.addWidget(label)
+        self.setAccessibleName(text)
+        self.setToolTip(tip)
+        self.setAccessibleDescription(tip)
+
+    @override
+    def sizeHint(self) -> QSize:
+        """Return the row's size, 24 px high: WCAG 2.5.8's target."""
+        row = self._row.sizeHint()
+        return QSize(row.width(), max(24, row.height()))
+
+    @override
+    def minimumSizeHint(self) -> QSize:
+        """Return the same: the text does not shrink."""
+        return self.sizeHint()
+
+
+# How the machine of «Máquinas de runners» reads on the bar.
+_PLACES = {
+    "wsl": QT_TRANSLATE_NOOP("WorkspaceStatusBar", "Local"),
+    "windows": QT_TRANSLATE_NOOP("WorkspaceStatusBar", "Local"),
+    "ssh": QT_TRANSLATE_NOOP("WorkspaceStatusBar", "SSH"),
+    "windows_ssh": QT_TRANSLATE_NOOP("WorkspaceStatusBar", "SSH"),
+}
+
+
+def _runner_led(jobs: runner_status.SystemJobs) -> tuple[str, str]:
+    """Return the LED of a system's runner and what it says."""
+    runner = jobs.runner
+    if runner is None:
+        return "red", QCoreApplication.translate(
+            "WorkspaceStatusBar", "el repo no tiene runner de este sistema"
+        )
+    if runner.get("status") != "online":
+        return "red", QCoreApplication.translate("WorkspaceStatusBar", "desconectado")
+    if runner.get("busy"):
+        return "green", QCoreApplication.translate("WorkspaceStatusBar", "corriendo un job")
+    return "on", QCoreApplication.translate("WorkspaceStatusBar", "conectado y libre")
+
+
+def runner_button(jobs: runner_status.SystemJobs) -> _RunnerButton:
+    """Return the button of a system: «Linux: SSH 3/5», or «GitHub»."""
+    # circular: tasks imports the registry
+    from app.services.tasks.runners import MACHINE_LABELS
+
+    name = QCoreApplication.translate("canone", canone.SYSTEM_NAMES[jobs.system])
+    total = len(jobs.own) + len(jobs.github)
+    again = QCoreApplication.translate("WorkspaceStatusBar", "Clic para actualizar.")
+    lines: list[str] = []
+    if not jobs.own:
+        text = QCoreApplication.translate("WorkspaceStatusBar", "{0}: GitHub").format(name)
+        led, color = "", Colors.ON_SURFACE_VARIANT
+        lines.append(
+            QCoreApplication.translate(
+                "WorkspaceStatusBar", "{0}: sus jobs corren en GitHub ({1})."
+            ).format(name, total)
+        )
+    else:
+        place = _PLACES.get(jobs.machine, "")
+        where = (
+            QCoreApplication.translate("WorkspaceStatusBar", place)
+            if place
+            else QCoreApplication.translate("WorkspaceStatusBar", "Sin máquina")
+        )
+        text = f"{name}: {where} {len(jobs.own)}/{total}"
+        led, said = _runner_led(jobs)
+        color = Colors.ON_SURFACE_VARIANT if place else Colors.WARNING
+        machine = (
+            QCoreApplication.translate("catalog", MACHINE_LABELS[jobs.machine])
+            if place
+            else QCoreApplication.translate(
+                "WorkspaceStatusBar", "ninguna: se elige en «Máquinas de runners»"
+            )
+        )
+        lines.append(
+            QCoreApplication.translate(
+                "WorkspaceStatusBar", "{0}: {1} de {2} jobs en el runner propio. Máquina: {3}."
+            ).format(name, len(jobs.own), total, machine)
+        )
+        runner = jobs.runner.get("name", "") if jobs.runner else ""
+        lines.append(f"{runner}: {said}" if runner else said[:1].upper() + said[1:] + ".")
+        if led == "red" and jobs.machine in ("wsl", "windows"):
+            system = own_runners.WSL if jobs.system == "linux" else own_runners.WINDOWS
+            mode = own_runners.MODE_LABELS[own_runners.saved_mode(system)]
+            lines.append(
+                QCoreApplication.translate(
+                    "WorkspaceStatusBar", "Runners de esta PC: {0}."
+                ).format(QCoreApplication.translate("catalog", mode))
+            )
+        lines.append(
+            QCoreApplication.translate("WorkspaceStatusBar", "En el runner propio: {0}").format(
+                ", ".join(jobs.own)
+            )
+        )
+    if jobs.github and jobs.own:
+        lines.append(
+            QCoreApplication.translate("WorkspaceStatusBar", "En GitHub: {0}").format(
+                ", ".join(jobs.github)
+            )
+        )
+    lines.append(again)
+    return _RunnerButton(text, led, color, "\n".join(lines))
+
+
 class _MeterButton(_TextButton):
     """A figure of the VPS: its name, a bar of what is used, and words.
 
@@ -489,6 +625,24 @@ class WorkspaceStatusBar(QFrame):
         self._security_row.setSpacing(10)
         layout.addWidget(self.security_box)
 
+        # Where the repo's jobs run, past a line: one button per system
+        # with jobs, and the runs that wait in GitHub's queue
+        # (`services/runner_status.py`). It asks on entering the repo,
+        # on a click and when a button of the Runners group ends.
+        self._sep_runners = self._divider()
+        layout.addWidget(self._sep_runners)
+        self.runners_box = QWidget()
+        self._runners_row = QHBoxLayout(self.runners_box)
+        self._runners_row.setContentsMargins(0, 0, 0, 0)
+        self._runners_row.setSpacing(10)
+        layout.addWidget(self.runners_box)
+        self._runners_root: Path | None = None
+        self._runners_probe: runner_status.RunnersProbe | None = None
+        # off (no repo, or no RUNNER_ variable), asking, failed, live
+        self._runners_state = "off"
+        self._runners_reason = ""
+        self._runners: runner_status.RepoRunners | None = None
+
         layout.addStretch()
 
         # --- the VPS, and this machine ---
@@ -547,6 +701,7 @@ class WorkspaceStatusBar(QFrame):
         self._vps_timer.setInterval(800)
         self._vps_timer.timeout.connect(self._update_vps)
         self._paint_vps()
+        self._paint_runners()
 
         self._restyle()
 
@@ -671,9 +826,125 @@ class WorkspaceStatusBar(QFrame):
         self._local = False
         self._remote, self._sample = None, None
 
+    def set_runners(self, root: Path | None) -> None:
+        """Show where the jobs of the repo at `root` run; None: none.
+
+        A repo whose workflows read no RUNNER_ variable shows nothing,
+        and GitHub is not asked.
+        """
+        self._stop_runners()
+        self._runners_root = root if root is not None and runner_status.has_jobs(root) else None
+        self._runners = None
+        self.refresh_runners()
+
+    @Slot()
+    def refresh_runners(self) -> None:
+        """Ask GitHub again: a click, or a button of Runners ended."""
+        if self._runners_root is None:
+            self._runners_state = "off"
+            self._paint_runners()
+            return
+        self._stop_runners()
+        self._runners_state = "asking"
+        probe = runner_status.RunnersProbe(self._runners_root)
+        probe.answered.connect(self._on_runners)
+        probe.failed.connect(self._on_runners_failed)
+        self._runners_probe = probe
+        probe.launch()
+        self._paint_runners()
+
+    def _stop_runners(self) -> runner_status.RunnersProbe | None:
+        """Make the query in progress emit nothing, and return it."""
+        probe, self._runners_probe = self._runners_probe, None
+        if probe is not None:
+            probe.stop()
+        return probe
+
+    @Slot(object)
+    def _on_runners(self, answer: runner_status.RepoRunners) -> None:
+        if self.sender() is not self._runners_probe:
+            return
+        self._runners_probe = None
+        self._runners_state, self._runners = "live", answer
+        self._paint_runners()
+
+    @Slot(str)
+    def _on_runners_failed(self, reason: str) -> None:
+        if self.sender() is not self._runners_probe:
+            return
+        self._runners_probe = None
+        self._runners_state, self._runners_reason, self._runners = "failed", reason, None
+        self._paint_runners()
+
+    def _paint_runners(self) -> None:
+        """Show each system's button and the queue, or why not yet."""
+        while self._runners_row.count():
+            item = self._runners_row.takeAt(0)
+            widget = item.widget() if item else None
+            if widget:
+                widget.deleteLater()
+        state = self._runners_state
+        again = QCoreApplication.translate("WorkspaceStatusBar", "Clic para actualizar.")
+        buttons: list[QPushButton] = []
+        if state == "live" and self._runners is not None:
+            buttons = [runner_button(jobs) for jobs in self._runners.systems]
+            if self._runners.queued:
+                buttons.append(
+                    _RunnerButton(
+                        QCoreApplication.translate("WorkspaceStatusBar", "En cola: {0}").format(
+                            self._runners.queued
+                        ),
+                        "",
+                        Colors.WARNING,
+                        "\n".join(
+                            [
+                                QCoreApplication.translate(
+                                    "WorkspaceStatusBar",
+                                    "Runs de este repo que esperan un runner en GitHub.",
+                                ),
+                                again,
+                            ]
+                        ),
+                    )
+                )
+        elif state == "asking":
+            buttons = [
+                _RunnerButton(
+                    QCoreApplication.translate("WorkspaceStatusBar", "Consultando runners"),
+                    "",
+                    Colors.ON_SURFACE_VARIANT,
+                    QCoreApplication.translate(
+                        "WorkspaceStatusBar", "Preguntándole a GitHub dónde corren los jobs."
+                    ),
+                )
+            ]
+        elif state == "failed":
+            buttons = [
+                _RunnerButton(
+                    QCoreApplication.translate("WorkspaceStatusBar", "Runners sin respuesta"),
+                    "",
+                    Colors.WARNING,
+                    f"{self._runners_reason} {again}".strip(),
+                )
+            ]
+        for button in buttons:
+            button.clicked.connect(self.refresh_runners)
+            self._runners_row.addWidget(button)
+        self.runners_box.setVisible(bool(buttons))
+        self._sync_runners_line()
+
+    def _sync_runners_line(self) -> None:
+        """Show the line between the padlocks and the runners."""
+        self._sep_runners.setVisible(
+            not self.security_box.isHidden() and not self.runners_box.isHidden()
+        )
+
     def shutdown(self) -> None:
         """Cut a query in progress: Consola is closing."""
         self._vps_timer.stop()
+        runners = self._stop_runners()
+        if runners is not None:
+            runners.wait(3000)
         probe = self._stop_probe()
         if probe is not None:
             probe.wait(3000)
@@ -849,6 +1120,7 @@ class WorkspaceStatusBar(QFrame):
         See `windows/main_window.py::_on_brand_selected`.
         """
         self.security_box.setVisible(False)
+        self._sync_runners_line()
 
     def set_protection(self, state: dict[str, Any]) -> None:
         """Refresh the padlocks with the state of EACH target.
@@ -873,6 +1145,7 @@ class WorkspaceStatusBar(QFrame):
                 widget.deleteLater()
 
         self.security_box.setVisible(True)
+        self._sync_runners_line()
         for target in protection.TARGETS:
             protected = protection.is_protected(state, target)
             chip = _PadlockChip(
@@ -901,4 +1174,5 @@ class WorkspaceStatusBar(QFrame):
         bar = theme.STATUS_BAR.on(self.pal)
         bar.band(self, "top")
         bar.band(self._sep_tools, "left")
+        bar.band(self._sep_runners, "left")
         bar.band(self._sep_storage, "left")

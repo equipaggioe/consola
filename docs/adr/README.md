@@ -127,3 +127,4 @@ La serie se escribió de una vez, al reconstruir la documentación desde el cód
 | [0117](0117-preparar-maquina-reemplaza-a-crear-distro-en-la-marca.md) | «Preparar máquina» reemplaza a «Crear distro» en la marca |
 | [0118](0118-una-maquina-por-sistema-para-todos-los-repos.md) | Una máquina por sistema para los runners de todos los repos |
 | [0119](0119-ver-no-detiene-las-animaciones-ni-oculta-la-ram-ni-los-discos.md) | Ver no detiene las animaciones ni oculta la RAM ni los discos |
+| [0120](0120-la-barra-de-estado-dice-donde-corren-los-jobs-del-repo.md) | La barra de estado dice dónde corren los jobs del repo |

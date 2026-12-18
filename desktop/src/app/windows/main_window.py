@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
+from pathlib import Path
 from typing import Any, override
 
 from PySide6.QtCore import QCoreApplication, QEvent, QSettings, Qt, QTimer, Slot
@@ -429,6 +430,7 @@ class MainWindow(QMainWindow):
         """Listen to what each workspace tells, the brand's included."""
         workspace.params_changed.connect(self._on_params_changed)
         workspace.machine_changed.connect(self.status_bar.refresh_tools)
+        workspace.runners_changed.connect(self.status_bar.refresh_runners)
         workspace.favorite_changed.connect(self._on_favorites_changed)
         workspace.sections_changed.connect(self._on_sections_changed)
         workspace.machine_saved.connect(self._on_machine_saved)
@@ -627,6 +629,7 @@ class MainWindow(QMainWindow):
         self._refresh_readiness()
         self._apply_palette(NEUTRAL)
         self.status_bar.clear()
+        self.status_bar.set_runners(None)
         self.status_bar.set_local()
         self.brand_workspace.reload_active()
         self.setWindowTitle("Consola")
@@ -641,6 +644,7 @@ class MainWindow(QMainWindow):
         self._apply_palette(palettes.get(project.theme))
         self._refresh_protection(workspace)
         self.status_bar.set_vps(Config.for_project(project.path))
+        self.status_bar.set_runners(Path(project.path))
         workspace.reload_active()
         self.setWindowTitle(
             QCoreApplication.translate("MainWindow", "Consola — {0}").format(project.name)

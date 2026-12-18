@@ -351,6 +351,8 @@ class TabPanel(ReorderableBar):
     params_changed = Signal()  # some panel saved new parameters
     # a favorite was marked or unmarked from a footer's star
     favorite_changed = Signal()
+    # a button of the Runners group ended: where the jobs run may differ
+    runners_changed = Signal()
     machine_changed = (
         Signal()
         # a machine task changed the environment (SDK installed, AVD
@@ -1867,6 +1869,8 @@ class TabPanel(ReorderableBar):
                     self.env_panel.reload()
                 else:
                     self.env_panel.take_written()
+            if capability.group == "Runners":
+                self.runners_changed.emit()
             if capability.is_machine_wide:
                 # What is cached of the machine is forgotten: otherwise
                 # a fresh AVD does not appear until reopening the tab.

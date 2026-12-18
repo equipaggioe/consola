@@ -54,7 +54,7 @@ La dirección es estricta: la interfaz (`windows/`, `dialogs/`, `widgets/` y `mo
 | `icons.py` | Íconos: qué apps toman el suyo del logo y qué capa va a cada archivo que declaran (pubspec, `icon.png` de Flet, `<link>` y manifest de PWA de una SPA) |
 | `userenv.py` | Variables y PATH persistentes a nivel usuario, sin administrador |
 | `host.py` | Lo que cambia entre Windows y Linux en esta máquina: nombres de ejecutables, venv, procesos, terminal, Postgres local, entorno, caché |
-| `toolstatus.py`, `sysinfo.py` | Qué herramientas hay en la máquina, y cuánta RAM y espacio en disco le quedan al VPS del repo activo o a esta máquina, para la barra de estado |
+| `toolstatus.py`, `sysinfo.py`, `runner_status.py` | Qué herramientas hay en la máquina, cuánta RAM y espacio en disco le quedan al VPS del repo activo o a esta máquina, y dónde corren los jobs del repo activo, para la barra de estado |
 | `cache.py` | Caché en disco de los catálogos caros |
 | `session.py` | Estado de sesión en memoria: endpoints y valores que una tarea publica para otra |
 | `ports.py` | Elegir un puerto libre y esperar a que algo conteste en él |
