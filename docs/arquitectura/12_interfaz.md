@@ -238,8 +238,10 @@ Tras los candados y una raya, dónde corren los jobs del repo activo ([ADR-0120]
 | «Linux: Sin máquina 3/5», en color de aviso | Hay jobs en el runner propio y el sistema no tiene máquina | Rojo |
 | «Linux: GitHub» | Todos los jobs del sistema van a GitHub | Ninguno |
 | «En cola: N», en color de aviso | Hay runs del repo esperando un runner en GitHub | Ninguno |
+| «Actions: 2566 min» | Siempre: los minutos de GitHub Actions del mes de toda la cuenta. El tooltip los da por sistema, los de este repo y cuánto valen y cuánto queda a pagar; en color de aviso si queda algo a pagar | Ninguno |
+| «Minutos sin respuesta», en color de aviso | La facturación de GitHub no contesta, como cuando el token de `gh` no tiene el permiso `user`; el tooltip dice el motivo y el comando que lo agrega | Ninguno |
 
-El tooltip lleva la máquina, el nombre y el estado del runner, los jobs de cada lado y, si el runner es de esta PC y no está conectado, el modo de «Runners de esta PC», que explica por qué. Se pregunta con tres llamadas a `gh`, en un hilo: al entrar al repo, con un clic en cualquiera de esos botones y al terminar un botón del grupo Runners. Mientras pregunta se lee «Consultando runners», y si `gh` falla, «Runners sin respuesta» en color de aviso, con el motivo en el tooltip. Un repo cuyos workflows no leen ninguna variable `RUNNER_` y la pestaña de la marca no muestran nada.
+El tooltip lleva la máquina, el nombre y el estado del runner, los jobs de cada lado y, si el runner es de esta PC y no está conectado, el modo de «Runners de esta PC», que explica por qué. Se pregunta con seis llamadas a `gh`, en un hilo —las variables, los runners y la cola del repo; la cuenta del token, el resumen de facturación del mes y su detalle por repo (`users/<login>/settings/billing/usage`)—: al entrar al repo, con un clic en cualquiera de esos botones y al terminar un botón del grupo Runners. Mientras pregunta se lee «Consultando runners», y si `gh` falla, «Runners sin respuesta» en color de aviso, con el motivo en el tooltip. Un repo cuyos workflows no leen ninguna variable `RUNNER_` y la pestaña de la marca no muestran nada.
 
 | Rótulo | Cuándo | Tooltip |
 | :--- | :--- | :--- |

@@ -402,6 +402,55 @@ def runner_button(jobs: runner_status.SystemJobs) -> _RunnerButton:
     return _RunnerButton(text, led, color, "\n".join(lines))
 
 
+def minutes_button(answer: runner_status.RepoRunners) -> _RunnerButton:
+    """Return the button of the month's minutes, or of why not."""
+    again = QCoreApplication.translate("WorkspaceStatusBar", "Clic para actualizar.")
+    minutes = answer.minutes
+    if minutes is None:
+        return _RunnerButton(
+            QCoreApplication.translate("WorkspaceStatusBar", "Minutos sin respuesta"),
+            "",
+            Colors.WARNING,
+            "\n".join(
+                [
+                    answer.why,
+                    QCoreApplication.translate(
+                        "WorkspaceStatusBar",
+                        "La facturación de GitHub pide el permiso user del token: "
+                        "gh auth refresh -h github.com -s user",
+                    ),
+                    again,
+                ]
+            ),
+        )
+    systems = " · ".join(
+        f"{QCoreApplication.translate('canone', canone.SYSTEM_NAMES.get(name, name))}: "
+        f"{round(amount)}"
+        for name, amount in sorted(minutes.by_system.items())
+    )
+    lines = [
+        QCoreApplication.translate(
+            "WorkspaceStatusBar", "Minutos de GitHub Actions de {0}, de toda la cuenta."
+        ).format(minutes.month),
+        systems,
+        QCoreApplication.translate("WorkspaceStatusBar", "Este repo: {0}").format(
+            round(minutes.repo)
+        ),
+        QCoreApplication.translate(
+            "WorkspaceStatusBar", "Valen {0:.2f} USD; a pagar, {1:.2f} USD."
+        ).format(minutes.gross, minutes.net),
+        again,
+    ]
+    return _RunnerButton(
+        QCoreApplication.translate("WorkspaceStatusBar", "Actions: {0} min").format(
+            round(minutes.total)
+        ),
+        "",
+        Colors.WARNING if minutes.net > 0 else Colors.ON_SURFACE_VARIANT,
+        "\n".join(lines),
+    )
+
+
 class _MeterButton(_TextButton):
     """A figure of the VPS: its name, a bar of what is used, and words.
 
@@ -907,6 +956,7 @@ class WorkspaceStatusBar(QFrame):
                         ),
                     )
                 )
+            buttons.append(minutes_button(self._runners))
         elif state == "asking":
             buttons = [
                 _RunnerButton(

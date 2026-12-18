@@ -3,10 +3,12 @@
 For Linux and Windows: how many of the repo's jobs of that system run
 on its own runner and how many there are (`RUNNER_<JOB>`, repositorio.md
 of canone, «CI»), the machine of «Máquinas de runners», and what GitHub
-says of the repo's runner of that system. And how many of the repo's
-runs wait in GitHub's queue.
+says of the repo's runner of that system. How many of the repo's runs
+wait in GitHub's queue. And the minutes of GitHub Actions of the month,
+of the whole account and of this repo, with what they cost: GitHub's
+billing API, which asks for the `user` scope of the token of `gh`.
 
-Three calls to `gh`, in a thread: on entering the repo, on clicking the
+Six calls to `gh`, in a thread: on entering the repo, on clicking the
 bar and when a button of the Runners group ends. Never by itself.
 """
 
@@ -14,7 +16,9 @@ from __future__ import annotations
 
 import json
 import threading
+from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, override
 
@@ -45,11 +49,38 @@ class SystemJobs:
 
 
 @dataclass(frozen=True)
+class Minutes:
+    """The minutes of GitHub Actions of the month, as billing says.
+
+    `by_system` are the account's, by system (`linux`, `windows`,
+    `macos`); `repo`, this repo's; `gross`, what they are worth, and
+    `net`, what is left to pay after what the plan includes.
+    """
+
+    month: str
+    by_system: dict[str, float]
+    repo: float
+    gross: float
+    net: float
+
+    @property
+    def total(self) -> float:
+        """Return the account's minutes of every system."""
+        return sum(self.by_system.values())
+
+
+@dataclass(frozen=True)
 class RepoRunners:
-    """The systems with jobs, and the repo's runs in the queue."""
+    """The systems with jobs, the runs in the queue and the minutes.
+
+    `minutes` is None when billing could not be asked, and `why`
+    says why.
+    """
 
     systems: list[SystemJobs]
     queued: int
+    minutes: Minutes | None
+    why: str
 
 
 def has_jobs(root: Path) -> bool:
@@ -63,7 +94,7 @@ def read(root: Path) -> RepoRunners:
     from app.services.tasks.vps_release import _gh, _repo
 
     found = canone.runner_variables(root)
-    repo, _ = _repo(root)
+    repo, app = _repo(root)
     gh = _gh()
 
     def ask(*args: str) -> Any:
@@ -88,7 +119,42 @@ def read(root: Path) -> RepoRunners:
                     system, own, github, own_runners.machine(system), _runner(runners, system)
                 )
             )
-    return RepoRunners(systems, len(queued))
+    # Billing apart: without the `user` scope the runners still show.
+    try:
+        minutes, why = _minutes(ask, app), ""
+    except (TaskError, ValueError, KeyError) as exc:
+        minutes, why = None, str(exc)
+    return RepoRunners(systems, len(queued), minutes, why)
+
+
+def _minutes(ask: Callable[..., Any], app: str) -> Minutes:
+    """Return the month's minutes, the account's and the repo's.
+
+    Billing is of the account of the token, the one `gh api user` says.
+    """
+    login = str(ask("api", "user")["login"])
+    now = datetime.now(UTC)
+    summary = ask("api", f"users/{login}/settings/billing/usage/summary")
+    by_system: dict[str, float] = {}
+    gross = net = 0.0
+    for item in summary.get("usageItems", []):
+        if item.get("product") != "Actions":
+            continue
+        gross += float(item.get("grossAmount", 0))
+        net += float(item.get("netAmount", 0))
+        if item.get("unitType") != "minutes":
+            continue
+        system = str(item.get("sku", "")).removeprefix("actions_").split("_")[0]
+        by_system[system] = by_system.get(system, 0.0) + float(item.get("grossQuantity", 0))
+    usage = ask("api", f"users/{login}/settings/billing/usage?year={now.year}&month={now.month}")
+    repo = sum(
+        float(item.get("quantity", 0))
+        for item in usage.get("usageItems", [])
+        if item.get("product") == "actions"
+        and item.get("unitType") == "Minutes"
+        and item.get("repositoryName") == app
+    )
+    return Minutes(f"{now.year}-{now.month:02d}", by_system, repo, gross, net)
 
 
 def _runner(runners: list[dict[str, Any]], system: str) -> dict[str, Any] | None:

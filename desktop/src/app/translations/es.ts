@@ -1661,7 +1661,7 @@ aparece aquí</source>
 <context>
     <name>WorkspaceStatusBar</name>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="481"/>
+        <location filename="../widgets/workspace_status_bar.py" line="530"/>
         <source>{0} libres de {1}</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1669,8 +1669,9 @@ aparece aquí</source>
         <location filename="../widgets/workspace_status_bar.py" line="85"/>
         <location filename="../widgets/workspace_status_bar.py" line="113"/>
         <location filename="../widgets/workspace_status_bar.py" line="348"/>
-        <location filename="../widgets/workspace_status_bar.py" line="887"/>
-        <location filename="../widgets/workspace_status_bar.py" line="1051"/>
+        <location filename="../widgets/workspace_status_bar.py" line="407"/>
+        <location filename="../widgets/workspace_status_bar.py" line="936"/>
+        <location filename="../widgets/workspace_status_bar.py" line="1101"/>
         <source>Clic para actualizar.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1768,57 +1769,87 @@ aparece aquí</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="771"/>
+        <location filename="../widgets/workspace_status_bar.py" line="411"/>
+        <source>Minutos sin respuesta</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../widgets/workspace_status_bar.py" line="417"/>
+        <source>La facturación de GitHub pide el permiso user del token: gh auth refresh -h github.com -s user</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../widgets/workspace_status_bar.py" line="432"/>
+        <source>Minutos de GitHub Actions de {0}, de toda la cuenta.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../widgets/workspace_status_bar.py" line="436"/>
+        <source>Este repo: {0}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../widgets/workspace_status_bar.py" line="439"/>
+        <source>Valen {0:.2f} USD; a pagar, {1:.2f} USD.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../widgets/workspace_status_bar.py" line="445"/>
+        <source>Actions: {0} min</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../widgets/workspace_status_bar.py" line="820"/>
         <source>{0}: {1}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="894"/>
+        <location filename="../widgets/workspace_status_bar.py" line="943"/>
         <source>En cola: {0}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="901"/>
+        <location filename="../widgets/workspace_status_bar.py" line="950"/>
         <source>Runs de este repo que esperan un runner en GitHub.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="913"/>
+        <location filename="../widgets/workspace_status_bar.py" line="963"/>
         <source>Consultando runners</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="916"/>
+        <location filename="../widgets/workspace_status_bar.py" line="966"/>
         <source>Preguntándole a GitHub dónde corren los jobs.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="924"/>
+        <location filename="../widgets/workspace_status_bar.py" line="974"/>
         <source>Runners sin respuesta</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="1054"/>
+        <location filename="../widgets/workspace_status_bar.py" line="1104"/>
         <source>Sin datos de esta máquina</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="1061"/>
+        <location filename="../widgets/workspace_status_bar.py" line="1111"/>
         <source>Sin VPS</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="1062"/>
+        <location filename="../widgets/workspace_status_bar.py" line="1112"/>
         <source>La configuración del repo no tiene {0}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="1066"/>
+        <location filename="../widgets/workspace_status_bar.py" line="1116"/>
         <source>Consultando el VPS</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="1111"/>
+        <location filename="../widgets/workspace_status_bar.py" line="1161"/>
         <source>RAM:</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1844,7 +1875,7 @@ aparece aquí</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="1069"/>
+        <location filename="../widgets/workspace_status_bar.py" line="1119"/>
         <source>VPS sin respuesta</source>
         <translation type="unfinished"></translation>
     </message>
