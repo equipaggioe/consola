@@ -96,6 +96,33 @@ def test_the_brand_comes_back_selected(qtbot: QtBot, window: MainWindow, tmp_pat
     again.close()
 
 
+def test_the_repos_open_after_the_window_shows(
+    qtbot: QtBot, window: MainWindow, tmp_path: Path
+) -> None:
+    """Deferred, the repos open once the window paints.
+
+    Until then the body says so; then only the active repo's workspace
+    builds, and another's on selecting it.
+    """
+    first, second = tmp_path / "first", tmp_path / "second"
+    for repo in (first, second):
+        repo.mkdir()
+        window.project_tabs.open_path(str(repo))
+    again = MainWindow(defer_repos=True)
+    qtbot.addWidget(again)
+    assert not again.project_tabs.tabs
+    assert again.workspace_stack.currentWidget().text() == "Abriendo repos…"
+    again.show()
+    qtbot.waitUntil(lambda: len(again.project_tabs.tabs) == 2)
+    assert again.project_tabs.active_project is not None
+    active = project_store.identity(again.project_tabs.active_project.path)
+    assert active == project_store.identity(str(second))
+    assert list(again.workspaces) == [active]
+    again.project_tabs.select_tab(again.project_tabs.tabs[0])
+    assert len(again.workspaces) == 2
+    again.close()
+
+
 def test_the_keyboard_selects_it_and_opens_the_window_menu(
     qtbot: QtBot, window: MainWindow, tmp_path: Path
 ) -> None:

@@ -22,6 +22,7 @@ from PySide6.QtWidgets import (
 from app import theme
 from app.services import (
     canone,
+    job_progress,
     own_runners,
     protection,
     runner_status,
@@ -338,6 +339,58 @@ def _runner_led(jobs: runner_status.SystemJobs) -> tuple[str, str]:
     return "on", QCoreApplication.translate("WorkspaceStatusBar", "conectado y libre")
 
 
+def _check_lines(check: runner_status.MachineCheck) -> tuple[str, list[str]]:
+    """Return what the button adds for what the machine said.
+
+    The words after its text («no responde», «runner detenido»), empty
+    when the machine is fine, and the lines of the tooltip.
+    """
+    if not check.reached:
+        return QCoreApplication.translate("WorkspaceStatusBar", "no responde"), [
+            QCoreApplication.translate(
+                "WorkspaceStatusBar", "La máquina no responde por SSH: {0}"
+            ).format(check.said),
+            QCoreApplication.translate(
+                "WorkspaceStatusBar",
+                "Si acepta la conexión y no contesta, puede estar sin memoria o colgada.",
+            ),
+        ]
+    figures: list[str] = []
+    if check.free_mb is not None and check.load is not None and check.cpus is not None:
+        figures = [
+            QCoreApplication.translate(
+                "WorkspaceStatusBar", "RAM libre: {0} MB · carga {1:.1f} con {2} CPU."
+            ).format(check.free_mb, check.load, check.cpus)
+        ]
+    if check.service == "active":
+        return "", [
+            QCoreApplication.translate(
+                "WorkspaceStatusBar",
+                "La máquina responde y el servicio del runner corre: todavía no se conectó.",
+            ),
+            *figures,
+        ]
+    if check.service:
+        return QCoreApplication.translate("WorkspaceStatusBar", "runner detenido"), [
+            QCoreApplication.translate(
+                "WorkspaceStatusBar", "La máquina responde, pero el servicio del runner está {0}."
+            ).format(check.service),
+            *figures,
+        ]
+    if check.free_mb is None:
+        # a Windows machine: only whether it answers
+        return "", [
+            QCoreApplication.translate("WorkspaceStatusBar", "La máquina responde por SSH.")
+        ]
+    return QCoreApplication.translate("WorkspaceStatusBar", "runner detenido"), [
+        QCoreApplication.translate(
+            "WorkspaceStatusBar",
+            "La máquina responde, pero no tiene el servicio del runner de este repo.",
+        ),
+        *figures,
+    ]
+
+
 def runner_button(jobs: runner_status.SystemJobs) -> _RunnerButton:
     """Return the button of a system: «Linux: SSH 3/5», or «GitHub»."""
     # circular: tasks imports the registry
@@ -380,6 +433,12 @@ def runner_button(jobs: runner_status.SystemJobs) -> _RunnerButton:
         )
         runner = jobs.runner.get("name", "") if jobs.runner else ""
         lines.append(f"{runner}: {said}" if runner else said[:1].upper() + said[1:] + ".")
+        if jobs.check is not None:
+            suffix, told = _check_lines(jobs.check)
+            lines += told
+            if suffix:
+                text = f"{text} · {suffix}"
+                color = Colors.WARNING
         if led == "red" and jobs.machine in ("wsl", "windows"):
             system = own_runners.WSL if jobs.system == "linux" else own_runners.WINDOWS
             mode = own_runners.MODE_LABELS[own_runners.saved_mode(system)]
@@ -430,35 +489,120 @@ def minutes_button(answer: runner_status.RepoRunners) -> _RunnerButton:
             minutes.month
         ),
         QCoreApplication.translate(
-            "WorkspaceStatusBar", "El plan {0} incluye {1:.2f} USD al mes: {2} min de Linux."
-        ).format(plan, minutes.included, minutes.total_minutes),
-        QCoreApplication.translate(
-            "WorkspaceStatusBar",
-            "Libres: {0:.2f} USD. Un minuto de Windows gasta como {1} de Linux.",
-        ).format(minutes.free_usd, "1.7"),
-        QCoreApplication.translate(
-            "WorkspaceStatusBar", "Repos privados: {0} min, {1:.2f} USD."
-        ).format(round(minutes.private), minutes.private_usd),
-        QCoreApplication.translate(
-            "WorkspaceStatusBar", "Repos públicos, que no gastan lo incluido: {0} min."
-        ).format(round(minutes.public)),
-        QCoreApplication.translate("WorkspaceStatusBar", "Este repo: {0} min.").format(
-            round(minutes.repo)
-        ),
-        QCoreApplication.translate("WorkspaceStatusBar", "A pagar: {0:.2f} USD.").format(
-            minutes.net
-        ),
-        again,
+            "WorkspaceStatusBar", "El plan {0} incluye {1:.2f} USD al mes; quedan {2:.2f} USD."
+        ).format(plan, minutes.included, minutes.free_usd),
+        *_spent_lines(minutes.private, indent=""),
     ]
-    spent = minutes.free_minutes == 0 or minutes.net > 0
+    if not minutes.repo_private:
+        lines.append(
+            QCoreApplication.translate(
+                "WorkspaceStatusBar", "Este repo es público: no gasta lo incluido."
+            )
+        )
+    elif minutes.repo:
+        lines.append(QCoreApplication.translate("WorkspaceStatusBar", "Este repo:"))
+        lines.extend(_spent_lines(minutes.repo))
+    else:
+        lines.append(QCoreApplication.translate("WorkspaceStatusBar", "Este repo: nada este mes."))
+    if minutes.net > 0:
+        lines.append(
+            QCoreApplication.translate("WorkspaceStatusBar", "A pagar: {0:.2f} USD.").format(
+                minutes.net
+            )
+        )
+    lines.append(again)
+    spent = minutes.free_usd == 0 or minutes.net > 0
     return _RunnerButton(
-        QCoreApplication.translate("WorkspaceStatusBar", "Actions: {0} libres de {1} min").format(
-            minutes.free_minutes, minutes.total_minutes
-        ),
+        QCoreApplication.translate(
+            "WorkspaceStatusBar", "Actions: {0:.2f} libres de {1:.2f} USD"
+        ).format(minutes.free_usd, minutes.included),
         "",
         Colors.WARNING if spent else Colors.ON_SURFACE_VARIANT,
         "\n".join(lines),
     )
+
+
+def _spent_lines(spent: dict[str, runner_status.Spent], indent: str = "    ") -> list[str]:
+    """Return each system and what it spent, after `indent`.
+
+    «Linux: 9.32 USD.», in USD as what is included: a minute of Windows
+    spends 1.67 of Linux, and in minutes the two would not add up to
+    what is left.
+    """
+    return [
+        indent
+        + QCoreApplication.translate("WorkspaceStatusBar", "{0}: {1:.2f} USD.").format(
+            system, used.usd
+        )
+        for system, used in runner_status.by_system(spent)
+    ]
+
+
+def _short(text: str, size: int = 60) -> str:
+    """Return `text` cut to `size` characters, with an ellipsis."""
+    return text if len(text) <= size else text[: size - 1] + "…"
+
+
+def progress_button(jobs: list[job_progress.JobProgress]) -> _RunnerButton:
+    """Return the button of the jobs running: the first, and the rest.
+
+    «Servidor: 62 % · faltan ~1 min», or «Servidor: paso 4 de 9» with no
+    earlier run on its runner. Its LED pulses: something runs now. The
+    tooltip says each job.
+    """
+    first = jobs[0]
+    if first.share is not None and first.left is not None:
+        text = QCoreApplication.translate(
+            "WorkspaceStatusBar", "{0}: {1} % · faltan ~{2} min"
+        ).format(first.name, round(first.share * 100), job_progress.minutes(first.left))
+    else:
+        text = QCoreApplication.translate("WorkspaceStatusBar", "{0}: paso {1} de {2}").format(
+            first.name, first.step, first.steps
+        )
+    if len(jobs) > 1:
+        text += f" (+{len(jobs) - 1})"
+    lines: list[str] = []
+    for job in jobs:
+        if lines:
+            lines.append("")
+        lines += [
+            QCoreApplication.translate("WorkspaceStatusBar", "{0}, en {1}.").format(
+                job.name, job.runner
+            ),
+            QCoreApplication.translate("WorkspaceStatusBar", "Paso {0} de {1}: {2}.").format(
+                job.step, job.steps, _short(job.step_name)
+            ),
+        ]
+        if job.usual is not None:
+            lines.append(
+                QCoreApplication.translate(
+                    "WorkspaceStatusBar",
+                    "Lleva {0} min; suele tardar {1} min, la mediana de {2} corridas "
+                    "en este runner.",
+                ).format(
+                    job_progress.minutes(job.elapsed), job_progress.minutes(job.usual), job.runs
+                )
+            )
+            if job.slow:
+                lines.append(
+                    QCoreApplication.translate(
+                        "WorkspaceStatusBar", "Este paso ya tarda más de lo usual."
+                    )
+                )
+        else:
+            lines.append(
+                QCoreApplication.translate(
+                    "WorkspaceStatusBar",
+                    "Sin corridas exitosas anteriores en este runner: solo se sabe el paso.",
+                )
+            )
+    lines += [
+        "",
+        QCoreApplication.translate(
+            "WorkspaceStatusBar", "Se actualiza cada {0} s mientras corre. Clic para actualizar."
+        ).format(job_progress.POLL_MS // 1000),
+    ]
+    return _RunnerButton(text, "green", Colors.ON_SURFACE_VARIANT, "\n".join(lines))
 
 
 class _MeterButton(_TextButton):
@@ -723,6 +867,15 @@ class WorkspaceStatusBar(QFrame):
         self._runners_state = "off"
         self._runners_reason = ""
         self._runners: runner_status.RepoRunners | None = None
+        # The jobs running now and how far they are
+        # (`services/job_progress.py`): asked after each answer of the
+        # runners and, while one runs, every `POLL_MS`.
+        self._progress: list[job_progress.JobProgress] = []
+        self._progress_probe: job_progress.ProgressProbe | None = None
+        self._progress_timer = QTimer(self)
+        self._progress_timer.setSingleShot(True)
+        self._progress_timer.setInterval(job_progress.POLL_MS)
+        self._progress_timer.timeout.connect(self._ask_progress)
 
         layout.addStretch()
 
@@ -964,6 +1117,8 @@ class WorkspaceStatusBar(QFrame):
         and GitHub is not asked.
         """
         self._stop_runners()
+        self._stop_progress()
+        self._progress = []
         self._runners_root = root if root is not None and runner_status.has_jobs(root) else None
         self._runners = None
         self.refresh_runners()
@@ -998,6 +1153,54 @@ class WorkspaceStatusBar(QFrame):
         self._runners_probe = None
         self._runners_state, self._runners = "live", answer
         self._paint_runners()
+        self._ask_progress()
+
+    @Slot()
+    def _ask_progress(self) -> None:
+        """Ask GitHub how far the repo's running jobs are."""
+        self._stop_progress()
+        if self._runners_root is None:
+            return
+        probe = job_progress.ProgressProbe(self._runners_root)
+        probe.answered.connect(self._on_progress)
+        probe.failed.connect(self._on_progress_failed)
+        self._progress_probe = probe
+        probe.launch()
+
+    def _stop_progress(self) -> job_progress.ProgressProbe | None:
+        """Stop asking: no next round; the one asking emits nothing."""
+        self._progress_timer.stop()
+        probe, self._progress_probe = self._progress_probe, None
+        if probe is not None:
+            probe.stop()
+        return probe
+
+    @Slot(object)
+    def _on_progress(self, jobs: list[job_progress.JobProgress]) -> None:
+        """Show the jobs running; ask again, or the runners if they end.
+
+        A job that ended leaves the runner free and spends minutes:
+        the rest of the bar is asked again once.
+        """
+        if self.sender() is not self._progress_probe:
+            return
+        self._progress_probe = None
+        ended = bool(self._progress) and not jobs
+        self._progress = jobs
+        self._paint_runners()
+        if jobs:
+            self._progress_timer.start()
+        elif ended:
+            self.refresh_runners()
+
+    @Slot(str)
+    def _on_progress_failed(self, _reason: str) -> None:
+        """Show no progress: the runners' own answer still holds."""
+        if self.sender() is not self._progress_probe:
+            return
+        self._progress_probe = None
+        self._progress = []
+        self._paint_runners()
 
     @Slot(str)
     def _on_runners_failed(self, reason: str) -> None:
@@ -1019,6 +1222,8 @@ class WorkspaceStatusBar(QFrame):
         buttons: list[QPushButton] = []
         if state == "live" and self._runners is not None:
             buttons = [runner_button(jobs) for jobs in self._runners.systems]
+            if self._progress:
+                buttons.append(progress_button(self._progress))
             if self._runners.queued:
                 buttons.append(
                     _RunnerButton(
@@ -1071,6 +1276,9 @@ class WorkspaceStatusBar(QFrame):
         runners = self._stop_runners()
         if runners is not None:
             runners.wait(3000)
+        progress = self._stop_progress()
+        if progress is not None:
+            progress.wait(3000)
         probe = self._stop_probe()
         if probe is not None:
             probe.wait(3000)

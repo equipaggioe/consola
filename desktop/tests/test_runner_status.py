@@ -67,6 +67,14 @@ def github(monkeypatch: pytest.MonkeyPatch) -> dict[str, object]:
     monkeypatch.setattr(vps_release, "_repo", repo)
     monkeypatch.setattr(own_runners, "machine", machine)
     monkeypatch.setattr(canone, "runner_variables", variables)
+    checked: list[tuple[str, str]] = []
+
+    def check(machine: str, repo: str) -> runner_status.MachineCheck:
+        checked.append((machine, repo))
+        return runner_status.MachineCheck(False, "Connection timed out during banner exchange")
+
+    monkeypatch.setattr(runner_status, "check_machine", check)
+    answers["checked"] = checked
     answers["variable"] = [
         {"name": "RUNNER_SERVER", "value": OWN_LINUX},
         {"name": "RUNNER_WEB", "value": '"ubuntu-latest"'},
@@ -112,11 +120,45 @@ def test_only_private_repos_spend_the_included(github: dict[str, object], qtbot:
     }
     minutes = runner_status.read(Path()).minutes
     assert minutes is not None
-    assert (minutes.private, minutes.public, minutes.repo) == (1120, 500, 1120)
-    assert minutes.free_minutes == 800
+    assert minutes.private == {
+        "Linux": runner_status.Spent(1000, 6.0),
+        "Windows": runner_status.Spent(120, 1.2),
+    }
+    assert minutes.repo == minutes.private
+    assert minutes.repo_private
+    assert minutes.free_usd == pytest.approx(4.8)
     button = minutes_button(runner_status.read(Path()))
     qtbot.addWidget(button)
-    assert button.accessibleName() == "Actions: 800 libres de 2000 min"
+    assert button.accessibleName() == "Actions: 4.80 libres de 12.00 USD"
+
+
+def test_the_tip_splits_linux_and_windows(github: dict[str, object], qtbot: QtBot) -> None:
+    """What spends the included, by system; nothing of public repos."""
+    github["repo"] = [
+        {"name": "app", "visibility": "PRIVATE"},
+        {"name": "open", "visibility": "PUBLIC"},
+    ]
+    github["usage"] = {
+        "usageItems": [
+            used("app", "Actions Windows", 120, 1.2),
+            used("app", "Actions Linux", 1000, 6.0),
+            used("open", "Actions Linux", 500, 3.0),
+        ]
+    }
+    button = minutes_button(runner_status.read(Path()))
+    qtbot.addWidget(button)
+    tip = button.toolTip().splitlines()
+    # Linux before Windows, whatever order billing gives
+    assert tip[:6] == [
+        "GitHub Actions, " + tip[0].removeprefix("GitHub Actions, "),
+        "El plan Free incluye 12.00 USD al mes; quedan 4.80 USD.",
+        "Linux: 6.00 USD.",
+        "Windows: 1.20 USD.",
+        "Este repo:",
+        "    Linux: 6.00 USD.",
+    ]
+    # nothing to pay: no line
+    assert not any(line.startswith("A pagar") for line in tip)
 
 
 def test_runners_show_without_billing(github: dict[str, object]) -> None:
@@ -134,3 +176,37 @@ def test_an_unknown_plan_is_said(github: dict[str, object]) -> None:
     answer = runner_status.read(Path())
     assert answer.minutes is None
     assert "team" in answer.why
+
+
+def test_an_offline_runner_asks_its_machine(github: dict[str, object], qtbot: QtBot) -> None:
+    """GitHub says offline: the machine by SSH is asked, and says so."""
+    github["api"] = [
+        {"name": "vps-linux", "status": "offline", "busy": False, "labels": [{"name": "Linux"}]}
+    ]
+    answer = runner_status.read(Path())
+    assert github["checked"] == [("ssh", "owner/app")]
+    linux = answer.systems[0]
+    button = runner_button(linux)
+    qtbot.addWidget(button)
+    assert button.accessibleName() == "Linux: SSH 1/2 · no responde"
+    assert "banner exchange" in button.toolTip()
+
+
+def test_an_online_runner_does_not_ask_its_machine(github: dict[str, object]) -> None:
+    """Connected, nothing to explain: no ssh."""
+    github["api"] = [
+        {"name": "vps-linux", "status": "online", "busy": False, "labels": [{"name": "Linux"}]}
+    ]
+    runner_status.read(Path())
+    assert github["checked"] == []
+
+
+def test_the_machine_says_its_service_and_figures() -> None:
+    """The unit's state, the free RAM, the load and the processors."""
+    out = (
+        "actions.runner.owner-app.vps-linux.service loaded inactive dead GitHub Actions Runner\n"
+        "---\n1110\n1.67\n2"
+    )
+    check = runner_status.parse_check(out)
+    assert check == runner_status.MachineCheck(True, "", "inactive", 1110, 1.67, 2)
+    assert runner_status.parse_check("---\n900\n0.10\n2").service == ""

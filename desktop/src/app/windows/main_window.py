@@ -6,7 +6,7 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any, override
 
-from PySide6.QtCore import QCoreApplication, QEvent, QSettings, Qt, QTimer, Slot
+from PySide6.QtCore import QCoreApplication, QEvent, QSettings, Qt, QTimer, Signal, Slot
 from PySide6.QtGui import (
     QCloseEvent,
     QIcon,
@@ -22,6 +22,7 @@ from PySide6.QtWidgets import (
     QApplication,
     QFrame,
     QHBoxLayout,
+    QLabel,
     QMainWindow,
     QStackedWidget,
     QVBoxLayout,
@@ -43,6 +44,7 @@ from app.services.palettes import NEUTRAL, Palette
 from app.services.projects import Project
 from app.services.registry import Capability, registry
 from app.services.repo_logo import RepoLogo
+from app.theme import Fonts
 from app.widgets.action_menu_bar import ActionMenuBar
 from app.widgets.action_search import ActionSearch
 from app.widgets.project_tab_bar import ProjectTabBar
@@ -164,6 +166,32 @@ def _proxied(widget: QWidget) -> QWidget:
     return widget
 
 
+class _Opening(QLabel):
+    """What the body says while the repos open: «Abriendo repos…».
+
+    `painted` comes once, after its first paint: the window is on screen
+    and the repos can build, which blocks for a second or so.
+    """
+
+    painted = Signal()
+
+    def __init__(self) -> None:
+        """Build it centered, in the hint's color."""
+        super().__init__(QCoreApplication.translate("MainWindow", "Abriendo repos…"))
+        self.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.setFont(theme.font(Fonts.SIZE_SM))
+        theme.HINT.on(NEUTRAL).dress(self)
+        self._fired = False
+
+    @override
+    def paintEvent(self, event: QPaintEvent) -> None:
+        """Paint it and, the first time, say so after this pass."""
+        super().paintEvent(event)
+        if not self._fired:
+            self._fired = True
+            QTimer.singleShot(0, self.painted.emit)
+
+
 def _machine_ids() -> set[str]:
     """Return the machine buttons: the brand's tab's (ADR-0107)."""
     return {cap.id for cap in registry.get_all() if cap.is_machine_wide}
@@ -177,12 +205,14 @@ def _tools_of(ids: set[str]) -> set[str]:
 class MainWindow(QMainWindow):
     """The main window: repos (level 1) › runs (level 2) › views."""
 
-    def __init__(self, *, check_tools: bool = False) -> None:
+    def __init__(self, *, check_tools: bool = False, defer_repos: bool = False) -> None:
         """Build the window and open the saved repos.
 
         With `check_tools`, entering a tab runs once the tools its
-        buttons use (`WorkspaceStatusBar.show_tools`): `main.py` asks
-        for it, the tests do not.
+        buttons use (`WorkspaceStatusBar.show_tools`). With
+        `defer_repos`, the repos open after the window first paints,
+        and until then the body says «Abriendo repos…». `main.py` asks
+        for both; the tests, for neither.
         """
         super().__init__()
         self._check_tools = check_tools
@@ -310,13 +340,28 @@ class MainWindow(QMainWindow):
         self.action_search.favorites_changed.connect(self._on_favorites_changed)
         self._on_only_favorites(favorites.only_favorites(), save=False)
 
-        projects = project_store.load()
-        for project in projects:
-            self._ensure_workspace(project)
-        self.project_tabs.load_projects(projects)
-
         self._install_shortcuts()
         self._restore_layout()
+
+        # Only the active repo's workspace builds, when its tab is
+        # selected; each other repo's builds the first time its tab is
+        # (`_ensure_workspace`). Building all of them, with their saved
+        # tabs, was most of the startup.
+        if defer_repos:
+            opening = _Opening()
+            self.workspace_stack.addWidget(opening)
+            self.workspace_stack.setCurrentWidget(opening)
+            opening.painted.connect(self._open_repos)
+        else:
+            self._open_repos()
+
+    @Slot()
+    def _open_repos(self) -> None:
+        """Put the saved repos on the bar and select the saved one."""
+        self.project_tabs.load_projects(project_store.load())
+        for opening in self.workspace_stack.findChildren(_Opening):
+            self.workspace_stack.removeWidget(opening)
+            opening.deleteLater()
 
     @override
     def focusNextPrevChild(self, next: bool) -> bool:

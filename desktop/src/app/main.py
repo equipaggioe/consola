@@ -48,8 +48,9 @@ def main() -> None:
     theme.apply(app)
 
     # Show main window
-    # Entering a tab runs the tools its buttons use, in the background.
-    window = MainWindow(check_tools=True)
+    # Entering a tab runs the tools its buttons use, in the background,
+    # and the repos open once the window is on screen.
+    window = MainWindow(check_tools=True, defer_repos=True)
     window.show()
 
     # The runners of this PC as their mode says: those of `consola` run

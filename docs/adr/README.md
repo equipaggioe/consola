@@ -131,3 +131,6 @@ La serie se escribió de una vez, al reconstruir la documentación desde el cód
 | [0121](0121-el-estado-se-pregunta-cada-vez-y-solo-se-cachea-el-catalogo.md) | El estado se pregunta cada vez, y solo se cachea el catálogo |
 | [0122](0122-la-barra-dice-los-minutos-libres-de-lo-que-incluye-el-plan.md) | La barra dice los minutos libres de lo que incluye el plan |
 | [0123](0123-al-angostar-la-barra-se-ocultan-primero-las-herramientas-y-despues-los-candados.md) | Al angostar la barra se ocultan primero las herramientas y después los candados |
+| [0124](0124-la-barra-dice-en-dolares-lo-que-queda-de-actions.md) | La barra dice en dólares lo que queda de Actions |
+| [0125](0125-el-avance-de-un-job-sale-de-sus-corridas-anteriores-en-el-mismo-runner.md) | El avance de un job sale de sus corridas anteriores en el mismo runner |
+| [0126](0126-un-runner-desconectado-se-le-pregunta-a-su-maquina.md) | A un runner desconectado se le pregunta a su máquina |

@@ -9,7 +9,10 @@ of the whole account and of this repo, with what they cost: GitHub's
 billing API, which asks for the `user` scope of the token of `gh`.
 
 Six calls to `gh`, in a thread: on entering the repo, on clicking the
-bar and when a button of the Runners group ends. Never by itself.
+bar and when a button of the Runners group ends. When GitHub says the
+runner of a machine by SSH is not connected, a short `ssh` to that
+machine says why: it does not answer, its service is stopped, or it
+answers and the runner has not connected yet (`check_machine`).
 """
 
 from __future__ import annotations
@@ -41,7 +44,9 @@ class SystemJobs:
     variable of `ci.yml` and `release.yml` is one name and two jobs.
     `machine` is the one of «Máquinas de runners», or empty. `runner`
     is what GitHub says of the repo's runner of this system (`status`,
-    `busy`, `name`), or None if it has none.
+    `busy`, `name`), or None if it has none. `check` is what the
+    machine said, only when it is by SSH and its runner is not
+    connected.
     """
 
     system: str
@@ -49,51 +54,147 @@ class SystemJobs:
     github: dict[str, int]
     machine: str
     runner: dict[str, Any] | None
+    check: MachineCheck | None = None
+
+
+# The machines that `check_machine` reaches: those by SSH.
+CHECKED = ("ssh", "windows_ssh")
+
+# How long the `ssh` of `check_machine` waits for the whole answer.
+CHECK_TIMEOUT = 25.0
+
+
+@dataclass(frozen=True)
+class MachineCheck:
+    """What a runner's machine said when GitHub said it is offline.
+
+    `reached` is whether `ssh` got in; if not, `said` is what `ssh`
+    said last. `service` is the state of the repo's runner service on
+    a Linux machine («active», «inactive»…), empty if it has none or it
+    is a Windows one; `free_mb`, `load` and `cpus` are its available
+    RAM, its load of the last minute and its processors.
+    """
+
+    reached: bool
+    said: str = ""
+    service: str = ""
+    free_mb: int | None = None
+    load: float | None = None
+    cpus: int | None = None
+
+
+def check_machine(machine: str, repo: str) -> MachineCheck:
+    """Ask the machine by SSH why its runner of `repo` is offline.
+
+    `repo` is `owner/name`: `runner.py` names the service
+    `actions.runner.<owner>-<name>.<runner>.service`.
+    """
+    # circular: tasks imports the registry
+    from app.services import params_store, ssh
+    from app.services.envfile import Config
+    from app.services.tasks.runners import remote_of
+
+    try:
+        remote = remote_of(Config(params_store.machine_env()), machine)
+    except TaskError as exc:
+        return MachineCheck(False, str(exc))
+    if machine == "windows_ssh":
+        command = "echo ok"
+    else:
+        unit = "actions.runner." + repo.replace("/", "-") + ".*"
+        command = (
+            f"systemctl list-units --all --plain --no-legend '{unit}'; echo ---; "
+            "awk '/MemAvailable/{print int($2/1024)}' /proc/meminfo; "
+            "cut -d' ' -f1 /proc/loadavg; nproc"
+        )
+    try:
+        out = ssh.capture(remote, command, timeout=CHECK_TIMEOUT)
+    except TaskError as exc:
+        lines = str(exc).strip().splitlines()
+        return MachineCheck(False, lines[-1] if lines else "")
+    return parse_check(out, windows=machine == "windows_ssh")
+
+
+def parse_check(out: str, *, windows: bool = False) -> MachineCheck:
+    """Read what `check_machine`'s command printed."""
+    if windows:
+        return MachineCheck(True)
+    units, _, figures = out.partition("---")
+    states = [line.split()[2] for line in units.splitlines() if len(line.split()) > 2]
+    numbers = figures.split()
+    try:
+        free, load, cpus = int(numbers[0]), float(numbers[1]), int(numbers[2])
+    except (IndexError, ValueError):
+        free = load = cpus = None
+    return MachineCheck(True, "", states[0] if states else "", free, load, cpus)
 
 
 # What each plan of a personal account includes of GitHub Actions a
-# month, in USD, and what a minute of Linux 2-core costs: GitHub gives
-# the included amount in money, and its API does not say it
+# month, in USD: GitHub gives the included amount in money, and its API
+# does not say it
 # (docs.github.com/en/billing/concepts/product-billing/github-actions,
 # read 2026-12-17). Public repos do not spend it.
 INCLUDED_USD = {"free": 12.0, "pro": 18.0}
-LINUX_USD = 0.006
+
+# The order of the systems in the tooltip; one billing names that is
+# not here goes after them.
+SYSTEM_ORDER = ("Linux", "Windows", "macOS")
+
+
+@dataclass(frozen=True)
+class Spent:
+    """The minutes of one system and what they cost at list price."""
+
+    minutes: float = 0.0
+    usd: float = 0.0
+
+
+def _add(spent: dict[str, Spent], system: str, minutes: float, usd: float) -> None:
+    """Add `minutes` and `usd` to what `system` already has."""
+    old = spent.get(system, Spent())
+    spent[system] = Spent(old.minutes + minutes, old.usd + usd)
+
+
+def by_system(spent: dict[str, Spent]) -> list[tuple[str, Spent]]:
+    """Return the systems as `SYSTEM_ORDER` says, then the rest."""
+
+    def rank(system: str) -> tuple[int, str]:
+        known = system in SYSTEM_ORDER
+        return (SYSTEM_ORDER.index(system) if known else len(SYSTEM_ORDER), system)
+
+    return [(system, spent[system]) for system in sorted(spent, key=rank)]
 
 
 @dataclass(frozen=True)
 class Minutes:
-    """The minutes of GitHub Actions of the month, as billing says.
+    """What GitHub Actions spent this month, as billing says.
 
     `plan` and `included` are the account's plan and what it includes,
-    in USD. `private` and `public` are the minutes of the account's
-    private and public repos, `private_usd` what the private ones spent
-    of the included amount, `repo` this repo's minutes and `net` what is
-    left to pay.
+    in USD. `private` and `repo` are the minutes of the account's
+    private repos and of this repo, by system («Linux», «Windows», what
+    billing's SKU says after «Actions »), each with what it costs at
+    GitHub's price: only the private ones spend the included amount.
+    `repo_private` says whether this repo is one of them, and `net`
+    what is left to pay.
     """
 
     month: str
     plan: str
     included: float
-    private: float
-    private_usd: float
-    public: float
-    repo: float
+    private: dict[str, Spent]
+    repo: dict[str, Spent]
+    repo_private: bool
     net: float
+
+    @property
+    def private_usd(self) -> float:
+        """Return what the private repos spent of what is included."""
+        return sum(spent.usd for spent in self.private.values())
 
     @property
     def free_usd(self) -> float:
         """Return what is left of the included amount, never below 0."""
         return max(0.0, self.included - self.private_usd)
-
-    @property
-    def free_minutes(self) -> int:
-        """Return what is left, in minutes of Linux."""
-        return round(self.free_usd / LINUX_USD)
-
-    @property
-    def total_minutes(self) -> int:
-        """Return what the plan includes, in minutes of Linux."""
-        return round(self.included / LINUX_USD)
 
 
 @dataclass(frozen=True)
@@ -143,11 +244,13 @@ def read(root: Path) -> RepoRunners:
             label = canone.job_label(variable, jobs)
             side[label] = side.get(label, 0) + len(jobs)
         if own or github:
-            systems.append(
-                SystemJobs(
-                    system, own, github, own_runners.machine(system), _runner(runners, system)
-                )
+            machine = own_runners.machine(system)
+            runner = _runner(runners, system)
+            offline = runner is None or runner.get("status") != "online"
+            check = (
+                check_machine(machine, repo) if own and offline and machine in CHECKED else None
             )
+            systems.append(SystemJobs(system, own, github, machine, runner, check))
     # Billing apart: without the `user` scope the runners still show.
     try:
         minutes, why = _minutes(ask, app), ""
@@ -175,31 +278,29 @@ def _minutes(ask: Callable[..., Any], app: str) -> Minutes:
     private = {repo["name"] for repo in listed if repo["visibility"] != "PUBLIC"}
     now = datetime.now(UTC)
     usage = ask("api", f"users/{login}/settings/billing/usage?year={now.year}&month={now.month}")
-    minutes = {"private": 0.0, "public": 0.0, "repo": 0.0}
-    private_usd = net = 0.0
+    spent: dict[str, dict[str, Spent]] = {"private": {}, "repo": {}}
+    net = 0.0
     for item in usage.get("usageItems", []):
         if item.get("product") != "actions":
             continue
         net += float(item.get("netAmount", 0))
         if item.get("unitType") != "Minutes":
             continue
+        system = str(item.get("sku", "")).removeprefix("Actions ").strip() or "?"
         quantity = float(item.get("quantity", 0))
+        usd = float(item.get("grossAmount", 0))
         name = item.get("repositoryName")
         if name in private:
-            minutes["private"] += quantity
-            private_usd += float(item.get("grossAmount", 0))
-        else:
-            minutes["public"] += quantity
+            _add(spent["private"], system, quantity, usd)
         if name == app:
-            minutes["repo"] += quantity
+            _add(spent["repo"], system, quantity, usd)
     return Minutes(
         f"{now.year}-{now.month:02d}",
         plan,
         INCLUDED_USD[plan],
-        minutes["private"],
-        private_usd,
-        minutes["public"],
-        minutes["repo"],
+        spent["private"],
+        spent["repo"],
+        app in private,
         net,
     )
 

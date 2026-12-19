@@ -2,7 +2,8 @@
 
 - **Estado:** Aceptada. El desarrollador la pidió el 2026-12-17: «0 libres de 2000», con «min»
   abreviado. Reemplaza el punto 4 del
-  [ADR-0120](0120-la-barra-de-estado-dice-donde-corren-los-jobs-del-repo.md).
+  [ADR-0120](0120-la-barra-de-estado-dice-donde-corren-los-jobs-del-repo.md). El punto 1 lo
+  reemplaza el [ADR-0124](0124-la-barra-dice-en-dolares-lo-que-queda-de-actions.md).
 - **Fecha:** 2026-12-17
 - **Alcance:** desktop: `services/runner_status.py`, `widgets/workspace_status_bar.py`
 

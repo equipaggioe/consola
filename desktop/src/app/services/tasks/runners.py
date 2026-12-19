@@ -477,13 +477,7 @@ def runner_name(config: Config, machine: str) -> str:
     `hostname`, and `runner.ps1` by its COMPUTERNAME.
     """
     if machine == "ssh":
-        remote = ssh.Remote(
-            config.require("LINUX_RUNNER_HOST"),
-            config.get("LINUX_RUNNER_USER") or "root",
-            ssh.resolve_identity(config.require("LINUX_RUNNER_KEY")),
-            config.port("LINUX_RUNNER_PORT", 22),
-        )
-        return f"{ssh.capture(remote, 'hostname').strip()}-linux"
+        return f"{ssh.capture(remote_of(config, machine), 'hostname').strip()}-linux"
     if machine == "wsl":
         # The container takes the name of this PC (`_container_files`).
         if HOST.system != "Windows":
@@ -494,6 +488,22 @@ def runner_name(config: Config, machine: str) -> str:
         remote = _windows_remote(config)
         return f"{ssh.capture(remote, 'echo %COMPUTERNAME%').strip()}-windows"
     return f"{_computer()}-windows"
+
+
+def remote_of(config: Config, machine: str) -> ssh.Remote:
+    """Return a machine by SSH of «Máquinas de runners».
+
+    `ssh` or `windows_ssh`, from the machine's settings; `TaskError` if
+    a key is missing.
+    """
+    if machine == "windows_ssh":
+        return _windows_remote(config)
+    return ssh.Remote(
+        config.require("LINUX_RUNNER_HOST"),
+        config.get("LINUX_RUNNER_USER") or "root",
+        ssh.resolve_identity(config.require("LINUX_RUNNER_KEY")),
+        config.port("LINUX_RUNNER_PORT", 22),
+    )
 
 
 def _computer() -> str:
