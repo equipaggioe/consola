@@ -90,7 +90,7 @@ def force_push(ctx: TaskContext, dry_run: bool = False) -> str:
     revision = ctx.capture(["git", "rev-parse", "--short", "HEAD"])
     ctx.ok(
         QCoreApplication.translate(
-            "git", "origin/{0} ahora es {1}, igual que esta maquina."
+            "git", "origin/{0} ahora es {1}, igual que la rama local."
         ).format(branch, revision)
     )
     return revision
@@ -112,7 +112,7 @@ def force_reset(ctx: TaskContext, discard_changes: bool = False, dry_run: bool =
         ctx.run(["git", "fetch", "origin", branch])
         _commits(
             ctx,
-            QCoreApplication.translate("git", "Commits de esta máquina que se pierden"),
+            QCoreApplication.translate("git", "Commits locales que se pierden"),
             f"origin/{branch}..HEAD",
         )
         changed = [line for line in dirty.splitlines() if line and not line.startswith("??")]
@@ -138,7 +138,7 @@ def force_reset(ctx: TaskContext, discard_changes: bool = False, dry_run: bool =
         raise TaskError(
             QCoreApplication.translate(
                 "git",
-                "Esta máquina tiene cambios sin commitear:\n{0}\n"
+                "Hay cambios locales sin commitear:\n{0}\n"
                 "Commitéalos, o marca «Descartar cambios sin commitear».",
             ).format(dirty)
         )

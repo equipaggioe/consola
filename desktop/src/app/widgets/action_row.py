@@ -78,7 +78,7 @@ class _ScopeMark(QLabel):
         self.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.setToolTip(
             QCoreApplication.translate(
-                "_ScopeMark", "De la máquina: no depende del repositorio abierto"
+                "_ScopeMark", "Del equipo: no depende del repositorio abierto"
             )
         )
         self.setFont(theme.font(Fonts.SIZE_XS))
@@ -132,7 +132,7 @@ class ActionRow(QWidget):
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setMouseTracking(True)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-        self.setToolTip(self._tooltip(label))
+        self.setToolTip(self._tooltip())
         # The tooltip is rich text: assistive technology gets it plain.
         self.setAccessibleName(label)
         self._describe()
@@ -168,27 +168,19 @@ class ActionRow(QWidget):
         self._restyle()
         self._restyle_run()
 
-    def _tooltip(self, label: str) -> str:
-        """Name, what it does, its level and how the row is used."""
-        level = (
-            QCoreApplication.translate("ActionRow", "Compuesta · encadena varias atómicas")
-            if self.composite
-            else QCoreApplication.translate("ActionRow", "Atómica · un solo paso")
+    def _tooltip(self) -> str:
+        """Return what the action does, and how to mark it favorite.
+
+        The description, as the menu's tooltip; its marks have their
+        own. The stripe says nothing by itself, so the tooltip says it
+        (12_interfaz.md, §5).
+        """
+        return "\n".join(
+            [
+                *([self.description] if self.description else []),
+                QCoreApplication.translate("ActionRow", "Clic en el filete: favorita."),
+            ]
         )
-        if self.machine:
-            level += QCoreApplication.translate("ActionRow", " · de la máquina, no del repo")
-        lines = [f"<b>{label}</b>"]
-        if self.description:
-            lines.append(self.description)
-        lines.append(f"<span style='color:{Colors.ON_SURFACE_VARIANT};'>{level}</span>")
-        lines.append(
-            QCoreApplication.translate(
-                "ActionRow",
-                "<span style='color:{0};'>Clic para abrir · clic en el filete para "
-                "marcar favorita</span>",
-            ).format(Colors.ON_SURFACE_VARIANT)
-        )
-        return "<br>".join(lines)
 
     def _describe(self) -> None:
         """Say in words what the stripe and the marks say to the eye."""
@@ -199,7 +191,7 @@ class ActionRow(QWidget):
             else QCoreApplication.translate("ActionRow", "atómica")
         )
         if self.machine:
-            about.append(QCoreApplication.translate("ActionRow", "de la máquina"))
+            about.append(QCoreApplication.translate("ActionRow", "del equipo"))
         if self.danger:
             about.append(QCoreApplication.translate("ActionRow", "destructiva"))
         if self.favorite:

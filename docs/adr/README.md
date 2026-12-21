@@ -135,3 +135,8 @@ La serie se escribió de una vez, al reconstruir la documentación desde el cód
 | [0125](0125-el-avance-de-un-job-sale-de-sus-corridas-anteriores-en-el-mismo-runner.md) | El avance de un job sale de sus corridas anteriores en el mismo runner |
 | [0126](0126-un-runner-desconectado-se-le-pregunta-a-su-maquina.md) | A un runner desconectado se le pregunta a su máquina |
 | [0127](0127-la-memoria-de-los-jobs-y-la-de-wsl-se-eligen-en-consola.md) | La memoria de los jobs y la de WSL se eligen en Consola |
+| [0128](0128-los-commits-sin-empujar-avisan-si-se-marca-ignorarlos.md) | Los commits sin empujar avisan si se marca ignorarlos |
+| [0129](0129-la-barra-va-de-los-candados-a-las-herramientas-los-runners-y-el-vps.md) | La barra va de los candados a las herramientas, los runners y el VPS |
+| [0130](0130-el-tooltip-de-una-accion-es-su-descripcion.md) | El tooltip de una acción es su descripción |
+| [0131](0131-un-control-que-depende-de-otro-del-panel-se-deshabilita.md) | Un control que depende de otro del panel se deshabilita |
+| [0132](0132-este-equipo-se-nombra-local-o-este-equipo.md) | Este equipo se nombra «local» o «este equipo» |

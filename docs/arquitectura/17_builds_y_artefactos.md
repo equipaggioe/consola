@@ -40,7 +40,7 @@ No es una fuente de verdad nueva: se deriva del manifiesto del subproyecto en el
 
 El framework es una propiedad de la carpeta, no una elección de quien aprieta: `toolchain.detect_app_kind` lo lee del `pubspec.yaml` o del `pyproject.toml` con `flet`. El eje nombra **cuál** app del repo, no con qué está escrita.
 
-`toolchain.BUILD_PLATFORMS` declara las siete plataformas con su subcomando en cada framework y dónde deja cada uno su salida. El eje solo ofrece las que **esta máquina** puede compilar (`host_platforms`): ofrecer Windows en Linux sería ofrecer una casilla que siempre termina en error.
+`toolchain.BUILD_PLATFORMS` declara las siete plataformas con su subcomando en cada framework y dónde deja cada uno su salida. El eje solo ofrece las que **este equipo** puede compilar (`host_platforms`): ofrecer Windows en Linux sería ofrecer una casilla que siempre termina en error.
 
 La URL de la API se inyecta por `--dart-define` desde la configuración, la misma fuente que usa el launcher de debug, para que release y debug no apunten a servidores distintos por descuido. Flet no tiene `--dart-define` propio: se lo pasa a su `flutter build` de abajo con `--flutter-build-args`.
 
@@ -90,7 +90,7 @@ Con Flutter corre `flutter create` para Android e iOS, con la carpeta como nombr
 
 ## 9. Ejecutable a medida
 
-«Construir ejecutable» (`build_tailored`) construye en GitHub un ejecutable con las funciones que se eligen en el panel y lo baja a una carpeta ([plan](../planes/ejecutables-a-medida.md)). Consola no conoce ninguna función: las lee del repo (`services/tailor.py`). El botón existe en un repo con una carpeta de primer nivel que tenga `funciones.toml` (`targets.TAILORED`), y con dos corta.
+«Construir ejecutable a medida» (`build_tailored`) construye en GitHub un ejecutable con las funciones que se eligen en el panel y lo baja a una carpeta ([plan](../planes/ejecutables-a-medida.md)). Consola no conoce ninguna función: las lee del repo (`services/tailor.py`). El botón existe en un repo con una carpeta de primer nivel que tenga `funciones.toml` (`targets.TAILORED`), y con dos corta.
 
 El contrato con el repo lo documenta Consola mientras lo use uno solo, percorso; su lado está en `docs/arquitectura/desktop/03_ejecucion.md` de percorso.
 

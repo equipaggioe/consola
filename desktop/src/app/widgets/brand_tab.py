@@ -115,11 +115,11 @@ class BrandTab(QWidget):
         self.setAccessibleDescription(
             QCoreApplication.translate(
                 "BrandTab",
-                "Los botones de esta máquina. El menú de la ventana se abre con el clic "
+                "Los botones de este equipo. El menú de la ventana se abre con el clic "
                 "derecho o la tecla de menú",
             )
         )
-        self.setToolTip(QCoreApplication.translate("BrandTab", "Los botones de esta máquina"))
+        self.setToolTip(QCoreApplication.translate("BrandTab", "Los botones de este equipo"))
 
         layout = QHBoxLayout(self)
         layout.setContentsMargins(14, 0, 14, 0)

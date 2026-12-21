@@ -45,8 +45,8 @@ La dirección es estricta: la interfaz (`windows/`, `dialogs/`, `widgets/` y `mo
 | `vps.py` | Rutas del repo desplegado, los servicios systemd y su journal |
 | `database.py` | Resolver la base local o la remota por túnel, y el canal de superusuario |
 | `runner.py` | Corre el código del repo con el venv de aquí, contra la base local |
-| `memory.py` | Un tope de memoria como lo escribe el desarrollador (`4G`, `50%`), en bytes, y la RAM de esta PC |
-| `own_runners.py` | La máquina de los runners de cada sistema, y cuándo corren los de esta PC: solo con Consola abierta, siempre o apagados. Arranca al abrirse lo que su modo pide, y al cerrarse detiene lo que sigue a Consola |
+| `memory.py` | Un tope de memoria como lo escribe el desarrollador (`4G`, `50%`), en bytes, y la RAM de este equipo |
+| `own_runners.py` | La máquina de los runners de cada sistema, y cuándo corren los de este equipo: solo con Consola abierta, siempre o apagados. Arranca al abrirse lo que su modo pide, y al cerrarse detiene lo que sigue a Consola |
 | `wsl_config.py` | El `.wslconfig` de la cuenta: la memoria de WSL y `autoMemoryReclaim`, sin tocar el resto del archivo |
 | `db_explorer.py` | Introspección de solo lectura sobre `pg_catalog` |
 | `db_models.py` | Los modelos del repo, importados con su propio Python, para comparar contra la base |
@@ -55,14 +55,14 @@ La dirección es estricta: la interfaz (`windows/`, `dialogs/`, `widgets/` y `mo
 | `shots.py` | Capturas: argumentos de la cámara, nombre y validación de los crudos, revelado (`shots_presets.json`) |
 | `icons.py` | Íconos: qué apps toman el suyo del logo y qué capa va a cada archivo que declaran (pubspec, `icon.png` de Flet, `<link>` y manifest de PWA de una SPA) |
 | `userenv.py` | Variables y PATH persistentes a nivel usuario, sin administrador |
-| `host.py` | Lo que cambia entre Windows y Linux en esta máquina: nombres de ejecutables, venv, procesos, terminal, Postgres local, entorno, caché |
-| `toolstatus.py`, `sysinfo.py`, `runner_status.py` | Qué herramientas hay en la máquina, cuánta RAM y espacio en disco le quedan al VPS del repo activo o a esta máquina, y dónde corren los jobs del repo activo, para la barra de estado |
+| `host.py` | Lo que cambia entre Windows y Linux en este equipo: nombres de ejecutables, venv, procesos, terminal, Postgres local, entorno, caché |
+| `toolstatus.py`, `sysinfo.py`, `runner_status.py` | Qué herramientas hay en la máquina, cuánta RAM y espacio en disco le quedan al VPS del repo activo o a este equipo, y dónde corren los jobs del repo activo, para la barra de estado |
 | `cache.py` | Caché en disco de los catálogos caros |
 | `session.py` | Estado de sesión en memoria: endpoints y valores que una tarea publica para otra |
 | `ports.py` | Elegir un puerto libre y esperar a que algo conteste en él |
 | `files.py` | Comparar, copiar, borrar, revertir, descomprimir, huella |
 | `protection.py` | Qué rompe cada acción destructiva y qué hace la consola con eso |
-| `command_docs.py` | El texto largo de cada comando, para la ficha del panel derecho |
+| `command_docs.py` | El detalle y los pasos de cada comando, para la ficha «Acción» del panel derecho |
 | `projects.py` | El `dataclass Project`. La lista la maneja la interfaz |
 
 ## 3. Qué hay en `services/tasks/` (niveles 1 y 2)
@@ -115,4 +115,4 @@ El icono de la app es `icon.png`, de 1024 × 1024 px: el rombo de la barra de t�
 
 ## 6. Arranque
 
-`main.py` registra los recursos compilados al importar `rc_resources`, y después hace ocho cosas, en orden: fija el escalado de alta densidad, crea la `QApplication`, aplica el idioma con `language.install()` ([04](04_conceptos_transversales.md) §10), crea el único `QNetworkAccessManager` con `http.start()`, llama a `load_catalog()` y a `bind_all()`, aplica el tema con `theme.apply()`, muestra la ventana y arranca los runners de esta PC según su modo (`own_runners.start`), y al salir detiene los que siguen a Consola. El catálogo se arma una sola vez por proceso; lo que depende del repo se resuelve después, cada vez que se dibuja un panel ([10](10_catalogo_de_capacidades.md)).
+`main.py` registra los recursos compilados al importar `rc_resources`, y después hace ocho cosas, en orden: fija el escalado de alta densidad, crea la `QApplication`, aplica el idioma con `language.install()` ([04](04_conceptos_transversales.md) §10), crea el único `QNetworkAccessManager` con `http.start()`, llama a `load_catalog()` y a `bind_all()`, aplica el tema con `theme.apply()`, muestra la ventana y arranca los runners de este equipo según su modo (`own_runners.start`), y al salir detiene los que siguen a Consola. El catálogo se arma una sola vez por proceso; lo que depende del repo se resuelve después, cada vez que se dibuja un panel ([10](10_catalogo_de_capacidades.md)).

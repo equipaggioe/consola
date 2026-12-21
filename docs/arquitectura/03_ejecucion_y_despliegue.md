@@ -78,6 +78,6 @@ Consola nunca escribe a nivel sistema en la máquina local: el PATH y las variab
 | App móvil y builds | Flutter o Flet, y el SDK de Android para emular |
 | Binario | PyInstaller, preferido del venv de la app |
 | Todo lo del VPS | `ssh`/`scp` en el PATH y las claves `VPS_*` cargadas |
-| Base local, respaldo y restauración | Postgres instalado en esta máquina: la versión más nueva bajo `C:\Program Files\PostgreSQL` en Windows o `/usr/lib/postgresql` en Linux (`services/host.py::pg_tool`) |
+| Base local, respaldo y restauración | Postgres instalado en este equipo: la versión más nueva bajo `C:\Program Files\PostgreSQL` en Windows o `/usr/lib/postgresql` en Linux (`services/host.py::pg_tool`) |
 | Sesión SSH interactiva | Windows Terminal (`wt.exe`) en Windows; `x-terminal-emulator` en Linux |
 | Explorador | `psycopg`; la importación es diferida, así que su ausencia solo rompe ese botón |

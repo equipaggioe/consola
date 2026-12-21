@@ -10,7 +10,6 @@ from app import theme
 from app.services import favorites, language, section_visibility
 from app.services.palettes import NEUTRAL, Palette
 from app.services.registry import Capability, registry
-from app.theme import Colors
 
 # A text marker and not custom paint: a `QMenu` does not allow tinting
 # one item, and this reads just as well without a `QWidgetAction`, which
@@ -312,26 +311,16 @@ class ActionMenuBar(QMenuBar):
 
 
 def _tooltip(cap: Capability) -> str:
-    """Return the same content as a search row's tooltip.
+    """Return what the action does: its one-line description.
 
-    That is `ActionRow._tooltip`: what it does, its level and how the
-    entry is used.
+    And, for one of the machine, that it is: the menu has no mark for
+    it, as a search row has (12_interfaz.md, §5).
     """
-    composite = bool(cap.composed_of or len(cap.steps) > 1)
-    level = (
-        QCoreApplication.translate("action_menu_bar", "Compuesta · encadena varias atómicas")
-        if composite
-        else QCoreApplication.translate("action_menu_bar", "Atómica · un solo paso")
+    if not cap.is_machine_wide:
+        return cap.description
+    return "\n".join(
+        [
+            cap.description,
+            QCoreApplication.translate("action_menu_bar", "Del equipo, no del repo."),
+        ]
     )
-    if cap.is_machine_wide:
-        level += QCoreApplication.translate("action_menu_bar", " · de la máquina, no del repo")
-    lines = [f"<b>{cap.name}</b>"]
-    if cap.description:
-        lines.append(cap.description)
-    lines.append(f"<span style='color:{Colors.ON_SURFACE_VARIANT};'>{level}</span>")
-    lines.append(
-        QCoreApplication.translate(
-            "action_menu_bar", "<span style='color:{0};'>Clic para abrir</span>"
-        ).format(Colors.ON_SURFACE_VARIANT)
-    )
-    return "<br>".join(lines)

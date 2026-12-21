@@ -375,7 +375,7 @@ def _programs(
 ) -> tuple[TaskContext, list[tuple[str, list[str]]]]:
     """Return a context whose runner programs say where they ran.
 
-    As on Windows, where «Linux en esta PC» is a distro of WSL: on
+    As on Windows, where «Linux local» is a distro of WSL: on
     Linux it would be a container, which these tests do not create.
     Every question is answered with `answer`.
     """
@@ -427,7 +427,7 @@ def _programs(
     monkeypatch.setattr(runners, "_by_ssh", by_ssh)
     monkeypatch.setattr(runners.own_runners, "start", start)
     monkeypatch.setattr(runners.own_runners, "forget_wsl", lambda distro: None)
-    # The distro exists: «Linux en esta PC» does not create it.
+    # The distro exists: «Linux local» does not create it.
     monkeypatch.setattr(runners.own_runners, "exists", lambda distro: True)
     monkeypatch.setattr(runners, "_wsl_power", wsl_power)
     return ctx, called
@@ -754,7 +754,7 @@ def test_only_the_system_that_changes_is_touched(monkeypatch: pytest.MonkeyPatch
     monkeypatch.setattr(ctx, "info", said.append)
     runners.runner_machines(ctx, linux="wsl", windows="windows")
     assert called == [("windows", ["prepare", "-Jobs", "1", "-Memory", "90%"])]
-    assert said[0] == "Linux. Sigue en Linux en esta PC: no se toca."
+    assert said[0] == "Linux. Sigue en Linux local: no se toca."
     called.clear()
     created: list[str] = []
     monkeypatch.setattr(runners.own_runners, "exists", lambda distro: False)
@@ -892,7 +892,7 @@ def test_the_distro_is_created_with_linux_here_and_deleted_when_asked(
 ) -> None:
     """On Windows, `wsl --install Debian` and `wsl --unregister`.
 
-    Created on choosing «Linux en esta PC» if it does not exist, and
+    Created on choosing «Linux local» if it does not exist, and
     deleted once Linux is on another machine.
     """
     saved = _machines(monkeypatch)
@@ -1200,7 +1200,7 @@ def test_a_system_whose_machine_is_another_is_left(monkeypatch: pytest.MonkeyPat
     runners.runners_power(ctx, windows="off", wsl="always")
     assert done == ["windows off"]
     assert saved == {"windows": "off"}
-    assert "Linux: su máquina no es esta PC, y no se toca." in messages
+    assert "Linux: su máquina no es este equipo, y no se toca." in messages
 
 
 def test_the_status_of_a_machine_reads_its_counts_and_runners() -> None:

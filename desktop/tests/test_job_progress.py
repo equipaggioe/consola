@@ -1,12 +1,18 @@
 """How far a running job is, by its earlier runs (`job_progress.py`)."""
 
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from typing import Any
 
+import pytest
+from PySide6.QtCore import QCoreApplication
+from PySide6.QtWidgets import QPushButton
 from pytestqt.qtbot import QtBot
 
-from app.services import job_progress
-from app.widgets.workspace_status_bar import progress_button
+from app.services import job_progress, runner_status
+from app.services.errors import TaskError
+from app.services.palettes import NEUTRAL
+from app.widgets.workspace_status_bar import WorkspaceStatusBar, progress_button
 
 START = datetime(2026, 12, 18, 10, 0, tzinfo=UTC)
 
@@ -114,7 +120,60 @@ def test_the_button_says_the_first_and_how_many_more(qtbot: QtBot) -> None:
     other = job_progress.estimate(running, [], START + timedelta(seconds=45))
     button = progress_button([first, other])
     qtbot.addWidget(button)
-    assert button.accessibleName() == "ci / server: 45 % · faltan ~1 min (+1)"
+    assert button.accessibleName() == "ci / server 45 % · ~1 min (+1)"
     tip = button.toolTip()
     assert "Paso 2 de 3: tests." in tip
     assert "solo se sabe el paso" in tip
+
+
+def test_with_no_job_running_the_bar_says_so(
+    qtbot: QtBot, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """«Sin jobs»: the runners answered and no job runs."""
+
+    def read(_root: Path) -> list[job_progress.JobProgress]:
+        return []
+
+    monkeypatch.setattr(job_progress, "read", read)
+    bar = WorkspaceStatusBar(NEUTRAL)
+    qtbot.addWidget(bar)
+    bar._runners_root = tmp_path
+    bar._runners_state = "live"
+    bar._runners = runner_status.RepoRunners([], 0, None, "")
+    bar._ask_progress()
+
+    def texts() -> list[str]:
+        return [b.accessibleName() for b in bar.runners_box.findChildren(QPushButton)]
+
+    idle = QCoreApplication.translate("WorkspaceStatusBar", "Sin jobs")
+    qtbot.waitUntil(lambda: idle in texts(), timeout=10000)
+    assert not bar._progress_timer.isActive()
+    bar.shutdown()
+
+
+def test_a_progress_that_fails_says_why(
+    qtbot: QtBot, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """«Jobs: error», with what `gh` said in the tooltip."""
+
+    def read(_root: Path) -> list[job_progress.JobProgress]:
+        raise TaskError("gh: HTTP 502")
+
+    monkeypatch.setattr(job_progress, "read", read)
+    bar = WorkspaceStatusBar(NEUTRAL)
+    qtbot.addWidget(bar)
+    bar._runners_root = tmp_path
+    bar._runners_state = "live"
+    bar._runners = runner_status.RepoRunners([], 0, None, "")
+    bar._ask_progress()
+    failed = QCoreApplication.translate("WorkspaceStatusBar", "Jobs: error")
+
+    def button() -> QPushButton | None:
+        found = bar.runners_box.findChildren(QPushButton)
+        return next((b for b in found if b.accessibleName() == failed), None)
+
+    qtbot.waitUntil(lambda: button() is not None, timeout=10000)
+    found = button()
+    assert found is not None
+    assert found.toolTip().startswith("gh: HTTP 502")
+    bar.shutdown()

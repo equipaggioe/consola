@@ -988,7 +988,7 @@ class TabPanel(ReorderableBar):
         subtitle = QLabel(
             QCoreApplication.translate(
                 "TabPanel",
-                "Los botones de esta máquina: SDKs, emuladores, runners y clonar repositorios",
+                "Los botones de este equipo: SDKs, emuladores, runners y clonar repositorios",
             )
         )
         theme.HINT.on(self.pal).dress(subtitle)

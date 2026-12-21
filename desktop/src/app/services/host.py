@@ -360,7 +360,7 @@ class WindowsHost(Host):
                 return candidate
         raise TaskError(
             QCoreApplication.translate(
-                "WindowsHost", "No se encontro {0}.exe en {1}: instala PostgreSQL en esta maquina."
+                "WindowsHost", "No se encontró {0}.exe en {1}: instala PostgreSQL en este equipo."
             ).format(name, self.PG_ROOT)
         )
 
@@ -554,7 +554,7 @@ class PosixHost(Host):
         raise TaskError(
             QCoreApplication.translate(
                 "PosixHost",
-                "No se encontro {0} en {1}: instala PostgreSQL en esta maquina (apt "
+                "No se encontró {0} en {1}: instala PostgreSQL en este equipo (apt "
                 "install postgresql).",
             ).format(name, self.PG_ROOT)
         )

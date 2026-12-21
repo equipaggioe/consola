@@ -90,13 +90,14 @@ def _latest(ctx: TaskContext) -> dict[str, Any]:
 # --- atomic ---
 
 
-def _pushed(ctx: TaskContext, ignore_changes: bool = False) -> None:
+def _pushed(ctx: TaskContext, ignore_changes: bool = False, ignore_unpushed: bool = False) -> None:
     """Stop if the tag would not carry something.
 
-    CI builds the tag's commit on GitHub, not this folder. Unpushed
-    commits stop it, and so do uncommitted changes, unless
-    `ignore_changes`: then they only warn, and the tag goes without
-    them.
+    CI builds the tag's commit on GitHub, not this folder. Uncommitted
+    changes stop it, unless `ignore_changes`: then they only warn, and
+    the tag goes without them. So do commits origin lacks, unless
+    `ignore_unpushed`: then they warn, and go out with the tag, which
+    pushes `HEAD`.
     """
     _ensure_git(ctx)
     branch = _current_branch(ctx)
@@ -125,12 +126,22 @@ def _pushed(ctx: TaskContext, ignore_changes: bool = False) -> None:
                 "vps_release", "{0} no tiene rama en origin: empújala primero."
             ).format(branch)
         )
-    if ctx.capture(["git", "rev-list", "--count", f"{upstream}..HEAD"]) != "0":
+    ahead = ctx.capture(["git", "rev-list", "--count", f"{upstream}..HEAD"])
+    if ahead == "0":
+        return
+    if not ignore_unpushed:
         raise TaskError(
             QCoreApplication.translate(
-                "vps_release", "{0} tiene commits que {1} no tiene: empújalos primero."
-            ).format(branch, upstream)
+                "vps_release",
+                "{0} tiene {2} commits que {1} no tiene: empújalos primero, o marca "
+                "«Ignorar commits sin empujar».",
+            ).format(branch, upstream, ahead)
         )
+    ctx.warn(
+        QCoreApplication.translate(
+            "vps_release", "{0} tiene {2} commits que {1} no tiene: salen con el tag."
+        ).format(branch, upstream, ahead)
+    )
 
 
 def release_run(answer: dict[str, Any], sha: str) -> str:
@@ -259,7 +270,12 @@ def raise_version(ctx: TaskContext, version: str) -> None:
     ctx.run(["git", "commit", "-m", f"Sube la versión a {version}", "--", *paths])
 
 
-def create_tag(ctx: TaskContext, part: str = "patch", ignore_changes: bool = False) -> str:
+def create_tag(
+    ctx: TaskContext,
+    part: str = "patch",
+    ignore_changes: bool = False,
+    ignore_unpushed: bool = False,
+) -> str:
     """Raise the version, tag it, push both and wait for CI.
 
     The number comes from origin's tags and not the local ones: an
@@ -267,7 +283,7 @@ def create_tag(ctx: TaskContext, part: str = "patch", ignore_changes: bool = Fal
     raises the version and the tag go out together. Before, it warns
     about each job whose runner of its own is not connected.
     """
-    _pushed(ctx, ignore_changes)
+    _pushed(ctx, ignore_changes, ignore_unpushed)
     # circular: runners imports this module
     from app.services.tasks.runners import runners_ready
 
@@ -464,6 +480,7 @@ def publish_release(
     ctx: TaskContext,
     part: str = "patch",
     ignore_changes: bool = False,
+    ignore_unpushed: bool = False,
     *,
     tag: bool = True,
     sign: bool = True,
@@ -476,7 +493,7 @@ def publish_release(
     """
     if tag:
         ctx.step("tag")
-        version = create_tag(ctx, part, ignore_changes)
+        version = create_tag(ctx, part, ignore_changes, ignore_unpushed)
     else:
         version = _latest(ctx)["tag_name"]
     if sign:

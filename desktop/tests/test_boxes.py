@@ -173,7 +173,7 @@ def test_deduced_says_what_each_system_will_do(
     qtbot.waitUntil(lambda: "Ningún sistema" in again.toolTip(), timeout=5000)
     assert not again.isEnabled()
     assert not again.isChecked()
-    assert said()[1] == "Pasa de Linux por SSH a Linux en esta PC: la nueva se prepara"
+    assert said()[1] == "Pasa de Linux por SSH a Linux local: la nueva se prepara"
     panel._options["linux"]["wsl"].click()
     assert said()[1] == "Deja Linux por SSH: sus jobs pasan a GitHub"
     params_store.flush()
@@ -235,7 +235,7 @@ def test_the_modes_of_a_system_on_another_machine_are_disabled(
     modes = panel._options["wsl"]
     assert modes["off"].isChecked()
     assert not any(check.isEnabled() for check in modes.values())
-    assert "no es esta PC" in modes["always"].toolTip()
+    assert "no es este equipo" in modes["always"].toolTip()
     params_store.flush()
 
 
@@ -361,7 +361,7 @@ def test_the_machine_keys_go_under_their_groups(qtbot: QtBot) -> None:
     titles = [label.text() for label in panel.findChildren(QLabel)]
     assert {"GENERAL", "RUNNER DE LINUX", "RUNNER DE WINDOWS"} <= set(titles)
     assert names(["WINDOWS_RUNNER_HOST"]) == "Runner de Windows: Host SSH"
-    assert names(["WSL_RUNNER_DISTRO"]) == "Distro de esta PC"
+    assert names(["WSL_RUNNER_DISTRO"]) == "Distro local"
 
 
 def test_the_folder_of_a_skeleton_follows_its_kind(tmp_path: Path, qtbot: QtBot) -> None:
@@ -375,3 +375,58 @@ def test_the_folder_of_a_skeleton_follows_its_kind(tmp_path: Path, qtbot: QtBot)
     folder.setText("mobile-driver")
     panel._options["kind"]["flet"].setChecked(True)
     assert (panel.field_value("folder"), folder.placeholderText()) == ("mobile-driver", "mobile")
+
+
+def test_the_options_of_a_step_follow_its_box(tmp_path: Path, qtbot: QtBot) -> None:
+    """Without «Crear tag», «Sube» goes gray and its boxes off.
+
+    A box off shows unchecked, and what it had is what is saved.
+    """
+    panel = opened("publish_release", tmp_path, qtbot)
+    tag = panel._step_checks["tag"]
+    part = panel._option_rows["part"]
+    (ignore,) = panel._options["ignore_changes"].values()
+    (unpushed,) = panel._options["ignore_unpushed"].values()
+    panel._options["part"]["minor"].setChecked(True)
+    ignore.setChecked(True)
+
+    tag.setChecked(False)
+    assert not part.isEnabled()
+    assert not ignore.isEnabled()
+    assert not unpushed.isEnabled()
+    assert not ignore.isChecked()
+    assert tag.text() in ignore.toolTip()
+    assert tag.text() in part.toolTip()
+    assert panel._options["part"]["minor"].isChecked()
+    assert panel.state()["options"]["ignore_changes"] == ["ignore_changes"]
+    assert panel.capability.kwargs_from(panel.payload())["ignore_changes"] is False
+
+    tag.setChecked(True)
+    assert part.isEnabled()
+    assert ignore.isEnabled()
+    assert ignore.isChecked()
+    assert not unpushed.isChecked()
+    assert ignore.toolTip() == ""
+    params_store.flush()
+
+
+def test_a_step_of_the_other_scope_goes_off(tmp_path: Path, qtbot: QtBot) -> None:
+    """In view, disabled and unchecked; back in its scope, as it was."""
+    panel = opened("rebuild_db", tmp_path, qtbot)
+    scope = panel._options["scope"]
+    if len(scope) < 2:
+        pytest.skip("the repo offers one scope")
+    scope["local"].setChecked(True)
+    empty = panel._step_checks["empty"]
+    drop = panel._step_checks["drop"]
+    assert not empty.isEnabled()
+    assert not empty.isChecked()
+    assert not panel._step_rows["empty"].isHidden()
+    assert drop.isEnabled()
+
+    scope["remote"].setChecked(True)
+    assert empty.isEnabled()
+    assert empty.isChecked()
+    assert not drop.isEnabled()
+    assert "drop" in panel.state()["steps"]
+    params_store.flush()

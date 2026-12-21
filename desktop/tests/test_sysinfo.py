@@ -314,7 +314,7 @@ def test_the_brand_tab_shows_this_machine(
     bar.set_local()
     qtbot.waitUntil(bar.ram_label.isVisible, timeout=10000)
     assert not bar.vps_button.isVisible()
-    assert bar.ram_label.toolTip().startswith(_tr("RAM de esta máquina"))
+    assert bar.ram_label.toolTip().startswith(_tr("RAM de este equipo"))
     free_of = _tr("{0} libres de {1}")
     assert bar.storage_box.labels["C:\\"].text() == f"C: {free_of.format('50.0', '500.0 GB')}"
     # entering a repo leaves this machine's figures behind
@@ -359,5 +359,5 @@ def test_this_machine_without_figures_says_so(
     monkeypatch.setattr(sysinfo, "local_sample", lambda: sysinfo.Sample(None, []))
     bar.set_local()
     qtbot.waitUntil(bar.vps_button.isVisible, timeout=10000)
-    assert bar.vps_button.text() == _tr("Sin datos de esta máquina")
+    assert bar.vps_button.text() == _tr("Sin datos de este equipo")
     assert not bar.ram_label.isVisible()

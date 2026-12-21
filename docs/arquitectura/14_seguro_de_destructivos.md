@@ -6,7 +6,7 @@ No es apretar un botón sin querer: es apretarlo **en el repo equivocado**. Y no
 
 ## 2. El seguro es por tipo de objetivo, no por botón
 
-Lo que importa es el radio de daño. Un mismo botón puede tocar dos objetivos (`reinit_migrations` vacía la base y borra archivos del repo) y un mismo botón puede tocar objetivos distintos según sus parámetros (`rebuild_db` contra `local` no sale de esta máquina; contra `remote` alcanza al VPS).
+Lo que importa es el radio de daño. Un mismo botón puede tocar dos objetivos (`reinit_migrations` vacía la base y borra archivos del repo) y un mismo botón puede tocar objetivos distintos según sus parámetros (`rebuild_db` contra `local` no sale de este equipo; contra `remote` alcanza al VPS).
 
 | Objetivo | Se lee | Protegido por defecto | Por qué |
 |---|---|---|---|
@@ -14,7 +14,7 @@ Lo que importa es el radio de daño. Un mismo botón puede tocar dos objetivos (
 | `db` | la base de datos | sí | Los datos borrados no vuelven sin un backup |
 | `otros_repos` | otros repositorios | sí | Escribe fuera de este repo, en carpetas que no estás mirando |
 | `local` | archivos de este repo | **no** | Un artefacto borrado se rehace con un build |
-| `origin` | origin en GitHub | **no** | Reescribe el historial que ven quienes clonaron, pero no toca esta máquina ni el VPS |
+| `origin` | origin en GitHub | **no** | Reescribe el historial que ven quienes clonaron, pero no toca este equipo ni el VPS |
 
 Un objetivo que no figura en el `params.json` cae en su default: agregar uno nuevo no puede dejar desprotegidos a los repos que ya existen.
 

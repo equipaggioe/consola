@@ -1,10 +1,10 @@
 """Long descriptions of the commands.
 
-For the right panel's help section.
-
-A `Capability`'s `description` is one line: enough for the rail's
-tooltip and the header. The long text lives here: what the command does
-and which steps it runs, in order.
+For the right panel's section «Acción», which shows, in this order, the
+`Capability`'s `description`, the `details` and the `steps` of here
+(12_interfaz.md, §5, «Qué dice cada texto de una acción»). The
+description is the one line the tooltip shows too: `details` never
+repeats it, and says what it does not; it may be empty.
 
 Only what the button does. The `steps` are the exact trail of the run,
 in the real order: one operation per line and one line per branch the
@@ -31,7 +31,8 @@ from app.services.language import QT_TRANSLATE_NOOP
 class CommandDoc:
     """The long text of one command."""
 
-    summary: str  # what it does
+    # what the description does not say: empty if nothing
+    details: str = ""
     # what it runs, in order
     steps: list[str] = field(default_factory=list)
 
@@ -39,11 +40,10 @@ class CommandDoc:
 DOCS: dict[str, CommandDoc] = {
     # --- Run ---
     "backend": CommandDoc(
-        summary=QT_TRANSLATE_NOOP(
+        details=QT_TRANSLATE_NOOP(
             "command_docs",
-            "Levanta con uvicorn el servidor FastAPI del repo y publica su URL para "
-            "el resto de la sesión. El ámbito elige la base: la de esta máquina, o "
-            "la del VPS por un túnel SSH que se cierra al detener la pestaña.",
+            "Publica su URL para el resto de la sesión. Con la base del VPS entra por un "
+            "túnel SSH, que se cierra al detener la pestaña.",
         ),
         steps=[
             QT_TRANSLATE_NOOP(
@@ -70,7 +70,7 @@ DOCS: dict[str, CommandDoc] = {
             QT_TRANSLATE_NOOP(
                 "command_docs",
                 "Abre la base del ámbito: local arma la URL contra 127.0.0.1 y el puerto "
-                "del Postgres de esta máquina; remoto pregunta el puerto real al "
+                "del Postgres local; remoto pregunta el puerto real al "
                 "Postgres del VPS, abre el túnel SSH y arma la URL contra el extremo "
                 "local del túnel.",
             ),
@@ -89,11 +89,7 @@ DOCS: dict[str, CommandDoc] = {
         ],
     ),
     "serve_vite": CommandDoc(
-        summary=QT_TRANSLATE_NOOP(
-            "command_docs",
-            "Arranca el dev server de Vite de una SPA del repo, apuntado al backend "
-            "de esta sesión. Marcar varias apps abre una pestaña por cada una.",
-        ),
+        details=QT_TRANSLATE_NOOP("command_docs", "Cada SPA marcada abre su propia pestaña."),
         steps=[
             QT_TRANSLATE_NOOP("command_docs", "Ubica la carpeta de la SPA elegida."),
             QT_TRANSLATE_NOOP(
@@ -117,10 +113,9 @@ DOCS: dict[str, CommandDoc] = {
         ],
     ),
     "run_mobile": CommandDoc(
-        summary=QT_TRANSLATE_NOOP(
+        details=QT_TRANSLATE_NOOP(
             "command_docs",
-            "Corre la app móvil del repo sobre un emulador vivo. El framework sale "
-            "de la carpeta de la app.",
+            "El framework, Flutter o Flet, sale de la carpeta de la app.",
         ),
         steps=[
             QT_TRANSLATE_NOOP("command_docs", "Ubica la app móvil elegida."),
@@ -149,11 +144,10 @@ DOCS: dict[str, CommandDoc] = {
         ],
     ),
     "run_python": CommandDoc(
-        summary=QT_TRANSLATE_NOOP(
+        details=QT_TRANSLATE_NOOP(
             "command_docs",
-            "Arranca una app Python del repo que no sea el servidor (PySide6, Flet "
-            "de escritorio, un bot). Marcar varias apps abre una pestaña por cada "
-            "una.",
+            "Cada app marcada abre su propia pestaña. Con «Relanzar al detectar "
+            "cambios», se reinicia cuando cambian sus fuentes.",
         ),
         steps=[
             QT_TRANSLATE_NOOP(
@@ -195,11 +189,10 @@ DOCS: dict[str, CommandDoc] = {
         ],
     ),
     "dev_env": CommandDoc(
-        summary=QT_TRANSLATE_NOOP(
+        details=QT_TRANSLATE_NOOP(
             "command_docs",
-            "Lanza backend, SPA y apps Python a la vez, cada uno en su propia "
-            "pestaña, con los parámetros que cada botón tiene guardados para este "
-            "repo.",
+            "Cada uno corre con los parámetros que su propio botón tiene guardados para "
+            "este repo. El backend corre siempre: los demás esperan su endpoint.",
         ),
         steps=[
             QT_TRANSLATE_NOOP(
@@ -218,10 +211,9 @@ DOCS: dict[str, CommandDoc] = {
     ),
     # --- Build ---
     "build_flutter": CommandDoc(
-        summary=QT_TRANSLATE_NOOP(
+        details=QT_TRANSLATE_NOOP(
             "command_docs",
-            "Compila la app Flutter o Flet del repo para las plataformas marcadas "
-            "(APK, AAB, web, escritorio, iOS).",
+            "Las plataformas posibles son APK, AAB, web, escritorio e iOS.",
         ),
         steps=[
             QT_TRANSLATE_NOOP("command_docs", "Ubica la app elegida."),
@@ -249,10 +241,7 @@ DOCS: dict[str, CommandDoc] = {
         ],
     ),
     "build_vite": CommandDoc(
-        summary=QT_TRANSLATE_NOOP(
-            "command_docs",
-            "Deja compiladas las SPA marcadas del repo. Las recorre de a una, en un solo log.",
-        ),
+        details=QT_TRANSLATE_NOOP("command_docs", "Las recorre de a una, en un solo log."),
         steps=[
             QT_TRANSLATE_NOOP("command_docs", "Ubica la carpeta de la primera SPA marcada."),
             QT_TRANSLATE_NOOP("command_docs", "Corre pnpm install en la carpeta de la SPA."),
@@ -264,10 +253,10 @@ DOCS: dict[str, CommandDoc] = {
         ],
     ),
     "build_binary": CommandDoc(
-        summary=QT_TRANSLATE_NOOP(
+        details=QT_TRANSLATE_NOOP(
             "command_docs",
-            "Empaqueta una app Python del repo como ejecutable con PyInstaller, con "
-            "su versión al día, su huella SHA-256 y su publicación en el VPS.",
+            "Antes sube la versión del manifiesto, y después calcula la huella SHA-256 y "
+            "copia el ejecutable y su huella al VPS por scp.",
         ),
         steps=[
             QT_TRANSLATE_NOOP(
@@ -321,11 +310,10 @@ DOCS: dict[str, CommandDoc] = {
     ),
     # --- Images ---
     "build_tailored": CommandDoc(
-        summary=QT_TRANSLATE_NOOP(
+        details=QT_TRANSLATE_NOOP(
             "command_docs",
-            "Construye en GitHub un ejecutable con las funciones elegidas, con el workflow "
-            "<pieza>-build.yml del repo, y lo baja a la carpeta de salida. Las funciones son "
-            "las de <pieza>/funciones.toml.",
+            "Usa el workflow <pieza>-build.yml del repo. Las funciones son las de "
+            "<pieza>/funciones.toml.",
         ),
         steps=[
             QT_TRANSLATE_NOOP(
@@ -361,15 +349,14 @@ DOCS: dict[str, CommandDoc] = {
         ],
     ),
     "generate_icons": CommandDoc(
-        summary=QT_TRANSLATE_NOOP(
+        details=QT_TRANSLATE_NOOP(
             "command_docs",
-            "Deja el logo del repo, BRAND_ICON, como ícono de cada app marcada, con "
-            "la capa frontal de Android y la maskable de PWA donde la app las pida. "
-            "Se ofrecen las apps que declaran dónde va su ícono: Flutter con sección "
-            "flutter_launcher_icons, Flet con src/assets/icon.png, y SPA con un "
-            '<link rel="icon"> o "apple-touch-icon", o con un <link rel="manifest"> '
-            "a su manifest. Una app de Flutter con Android recibe además el ícono y el "
-            "gráfico de funciones de su ficha de Google Play.",
+            "El logo es BRAND_ICON. Agrega la capa frontal de Android y la maskable de "
+            "PWA donde la app las pida. Se ofrecen las apps que declaran dónde va su "
+            "ícono: Flutter con sección flutter_launcher_icons, Flet con "
+            'src/assets/icon.png, y SPA con un <link rel="icon"> o "apple-touch-icon", o '
+            'con un <link rel="manifest"> a su manifest. Una app de Flutter con Android '
+            "recibe además el ícono y el gráfico de funciones de su ficha de Google Play.",
         ),
         steps=[
             QT_TRANSLATE_NOOP(
@@ -427,11 +414,10 @@ DOCS: dict[str, CommandDoc] = {
         ],
     ),
     "upload_signing": CommandDoc(
-        summary=QT_TRANSLATE_NOOP(
+        details=QT_TRANSLATE_NOOP(
             "command_docs",
-            "Pasa la llave de subida de Android de config.env a los secretos UPLOAD_KEYSTORE, "
-            "UPLOAD_STORE_PASSWORD, UPLOAD_KEY_ALIAS y UPLOAD_KEY_PASSWORD del repo en GitHub, "
-            "con los que release.yml firma las apps.",
+            "La toma de config.env y la guarda en los secretos UPLOAD_KEYSTORE, "
+            "UPLOAD_STORE_PASSWORD, UPLOAD_KEY_ALIAS y UPLOAD_KEY_PASSWORD del repo.",
         ),
         steps=[
             QT_TRANSLATE_NOOP(
@@ -447,11 +433,10 @@ DOCS: dict[str, CommandDoc] = {
         ],
     ),
     "upload_token": CommandDoc(
-        summary=QT_TRANSLATE_NOOP(
+        details=QT_TRANSLATE_NOOP(
             "command_docs",
-            "Pasa GITHUB_TOKEN de config.env al secreto EQUIPAGGIO_TOKEN del repo en GitHub, "
-            "con el que ci.yml y release.yml instalan los paquetes de Equipaggio desde su "
-            "repo privado.",
+            "Pasa GITHUB_TOKEN de config.env al secreto EQUIPAGGIO_TOKEN del repo, que "
+            "leen ci.yml y release.yml.",
         ),
         steps=[
             QT_TRANSLATE_NOOP(
@@ -470,10 +455,10 @@ DOCS: dict[str, CommandDoc] = {
         ],
     ),
     "shoot_screens": CommandDoc(
-        summary=QT_TRANSLATE_NOOP(
+        details=QT_TRANSLATE_NOOP(
             "command_docs",
-            "Corre la cámara del repo, el script de SHOTS_CMD, con las apps, temas e "
-            "idiomas marcados, y comprueba que dejó una captura por cada combinación.",
+            "La cámara es el script de SHOTS_CMD. Corre con las apps, temas e idiomas "
+            "marcados, y al final comprueba que haya una captura por cada combinación.",
         ),
         steps=[
             QT_TRANSLATE_NOOP(
@@ -509,10 +494,9 @@ DOCS: dict[str, CommandDoc] = {
         ],
     ),
     "render_shots": CommandDoc(
-        summary=QT_TRANSLATE_NOOP(
+        details=QT_TRANSLATE_NOOP(
             "command_docs",
-            "Convierte las capturas crudas de SHOTS_RAW al formato de cada destino "
-            "marcado y deja un manifiesto por destino.",
+            "Lee las capturas de SHOTS_RAW y deja un manifiesto por destino.",
         ),
         steps=[
             QT_TRANSLATE_NOOP(
@@ -553,10 +537,9 @@ DOCS: dict[str, CommandDoc] = {
         ],
     ),
     "screenshots": CommandDoc(
-        summary=QT_TRANSLATE_NOOP(
+        details=QT_TRANSLATE_NOOP(
             "command_docs",
-            "Saca las capturas de las apps del repo y las revela para los destinos "
-            "marcados, en un solo log.",
+            "Es «Sacar capturas» seguido de «Revelar capturas», en un solo log.",
         ),
         steps=[
             QT_TRANSLATE_NOOP(
@@ -573,11 +556,6 @@ DOCS: dict[str, CommandDoc] = {
     ),
     # --- Emulators ---
     "install_system_image": CommandDoc(
-        summary=QT_TRANSLATE_NOOP(
-            "command_docs",
-            "Descarga del SDK la máquina virtual (system image) sobre la que después "
-            "corre un AVD.",
-        ),
         steps=[
             QT_TRANSLATE_NOOP(
                 "command_docs",
@@ -600,11 +578,7 @@ DOCS: dict[str, CommandDoc] = {
         ],
     ),
     "create_avd": CommandDoc(
-        summary=QT_TRANSLATE_NOOP(
-            "command_docs",
-            "Crea un dispositivo virtual a partir de un modelo del catálogo del SDK "
-            "y de una máquina virtual instalada.",
-        ),
+        details=QT_TRANSLATE_NOOP("command_docs", "Usa una imagen de sistema ya instalada."),
         steps=[
             QT_TRANSLATE_NOOP("command_docs", "Resuelve el SDK de Android."),
             QT_TRANSLATE_NOOP(
@@ -629,10 +603,6 @@ DOCS: dict[str, CommandDoc] = {
         ],
     ),
     "launch_emulator": CommandDoc(
-        summary=QT_TRANSLATE_NOOP(
-            "command_docs",
-            "Arranca uno de los AVD ya creados y sigue su salida hasta que se cierra.",
-        ),
         steps=[
             QT_TRANSLATE_NOOP(
                 "command_docs",
@@ -659,7 +629,7 @@ DOCS: dict[str, CommandDoc] = {
             QT_TRANSLATE_NOOP(
                 "command_docs", "Toma un puerto libre y arma con él el serial (emulator-5554)."
             ),
-            QT_TRANSLATE_NOOP("command_docs", "Publica ese serial en la sesión de la máquina."),
+            QT_TRANSLATE_NOOP("command_docs", "Publica ese serial en la sesión del equipo."),
             QT_TRANSLATE_NOOP(
                 "command_docs", "Engancha el cierre de la pestaña a adb emu kill sobre ese serial."
             ),
@@ -678,10 +648,6 @@ DOCS: dict[str, CommandDoc] = {
         ],
     ),
     "view_emulator_log": CommandDoc(
-        summary=QT_TRANSLATE_NOOP(
-            "command_docs",
-            "Muestra el log del emulador elegido y lo sigue mientras ese emulador corre.",
-        ),
         steps=[
             QT_TRANSLATE_NOOP(
                 "command_docs",
@@ -694,11 +660,7 @@ DOCS: dict[str, CommandDoc] = {
         ],
     ),
     "purge_emulators": CommandDoc(
-        summary=QT_TRANSLATE_NOOP(
-            "command_docs",
-            "Borra los AVD y las máquinas virtuales marcados. En simulacro los lista "
-            "con su tamaño.",
-        ),
+        details=QT_TRANSLATE_NOOP("command_docs", "En simulacro los lista con su tamaño."),
         steps=[
             QT_TRANSLATE_NOOP("command_docs", "Resuelve el SDK y termina si no hay nada marcado."),
             QT_TRANSLATE_NOOP(
@@ -721,10 +683,6 @@ DOCS: dict[str, CommandDoc] = {
     ),
     # --- Deployment and VPS ---
     "ssh_login": CommandDoc(
-        summary=QT_TRANSLATE_NOOP(
-            "command_docs",
-            "Abre una sesión SSH interactiva contra el VPS del repo, en una terminal del sistema.",
-        ),
         steps=[
             QT_TRANSLATE_NOOP(
                 "command_docs",
@@ -740,12 +698,7 @@ DOCS: dict[str, CommandDoc] = {
         ],
     ),
     "health_check": CommandDoc(
-        summary=QT_TRANSLATE_NOOP(
-            "command_docs",
-            "Informa el estado del VPS: acceso, servicio, GET /api/health, uptime, "
-            "carga, disco, memoria y últimos errores del journal. Falla si la API no "
-            "responde 204.",
-        ),
+        details=QT_TRANSLATE_NOOP("command_docs", "Falla si GET /api/health no responde 204."),
         steps=[
             QT_TRANSLATE_NOOP(
                 "command_docs",
@@ -766,10 +719,9 @@ DOCS: dict[str, CommandDoc] = {
         ],
     ),
     "view_events": CommandDoc(
-        summary=QT_TRANSLATE_NOOP(
+        details=QT_TRANSLATE_NOOP(
             "command_docs",
-            "Muestra lo que el servidor dice que hay que vigilar: el último evento, "
-            "el último crítico, el último respaldo y el disco.",
+            "Es lo que el servidor dice que hay que vigilar.",
         ),
         steps=[
             QT_TRANSLATE_NOOP("command_docs", "Lee HEALTH_TOKEN de la configuración."),
@@ -782,9 +734,6 @@ DOCS: dict[str, CommandDoc] = {
         ],
     ),
     "run_command": CommandDoc(
-        summary=QT_TRANSLATE_NOOP(
-            "command_docs", "Corre un comando suelto en el VPS y trae su salida a la pestaña."
-        ),
         steps=[
             QT_TRANSLATE_NOOP("command_docs", "Corta si el campo del comando está vacío."),
             QT_TRANSLATE_NOOP("command_docs", "Resuelve el destino SSH del repo."),
@@ -795,9 +744,10 @@ DOCS: dict[str, CommandDoc] = {
         ],
     ),
     "revoke_ssh": CommandDoc(
-        summary=QT_TRANSLATE_NOOP(
+        details=QT_TRANSLATE_NOOP(
             "command_docs",
-            "Saca del VPS la clave pública con la que entra esta máquina y borra el par local.",
+            "Cada lado es un paso: desmarcar el local sirve para quitar el acceso de una "
+            "máquina que ya no está a mano.",
         ),
         steps=[
             QT_TRANSLATE_NOOP(
@@ -813,16 +763,15 @@ DOCS: dict[str, CommandDoc] = {
             ),
             QT_TRANSLATE_NOOP(
                 "command_docs",
-                "Borra en esta máquina la clave privada y su .pub, solo si lo anterior "
-                "salió bien.",
+                "Borra la clave privada local y su .pub, solo si lo anterior salió bien.",
             ),
         ],
     ),
     "clean_vps": CommandDoc(
-        summary=QT_TRANSLATE_NOOP(
+        details=QT_TRANSLATE_NOOP(
             "command_docs",
-            "Deshace en el VPS lo que instaló canone, con uninstall.py de canone. "
-            "Cada nivel incluye al anterior.",
+            "Usa uninstall.py de canone. El nivel elige hasta dónde: la base, la app o "
+            "la máquina, y cada uno incluye al anterior. En simulacro solo lo lista.",
         ),
         steps=[
             QT_TRANSLATE_NOOP(
@@ -853,18 +802,20 @@ DOCS: dict[str, CommandDoc] = {
     ),
     # --- Deployment ---
     "publish_release": CommandDoc(
-        summary=QT_TRANSLATE_NOOP(
+        details=QT_TRANSLATE_NOOP(
             "command_docs",
-            "Publica una versión: crea el tag siguiente, espera a que release.yml "
-            "publique el release, firma su .sha256 en esta máquina y lo despliega "
-            "con deploy.py de canone.",
+            "El tag sube la versión de los manifiestos y la commitea antes de etiquetar. "
+            "La firma del .sha256 se hace en este equipo, y el despliegue, con "
+            "deploy.py de canone. Sin «Crear tag», firma y despliega el último release: "
+            "retoma una publicación cortada después del CI.",
         ),
         steps=[
             QT_TRANSLATE_NOOP(
                 "command_docs",
                 "Corta si hay cambios sin commitear, salvo con «Ignorar cambios sin "
-                "commitear», que solo avisa; y si la rama no tiene rama en origin o tiene "
-                "commits que origin no tiene.",
+                "commitear», que solo avisa; si la rama no tiene rama en origin; y si "
+                "tiene commits que origin no tiene, salvo con «Ignorar commits sin "
+                "empujar», que solo avisa y los sube con el tag.",
             ),
             QT_TRANSLATE_NOOP(
                 "command_docs",
@@ -906,9 +857,7 @@ DOCS: dict[str, CommandDoc] = {
         ],
     ),
     "deploy_version": CommandDoc(
-        summary=QT_TRANSLATE_NOOP(
-            "command_docs", "Instala en el VPS un release ya firmado, con deploy.py de canone."
-        ),
+        details=QT_TRANSLATE_NOOP("command_docs", "Usa deploy.py de canone."),
         steps=[
             QT_TRANSLATE_NOOP(
                 "command_docs",
@@ -934,10 +883,9 @@ DOCS: dict[str, CommandDoc] = {
         ],
     ),
     "systemd_action": CommandDoc(
-        summary=QT_TRANSLATE_NOOP(
+        details=QT_TRANSLATE_NOOP(
             "command_docs",
-            "Manda una acción de systemd a la unidad elegida del VPS: una de las que "
-            "instaló canone, Caddy o coturn.",
+            "Las unidades son las que instaló canone, Caddy y coturn.",
         ),
         steps=[
             QT_TRANSLATE_NOOP(
@@ -960,10 +908,6 @@ DOCS: dict[str, CommandDoc] = {
         ],
     ),
     "view_logs": CommandDoc(
-        summary=QT_TRANSLATE_NOOP(
-            "command_docs",
-            "Muestra el journal del servicio elegido, de una o siguiéndolo en vivo.",
-        ),
         steps=[
             QT_TRANSLATE_NOOP(
                 "command_docs", "Traduce el servicio elegido al nombre real de la unidad."
@@ -982,10 +926,10 @@ DOCS: dict[str, CommandDoc] = {
     ),
     # --- VPS -------------------------------------------------------
     "bootstrap_vps": CommandDoc(
-        summary=QT_TRANSLATE_NOOP(
+        details=QT_TRANSLATE_NOOP(
             "command_docs",
-            "Deja el VPS listo con los programas de canone: paquetes y uv, swap, "
-            "install.py con los datos del repo, las credenciales y el último release.",
+            "Instala paquetes y uv, crea el swap, corre install.py con los datos del "
+            "repo, carga las credenciales y despliega el último release.",
         ),
         steps=[
             QT_TRANSLATE_NOOP(
@@ -1050,9 +994,6 @@ DOCS: dict[str, CommandDoc] = {
         ],
     ),
     "install_software": CommandDoc(
-        summary=QT_TRANSLATE_NOOP(
-            "command_docs", "Instala en el VPS los paquetes que canone pide para este repo, y uv."
-        ),
         steps=[
             QT_TRANSLATE_NOOP(
                 "command_docs",
@@ -1081,9 +1022,6 @@ DOCS: dict[str, CommandDoc] = {
         ],
     ),
     "load_credentials": CommandDoc(
-        summary=QT_TRANSLATE_NOOP(
-            "command_docs", "Pasa las credenciales de config.env a credentials.py de canone."
-        ),
         steps=[
             QT_TRANSLATE_NOOP(
                 "command_docs", "Lee los campos de Settings de server/src/app/config.py."
@@ -1138,11 +1076,11 @@ DOCS: dict[str, CommandDoc] = {
         ],
     ),
     "reset_passkeys": CommandDoc(
-        summary=QT_TRANSLATE_NOOP(
+        details=QT_TRANSLATE_NOOP(
             "command_docs",
-            "El último recurso de una cuenta que perdió sus passkeys, como un "
-            "superadministrador al que le robaron la única: el servidor las borra, cierra sus "
-            "sesiones, avisa a sus direcciones y da un código de recuperación de 10 minutos.",
+            "Es el último recurso de una cuenta que perdió sus passkeys, como un "
+            "superadministrador al que le robaron la única. El servidor además cierra "
+            "sus sesiones y avisa a sus direcciones; el código dura 10 minutos.",
         ),
         steps=[
             QT_TRANSLATE_NOOP("command_docs", "Pregunta el correo o el teléfono de la cuenta."),
@@ -1159,10 +1097,9 @@ DOCS: dict[str, CommandDoc] = {
         ],
     ),
     "load_setup_code": CommandDoc(
-        summary=QT_TRANSLATE_NOOP(
+        details=QT_TRANSLATE_NOOP(
             "command_docs",
-            "Carga en el VPS el código con que se registra el superadministrador; "
-            "si está vacío, genera uno y lo muestra.",
+            "Si el campo está vacío, genera uno y lo muestra.",
         ),
         steps=[
             QT_TRANSLATE_NOOP(
@@ -1183,9 +1120,6 @@ DOCS: dict[str, CommandDoc] = {
         ],
     ),
     "refresh_known_host": CommandDoc(
-        summary=QT_TRANSLATE_NOOP(
-            "command_docs", "Borra del known_hosts de esta máquina la huella vieja del VPS."
-        ),
         steps=[
             QT_TRANSLATE_NOOP("command_docs", "Lee VPS_IP de la configuración del repo."),
             QT_TRANSLATE_NOOP("command_docs", "Corre ssh-keygen -R contra ese host."),
@@ -1193,11 +1127,10 @@ DOCS: dict[str, CommandDoc] = {
     ),
     # --- Database ---
     "bootstrap_db": CommandDoc(
-        summary=QT_TRANSLATE_NOOP(
+        details=QT_TRANSLATE_NOOP(
             "command_docs",
-            "Deja la base local usable desde cero: rol, base, permisos, extensiones, "
-            "migraciones, particiones y datos. Lo que crea objetos va por psql como "
-            "superusuario.",
+            "Crea rol, base, permisos y extensiones, migra, crea particiones y carga "
+            "datos. Lo que crea objetos va por psql como superusuario.",
         ),
         steps=[
             QT_TRANSLATE_NOOP("command_docs", "Abre el canal de superusuario local."),
@@ -1234,11 +1167,10 @@ DOCS: dict[str, CommandDoc] = {
         ],
     ),
     "enable_extensions": CommandDoc(
-        summary=QT_TRANSLATE_NOOP(
+        details=QT_TRANSLATE_NOOP(
             "command_docs",
-            "Crea en la base local las extensiones de Postgres que declara "
-            "DB_EXTENSIONS, por el canal de superusuario. En el VPS las crea "
-            "install.py.",
+            "Son las de DB_EXTENSIONS, y van por el canal de superusuario. En el VPS las "
+            "crea install.py.",
         ),
         steps=[
             QT_TRANSLATE_NOOP(
@@ -1257,10 +1189,9 @@ DOCS: dict[str, CommandDoc] = {
         ],
     ),
     "teardown_db": CommandDoc(
-        summary=QT_TRANSLATE_NOOP(
+        details=QT_TRANSLATE_NOOP(
             "command_docs",
-            "Borra la base local de la aplicación y su rol. En el VPS los roles son "
-            "de install.py, y la base se vacía con «Reconstruir base».",
+            "En el VPS los roles son de install.py, y la base se vacía con «Reconstruir base».",
         ),
         steps=[
             QT_TRANSLATE_NOOP("command_docs", "Abre el canal de superusuario local."),
@@ -1275,10 +1206,7 @@ DOCS: dict[str, CommandDoc] = {
         ],
     ),
     "migrate_db": CommandDoc(
-        summary=QT_TRANSLATE_NOOP(
-            "command_docs",
-            "Genera con Alembic la revisión pendiente y la aplica en la base local.",
-        ),
+        details=QT_TRANSLATE_NOOP("command_docs", "La revisión se genera con Alembic."),
         steps=[
             QT_TRANSLATE_NOOP("command_docs", "Anota qué archivos hay en alembic/versions."),
             QT_TRANSLATE_NOOP("command_docs", "Abre la base local."),
@@ -1295,10 +1223,10 @@ DOCS: dict[str, CommandDoc] = {
         ],
     ),
     "rebuild_db": CommandDoc(
-        summary=QT_TRANSLATE_NOOP(
+        details=QT_TRANSLATE_NOOP(
             "command_docs",
-            "Vacía la base y la vuelve a llenar: migraciones y seeders. En local "
-            "borra las tablas; en el VPS corre database.py de canone, paso a paso.",
+            "En local borra las tablas; en el VPS corre database.py de canone, que vacía "
+            "también los archivos subidos.",
         ),
         steps=[
             QT_TRANSLATE_NOOP("command_docs", "En local:"),
@@ -1340,10 +1268,9 @@ DOCS: dict[str, CommandDoc] = {
         ],
     ),
     "reinit_migrations": CommandDoc(
-        summary=QT_TRANSLATE_NOOP(
+        details=QT_TRANSLATE_NOOP(
             "command_docs",
-            "Vacía la base local, borra el historial de alembic/versions y escribe "
-            "una migración inicial nueva.",
+            "La migración inicial sale de los modelos de hoy. Borra alembic/versions.",
         ),
         steps=[
             QT_TRANSLATE_NOOP(
@@ -1357,15 +1284,15 @@ DOCS: dict[str, CommandDoc] = {
             QT_TRANSLATE_NOOP(
                 "command_docs",
                 "Corre alembic revision --autogenerate con el mensaje initial_migration, "
-                "en esta máquina.",
+                "en este equipo.",
             ),
         ],
     ),
     "run_seeders": CommandDoc(
-        summary=QT_TRANSLATE_NOOP(
+        details=QT_TRANSLATE_NOOP(
             "command_docs",
-            "Ejecuta las funciones seed_ del paquete seeders/ del proyecto: en local "
-            "con el python de su venv, en el VPS con database.py seed.",
+            "Corre las funciones seed_ del paquete seeders/: en local con el python de "
+            "su venv, y en el VPS con database.py seed.",
         ),
         steps=[
             QT_TRANSLATE_NOOP("command_docs", "En local:"),
@@ -1398,10 +1325,10 @@ DOCS: dict[str, CommandDoc] = {
         ],
     ),
     "run_mock_seeders": CommandDoc(
-        summary=QT_TRANSLATE_NOOP(
+        details=QT_TRANSLATE_NOOP(
             "command_docs",
-            "Ejecuta las funciones seed_ del paquete mock_data/ del proyecto: en "
-            "local con el python de su venv, en el VPS con database.py seed --mock.",
+            "Corre las funciones seed_ del paquete mock_data/: en local con el python de "
+            "su venv, y en el VPS con database.py seed --mock.",
         ),
         steps=[
             QT_TRANSLATE_NOOP("command_docs", "En local:"),
@@ -1429,11 +1356,7 @@ DOCS: dict[str, CommandDoc] = {
         ],
     ),
     "backup_db": CommandDoc(
-        summary=QT_TRANSLATE_NOOP(
-            "command_docs",
-            "Deja un volcado de la base local, en formato custom de pg_dump, y rota "
-            "los respaldos viejos.",
-        ),
+        details=QT_TRANSLATE_NOOP("command_docs", "El volcado es de pg_dump, en formato custom."),
         steps=[
             QT_TRANSLATE_NOOP(
                 "command_docs",
@@ -1459,10 +1382,6 @@ DOCS: dict[str, CommandDoc] = {
         ],
     ),
     "restore_db": CommandDoc(
-        summary=QT_TRANSLATE_NOOP(
-            "command_docs",
-            "Carga uno de los respaldos guardados sobre la base local, reemplazando lo que haya.",
-        ),
         steps=[
             QT_TRANSLATE_NOOP(
                 "command_docs",
@@ -1482,10 +1401,9 @@ DOCS: dict[str, CommandDoc] = {
         ],
     ),
     "ssh_tunnel": CommandDoc(
-        summary=QT_TRANSLATE_NOOP(
+        details=QT_TRANSLATE_NOOP(
             "command_docs",
-            "Abre un túnel SSH al Postgres del VPS y lo deja levantado como servicio "
-            "de fondo. Entra como <app>_read: lee y no cambia nada.",
+            "Queda levantado como servicio de fondo. Entra como <app>_read: lee y no cambia nada.",
         ),
         steps=[
             QT_TRANSLATE_NOOP("command_docs", "Resuelve el destino SSH del repo."),
@@ -1503,11 +1421,10 @@ DOCS: dict[str, CommandDoc] = {
         ],
     ),
     "explore_db": CommandDoc(
-        summary=QT_TRANSLATE_NOOP(
+        details=QT_TRANSLATE_NOOP(
             "command_docs",
-            "Abre la base del ámbito en solo lectura y la muestra en la pestaña: "
-            "esquemas y tablas a la izquierda, datos y estructura a la derecha. "
-            "Queda conectada hasta que cierras la pestaña.",
+            "Muestra esquemas y tablas a la izquierda, y datos y estructura a la "
+            "derecha. Queda conectada hasta que se cierra la pestaña.",
         ),
         steps=[
             QT_TRANSLATE_NOOP(
@@ -1535,10 +1452,9 @@ DOCS: dict[str, CommandDoc] = {
     ),
     # --- Utils ---
     "clean_artifacts": CommandDoc(
-        summary=QT_TRANSLATE_NOOP(
+        details=QT_TRANSLATE_NOOP(
             "command_docs",
-            "Borra las cachés y la basura de build del repo abierto. En simulacro "
-            "las lista con su tamaño.",
+            "En simulacro las lista con su tamaño, sin borrar.",
         ),
         steps=[
             QT_TRANSLATE_NOOP(
@@ -1567,11 +1483,6 @@ DOCS: dict[str, CommandDoc] = {
         ],
     ),
     "install_android_tools": CommandDoc(
-        summary=QT_TRANSLATE_NOOP(
-            "command_docs",
-            "Instala las command-line tools del SDK de Android y las deja en el "
-            "entorno del usuario.",
-        ),
         steps=[
             QT_TRANSLATE_NOOP(
                 "command_docs",
@@ -1608,10 +1519,6 @@ DOCS: dict[str, CommandDoc] = {
         ],
     ),
     "install_android_packages": CommandDoc(
-        summary=QT_TRANSLATE_NOOP(
-            "command_docs",
-            "Acepta las licencias e instala en el SDK los paquetes marcados que falten.",
-        ),
         steps=[
             QT_TRANSLATE_NOOP(
                 "command_docs",
@@ -1635,9 +1542,9 @@ DOCS: dict[str, CommandDoc] = {
         ],
     ),
     "install_android_sdk": CommandDoc(
-        summary=QT_TRANSLATE_NOOP(
+        details=QT_TRANSLATE_NOOP(
             "command_docs",
-            "Deja esta máquina lista para compilar y emular Android: herramientas y paquetes.",
+            "Instala las command-line tools y los paquetes del SDK.",
         ),
         steps=[
             QT_TRANSLATE_NOOP(
@@ -1653,11 +1560,7 @@ DOCS: dict[str, CommandDoc] = {
         ],
     ),
     "install_flutter_sdk": CommandDoc(
-        summary=QT_TRANSLATE_NOOP(
-            "command_docs",
-            "Instala la versión de Flutter de stack.md de canone y la deja en el entorno del "
-            "usuario.",
-        ),
+        details=QT_TRANSLATE_NOOP("command_docs", "Reemplaza otra versión que haya."),
         steps=[
             QT_TRANSLATE_NOOP("command_docs", "Comprueba que haya Git en el PATH."),
             QT_TRANSLATE_NOOP("command_docs", "Lee la versión de Flutter de stack.md de canone."),
@@ -1688,11 +1591,10 @@ DOCS: dict[str, CommandDoc] = {
         ],
     ),
     "update_cloudflare": CommandDoc(
-        summary=QT_TRANSLATE_NOOP(
+        details=QT_TRANSLATE_NOOP(
             "command_docs",
-            "Apunta a la IP elegida, sin el proxy de Cloudflare, el registro A de "
-            "DOMAIN, el único host de la app: la landing, la web y el panel van en "
-            "rutas de él.",
+            "Es el único host de la app: la landing, la web y el panel van en rutas de "
+            "él. La IP puede ser la del VPS, la pública de este equipo u otra escrita.",
         ),
         steps=[
             QT_TRANSLATE_NOOP(
@@ -1713,10 +1615,9 @@ DOCS: dict[str, CommandDoc] = {
         ],
     ),
     "verify_canone": CommandDoc(
-        summary=QT_TRANSLATE_NOOP(
+        details=QT_TRANSLATE_NOOP(
             "command_docs",
-            "Corre verificar.py de canone sobre este repo y muestra cada "
-            "incumplimiento. No cambia nada.",
+            "Corre verificar.py de canone sobre el repo y muestra cada incumplimiento.",
         ),
         steps=[
             QT_TRANSLATE_NOOP(
@@ -1724,17 +1625,17 @@ DOCS: dict[str, CommandDoc] = {
             ),
             QT_TRANSLATE_NOOP(
                 "command_docs",
-                "Lo corre con el Python de esta máquina y --repo con la carpeta del repo, "
+                "Lo corre con el Python de este equipo y --repo con la carpeta del repo, "
                 "sobre los archivos como están, también los que no tienen commit.",
             ),
             QT_TRANSLATE_NOOP("command_docs", "Falla si verificar.py encuentra algo."),
         ],
     ),
     "update_copies": CommandDoc(
-        summary=QT_TRANSLATE_NOOP(
+        details=QT_TRANSLATE_NOOP(
             "command_docs",
-            "Corre copiar.py de canone sobre este repo: copia los archivos que se copian sin "
-            "editar y que faltan o se separaron. No toca los que se completan.",
+            "Corre copiar.py de canone: copia los que faltan o se separaron, y no toca "
+            "los que se completan. En simulacro solo los nombra.",
         ),
         steps=[
             QT_TRANSLATE_NOOP(
@@ -1755,10 +1656,9 @@ DOCS: dict[str, CommandDoc] = {
         ],
     ),
     "sync_common_files": CommandDoc(
-        summary=QT_TRANSLATE_NOOP(
+        details=QT_TRANSLATE_NOOP(
             "command_docs",
-            "Copia los archivos compartidos de este repo a los otros repos "
-            "indicados. En simulacro muestra las diferencias.",
+            "En simulacro muestra las diferencias, sin copiar.",
         ),
         steps=[
             QT_TRANSLATE_NOOP("command_docs", "Corta si no hay ningún repo destino."),
@@ -1782,11 +1682,6 @@ DOCS: dict[str, CommandDoc] = {
         ],
     ),
     "clone_repo": CommandDoc(
-        summary=QT_TRANSLATE_NOOP(
-            "command_docs",
-            "Clona un repositorio de GitHub en una carpeta nueva y lo abre como "
-            "pestaña de Consola.",
-        ),
         steps=[
             QT_TRANSLATE_NOOP("command_docs", "Corta si no hay URL o si no hay git en el PATH."),
             QT_TRANSLATE_NOOP("command_docs", "Corta si no hay carpeta destino."),
@@ -1807,6 +1702,393 @@ DOCS: dict[str, CommandDoc] = {
             ),
         ],
     ),
+    "create_skeleton": CommandDoc(
+        details=QT_TRANSLATE_NOOP(
+            "command_docs",
+            "El esqueleto abre y pasa sus pruebas; lo que la pieza hace lo escribe el "
+            "producto. La carpeta dice dónde corre la pieza, como pide repositorio.md de "
+            "canone.",
+        ),
+        steps=[
+            QT_TRANSLATE_NOOP("command_docs", "Corta si no hay plantilla para el tipo elegido."),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Toma la carpeta escrita, o la del tipo si está vacía, y corta si repositorio.md "
+                "de canone no la permite.",
+            ),
+            QT_TRANSLATE_NOOP("command_docs", "Corta si la carpeta ya existe."),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "SPA: copia plantilla/sveltekit de canone con el producto y la pieza, fija "
+                "paths.base para la web y el panel, genera los colores y corre pnpm install y "
+                "prettier.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Qt: copia plantilla/qt en desktop/ con un ícono provisional, genera los "
+                "colores, corre uv lock y uv sync, los modelos de la API si el repo tiene "
+                "server/openapi.json, las traducciones y ruff format.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Flet: copia plantilla/flet con un ícono provisional, genera los colores, corre "
+                "uv lock y uv sync, los modelos de la API, compila las traducciones con pybabel "
+                "y corre ruff format.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Flutter: corre flutter create, copia encima plantilla/flutter, genera los "
+                "colores, corre flutter pub get, los modelos de la API, build_runner, gen-l10n y "
+                "dart format.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Avisa si el ícono es provisional o si quedaron datos que el producto tiene que "
+                "completar.",
+            ),
+        ],
+    ),
+    "recover_session": CommandDoc(
+        details=QT_TRANSLATE_NOOP(
+            "command_docs",
+            "Deja una copia de la conversación hasta antes de la compactación elegida, "
+            "con su propio id, y da el comando que la abre. La original no cambia.",
+        ),
+        steps=[
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Busca las compactaciones de las conversaciones de Claude Code de este repo, la "
+                "más nueva primero.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Corta si no hay ninguna, o si la elegida ya no está.",
+            ),
+            QT_TRANSLATE_NOOP("command_docs", "Sin elegir, toma la última compactación."),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Copia las líneas de la conversación hasta antes de esa compactación a una "
+                "nueva, con su propio id y «(antes de compactar)» en el título.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Deja en el log el comando claude --resume con el id nuevo.",
+            ),
+        ],
+    ),
+    "git_force_push": CommandDoc(
+        details=QT_TRANSLATE_NOOP(
+            "command_docs",
+            "Usa --force y no --force-with-lease: este botón existe para cuando origin "
+            "tiene commits que la rama local no tiene, y los pierde. En simulacro muestra "
+            "los commits que origin pierde y los que recibe.",
+        ),
+        steps=[
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Corta si el repo no es de git; toma la rama actual.",
+            ),
+            QT_TRANSLATE_NOOP("command_docs", "Corre git fetch."),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Simulacro: lista los commits de origin que se pierden y los que se suben, corre "
+                "git push --force --dry-run y termina.",
+            ),
+            QT_TRANSLATE_NOOP("command_docs", "Corre git push --force origin y la rama."),
+            QT_TRANSLATE_NOOP("command_docs", "Deja en el log el commit en que quedó origin."),
+        ],
+    ),
+    "git_force_reset": CommandDoc(
+        details=QT_TRANSLATE_NOOP(
+            "command_docs",
+            "Borra también lo que git no sigue. Los cambios sin commitear lo detienen, "
+            "salvo con «Descartar cambios sin commitear». En simulacro muestra lo que se "
+            "perdería.",
+        ),
+        steps=[
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Corta si el repo no es de git; toma la rama actual y lee git status.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Simulacro: corre git fetch, lista los commits que se pierden, los cambios sin "
+                "commitear y lo que git clean borraría, y termina.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Corta si hay cambios sin commitear y no está marcada «Descartar cambios sin "
+                "commitear».",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Corre git fetch origin, git reset --hard origin/<rama> y git clean -fd.",
+            ),
+            QT_TRANSLATE_NOOP("command_docs", "Deja en el log el commit en que quedó la rama."),
+        ],
+    ),
+    "runner_jobs": CommandDoc(
+        details=QT_TRANSLATE_NOOP(
+            "command_docs",
+            "Cada job marcado corre en el runner propio de su sistema, y el que no, en "
+            "GitHub. El repo tiene el runner de un sistema mientras algún job lo pida.",
+        ),
+        steps=[
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Le pregunta a GitHub dónde corre hoy cada job del repo, por sus variables "
+                "RUNNER_.",
+            ),
+            QT_TRANSLATE_NOOP("command_docs", "Avisa de cada job sin name: en su workflow."),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Un job de un sistema sin máquina pasa a GitHub, si pedía el runner propio, y "
+                "queda esperando una máquina.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Pone cada variable con gh variable set: el runner propio si el job está "
+                "marcado, GitHub si no. Deja como está un job que no se puede mover.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Dice dónde quedó cada job, y avisa de cada variable RUNNER_ que no es de ningún "
+                "job.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Registra el runner del repo en la máquina de cada sistema que ahora lo pide, y "
+                "lo quita de la que ya no.",
+            ),
+        ],
+    ),
+    "runners_power": CommandDoc(
+        details=QT_TRANSLATE_NOOP(
+            "command_docs",
+            "Solo con Consola abierta, siempre o nunca. Detenerlos corta el job que "
+            "estén corriendo.",
+        ),
+        steps=[
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Deja como está el sistema cuya máquina no es este equipo, y lo dice.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Windows: cambia el inicio de los servicios con runner.ps1 mode si pasa a "
+                "«siempre» o deja de serlo, con permiso de administrador; guarda el modo, y los "
+                "arranca o detiene ya.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Linux: pone la distro, o el contenedor, en el modo elegido y lo guarda.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Dice el modo de cada sistema, o que se aplica cuando se instale su primer "
+                "runner.",
+            ),
+        ],
+    ),
+    "wsl_memory": CommandDoc(
+        details=QT_TRANSLATE_NOOP(
+            "command_docs",
+            "Vale para todas sus distros. WSL lo lee al arrancar; «Reiniciar WSL» lo "
+            "aplica ya, y apaga todas las distros.",
+        ),
+        steps=[
+            QT_TRANSLATE_NOOP("command_docs", "Corta fuera de Windows."),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Escribe en .wslconfig el tope de WSL_MEMORY y autoMemoryReclaim=dropCache, o "
+                "dice que ya estaba.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Sin «Reiniciar WSL», termina: WSL lo lee al arrancar.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Corta si la distro de los runners está corriendo un job.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Corre wsl --shutdown y vuelve a arrancar los runners de la distro.",
+            ),
+        ],
+    ),
+    "runner_machines": CommandDoc(
+        details=QT_TRANSLATE_NOOP(
+            "command_docs",
+            "Cambiarla mueve los runners, y desmarcarla los quita y pasa sus jobs a "
+            "GitHub. La que no cambia no se toca, salvo con «Preparar de nuevo».",
+        ),
+        steps=[
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Corta si un sistema pide una máquina que no existe, o si «Borrar distro» pide "
+                "borrar la que es la máquina de Linux o una que no existe.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Escribe en el log lo que le va a pasar a cada sistema, las líneas de «Al "
+                "ejecutar».",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Si algún sistema cambia, le pregunta a GitHub los repos de la cuenta y sus "
+                "variables.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Sin máquina: pasa a GitHub los jobs del sistema y quita los runners de la "
+                "máquina que tenía.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Con otra máquina: crea la distro si es «Linux local» y falta, devuelve al "
+                "runner propio los jobs que esperaban, registra en la nueva los runners de los "
+                "repos privados que los piden y después los quita de la vieja.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "La máquina que no cambia no se toca, salvo con «Preparar de nuevo».",
+            ),
+            QT_TRANSLATE_NOOP("command_docs", "Con «Borrar distro», la borra al final."),
+        ],
+    ),
+    "runners_status": CommandDoc(
+        details=QT_TRANSLATE_NOOP(
+            "command_docs",
+            "Entra por SSH a cada máquina elegida en «Máquinas de runners» y le pregunta "
+            "a GitHub si ve conectados sus runners y qué hay en la cola.",
+        ),
+        steps=[
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Toma las máquinas por SSH elegidas en «Máquinas de runners» que tienen sus "
+                "datos, o avisa si no hay ninguna.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Le pregunta a GitHub los repos de la cuenta y sus runners registrados.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Por cada máquina: los jobs a la vez, los que corren y los que esperan lugar, y "
+                "el servicio de cada runner con lo que GitHub dice de él.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Lista los runs de la cuenta que esperan en la cola de GitHub, con su URL.",
+            ),
+        ],
+    ),
+    "cancel_queued": CommandDoc(
+        details=QT_TRANSLATE_NOOP("command_docs", "Ofrece los de todos los repos de la cuenta."),
+        steps=[
+            QT_TRANSLATE_NOOP("command_docs", "Termina si no se marcó ningún job."),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Corre gh run cancel por cada run marcado, en su repo.",
+            ),
+            QT_TRANSLATE_NOOP("command_docs", "Dice cuántos canceló."),
+        ],
+    ),
+    "prepare_test_distro": CommandDoc(
+        details=QT_TRANSLATE_NOOP(
+            "command_docs",
+            "Se puede repetir: instala solo lo que falta. Al final deja la copia para "
+            "restaurarla.",
+        ),
+        steps=[
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Toma TEST_DISTRO, la carpeta de pruebas y setup.sh de la copia de canone.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Crea la distro, o el contenedor en Linux, si no existe.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Windows: enciende systemd en la distro si hace falta, copia setup.sh y lo corre "
+                "como root.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Linux: copia setup.sh al contenedor y lo corre como root.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Con «Crear copia para restauración», exporta la copia para restaurarla, "
+                "clean.tar.gz, y reemplaza la anterior al terminar.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Con «Compactar disco», en Windows, apaga WSL y devuelve a Windows lo que el "
+                "disco ya no usa.",
+            ),
+        ],
+    ),
+    "drop_test_distro": CommandDoc(
+        details=QT_TRANSLATE_NOOP(
+            "command_docs",
+            "Con «Restaurar desde la copia», la vuelve a crear desde la copia que dejó "
+            "«Preparar distro de pruebas».",
+        ),
+        steps=[
+            QT_TRANSLATE_NOOP("command_docs", "Corta si pide restaurar y no hay copia."),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Pide escribir el nombre de la distro para borrarla, y la borra.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Con «Restaurar desde la copia», la vuelve a crear desde clean.tar.gz.",
+            ),
+        ],
+    ),
+    "export_settings": CommandDoc(
+        details=QT_TRANSLATE_NOOP(
+            "command_docs",
+            "Lleva sus claves, los parámetros de sus botones, los repos abiertos y las "
+            "preferencias. El archivo lleva la fecha de hoy.",
+        ),
+        steps=[
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Guarda en disco lo que Consola todavía no escribió.",
+            ),
+            QT_TRANSLATE_NOOP("command_docs", "Corta si todavía no hay configuración guardada."),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Copia el archivo de configuración a la carpeta destino como consola-<fecha>.ini.",
+            ),
+        ],
+    ),
+    "import_settings": CommandDoc(
+        details=QT_TRANSLATE_NOOP(
+            "command_docs",
+            "Pide escribir IMPORTAR, porque lo de ahora se pierde. Lo abierto no cambia "
+            "hasta volver a abrir Consola.",
+        ),
+        steps=[
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Corta si el archivo no existe o no tiene configuración de Consola.",
+            ),
+            QT_TRANSLATE_NOOP("command_docs", "Pide escribir IMPORTAR."),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Borra la configuración de este equipo y copia clave por clave la del archivo.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Dice cuántas claves importó, y que hay que cerrar y abrir Consola para verlas.",
+            ),
+        ],
+    ),
 }
 
 
@@ -1820,6 +2102,6 @@ def get(capability_id: str) -> CommandDoc | None:
     if doc is None:
         return None
     return CommandDoc(
-        QCoreApplication.translate("command_docs", doc.summary),
+        QCoreApplication.translate("command_docs", doc.details) if doc.details else "",
         [QCoreApplication.translate("command_docs", step) for step in doc.steps],
     )

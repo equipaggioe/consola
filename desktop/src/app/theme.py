@@ -206,6 +206,8 @@ class Metrics:
     # before the text of a closed list: `FIELD_PADDING` counts them.
     LINE_EDIT_INSET = 2
     CLOSED_LIST_INSET = 1
+    # The field inside a searchable list has no frame and adds none.
+    SEARCH_LIST_INSET = 0
     # The width of the chevron of a closed list.
     CHEVRON = 10
     # The side and the top padding of the menu bar, and of each title.
@@ -441,7 +443,7 @@ class Style(QProxyStyle):
             # The text of a closed list, and that of the field of a
             # searchable one, start `FIELD_PADDING` in, as in a field.
             editable = isinstance(option, QStyleOptionComboBox) and option.editable
-            inset = Metrics.LINE_EDIT_INSET if editable else Metrics.CLOSED_LIST_INSET
+            inset = Metrics.SEARCH_LIST_INSET if editable else Metrics.CLOSED_LIST_INSET
             found.setLeft(cast(QRect, option.rect).left() + Metrics.FIELD_PADDING - inset)
         return found
 
@@ -721,9 +723,14 @@ def combo_box(
             QStyle.ComplexControl.CC_ComboBox, option, QStyle.SubControl.SC_ComboBoxArrow, widget
         )
     )
-    center = arrow.center()
     half = Metrics.CHEVRON / 2
     pen = QPen(colors.color(QPalette.ColorRole.ButtonText), 1.5)
+    # The chevron's ink ends `FIELD_PADDING` from the right border, as
+    # the text starts that far from the left one.
+    center = arrow.center()
+    center.setX(
+        cast(QRect, option.rect).right() + 1 - Metrics.FIELD_PADDING - half - pen.widthF() / 2
+    )
     pen.setCapStyle(Qt.PenCapStyle.RoundCap)
     pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
     painter.setPen(pen)

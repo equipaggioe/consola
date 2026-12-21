@@ -389,7 +389,7 @@ def install_infra(ctx: TaskContext) -> None:
         raise TaskError(
             QCoreApplication.translate(
                 "vps_setup",
-                "{0} es la misma llave que {1}: hace falta otra, guardada fuera de esta máquina.",
+                "{0} es la misma llave que {1}: hace falta otra, guardada fuera de este equipo.",
             ).format(names(["OFFLINE_KEY"]), names(["VPS_KEY_NAME"]))
         )
     entry = access(ctx)

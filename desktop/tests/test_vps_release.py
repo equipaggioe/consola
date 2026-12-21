@@ -87,6 +87,34 @@ def test_uncommitted_changes_only_warn_if_ignored(tmp_path: Path) -> None:
     assert any("nuevo.txt" in text for text in messages)
 
 
+def _ahead_repo(tmp_path: Path) -> Path:
+    """Return a clone with a commit its origin does not have."""
+    origin, clone = tmp_path / "origin.git", tmp_path / "clone"
+    identity = ["-c", "user.name=p", "-c", "user.email=p@p"]
+    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(origin)], check=True)
+    subprocess.run(["git", "clone", "-q", str(origin), str(clone)], check=True)
+    for message in ("a", "b"):
+        subprocess.run(
+            ["git", *identity, "commit", "-q", "--allow-empty", "-m", message],
+            cwd=clone,
+            check=True,
+        )
+        if message == "a":
+            subprocess.run(["git", "push", "-q", "-u", "origin", "main"], cwd=clone, check=True)
+    return clone
+
+
+def test_unpushed_commits_stop_unless_ignored(tmp_path: Path) -> None:
+    """Commits origin lacks stop it; with the box checked, they warn."""
+    messages: list[str] = []
+    ctx = _context(_ahead_repo(tmp_path), "no", messages)
+    with pytest.raises(TaskError) as stopped:
+        vps_release._pushed(ctx)
+    assert "Ignorar commits sin empujar" in str(stopped.value)
+    vps_release._pushed(ctx, ignore_unpushed=True)
+    assert any("salen con el tag" in text for text in messages)
+
+
 def test_force_reset_stops_on_changes_without_asking(tmp_path: Path) -> None:
     """Uncommitted changes stop the reset, unless it discards them."""
     from app.services.tasks import git

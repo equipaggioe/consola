@@ -106,7 +106,7 @@ TARGETS: tuple[Target, ...] = (
         QT_TRANSLATE_NOOP(
             "protection",
             "apagado por defecto: reescribe el historial que ven quienes clonaron o "
-            "hicieron fork de este repo, pero no toca esta maquina ni el VPS",
+            "hicieron fork de este repo, pero no toca el repo local ni el VPS",
         ),
     ),
 )

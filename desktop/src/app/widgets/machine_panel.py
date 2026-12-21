@@ -100,7 +100,7 @@ class MachinePanel(QWidget):
         self.save_btn = QPushButton(QCoreApplication.translate("MachinePanel", "Guardar"))
         self.save_btn.setToolTip(
             QCoreApplication.translate(
-                "MachinePanel", "Guarda las claves de esta máquina, para todos los repos"
+                "MachinePanel", "Guarda las claves de este equipo, para todos los repos"
             )
         )
         self.save_btn.clicked.connect(self.save)
@@ -144,7 +144,7 @@ class MachinePanel(QWidget):
     def refresh_defaults(self) -> None:
         """Show as watermark the folder the distro really uses.
 
-        It is not fixed: it depends on «Distro de esta PC», and on
+        It is not fixed: it depends on «Distro local», and on
         Windows on where WSL has that distro. Of one that does not exist
         yet nothing is known, and it stays empty.
         """

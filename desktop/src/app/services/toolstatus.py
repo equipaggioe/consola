@@ -175,7 +175,7 @@ def _postgres() -> Tool:
         "postgres",
         QCoreApplication.translate("toolstatus", "PostgreSQL"),
         path,
-        hint=QCoreApplication.translate("toolstatus", "Instala PostgreSQL en esta máquina."),
+        hint=QCoreApplication.translate("toolstatus", "Instala PostgreSQL en este equipo."),
     )
 
 

@@ -47,9 +47,9 @@ REMOTE = "/tmp/consola-runner.py"
 # How each machine of the runners reads, in «Máquinas de runners» and
 # in what the tasks say.
 MACHINE_LABELS = {
-    "wsl": QT_TRANSLATE_NOOP("catalog", "Linux en esta PC"),
+    "wsl": QT_TRANSLATE_NOOP("catalog", "Linux local"),
     "ssh": QT_TRANSLATE_NOOP("catalog", "Linux por SSH"),
-    "windows": QT_TRANSLATE_NOOP("catalog", "Windows en esta PC"),
+    "windows": QT_TRANSLATE_NOOP("catalog", "Windows local"),
     "windows_ssh": QT_TRANSLATE_NOOP("catalog", "Windows por SSH"),
 }
 
@@ -180,7 +180,7 @@ def busy(ctx: TaskContext, distro: str) -> bool:
 
 # --- in a container of this Linux ---
 #
-# «Linux en esta PC» on Linux: a Debian 13 booted by systemd-nspawn, as
+# «Linux local» on Linux: a Debian 13 booted by systemd-nspawn, as
 # canone tests runner.py, so the runner changes the container and not
 # the developer's machine.
 
@@ -362,7 +362,7 @@ def create_machine(ctx: TaskContext, distro: str, folder: str = "", image: str =
 
 
 def drop_machine(ctx: TaskContext, distro: str) -> None:
-    """Delete the distro of «Linux en esta PC», with all it has."""
+    """Delete the distro of «Linux local», with all it has."""
     _check_name(distro)
     if not own_runners.exists(distro):
         return
@@ -384,7 +384,7 @@ def _on_windows(ctx: TaskContext, arguments: list[str], tokens: str) -> None:
     account, deleted at the end.
     """
     if HOST.system != "Windows":
-        raise TaskError(QCoreApplication.translate("runners", "Esta máquina no es Windows."))
+        raise TaskError(QCoreApplication.translate("runners", "Este equipo no es Windows."))
     script = program(ctx, "runner.ps1")
     command = ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script)]
     code = as_admin(ctx, [*command, *arguments], text=tokens)
@@ -594,7 +594,7 @@ def _memory(ctx: TaskContext, machine: str) -> str:
 
 
 def _over_wsl(ctx: TaskContext, cap: str) -> None:
-    """Warn if the jobs of «Linux en esta PC» may take more than WSL.
+    """Warn if the jobs of «Linux local» may take more than WSL.
 
     WSL's cap holds first, so the jobs' would never be reached. A
     percentage is of WSL's, and never passes it.
@@ -608,7 +608,7 @@ def _over_wsl(ctx: TaskContext, cap: str) -> None:
         ctx.warn(
             QCoreApplication.translate(
                 "runners",
-                "Los jobs de esta PC pueden tomar {0} GB, pero WSL tiene {1} GB: el tope que "
+                "Los jobs locales pueden tomar {0} GB, pero WSL tiene {1} GB: el tope que "
                 "manda es el de WSL, «Memoria de WSL».",
             ).format(memory.gb(memory.to_bytes(cap, whole)), memory.gb(whole))
         )
@@ -623,7 +623,7 @@ def _install(
     de runners» does, which also sets again how many jobs it runs at a
     time; with no repo, it only prepares. «Jobs propios» only registers,
     and canone's program stops if the machine is not prepared. On this
-    PC a new runner takes the mode of its system, «Runners de esta PC»
+    PC a new runner takes the mode of its system, «Runners locales»
     (`services/own_runners.py`), also one chosen before it had a runner:
     on Windows, with `-Manual` unless it is `always`; on Linux, the mode
     is put again on the distro.
@@ -903,7 +903,7 @@ def _move(
     if new == none:
         _to_github(ctx, login, system, account)
     else:
-        # «Linux en esta PC» creates its distro if it does not exist.
+        # «Linux local» creates its distro if it does not exist.
         if new == "wsl" and not own_runners.exists(distro):
             create_machine(ctx, distro, ctx.config.get("WSL_RUNNER_DIR"))
         name = runner_name(ctx.config, new)
@@ -951,7 +951,7 @@ def runner_machines(
     """Choose the machine of each system for the runners of every repo.
 
     Empty, none: it passes its jobs to GitHub and takes them off the one
-    it had; another moves them (`_move`). «Linux en esta PC» first
+    it had; another moves them (`_move`). «Linux local» first
     creates its distro if it does not exist. A system that keeps its
     machine is not touched, unless `again` prepares it again. With
     `drop`, the distro is deleted at the end, when it is not the machine
@@ -1005,7 +1005,7 @@ def runners_power(ctx: TaskContext, windows: str = "", wsl: str = "") -> None:
         if chosen in own_runners.MODES and not own_runners.here(system):
             ctx.info(
                 QCoreApplication.translate(
-                    "runners", "{0}: su máquina no es esta PC, y no se toca."
+                    "runners", "{0}: su máquina no es este equipo, y no se toca."
                 ).format("Windows" if system == own_runners.WINDOWS else "Linux")
             )
     windows = windows if own_runners.here(own_runners.WINDOWS) else ""
@@ -1035,7 +1035,7 @@ def wsl_memory(ctx: TaskContext, restart: bool = False) -> None:
     `services/wsl_config.py`: with `autoMemoryReclaim=dropCache`. WSL
     reads it on its next start; `restart` shuts it down now, which stops
     every distro, and starts the runners again as their mode asks. It
-    stops first if the runner of «Distro de esta PC» is running a job.
+    stops first if the runner of «Distro local» is running a job.
     """
     if HOST.system != "Windows":
         raise TaskError(QCoreApplication.translate("runners", "WSL es solo de Windows."))
@@ -1097,8 +1097,7 @@ def _power_said(ctx: TaskContext, system: str, wanted: str, present: bool) -> No
         ctx.info(
             QCoreApplication.translate(
                 "runners",
-                "Esta PC todavía no tiene runners de {0}: el modo se aplica al instalar el "
-                "primero.",
+                "Todavía no hay runners locales de {0}: el modo se aplica al instalar el primero.",
             ).format(system)
         )
 
@@ -1356,7 +1355,7 @@ def runners_ready(ctx: TaskContext) -> None:
 # --- the state of the runners and the queue ---
 
 # The machines by SSH that «Estado de runners» asks: those of this
-# PC have «Runners de esta PC».
+# PC have «Runners locales».
 _SSH_MACHINES = ("ssh", "windows_ssh")
 
 

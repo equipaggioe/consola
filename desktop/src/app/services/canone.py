@@ -559,8 +559,8 @@ def job_marks(
         elif variable == "RUNNER_DESKTOP_WINDOWS" and build_tools is False:
             reasons[variable] = QCoreApplication.translate(
                 "canone",
-                "La PC de los runners de Windows no tiene las Build Tools con MSVC x64, que el "
-                "instalador de Windows necesita.",
+                "La máquina de los runners de Windows no tiene las Build Tools con MSVC x64, "
+                "que el instalador de Windows necesita.",
             )
         if variable in reasons and variable not in checked:
             disabled.add(variable)

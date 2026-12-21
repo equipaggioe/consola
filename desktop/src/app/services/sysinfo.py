@@ -234,7 +234,7 @@ class LocalProbe(QThread):
             self.failed.emit(
                 reason
                 or QCoreApplication.translate(
-                    "sysinfo", "No se pudo leer la RAM ni los discos de esta máquina."
+                    "sysinfo", "No se pudo leer la RAM ni los discos de este equipo."
                 )
             )
 

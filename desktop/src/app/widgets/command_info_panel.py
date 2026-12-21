@@ -24,9 +24,11 @@ class CommandInfoPanel(QWidget):
 
     It lives in the top section of the right accordion. That section's
     header carries the action's name, set by `TabPanel`, so collapsed it
-    still says which one it is. The text comes from
-    `services/command_docs.py` when it exists, and otherwise from the
-    capability's one-line description plus its steps' labels.
+    still says which one it is. It shows the capability's one-line
+    description, the same as its tooltip; then the details of
+    `services/command_docs.py`, what the description does not say; then
+    the steps, those of `command_docs.py` or, without them, the labels
+    of the capability's steps (12_interfaz.md, §5).
 
     Only what the button does and in which order: the sheet has no
     section of warnings or edge cases.
@@ -83,17 +85,10 @@ class CommandInfoPanel(QWidget):
             return
 
         doc = command_docs.get(capability.id)
-        summary = (
-            doc.summary
-            if doc
-            else (
-                capability.description
-                or QCoreApplication.translate(
-                    "CommandInfoPanel", "Esta acción todavía no tiene una descripción larga."
-                )
-            )
-        )
-        self._lay.addWidget(self._body(summary))
+        if capability.description:
+            self._lay.addWidget(self._body(capability.description))
+        if doc and doc.details:
+            self._lay.addWidget(self._body(doc.details))
 
         steps = doc.steps if doc else [s.label for s in capability.steps]
         if steps:

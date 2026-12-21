@@ -178,6 +178,11 @@ class AxisDef:
     # only a box: the option axis whose section it goes in, under its
     # options, and not in «Opciones»: «Borrar distro» under «Linux».
     under: str = ""
+    # only an option axis or a box: the step it is a parameter of. With
+    # that step unchecked it is disabled, keeping what it has, and its
+    # tooltip names the step: «Sube» of «Publicar versión» without
+    # «Crear tag». The function does not read it then.
+    needs_step: str = ""
 
     uses_env: dict[str, set[str]] = field(
         default_factory=dict
@@ -360,7 +365,7 @@ class AxisDef:
             return QCoreApplication.translate("AxisDef", "con funciones.toml")
         if self.source.startswith("tailor"):
             return QCoreApplication.translate("AxisDef", "en funciones.toml")
-        return QCoreApplication.translate("AxisDef", "en esta máquina")
+        return QCoreApplication.translate("AxisDef", "en este equipo")
 
     @property
     def is_discovered(self) -> bool:
@@ -407,7 +412,9 @@ class Step:
     requires_repo: str = ""
     # The values of the `scope` axis where the step exists; empty, all.
     # Emptying the VPS's database is another act than deleting the local
-    # tables, and with the other scope the step neither draws nor runs.
+    # tables: with the other scope the step draws disabled and
+    # unchecked, keeping its value for when the scope comes back, and
+    # does not run.
     scopes: frozenset[str] = frozenset()
 
     def applies(self, scope: str) -> bool:

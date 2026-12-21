@@ -17,7 +17,7 @@ El canal de superusuario existe aparte porque crear un rol, crear una base o bor
 
 ## 2. Nunca por la IP pública
 
-`database.vps_tunnel` abre un `ssh -N -L` del puerto 5432 de esta máquina, o el siguiente libre, al socket `/run/postgresql/.s.PGSQL.5432` del VPS. El tráfico va siempre por `127.0.0.1`; la base del VPS no se expone ([ADR-0016](../adr/0016-siempre-por-tunel.md)).
+`database.vps_tunnel` abre un `ssh -N -L` del puerto 5432 de este equipo, o el siguiente libre, al socket `/run/postgresql/.s.PGSQL.5432` del VPS. El tráfico va siempre por `127.0.0.1`; la base del VPS no se expone ([ADR-0016](../adr/0016-siempre-por-tunel.md)).
 
 Los roles de canone no tienen contraseña y entran por `peer`. Por el socket, PostgreSQL ve la cuenta con la que `sshd` abre el túnel —la que administra—, e `install.py` la deja entrar solo como `<app>_read`: lee lo que crea `<app>_owner`, salvo `event_log`, y no cambia nada. La base es `<app>`, no `DB_NAME`, que nombra la local. `<app>` sale del remoto `origin` (`canone.origin`).
 
@@ -31,7 +31,7 @@ En Linux el canal de superusuario local entra por TCP igual que en Windows, así
 
 ## 3. Dónde corre el código del repo
 
-`services/runner.py` corre el código del repo —Alembic, los seeders, las particiones— en esta máquina, con el venv de `<SERVER_DIR>/.venv`, contra la base local. En el VPS ese código lo corren `deploy.py` y `database.py` de canone.
+`services/runner.py` corre el código del repo —Alembic, los seeders, las particiones— en este equipo, con el venv de `<SERVER_DIR>/.venv`, contra la base local. En el VPS ese código lo corren `deploy.py` y `database.py` de canone.
 
 El programa viaja en la línea de comandos (`-m alembic …`, `-c <fuente>`) y `DATABASE_URL` va por el entorno, nunca escrita a un archivo.
 
@@ -81,7 +81,7 @@ Cada botón con ámbito remoto corre un comando de `database.py` (`canone.databa
 
 `empty` detiene el servidor, borra la base y `/var/lib/<app>/files/`, y la crea otra vez como `install.py`: vacía y sin migrar. `migrate` corre las migraciones y los seeders de la versión activa, en una transacción, y arranca el servidor; el `seed` siguiente corre los seeders otra vez, que son idempotentes.
 
-Los pasos de «Reconstruir base» dependen del ámbito: `Step.scopes` deja «Borrar tablas» y «Crear particiones» solo en local, y «Vaciar base y archivos subidos» solo en el VPS. El panel oculta los del otro ámbito y no los corre (`Capability.kwargs_from`, `ParamsPanel.active_steps`), pero guarda sus casillas: volver al otro ámbito las deja como estaban. «Borrar tablas» pide `PG_SUPERUSER` y `PG_PASSWORD`, que el VPS no usa.
+Los pasos de «Reconstruir base» dependen del ámbito: `Step.scopes` deja «Borrar tablas» y «Crear particiones» solo en local, y «Vaciar base y archivos subidos» solo en el VPS. El panel muestra los del otro ámbito deshabilitados y desmarcados, y no los corre (`Capability.kwargs_from`, `ParamsPanel.active_steps`), pero guarda sus casillas: volver al otro ámbito las deja como estaban. «Borrar tablas» pide `PG_SUPERUSER` y `PG_PASSWORD`, que el VPS no usa.
 
 ### Solo en desarrollo
 
@@ -119,13 +119,13 @@ Cuáles se crean sale de `DB_EXTENSIONS`, declarada, no deducida. Ninguna fuente
 
 Vaciar la base es un paso **de** `reinit_migrations`, no una precondición que haya que recordar: el autogenerate compara contra la base viva, así que sobre una base con tablas la «inicial» sale vacía.
 
-Generar corre siempre en esta máquina, contra la base local: deja un archivo que hay que revisar y comitear.
+Generar corre siempre en este equipo, contra la base local: deja un archivo que hay que revisar y comitear.
 
 Los dos botones tienen `requires_repo='migrations'`: en un repo sin Alembic no están ([ADR-0007](../adr/0007-lo-inaplicable-desaparece.md)).
 
 ## 9. Respaldo y restauración
 
-`backup_db` vuelca la base local a un archivo y `restore_db` carga uno de esos archivos de vuelta. Las dos corren `pg_dump`/`pg_restore` en esta máquina, contra la URL de `db.connect` ([ADR-0060](../adr/0060-crear-migrar-respaldar-y-restaurar-solo-en-local.md)).
+`backup_db` vuelca la base local a un archivo y `restore_db` carga uno de esos archivos de vuelta. Las dos corren `pg_dump`/`pg_restore` en este equipo, contra la URL de `db.connect` ([ADR-0060](../adr/0060-crear-migrar-respaldar-y-restaurar-solo-en-local.md)).
 
 | Decisión | Por qué |
 |---|---|

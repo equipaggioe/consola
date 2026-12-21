@@ -32,7 +32,7 @@ Reemplaza a una carpeta `scripts/` que cada repositorio arrastraba copiada. La l
 | Sistemas | Windows y Linux (Debian/Ubuntu para Postgres y la terminal). Todo lo que difiere vive en `services/host.py`, una clase por sistema; nadie más pregunta `os.name` ([ADR-0048](../adr/0048-las-diferencias-de-sistema-viven-en-host.md)). Nunca se corrió en Linux ([30](30_riesgos_y_pendientes.md)) |
 | VPS soportado | Debian 13, como lo fija canone (`services/canone.py`) |
 | Imágenes | `Pillow` para revelar las capturas y armar el `.ico`; QtSvg, que viene con PySide6, para rasterizar el logo ([19](19_imagenes.md)) |
-| Sin dependencias de terceros más allá de esas tres | La RAM y los discos del VPS se leen de `/proc/meminfo` y `df` por SSH, y los de esta máquina de la API de Windows o de esos mismos archivos, sin `psutil`, el HTTP se hace con la biblioteca estándar (`services/tasks/utils.py`) |
+| Sin dependencias de terceros más allá de esas tres | La RAM y los discos del VPS se leen de `/proc/meminfo` y `df` por SSH, y los de este equipo de la API de Windows o de esos mismos archivos, sin `psutil`, el HTTP se hace con la biblioteca estándar (`services/tasks/utils.py`) |
 | Pruebas solo de lo que no toca otras máquinas | `tests/` cubre lógica pura y las respuestas de `services/host.py` para los dos sistemas ([30](30_riesgos_y_pendientes.md)) |
 | Sin telemetría ni red propia | Solo sale a internet para la API de GitHub, la de Cloudflare y las descargas de los SDK |
 
@@ -60,12 +60,12 @@ flowchart LR
 | Ejecutar | 5 | Levantar lo que corre en desarrollo: backend, SPA, app móvil, app de escritorio, y todo junto |
 | Compilar | 5 | Compilar: Flutter/Flet, Vite y el ejecutable, que además se publica; el esqueleto de una pieza y la limpieza de artefactos |
 | Imágenes | 4 | Los íconos de las apps a partir del logo, y las capturas publicables: sacarlas, revelarlas y las dos juntas |
-| Repositorio | 7 | Clonar, comparar el repo con canone y actualizar sus copias, los dos forzados contra origin desde esta máquina ([ADR-0061](../adr/0061-los-forzados-corren-en-esta-maquina.md)), la sincronización de archivos entre repos y recuperar una conversación de Claude Code tal como estaba antes de compactarse |
+| Repositorio | 7 | Clonar, comparar el repo con canone y actualizar sus copias, los dos forzados contra origin desde este equipo ([ADR-0061](../adr/0061-los-forzados-corren-en-esta-maquina.md)), la sincronización de archivos entre repos y recuperar una conversación de Claude Code tal como estaba antes de compactarse |
 | Base de datos | 12 | Ciclo de vida del esquema, migraciones, datos, respaldo, túnel y explorador |
 | Despliegue | 4 | Publicar, firmar y desplegar versiones con el `deploy.py` de canone, y los servicios systemd del VPS: acciones y logs |
 | VPS | 12 | Preparar el VPS con los programas de canone, diagnóstico: paquetes, credenciales, DNS, salud, eventos, comandos sueltos y revocación |
 | Emuladores | 4 | Imágenes de sistema, dispositivos virtuales, arranque y limpieza de disco |
-| SDKs | 5 | Dejar esta máquina lista para compilar: Android y Flutter |
+| SDKs | 5 | Dejar este equipo lista para compilar: Android y Flutter |
 
 ## 6. Interesados
 

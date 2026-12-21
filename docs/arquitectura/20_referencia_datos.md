@@ -67,19 +67,19 @@ Formatos, claves y archivos. Lo que **significa** cada uno está en el documento
 | `LINUX_RUNNER_KEY` | Runner de Linux | Llave SSH de ~/.ssh | `scope='machine'` | | exige |
 | `LINUX_RUNNER_JOBS` | Runner de Linux | Jobs a la vez por SSH | `scope='machine'`; `runner.py --jobs` | `1` | usa |
 | `LINUX_RUNNER_MEMORY` | Runner de Linux | Memoria de los jobs por SSH | `scope='machine'`; `runner.py --memory`: un tamaño (`4G`, `512M`) o un porcentaje (`50%`) | `90%` | usa |
-| `WSL_RUNNER_DISTRO` | Runner de Linux | Distro de esta PC | `scope='machine'`; la distro de WSL en Windows, el contenedor en Linux | `runner` | usa |
-| `WSL_RUNNER_DIR` | Runner de Linux | Carpeta de la distro | `scope='machine'`; donde se crea la distro al elegir «Linux en esta PC». La marca de agua es la carpeta real: en Windows, donde WSL tiene la distro, y nada si todavía no existe; en Linux, `/var/lib/machines/<distro>` | la de WSL; en Linux, `/var/lib/machines/<distro>` | usa |
-| `WSL_RUNNER_JOBS` | Runner de Linux | Jobs a la vez en esta PC | `scope='machine'`; `runner.py --jobs` | `1` | usa |
-| `WSL_RUNNER_MEMORY` | Runner de Linux | Memoria de los jobs en esta PC | `scope='machine'`; `runner.py --memory`. En WSL, un porcentaje es de la memoria de WSL | `90%` | usa |
-| `WSL_MEMORY` | WSL | Memoria de WSL | `scope='machine'`; `memory` del `.wslconfig` de la cuenta, para todas las distros. Un porcentaje es de la RAM de esta PC | la mitad de la RAM | usa |
+| `WSL_RUNNER_DISTRO` | Runner de Linux | Distro local | `scope='machine'`; la distro de WSL en Windows, el contenedor en Linux | `runner` | usa |
+| `WSL_RUNNER_DIR` | Runner de Linux | Carpeta de la distro | `scope='machine'`; donde se crea la distro al elegir «Linux local». La marca de agua es la carpeta real: en Windows, donde WSL tiene la distro, y nada si todavía no existe; en Linux, `/var/lib/machines/<distro>` | la de WSL; en Linux, `/var/lib/machines/<distro>` | usa |
+| `WSL_RUNNER_JOBS` | Runner de Linux | Jobs locales a la vez | `scope='machine'`; `runner.py --jobs` | `1` | usa |
+| `WSL_RUNNER_MEMORY` | Runner de Linux | Memoria de los jobs locales | `scope='machine'`; `runner.py --memory`. En WSL, un porcentaje es de la memoria de WSL | `90%` | usa |
+| `WSL_MEMORY` | WSL | Memoria de WSL | `scope='machine'`; `memory` del `.wslconfig` de la cuenta, para todas las distros. Un porcentaje es de la RAM de este equipo | la mitad de la RAM | usa |
 | `WINDOWS_RUNNER_HOST` | Runner de Windows | Host SSH | `scope='machine'` | | exige |
 | `WINDOWS_RUNNER_PORT` | Runner de Windows | Puerto SSH | `scope='machine'` | `22` | usa |
 | `WINDOWS_RUNNER_USER` | Runner de Windows | Cuenta SSH | `scope='machine'`; de un administrador | | exige |
 | `WINDOWS_RUNNER_KEY` | Runner de Windows | Llave SSH de ~/.ssh | `scope='machine'` | | exige |
 | `WINDOWS_RUNNER_JOBS` | Runner de Windows | Jobs a la vez por SSH | `scope='machine'`; `runner.ps1 -Jobs` | `1` | usa |
 | `WINDOWS_RUNNER_MEMORY` | Runner de Windows | Memoria de los jobs por SSH | `scope='machine'`; `runner.ps1 -Memory` | `90%` | usa |
-| `WINDOWS_PC_RUNNER_JOBS` | Runner de Windows | Jobs a la vez en esta PC | `scope='machine'`; `runner.ps1 -Jobs` | `1` | usa |
-| `WINDOWS_PC_RUNNER_MEMORY` | Runner de Windows | Memoria de los jobs en esta PC | `scope='machine'`; `runner.ps1 -Memory` | `90%` | usa |
+| `WINDOWS_PC_RUNNER_JOBS` | Runner de Windows | Jobs locales a la vez | `scope='machine'`; `runner.ps1 -Jobs` | `1` | usa |
+| `WINDOWS_PC_RUNNER_MEMORY` | Runner de Windows | Memoria de los jobs locales | `scope='machine'`; `runner.ps1 -Memory` | `90%` | usa |
 | `TEST_DISTRO` | Pruebas | Distro de pruebas | `scope='machine'`; la distro de WSL en Windows, el contenedor en Linux | `testing` | exige |
 | `TEST_DIR` | Pruebas | Carpeta de pruebas | `scope='machine'`; el disco en `wsl` (`machine` en Linux), y la copia para restauración si «Carpeta de la copia de pruebas» está vacía | | exige |
 | `TEST_COPY_DIR` | Pruebas | Carpeta de la copia de pruebas | `scope='machine'`; donde va `clean.tar.gz`, por ejemplo en otro disco. Vacía, en «Carpeta de pruebas» | | usa |
@@ -123,11 +123,11 @@ Archivo INI: `%APPDATA%\Equipaggio\Consola.ini` en Windows y `~/.config/Equipagg
 | `projects/active` | Ruta normalizada (`project_store.identity`) del repo seleccionado, o vacío si era la pestaña de la marca |
 | `favorites/ids` | Ids de las acciones favoritas |
 | `favorites/only` | «Solo favoritos», del menú Ver |
-| `ui/hidden_sections` | Secciones ocultas de la columna derecha. Sin nada guardado, «Configuración de la máquina» |
+| `ui/hidden_sections` | Secciones ocultas de la columna derecha. Sin nada guardado, «Configuración del equipo» |
 | `params/machine/<capability_id>` | Parámetros de las acciones `scope='machine'` |
 | `params/tabs` | JSON con las pestañas abiertas de la marca, como `@tabs` de `params.json` |
 | `machine/<CLAVE>` | Valores de las claves `scope='machine'` de `services/settings.py` |
-| `machine/runners/<sistema>` | Modo de los runners de esta PC de ese sistema: `always`, `consola` u `off` (`own_runners.saved_mode`) |
+| `machine/runners/<sistema>` | Modo de los runners de este equipo de ese sistema: `always`, `consola` u `off` (`own_runners.saved_mode`) |
 | `machine/runner-machine/<sistema>` | Máquina de los runners de `linux` o `windows` en «Máquinas de runners», o vacío (`own_runners.machine`) |
 | `machine/runner-name/<sistema>` | Nombre de los runners de esa máquina, guardado al elegirla (`own_runners.runner`) |
 | `machine/runner-wish/<repo>` | JSON con las variables `RUNNER_` del repo que esperan máquina de su sistema (`own_runners.wished`) |
@@ -160,7 +160,7 @@ Archivo INI: `%APPDATA%\Equipaggio\Consola.ini` en Windows y `~/.config/Equipagg
 | `/tmp/consola-canone/` | `install_software`, `create_swap`, `install_infra`, `load_credentials` y `load_setup_code`; se borra al terminar |
 | Lo que instala `runner.py` de canone, en la máquina de un runner | `runner_machines` y `runner_jobs`, que suben `/tmp/consola-runner.py` y lo borran al terminar |
 
-### En esta máquina
+### En este equipo
 
 | Ruta | Quién |
 |---|---|
@@ -245,7 +245,7 @@ Archivo INI: `%APPDATA%\Equipaggio\Consola.ini` en Windows y `~/.config/Equipagg
 |  | `revoke_ssh` | Quitar acceso SSH | C | destructiva |
 |  | `clean_vps` | Vaciar VPS | A | destructiva |
 | Runners | `runner_jobs` | Jobs propios | A |  |
-|  | `runners_power` | Runners de esta PC | A | ⌂ |
+|  | `runners_power` | Runners locales | A | ⌂ |
 |  | `wsl_memory` | Memoria de WSL | A | ⌂, solo en Windows |
 |  | `runner_machines` | Máquinas de runners | A | ⌂ |
 |  | `runners_status` | Estado de runners | A | ⌂ |

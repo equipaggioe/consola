@@ -71,7 +71,7 @@ def import_settings(ctx: TaskContext, file: str = "") -> int:
     if not ctx.confirm(
         QCoreApplication.translate(
             "consola",
-            "Escribe {0} para reemplazar la configuración de esta máquina por la de {1}.",
+            "Escribe {0} para reemplazar la configuración de este equipo por la de {1}.",
         ).format(_CONFIRM, source.name),
         danger=True,
         expect=_CONFIRM,

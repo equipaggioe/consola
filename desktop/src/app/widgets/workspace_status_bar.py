@@ -67,7 +67,7 @@ def ram_tip(available: float, total: float, *, local: bool = False) -> str:
     """
     used = total - available
     whose = (
-        QCoreApplication.translate("WorkspaceStatusBar", "RAM de esta máquina")
+        QCoreApplication.translate("WorkspaceStatusBar", "RAM de este equipo")
         if local
         else QCoreApplication.translate("WorkspaceStatusBar", "RAM del VPS")
     )
@@ -443,9 +443,9 @@ def runner_button(jobs: runner_status.SystemJobs) -> _RunnerButton:
             system = own_runners.WSL if jobs.system == "linux" else own_runners.WINDOWS
             mode = own_runners.MODE_LABELS[own_runners.saved_mode(system)]
             lines.append(
-                QCoreApplication.translate(
-                    "WorkspaceStatusBar", "Runners de esta PC: {0}."
-                ).format(QCoreApplication.translate("catalog", mode))
+                QCoreApplication.translate("WorkspaceStatusBar", "Runners locales: {0}.").format(
+                    QCoreApplication.translate("catalog", mode)
+                )
             )
         lines.append(
             QCoreApplication.translate("WorkspaceStatusBar", "En el runner propio: {0}").format(
@@ -546,17 +546,17 @@ def _short(text: str, size: int = 60) -> str:
 def progress_button(jobs: list[job_progress.JobProgress]) -> _RunnerButton:
     """Return the button of the jobs running: the first, and the rest.
 
-    «Servidor: 62 % · faltan ~1 min», or «Servidor: paso 4 de 9» with no
+    «Servidor 62 % · ~1 min», or «Servidor · paso 4 de 9» with no
     earlier run on its runner. Its LED pulses: something runs now. The
     tooltip says each job.
     """
     first = jobs[0]
     if first.share is not None and first.left is not None:
-        text = QCoreApplication.translate(
-            "WorkspaceStatusBar", "{0}: {1} % · faltan ~{2} min"
-        ).format(first.name, round(first.share * 100), job_progress.minutes(first.left))
+        text = QCoreApplication.translate("WorkspaceStatusBar", "{0} {1} % · ~{2} min").format(
+            first.name, round(first.share * 100), job_progress.minutes(first.left)
+        )
     else:
-        text = QCoreApplication.translate("WorkspaceStatusBar", "{0}: paso {1} de {2}").format(
+        text = QCoreApplication.translate("WorkspaceStatusBar", "{0} · paso {1} de {2}").format(
             first.name, first.step, first.steps
         )
     if len(jobs) > 1:
@@ -576,9 +576,7 @@ def progress_button(jobs: list[job_progress.JobProgress]) -> _RunnerButton:
         if job.usual is not None:
             lines.append(
                 QCoreApplication.translate(
-                    "WorkspaceStatusBar",
-                    "Lleva {0} min; suele tardar {1} min, la mediana de {2} corridas "
-                    "en este runner.",
+                    "WorkspaceStatusBar", "{0} de ~{1} min ({2} corridas)."
                 ).format(
                     job_progress.minutes(job.elapsed), job_progress.minutes(job.usual), job.runs
                 )
@@ -603,6 +601,16 @@ def progress_button(jobs: list[job_progress.JobProgress]) -> _RunnerButton:
         ).format(job_progress.POLL_MS // 1000),
     ]
     return _RunnerButton(text, "green", Colors.ON_SURFACE_VARIANT, "\n".join(lines))
+
+
+def idle_button() -> _RunnerButton:
+    """Return the button of no job running: «Sin jobs»."""
+    return _RunnerButton(
+        QCoreApplication.translate("WorkspaceStatusBar", "Sin jobs"),
+        "",
+        Colors.ON_SURFACE_VARIANT,
+        QCoreApplication.translate("WorkspaceStatusBar", "Clic para actualizar."),
+    )
 
 
 class _MeterButton(_TextButton):
@@ -809,10 +817,9 @@ class _Folding(QWidget):
 class WorkspaceStatusBar(QFrame):
     """The window's bottom bar: from the repo, at left, to this PC.
 
-    At left, what belongs to the active repo: its guards. At right, the
-    RAM and the disks of the active repo's VPS, or of this machine in
-    the brand's tab, and last the tools of this machine, which hold for
-    every repo and change the least.
+    At left, the active repo's padlocks, the tools of this machine its
+    buttons use, and where its jobs run. At right, the RAM and the disks
+    of the active repo's VPS, or of this machine in the brand's tab.
 
     When it does not all fit, parts hide in the order of `_fit`, not of
     their place: first the tools, then the padlocks; the runners, the
@@ -871,6 +878,9 @@ class WorkspaceStatusBar(QFrame):
         # (`services/job_progress.py`): asked after each answer of the
         # runners and, while one runs, every `POLL_MS`.
         self._progress: list[job_progress.JobProgress] = []
+        # unknown (not answered yet), live, failed
+        self._progress_state = "unknown"
+        self._progress_reason = ""
         self._progress_probe: job_progress.ProgressProbe | None = None
         self._progress_timer = QTimer(self)
         self._progress_timer.setSingleShot(True)
@@ -900,8 +910,9 @@ class WorkspaceStatusBar(QFrame):
         self.storage_box.clicked.connect(self.refresh_vps)
         layout.addWidget(self.storage_box)
 
-        # The tools of this machine the active tab's buttons use, past a
-        # line that shows only with something of the VPS before it.
+        # The tools of this machine the active tab's buttons use: right
+        # after the padlocks, past a line that shows only with them
+        # before.
         self.tools_box = _Folding()
         tools_row = QHBoxLayout(self.tools_box)
         tools_row.setContentsMargins(0, 0, 0, 0)
@@ -911,7 +922,7 @@ class WorkspaceStatusBar(QFrame):
         self.tools_layout = QHBoxLayout()
         self.tools_layout.setSpacing(10)
         tools_row.addLayout(self.tools_layout)
-        layout.addWidget(self.tools_box)
+        layout.insertWidget(layout.indexOf(self._sep_runners), self.tools_box)
         self._tools: dict[str, _ToolButton] = {}
         # The checks a click started, by tool: one at a time each.
         self._checks: dict[str, toolstatus.ToolCheck] = {}
@@ -976,8 +987,8 @@ class WorkspaceStatusBar(QFrame):
         return tools
 
     def _sync_tools_line(self) -> None:
-        """Show the line before the tools only between two parts."""
-        self._sep_tools.setVisible(self._vps_shown)
+        """Show the line before the tools only after the padlocks."""
+        self._sep_tools.setVisible(self._padlocks)
         self._fit()
 
     def _wanted(self, widget: QWidget) -> bool:
@@ -987,7 +998,8 @@ class WorkspaceStatusBar(QFrame):
         if widget is self.security_box:
             return self._padlocks
         if widget is self._sep_runners:
-            return self._padlocks and not self.runners_box.isHidden()
+            before = self._padlocks or any(key in self._shown for key in self._tools)
+            return before and not self.runners_box.isHidden()
         return not widget.isHidden()
 
     def _fit(self) -> None:
@@ -1119,6 +1131,7 @@ class WorkspaceStatusBar(QFrame):
         self._stop_runners()
         self._stop_progress()
         self._progress = []
+        self._progress_state = "unknown"
         self._runners_root = root if root is not None and runner_status.has_jobs(root) else None
         self._runners = None
         self.refresh_runners()
@@ -1177,16 +1190,17 @@ class WorkspaceStatusBar(QFrame):
 
     @Slot(object)
     def _on_progress(self, jobs: list[job_progress.JobProgress]) -> None:
-        """Show the jobs running; ask again, or the runners if they end.
+        """Show the jobs running, or none; ask again, or the runners.
 
         A job that ended leaves the runner free and spends minutes:
-        the rest of the bar is asked again once.
+        the rest of the bar is asked again once, and its answer asks
+        the jobs again.
         """
         if self.sender() is not self._progress_probe:
             return
         self._progress_probe = None
         ended = bool(self._progress) and not jobs
-        self._progress = jobs
+        self._progress, self._progress_state = jobs, "live"
         self._paint_runners()
         if jobs:
             self._progress_timer.start()
@@ -1194,12 +1208,16 @@ class WorkspaceStatusBar(QFrame):
             self.refresh_runners()
 
     @Slot(str)
-    def _on_progress_failed(self, _reason: str) -> None:
-        """Show no progress: the runners' own answer still holds."""
+    def _on_progress_failed(self, reason: str) -> None:
+        """Say that the progress did not answer; the tooltip says why.
+
+        The runners' own answer still holds. A click asks again.
+        """
         if self.sender() is not self._progress_probe:
             return
         self._progress_probe = None
         self._progress = []
+        self._progress_state, self._progress_reason = "failed", reason
         self._paint_runners()
 
     @Slot(str)
@@ -1224,6 +1242,17 @@ class WorkspaceStatusBar(QFrame):
             buttons = [runner_button(jobs) for jobs in self._runners.systems]
             if self._progress:
                 buttons.append(progress_button(self._progress))
+            elif self._progress_state == "live":
+                buttons.append(idle_button())
+            elif self._progress_state == "failed":
+                buttons.append(
+                    _RunnerButton(
+                        QCoreApplication.translate("WorkspaceStatusBar", "Jobs: error"),
+                        "",
+                        Colors.WARNING,
+                        f"{self._progress_reason} {again}".strip(),
+                    )
+                )
             if self._runners.queued:
                 buttons.append(
                     _RunnerButton(
@@ -1385,7 +1414,7 @@ class WorkspaceStatusBar(QFrame):
         again = QCoreApplication.translate("WorkspaceStatusBar", "Clic para actualizar.")
         color = Colors.ON_SURFACE_VARIANT
         if self._local and state == "failed":
-            title = QCoreApplication.translate("WorkspaceStatusBar", "Sin datos de esta máquina")
+            title = QCoreApplication.translate("WorkspaceStatusBar", "Sin datos de este equipo")
             tip = f"{self._vps_reason} {again}".strip()
             color = Colors.WARNING
         elif self._local:
@@ -1455,7 +1484,7 @@ class WorkspaceStatusBar(QFrame):
         See `windows/main_window.py::_on_brand_selected`.
         """
         self._padlocks = False
-        self._fit()
+        self._sync_tools_line()
 
     def set_protection(self, state: dict[str, Any]) -> None:
         """Refresh the padlocks with the state of EACH target.
@@ -1493,7 +1522,7 @@ class WorkspaceStatusBar(QFrame):
             self._security_row.addWidget(chip)
             if target.id == focused:
                 chip.setFocus(Qt.FocusReason.OtherFocusReason)
-        self._fit()
+        self._sync_tools_line()
         self._restyle()
 
     def set_palette(self, pal: Palette) -> None:

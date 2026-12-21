@@ -303,8 +303,8 @@ def check_tool_version(ctx: TaskContext, tool: Path, client: str, server: str) -
         QCoreApplication.translate(
             "database",
             "{0} es de PostgreSQL {1} y el servidor es {2}: las herramientas cliente "
-            "no leen un servidor mas nuevo. Instala PostgreSQL {3} o posterior en "
-            "esta maquina ({4}).",
+            "no leen un servidor más nuevo. Instala PostgreSQL {3} o posterior en "
+            "este equipo ({4}).",
         ).format(tool.name, major_of(client), major_of(server), major_of(server), tool)
     )
 

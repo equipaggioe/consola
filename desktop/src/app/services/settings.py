@@ -747,12 +747,12 @@ SETTINGS: tuple[Setting, ...] = (
         scope="machine",
         machine="ssh",
     ),
-    # «Linux en esta PC»: a distro of WSL on Windows, a container of
+    # «Linux local»: a distro of WSL on Windows, a container of
     # systemd-nspawn on Linux (`tasks/runners.py`).
     Setting(
         "WSL_RUNNER_DISTRO",
         QT_TRANSLATE_NOOP("settings", "Runner de Linux"),
-        QT_TRANSLATE_NOOP("settings", "Distro de esta PC"),
+        QT_TRANSLATE_NOOP("settings", "Distro local"),
         default="runner",
         scope="machine",
         machine="wsl",
@@ -771,7 +771,7 @@ SETTINGS: tuple[Setting, ...] = (
     Setting(
         "WSL_RUNNER_JOBS",
         QT_TRANSLATE_NOOP("settings", "Runner de Linux"),
-        QT_TRANSLATE_NOOP("settings", "Jobs a la vez en esta PC"),
+        QT_TRANSLATE_NOOP("settings", "Jobs locales a la vez"),
         default="1",
         scope="machine",
         machine="wsl",
@@ -780,7 +780,7 @@ SETTINGS: tuple[Setting, ...] = (
     Setting(
         "WSL_RUNNER_MEMORY",
         QT_TRANSLATE_NOOP("settings", "Runner de Linux"),
-        QT_TRANSLATE_NOOP("settings", "Memoria de los jobs en esta PC"),
+        QT_TRANSLATE_NOOP("settings", "Memoria de los jobs locales"),
         default="90%",
         scope="machine",
         machine="wsl",
@@ -848,7 +848,7 @@ SETTINGS: tuple[Setting, ...] = (
     Setting(
         "WINDOWS_PC_RUNNER_JOBS",
         QT_TRANSLATE_NOOP("settings", "Runner de Windows"),
-        QT_TRANSLATE_NOOP("settings", "Jobs a la vez en esta PC"),
+        QT_TRANSLATE_NOOP("settings", "Jobs locales a la vez"),
         default="1",
         scope="machine",
         machine="windows",
@@ -856,7 +856,7 @@ SETTINGS: tuple[Setting, ...] = (
     Setting(
         "WINDOWS_PC_RUNNER_MEMORY",
         QT_TRANSLATE_NOOP("settings", "Runner de Windows"),
-        QT_TRANSLATE_NOOP("settings", "Memoria de los jobs en esta PC"),
+        QT_TRANSLATE_NOOP("settings", "Memoria de los jobs locales"),
         default="90%",
         scope="machine",
         machine="windows",

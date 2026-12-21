@@ -25,7 +25,7 @@ SECTIONS = {
     "parametros": QT_TRANSLATE_NOOP("section_visibility", "Parámetros"),
     "deducido": QT_TRANSLATE_NOOP("section_visibility", "Deducido"),
     "configuracion": QT_TRANSLATE_NOOP("section_visibility", "Configuración del repo"),
-    "maquina": QT_TRANSLATE_NOOP("section_visibility", "Configuración de la máquina"),
+    "maquina": QT_TRANSLATE_NOOP("section_visibility", "Configuración del equipo"),
 }
 
 

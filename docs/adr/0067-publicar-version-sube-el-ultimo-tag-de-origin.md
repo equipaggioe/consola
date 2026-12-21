@@ -1,6 +1,7 @@
 # ADR-0067 · «Publicar versión» sube el último tag de origin, y «Desplegar versión» elige entre los releases firmados
 
-- **Estado:** Aceptada
+- **Estado:** Aceptada. El punto 5, en lo que toca a los commits que origin no tiene, lo reemplaza el
+  [ADR-0128](0128-los-commits-sin-empujar-avisan-si-se-marca-ignorarlos.md).
 - **Fecha:** 2026-10-31
 - **Alcance:** core/tasks/vps_release.py, core/tasks/vps_setup.py, core/canone.py, core/catalog.py
 

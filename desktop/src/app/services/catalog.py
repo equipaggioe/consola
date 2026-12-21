@@ -83,12 +83,14 @@ def _box(
     default: bool = False,
     danger: bool = False,
     uses_env: frozenset[str] = frozenset(),
+    needs_step: str = "",
 ) -> AxisDef:
     """Return a boolean: one box whose text says it all (ADR-0099).
 
     `value` is what the payload carries when it is checked, the axis's
     name if empty; `default` starts it checked. `uses_env` are the keys
-    it reads only when checked.
+    it reads only when checked; `needs_step`, the step it belongs to
+    (`AxisDef.needs_step`).
     """
     value = value or name
     return AxisDef(
@@ -101,6 +103,7 @@ def _box(
         danger={value} if danger else set(),
         labels={value: label},
         uses_env={value: set(uses_env)} if uses_env else {},
+        needs_step=needs_step,
     )
 
 
@@ -137,7 +140,7 @@ def _host_axis() -> AxisDef:
         label=QT_TRANSLATE_NOOP("catalog", "Escucha en"),
         labels={
             "0.0.0.0": QT_TRANSLATE_NOOP("catalog", "Toda la red"),
-            "127.0.0.1": QT_TRANSLATE_NOOP("catalog", "Solo esta máquina"),
+            "127.0.0.1": QT_TRANSLATE_NOOP("catalog", "Solo este equipo"),
         },
     )
 
@@ -566,7 +569,7 @@ def _system(source: str) -> str:
 def _runner_machines(source: str) -> tuple[list[str], dict[str, str]]:
     """Return the machines a system can choose for its runners.
 
-    None checked is none. «Windows en esta PC» only on Windows.
+    None checked is none. «Windows local» only on Windows.
     """
     # circular: tasks imports the registry
     from app.services.tasks.runners import MACHINE_LABELS
@@ -627,7 +630,7 @@ def queried_marks(
     """Return what a queried source says is checked now, or None.
 
     «Jobs propios»: each box shows where its job runs today, as GitHub
-    says (`runners.job_state`). «Runners de esta PC»: the mode each
+    says (`runners.job_state`). «Runners locales»: the mode each
     system is in. «Máquinas de runners»: the machine of each system.
     """
     if source in (PC_RUNNERS_WINDOWS, PC_RUNNERS_WSL):
@@ -639,7 +642,7 @@ def queried_marks(
         # Its runners are on another machine, or on none: nothing of
         # this PC to start or stop.
         why = QCoreApplication.translate(
-            "catalog", "La máquina de {0} no es esta PC: se elige en «Máquinas de runners»."
+            "catalog", "La máquina de {0} no es este equipo: se elige en «Máquinas de runners»."
         ).format("Windows" if system == own_runners.WINDOWS else "Linux")
         modes = frozenset(own_runners.MODES)
         return Marks(checked=checked, disabled=modes, reasons=dict.fromkeys(modes, why))
@@ -1010,7 +1013,7 @@ PUBLISH_RELEASE_STEPS = [
 # hand.
 REVOKE_SSH_STEPS = [
     Step("remote_side", QT_TRANSLATE_NOOP("catalog", "Borrar clave del VPS")),
-    Step("local_side", QT_TRANSLATE_NOOP("catalog", "Borrar clave de esta máquina")),
+    Step("local_side", QT_TRANSLATE_NOOP("catalog", "Borrar clave local")),
 ]
 
 # The two steps of `utils.install_android_sdk`, one boolean each
@@ -1147,7 +1150,8 @@ def load_catalog() -> None:
             icon="▶",
             view="web",
             description=QT_TRANSLATE_NOOP(
-                "catalog", "Levanta el servidor FastAPI del repo, local o contra el VPS."
+                "catalog",
+                "Levanta el servidor FastAPI del repo, con la base local o la del VPS.",
             ),
             # The server is discovered like SPAs: the folder whose
             # startup module creates `FastAPI(`, called `server/` or
@@ -1198,7 +1202,9 @@ def load_catalog() -> None:
             view="web",
             fanout="target",
             description=QT_TRANSLATE_NOOP(
-                "catalog", "Arranca el dev server de Vite para las apps elegidas."
+                "catalog",
+                "Arranca el dev server de Vite de las SPA marcadas, apuntado al "
+                "backend de la sesión.",
             ),
             axes=[
                 AxisDef(
@@ -1235,7 +1241,8 @@ def load_catalog() -> None:
             kind="live",
             icon="📲",
             description=QT_TRANSLATE_NOOP(
-                "catalog", "Corre la app móvil en el emulador o dispositivo conectado."
+                "catalog",
+                "Corre la app móvil del repo en un emulador vivo.",
             ),
             # `device` admits empty and starts empty: the function
             # already chooses by itself, the emulator this session
@@ -1277,7 +1284,9 @@ def load_catalog() -> None:
             icon="🐍",
             fanout="target",
             description=QT_TRANSLATE_NOOP(
-                "catalog", "Arranca las apps Python elegidas, con recarga al cambiar sus fuentes."
+                "catalog",
+                "Arranca las apps Python marcadas que no son el servidor: PySide6, "
+                "Flet de escritorio o un bot.",
             ),
             axes=[
                 AxisDef(
@@ -1316,7 +1325,8 @@ def load_catalog() -> None:
             level="C",
             concurrent=True,
             description=QT_TRANSLATE_NOOP(
-                "catalog", "Levanta backend, SPA y apps Python a la vez, cada uno en su pestaña."
+                "catalog",
+                "Levanta backend, SPA y apps de escritorio a la vez, cada uno en su pestaña.",
             ),
             steps=DEV_ENV_STEPS,
             composed_of=["backend", "serve_vite", "run_python"],
@@ -1341,8 +1351,7 @@ def load_catalog() -> None:
             icon="✨",
             description=QT_TRANSLATE_NOOP(
                 "catalog",
-                "Crea en el repo el esqueleto de una pieza con la plantilla de canone: abre y "
-                "pasa sus pruebas, y lo que hace lo escribe el producto.",
+                "Crea en el repo el esqueleto de una pieza con la plantilla de canone.",
             ),
             axes=[
                 AxisDef(
@@ -1385,8 +1394,7 @@ def load_catalog() -> None:
             icon="📦",
             description=QT_TRANSLATE_NOOP(
                 "catalog",
-                "Compila la app Flutter o Flet para las plataformas marcadas: APK, web, "
-                "escritorio o iOS.",
+                "Compila la app Flutter o Flet para las plataformas marcadas.",
             ),
             axes=[
                 AxisDef(
@@ -1410,7 +1418,8 @@ def load_catalog() -> None:
             kind="once",
             icon="🏗️",
             description=QT_TRANSLATE_NOOP(
-                "catalog", "Deja compiladas las SPA del repo, listas para que el proxy las sirva."
+                "catalog",
+                "Compila las SPA marcadas, listas para que el proxy las sirva.",
             ),
             axes=[
                 AxisDef(
@@ -1441,7 +1450,8 @@ def load_catalog() -> None:
             kind="once",
             icon="⚡",
             description=QT_TRANSLATE_NOOP(
-                "catalog", "Empaqueta una app Python del repo como ejecutable descargable."
+                "catalog",
+                "Empaqueta una app Python como ejecutable con PyInstaller y lo publica en el VPS.",
             ),
             composed_of=["bump_version", "upload_to_vps"],
             axes=[
@@ -1493,14 +1503,14 @@ def load_catalog() -> None:
         Capability(
             id="build_tailored",
             tools=("git", "gh"),
-            name=QT_TRANSLATE_NOOP("catalog", "Construir ejecutable"),
+            name=QT_TRANSLATE_NOOP("catalog", "Construir ejecutable a medida"),
             group=QT_TRANSLATE_NOOP("catalog", "Compilar"),
             kind="once",
             icon="🧩",
             description=QT_TRANSLATE_NOOP(
                 "catalog",
-                "Construye en GitHub un ejecutable con las funciones elegidas y lo baja "
-                "a una carpeta.",
+                "Construye en GitHub un ejecutable con las funciones elegidas y lo "
+                "baja a una carpeta.",
             ),
             requires_repo=targets.TAILORED,
             axes=[
@@ -1566,7 +1576,8 @@ def load_catalog() -> None:
             kind="destructive",
             icon="🧹",
             description=QT_TRANSLATE_NOOP(
-                "catalog", "Borra cachés y basura de build del repo; en simulacro solo los lista."
+                "catalog",
+                "Borra las cachés y la basura de build del repo.",
             ),
             axes=[
                 AxisDef(
@@ -1609,7 +1620,8 @@ def load_catalog() -> None:
             kind="once",
             icon="🎨",
             description=QT_TRANSLATE_NOOP(
-                "catalog", "Genera los íconos de las apps a partir del logo del repo."
+                "catalog",
+                "Genera el ícono de cada app marcada a partir del logo del repo.",
             ),
             axes=[
                 AxisDef(
@@ -1642,7 +1654,8 @@ def load_catalog() -> None:
             kind="once",
             icon="📷",
             description=QT_TRANSLATE_NOOP(
-                "catalog", "Corre la cámara del repo, que deja las capturas crudas de sus apps."
+                "catalog",
+                "Corre la cámara del repo, que saca las capturas crudas de sus apps.",
             ),
             axes=_shot_camera_axes(),
             stub=True,
@@ -1661,7 +1674,7 @@ def load_catalog() -> None:
             icon="🎞️",
             description=QT_TRANSLATE_NOOP(
                 "catalog",
-                "Convierte las capturas crudas a las medidas y formatos de cada destino.",
+                "Convierte las capturas crudas a las medidas y formatos de cada destino marcado.",
             ),
             axes=[_shot_destinations_axis()],
             stub=True,
@@ -1682,7 +1695,7 @@ def load_catalog() -> None:
             level="C",
             description=QT_TRANSLATE_NOOP(
                 "catalog",
-                "Saca las capturas de las apps del repo y las deja listas en cada destino.",
+                "Saca las capturas de las apps y las revela para cada destino marcado.",
             ),
             composed_of=["shoot_screens", "render_shots"],
             axes=[*_shot_camera_axes(), _shot_destinations_axis()],
@@ -1716,7 +1729,8 @@ def load_catalog() -> None:
             scope="machine",
             opens_repo=True,
             description=QT_TRANSLATE_NOOP(
-                "catalog", "Clona un repositorio de GitHub y lo abre como pestaña."
+                "catalog",
+                "Clona un repositorio de GitHub en una carpeta nueva y lo abre como pestaña.",
             ),
             axes=[
                 AxisDef(
@@ -1747,7 +1761,8 @@ def load_catalog() -> None:
             kind="once",
             icon="📋",
             description=QT_TRANSLATE_NOOP(
-                "catalog", "Dice en qué se aparta el repo de canone, sin cambiar nada."
+                "catalog",
+                "Dice en qué se aparta el repo de canone, sin cambiar nada.",
             ),
             stub=True,
         )
@@ -1762,8 +1777,7 @@ def load_catalog() -> None:
             icon="📑",
             description=QT_TRANSLATE_NOOP(
                 "catalog",
-                "Copia al repo los archivos de canone que se copian sin editar; en simulacro "
-                "solo los nombra.",
+                "Copia al repo los archivos de canone que se copian sin editar.",
             ),
             axes=[
                 # A repo starts to have accounts once: from then on
@@ -1792,7 +1806,7 @@ def load_catalog() -> None:
             icon="🔄",
             description=QT_TRANSLATE_NOOP(
                 "catalog",
-                "Copia los archivos compartidos a los otros repos; en simulacro solo compara.",
+                "Copia los archivos compartidos de este repo a los otros repos indicados.",
             ),
             axes=[
                 AxisDef(
@@ -1825,8 +1839,8 @@ def load_catalog() -> None:
             icon="⏪",
             description=QT_TRANSLATE_NOOP(
                 "catalog",
-                "Copia una conversación de Claude Code de este repo tal como estaba antes de "
-                "compactarse, y da el comando que la abre.",
+                "Recupera una conversación de Claude Code de este repo tal como "
+                "estaba antes de compactarse.",
             ),
             axes=[
                 AxisDef(
@@ -1855,7 +1869,7 @@ def load_catalog() -> None:
             icon="⏫",
             description=QT_TRANSLATE_NOOP(
                 "catalog",
-                "Empuja a origin con --force la rama de esta máquina, aunque haya divergido.",
+                "Empuja la rama local a origin con --force, aunque haya divergido.",
             ),
             dry_run=True,
             stub=True,
@@ -1871,7 +1885,7 @@ def load_catalog() -> None:
             icon="⏬",
             description=QT_TRANSLATE_NOOP(
                 "catalog",
-                "Descarta los commits y los cambios de esta máquina para dejarla igual a origin.",
+                "Deja la rama local igual a origin y descarta sus commits y cambios.",
             ),
             axes=[
                 _box(
@@ -1917,7 +1931,8 @@ def load_catalog() -> None:
             kind="once",
             icon="🧩",
             description=QT_TRANSLATE_NOOP(
-                "catalog", "Crea en la base local las extensiones de Postgres que declara el repo."
+                "catalog",
+                "Crea en la base local las extensiones de Postgres que declara el repo.",
             ),
             stub=True,
         )
@@ -1931,7 +1946,8 @@ def load_catalog() -> None:
             icon="📐",
             requires_repo=targets.MIGRATIONS,
             description=QT_TRANSLATE_NOOP(
-                "catalog", "Genera la migración pendiente y la aplica en la base local."
+                "catalog",
+                "Genera la migración pendiente y la aplica en la base local.",
             ),
             steps=MIGRATE_DB_STEPS,
             stub=True,
@@ -1949,7 +1965,8 @@ def load_catalog() -> None:
             kind="once",
             icon="🌱",
             description=QT_TRANSLATE_NOOP(
-                "catalog", "Carga los datos mínimos que la app necesita para arrancar."
+                "catalog",
+                "Carga los datos mínimos que la app necesita para arrancar.",
             ),
             axes=[_scope_axis()],
             stub=True,
@@ -1964,7 +1981,8 @@ def load_catalog() -> None:
             kind="once",
             icon="🎭",
             description=QT_TRANSLATE_NOOP(
-                "catalog", "Carga datos de prueba encima de los datos base."
+                "catalog",
+                "Carga datos de prueba encima de los datos base.",
             ),
             axes=[_scope_axis()],
             stub=True,
@@ -1985,7 +2003,8 @@ def load_catalog() -> None:
             view="db",
             icon="🗂️",
             description=QT_TRANSLATE_NOOP(
-                "catalog", "Navega esquemas, tablas y datos de la base, en solo lectura."
+                "catalog",
+                "Navega esquemas, tablas y datos de la base, en solo lectura.",
             ),
             axes=[_scope_axis()],
             stub=True,
@@ -2003,7 +2022,8 @@ def load_catalog() -> None:
             kind="background",
             icon="🔗",
             description=QT_TRANSLATE_NOOP(
-                "catalog", "Abre un túnel SSH al Postgres del VPS para leerlo en local."
+                "catalog",
+                "Abre un túnel SSH al Postgres del VPS para leerlo en local.",
             ),
             stub=True,
         )
@@ -2017,7 +2037,8 @@ def load_catalog() -> None:
             kind="once",
             icon="💾",
             description=QT_TRANSLATE_NOOP(
-                "catalog", "Vuelca la base local a un archivo y rota los respaldos viejos."
+                "catalog",
+                "Vuelca la base local a un archivo y rota los respaldos viejos.",
             ),
             stub=True,
         )
@@ -2035,7 +2056,8 @@ def load_catalog() -> None:
             kind="destructive",
             icon="♻️",
             description=QT_TRANSLATE_NOOP(
-                "catalog", "Carga un respaldo sobre la base local, reemplazando lo que haya."
+                "catalog",
+                "Carga un respaldo guardado sobre la base local y reemplaza lo que haya.",
             ),
             axes=[
                 AxisDef(
@@ -2058,7 +2080,8 @@ def load_catalog() -> None:
             kind="destructive",
             icon="🔁",
             description=QT_TRANSLATE_NOOP(
-                "catalog", "Vacía la base y vuelve a llenarla: migraciones y seeders."
+                "catalog",
+                "Vacía la base local o la del VPS y la vuelve a llenar con migraciones y seeders.",
             ),
             axes=[_scope_axis()],
             steps=REBUILD_DB_STEPS,
@@ -2076,8 +2099,8 @@ def load_catalog() -> None:
             requires_repo=targets.MIGRATIONS,
             description=QT_TRANSLATE_NOOP(
                 "catalog",
-                "Reinicia el historial de migraciones: deja una sola inicial con los "
-                "modelos de hoy.",
+                "Borra las tablas locales y el historial de migraciones, y genera "
+                "una migración inicial.",
             ),
             steps=REINIT_MIGRATIONS_STEPS,
             stub=True,
@@ -2092,7 +2115,8 @@ def load_catalog() -> None:
             kind="destructive",
             icon="💥",
             description=QT_TRANSLATE_NOOP(
-                "catalog", "Borra la base local de la aplicación y su rol."
+                "catalog",
+                "Borra la base local de la aplicación y su rol.",
             ),
             steps=TEARDOWN_DB_STEPS,
             stub=True,
@@ -2117,7 +2141,8 @@ def load_catalog() -> None:
             kind="once",
             icon="⚙️",
             description=QT_TRANSLATE_NOOP(
-                "catalog", "Manda una acción al servicio systemd elegido en el VPS."
+                "catalog",
+                "Manda una acción de systemd al servicio elegido del VPS.",
             ),
             axes=[
                 _service_axis(),
@@ -2153,7 +2178,8 @@ def load_catalog() -> None:
             kind="live",
             icon="📋",
             description=QT_TRANSLATE_NOOP(
-                "catalog", "Muestra el journal del servicio elegido, de una o siguiéndolo en vivo."
+                "catalog",
+                "Muestra el journal del servicio elegido, de una vez o siguiéndolo en vivo.",
             ),
             axes=[
                 _service_axis(),
@@ -2193,12 +2219,21 @@ def load_catalog() -> None:
                         "minor": QT_TRANSLATE_NOOP("catalog", "Minor"),
                         "patch": QT_TRANSLATE_NOOP("catalog", "Patch"),
                     },
+                    needs_step="tag",
                 ),
                 # The tag carries only what is committed: unchecked,
                 # uncommitted changes stop it; checked, they warn.
                 _box(
                     "ignore_changes",
                     QT_TRANSLATE_NOOP("catalog", "Ignorar cambios sin commitear"),
+                    needs_step="tag",
+                ),
+                # Commits origin lacks go out with the tag, which pushes
+                # `HEAD`: unchecked they stop it; checked, they warn.
+                _box(
+                    "ignore_unpushed",
+                    QT_TRANSLATE_NOOP("catalog", "Ignorar commits sin empujar"),
+                    needs_step="tag",
                 ),
             ],
             steps=PUBLISH_RELEASE_STEPS,
@@ -2250,8 +2285,7 @@ def load_catalog() -> None:
             icon="🔏",
             description=QT_TRANSLATE_NOOP(
                 "catalog",
-                "Pasa la llave de subida de Android de config.env a los secretos UPLOAD_* del "
-                "repo en GitHub, con los que release.yml firma las apps.",
+                "Sube a GitHub la llave de Android con la que release.yml firma las apps.",
             ),
             stub=True,
         )
@@ -2266,8 +2300,7 @@ def load_catalog() -> None:
             icon="🔑",
             description=QT_TRANSLATE_NOOP(
                 "catalog",
-                "Pasa GITHUB_TOKEN de config.env al secreto EQUIPAGGIO_TOKEN del repo en "
-                "GitHub, con el que CI instala los paquetes de Equipaggio.",
+                "Sube a GitHub el token con el que el CI instala los paquetes de Equipaggio.",
             ),
             stub=True,
         )
@@ -2287,8 +2320,7 @@ def load_catalog() -> None:
             icon="🚀",
             description=QT_TRANSLATE_NOOP(
                 "catalog",
-                "Deja el VPS listo con los programas de canone: paquetes, swap, "
-                "install.py, credenciales y el último release.",
+                "Deja el VPS listo con los programas de canone y el último release.",
             ),
             preview=PACKAGES,
             steps=BOOTSTRAP_VPS_STEPS,
@@ -2306,7 +2338,8 @@ def load_catalog() -> None:
             kind="once",
             icon="📦",
             description=QT_TRANSLATE_NOOP(
-                "catalog", "Instala en el VPS los paquetes que pide canone para este repo, y uv."
+                "catalog",
+                "Instala en el VPS los paquetes que canone pide para este repo, y uv.",
             ),
             preview=PACKAGES,
             stub=True,
@@ -2321,7 +2354,8 @@ def load_catalog() -> None:
             kind="once",
             icon="🔐",
             description=QT_TRANSLATE_NOOP(
-                "catalog", "Pasa las credenciales de config.env a credentials.py de canone."
+                "catalog",
+                "Pasa las credenciales de config.env a credentials.py de canone, en el VPS.",
             ),
             # None starts checked, and what has a value stays unless
             # replacing is chosen (ADR-0098).
@@ -2368,8 +2402,7 @@ def load_catalog() -> None:
             icon="🔑",
             description=QT_TRANSLATE_NOOP(
                 "catalog",
-                "Carga en el VPS el código con que se registra el superadministrador; "
-                "si está vacío, genera uno y lo muestra.",
+                "Carga en el VPS el código con que se registra el superadministrador.",
             ),
             writes_config=True,
             stub=True,
@@ -2385,8 +2418,8 @@ def load_catalog() -> None:
             icon="🗝️",
             description=QT_TRANSLATE_NOOP(
                 "catalog",
-                "Borra en el VPS las passkeys y las sesiones de una cuenta y muestra el código "
-                "con que su titular crea una nueva.",
+                "Borra las passkeys de una cuenta y da un código para que su titular "
+                "cree una nueva.",
             ),
             stub=True,
         )
@@ -2400,7 +2433,8 @@ def load_catalog() -> None:
             kind="once",
             icon="🔄",
             description=QT_TRANSLATE_NOOP(
-                "catalog", "Borra del known_hosts de esta máquina la huella vieja del VPS."
+                "catalog",
+                "Borra del known_hosts de este equipo la huella vieja del VPS.",
             ),
             stub=True,
         )
@@ -2414,8 +2448,7 @@ def load_catalog() -> None:
             icon="☁️",
             description=QT_TRANSLATE_NOOP(
                 "catalog",
-                "Apunta el host de cada pieza web de la app a la IP del VPS, a la "
-                "pública de esta máquina o a otra escrita, sin el proxy de Cloudflare.",
+                "Apunta el registro A de DOMAIN a la IP elegida, sin el proxy de Cloudflare.",
             ),
             axes=[
                 AxisDef(
@@ -2426,7 +2459,7 @@ def load_catalog() -> None:
                     default="vps",
                     labels={
                         "vps": QT_TRANSLATE_NOOP("catalog", "IP del VPS"),
-                        "detect": QT_TRANSLATE_NOOP("catalog", "IP pública de esta máquina"),
+                        "detect": QT_TRANSLATE_NOOP("catalog", "IP pública de este equipo"),
                         "static": QT_TRANSLATE_NOOP("catalog", "Otra"),
                     },
                     requires_env={"vps": {"VPS_IP"}},
@@ -2448,7 +2481,9 @@ def load_catalog() -> None:
             kind="once",
             icon="❤️",
             description=QT_TRANSLATE_NOOP(
-                "catalog", "Comprueba que el VPS responde y el servicio está arriba."
+                "catalog",
+                "Revisa el VPS: acceso, servicio, API, carga, disco, memoria y "
+                "errores del journal.",
             ),
             stub=True,
         )
@@ -2463,7 +2498,8 @@ def load_catalog() -> None:
             icon="📊",
             description=QT_TRANSLATE_NOOP(
                 "catalog",
-                "Muestra los últimos eventos, el último respaldo y el disco del servidor.",
+                "Muestra el último evento, el último crítico, el último respaldo y "
+                "el disco del servidor.",
             ),
             stub=True,
         )
@@ -2477,7 +2513,8 @@ def load_catalog() -> None:
             kind="once",
             icon="💻",
             description=QT_TRANSLATE_NOOP(
-                "catalog", "Corre un comando suelto en el VPS y trae su salida."
+                "catalog",
+                "Corre un comando suelto en el VPS y trae su salida a la pestaña.",
             ),
             axes=[
                 AxisDef("command", [""], "field", label=QT_TRANSLATE_NOOP("catalog", "Comando"))
@@ -2494,7 +2531,8 @@ def load_catalog() -> None:
             kind="interactive",
             icon="🔑",
             description=QT_TRANSLATE_NOOP(
-                "catalog", "Abre una sesión SSH interactiva contra el VPS del repo."
+                "catalog",
+                "Abre una sesión SSH interactiva contra el VPS, en una terminal del sistema.",
             ),
             stub=True,
         )
@@ -2508,7 +2546,8 @@ def load_catalog() -> None:
             kind="destructive",
             icon="🔓",
             description=QT_TRANSLATE_NOOP(
-                "catalog", "Quita del VPS la clave pública con la que entra esta máquina."
+                "catalog",
+                "Quita del VPS la clave con la que entra este equipo y borra el par local.",
             ),
             steps=REVOKE_SSH_STEPS,
             stub=True,
@@ -2526,8 +2565,7 @@ def load_catalog() -> None:
             icon="🧨",
             description=QT_TRANSLATE_NOOP(
                 "catalog",
-                "Deshace en el VPS lo que instaló canone: la base, la app o la máquina, "
-                "salvo los paquetes; en simulacro solo lo lista.",
+                "Deshace en el VPS lo que instaló canone, salvo los paquetes.",
             ),
             axes=[
                 AxisDef(
@@ -2562,7 +2600,7 @@ def load_catalog() -> None:
     }
     # What each machine reads without requiring it: they have a default.
     # The jobs at a time (`runner.py --jobs`), their memory
-    # (`--memory`), and where choosing «Linux en esta PC» creates its
+    # (`--memory`), and where choosing «Linux local» creates its
     # distro.
     reads = {
         "ssh": {
@@ -2604,8 +2642,7 @@ def load_catalog() -> None:
             icon="🧭",
             description=QT_TRANSLATE_NOOP(
                 "catalog",
-                "Cada job marcado corre en el runner propio de su sistema, y el que no, en "
-                "GitHub. El repo tiene el runner de un sistema mientras un job lo pida.",
+                "Elige qué jobs del repo corren en el runner propio y cuáles en GitHub.",
             ),
             axes=[
                 AxisDef(
@@ -2639,15 +2676,14 @@ def load_catalog() -> None:
         Capability(
             id="runners_power",
             tools=("wsl",),
-            name=QT_TRANSLATE_NOOP("catalog", "Runners de esta PC"),
+            name=QT_TRANSLATE_NOOP("catalog", "Runners locales"),
             group=QT_TRANSLATE_NOOP("catalog", "Runners"),
             kind="once",
             icon="⏻",
             scope="machine",
             description=QT_TRANSLATE_NOOP(
                 "catalog",
-                "Cuándo corren los runners de Linux y de Windows de esta PC: solo con Consola "
-                "abierta, siempre o nunca.",
+                "Elige cuándo corren los runners locales de Linux y de Windows.",
             ),
             # Each system marked in the mode it is in, also with no
             # runner yet (`services/own_runners.py`). Windows only on
@@ -2677,8 +2713,7 @@ def load_catalog() -> None:
                 scope="machine",
                 description=QT_TRANSLATE_NOOP(
                     "catalog",
-                    "Lo que WSL toma a lo sumo de la RAM, para todas sus distros, y que devuelva "
-                    "a Windows la caché cuando no hace nada. WSL lo lee al arrancar.",
+                    "Fija cuánta RAM toma WSL a lo sumo y hace que devuelva la caché a Windows.",
                 ),
                 axes=[
                     _box(
@@ -2704,9 +2739,8 @@ def load_catalog() -> None:
             scope="machine",
             description=QT_TRANSLATE_NOOP(
                 "catalog",
-                "La máquina de Linux y la de Windows que corren los runners de todos los repos. "
-                "Cambiarla mueve los runners, y desmarcarla los quita y pasa sus jobs a GitHub. "
-                "La que no cambia no se toca, salvo con «Preparar de nuevo».",
+                "Elige la máquina de Linux y la de Windows que corren los runners de "
+                "todos los repos.",
             ),
             axes=[
                 machine_axis("linux", QT_TRANSLATE_NOOP("catalog", "Linux"), RUNNER_LINUX),
@@ -2744,8 +2778,7 @@ def load_catalog() -> None:
             scope="machine",
             description=QT_TRANSLATE_NOOP(
                 "catalog",
-                "Dice cómo está cada máquina de runners por SSH, qué runners tiene y si GitHub "
-                "los ve conectados, y qué jobs esperan en la cola.",
+                "Dice cómo está cada máquina de runners, qué runners tiene y qué jobs esperan.",
             ),
             stub=True,
         )
@@ -2761,8 +2794,7 @@ def load_catalog() -> None:
             scope="machine",
             description=QT_TRANSLATE_NOOP(
                 "catalog",
-                "Cancela los jobs marcados de los repos de la cuenta que esperan un runner en la "
-                "cola de GitHub.",
+                "Cancela los jobs marcados que esperan un runner en la cola de GitHub.",
             ),
             axes=[
                 AxisDef(
@@ -2797,8 +2829,7 @@ def load_catalog() -> None:
             scope="machine",
             description=QT_TRANSLATE_NOOP(
                 "catalog",
-                "Crea la distro de pruebas si falta y corre en ella setup.sh de canone. Se "
-                "puede repetir: instala solo lo que falta.",
+                "Crea la distro de pruebas si falta y corre en ella setup.sh de canone.",
             ),
             axes=[
                 _box(
@@ -2832,8 +2863,7 @@ def load_catalog() -> None:
             scope="machine",
             description=QT_TRANSLATE_NOOP(
                 "catalog",
-                "Borra la distro de pruebas con todo lo que tiene, y puede restaurarla desde "
-                "la copia.",
+                "Borra la distro de pruebas con todo lo que tiene.",
             ),
             axes=[
                 # The copy's folder matters only to restore from it.
@@ -2865,7 +2895,7 @@ def load_catalog() -> None:
             scope="machine",
             description=QT_TRANSLATE_NOOP(
                 "catalog",
-                "Descarga del SDK la máquina virtual (system image) que va a correr el AVD.",
+                "Descarga del SDK la imagen de sistema sobre la que corre un AVD.",
             ),
             axes=[
                 AxisDef(
@@ -2890,7 +2920,8 @@ def load_catalog() -> None:
             icon="🧱",
             scope="machine",
             description=QT_TRANSLATE_NOOP(
-                "catalog", "Crea el dispositivo virtual eligiéndolo del catálogo del SDK."
+                "catalog",
+                "Crea un dispositivo virtual con un modelo del catálogo del SDK.",
             ),
             axes=[
                 AxisDef(
@@ -2927,7 +2958,8 @@ def load_catalog() -> None:
             icon="📲",
             scope="machine",
             description=QT_TRANSLATE_NOOP(
-                "catalog", "Arranca uno de los AVD ya creados y sigue su salida."
+                "catalog",
+                "Arranca uno de los AVD creados y sigue su salida hasta que se cierra.",
             ),
             axes=[
                 AxisDef(
@@ -3015,8 +3047,7 @@ def load_catalog() -> None:
             scope="machine",
             description=QT_TRANSLATE_NOOP(
                 "catalog",
-                "Muestra el último log del emulador de un puerto, y lo sigue mientras ese "
-                "emulador corre.",
+                "Muestra el log del emulador elegido y lo sigue mientras corre.",
             ),
             axes=[
                 AxisDef(
@@ -3078,7 +3109,7 @@ def load_catalog() -> None:
             scope="machine",
             description=QT_TRANSLATE_NOOP(
                 "catalog",
-                "Borra AVD y máquinas virtuales; en simulacro solo los lista con su tamaño.",
+                "Borra los AVD y las imágenes de sistema marcados.",
             ),
             axes=[
                 AxisDef(
@@ -3118,7 +3149,8 @@ def load_catalog() -> None:
             icon="🤖",
             scope="machine",
             description=QT_TRANSLATE_NOOP(
-                "catalog", "Deja esta máquina lista para compilar y emular Android."
+                "catalog",
+                "Deja este equipo listo para compilar y emular Android.",
             ),
             composed_of=["install_android_tools", "install_android_packages"],
             axes=[
@@ -3151,7 +3183,7 @@ def load_catalog() -> None:
             scope="machine",
             description=QT_TRANSLATE_NOOP(
                 "catalog",
-                "Descarga las command-line tools del SDK y las deja en el entorno del usuario.",
+                "Instala las command-line tools del SDK de Android en el entorno del usuario.",
             ),
             axes=[
                 AxisDef(
@@ -3174,7 +3206,8 @@ def load_catalog() -> None:
             icon="📦",
             scope="machine",
             description=QT_TRANSLATE_NOOP(
-                "catalog", "Acepta las licencias e instala en el SDK los paquetes que falten."
+                "catalog",
+                "Acepta las licencias e instala los paquetes marcados del SDK que falten.",
             ),
             axes=list(ANDROID_PACKAGE_AXES),
             stub=True,
@@ -3192,8 +3225,7 @@ def load_catalog() -> None:
             scope="machine",
             description=QT_TRANSLATE_NOOP(
                 "catalog",
-                "Instala la versión de Flutter de stack.md de canone, reemplazando otra, y "
-                "la deja en el entorno del usuario.",
+                "Instala la versión de Flutter de stack.md de canone en el entorno del usuario.",
             ),
             axes=[
                 AxisDef(
@@ -3222,8 +3254,7 @@ def load_catalog() -> None:
             scope="machine",
             description=QT_TRANSLATE_NOOP(
                 "catalog",
-                "Copia a un archivo lo que Consola guarda en esta máquina: sus claves, los "
-                "parámetros de sus botones, los repos abiertos y las preferencias.",
+                "Copia a un archivo lo que Consola guarda en este equipo.",
             ),
             axes=[
                 AxisDef(
@@ -3247,7 +3278,7 @@ def load_catalog() -> None:
             scope="machine",
             description=QT_TRANSLATE_NOOP(
                 "catalog",
-                "Reemplaza lo que Consola guarda en esta máquina por un archivo exportado.",
+                "Reemplaza lo que Consola guarda en este equipo por un archivo exportado.",
             ),
             axes=[
                 AxisDef(

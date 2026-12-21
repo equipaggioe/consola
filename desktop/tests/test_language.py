@@ -141,7 +141,7 @@ def test_the_long_texts_are_translated(marking: None) -> None:
     del marking
     doc = command_docs.get("backend")
     assert doc is not None
-    assert doc.summary.startswith("⟦")
+    assert doc.details.startswith("⟦")
     assert all(step.startswith("⟦") for step in doc.steps)
 
 

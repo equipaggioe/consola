@@ -14,7 +14,7 @@ mode for all its runners, of every repo, saved in QSettings:
   container, which a polkit rule lets this account do.
 - `off`: they do not run until the mode changes.
 
-«Linux en esta PC» is a distro of WSL on Windows, and on Linux a
+«Linux local» is a distro of WSL on Windows, and on Linux a
 container of systemd-nspawn, `/var/lib/machines/<distro>`
 (`tasks/runners.py`): the runner changes the machine it is installed on,
 and the developer's is left alone. What needs an administrator, the
