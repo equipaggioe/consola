@@ -286,6 +286,7 @@ def test_the_machine_keys_follow_the_chosen_machines(
         "LINUX_RUNNER_USER",
         "LINUX_RUNNER_KEY",
         "LINUX_RUNNER_JOBS",
+        "LINUX_RUNNER_MEMORY",
     }
     panel._options["linux"]["wsl"].setChecked(True)
     panel._options["windows"]["windows_ssh"].setChecked(True)
@@ -295,11 +296,13 @@ def test_the_machine_keys_follow_the_chosen_machines(
         "WSL_RUNNER_DISTRO",
         "WSL_RUNNER_DIR",
         "WSL_RUNNER_JOBS",
+        "WSL_RUNNER_MEMORY",
         "WINDOWS_RUNNER_HOST",
         "WINDOWS_RUNNER_PORT",
         "WINDOWS_RUNNER_USER",
         "WINDOWS_RUNNER_KEY",
         "WINDOWS_RUNNER_JOBS",
+        "WINDOWS_RUNNER_MEMORY",
     }
     machine.filter_for(None)
     assert shown() == set(machine.rows)

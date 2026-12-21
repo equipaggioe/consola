@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 
-from app.services import canone, own_runners, settings
+from app.services import canone, memory, own_runners, settings, wsl_config
 from app.services.context import TaskContext
 from app.services.envfile import Config
 from app.services.errors import MissingConfig, TaskError
@@ -436,11 +436,13 @@ def _programs(
 def test_the_runners_of_linux_go_to_their_machine(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Each Linux machine with its own data and jobs at a time."""
+    """Each Linux machine with its data, jobs at a time and memory."""
     machine = {
         "WSL_RUNNER_DISTRO": "Runner",
         "WSL_RUNNER_JOBS": "2",
+        "WSL_RUNNER_MEMORY": "50 %",
         "LINUX_RUNNER_JOBS": "3",
+        "LINUX_RUNNER_MEMORY": "4 GB",
         "LINUX_RUNNER_HOST": "vps",
         "LINUX_RUNNER_KEY": "llave",
     }
@@ -448,9 +450,54 @@ def test_the_runners_of_linux_go_to_their_machine(
     runners._install(ctx, "wsl", "dueno", ["a", "b"], prepare=True)
     runners._install(ctx, "ssh", "dueno", ["a"], prepare=True)
     assert called == [
-        ("Runner", ["install", "dueno", "a", "b", "--prepare", "--jobs", "2"]),
-        ("root@vps:22 llave", ["install", "dueno", "a", "--prepare", "--jobs", "3"]),
+        ("Runner", ["install", "dueno", "a", "b", "--prepare", "--jobs", "2", "--memory", "50%"]),
+        (
+            "root@vps:22 llave",
+            ["install", "dueno", "a", "--prepare", "--jobs", "3", "--memory", "4G"],
+        ),
     ]
+
+
+def test_the_memory_of_the_jobs_is_a_size_or_a_percentage(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """90 % if empty; anything else stops before the machine."""
+    ctx, called = _programs(monkeypatch, {"WINDOWS_PC_RUNNER_MEMORY": "6gb"})
+    runners._install(ctx, "windows", "dueno", [], prepare=True)
+    runners._install(ctx, "wsl", "dueno", [], prepare=True)
+    assert called == [
+        ("windows", ["prepare", "-Jobs", "1", "-Memory", "6G"]),
+        ("runner", ["prepare", "--jobs", "1", "--memory", "90%"]),
+    ]
+    ctx, called = _programs(monkeypatch, {"LINUX_RUNNER_MEMORY": "mucha"})
+    with pytest.raises(TaskError, match="no es un tope de memoria"):
+        runners._memory(ctx, "ssh")
+    for wrong in ("0G", "150%", "4X"):
+        with pytest.raises(ValueError, match="no es un tope"):
+            memory.normalize(wrong)
+    assert memory.to_bytes("1.5G", 0) == 1536 * 2**20
+    assert memory.to_bytes("25%", 8 * 2**30) == 2 * 2**30
+
+
+def test_jobs_of_this_pc_above_wsl_are_warned(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """WSL's cap holds first: one of the jobs above it is said."""
+    monkeypatch.setattr(runners.HOST, "system", "Windows")
+    monkeypatch.setattr(memory, "total_ram", lambda: 16 * 2**30)
+    config = tmp_path / ".wslconfig"
+    monkeypatch.setattr(wsl_config, "path", lambda: config)
+    ctx = TaskContext("x", config=Config({}))
+    warned: list[str] = []
+    monkeypatch.setattr(ctx, "warn", warned.append)
+    runners._over_wsl(ctx, "6G")
+    runners._over_wsl(ctx, "50%")
+    assert warned == []
+    config.write_text("[wsl2]\nmemory=4GB\n", encoding="utf-8")
+    runners._over_wsl(ctx, "6G")
+    assert len(warned) == 1
+    assert "6.0 GB" in warned[0]
+    assert "4.0 GB" in warned[0]
 
 
 def test_the_runners_of_linux_need_their_machine_and_one_job(
@@ -464,7 +511,9 @@ def test_the_runners_of_linux_need_their_machine_and_one_job(
     with pytest.raises(MissingConfig):
         runners._install(ctx, "ssh", "dueno", ["a"], prepare=True)
     runners._install(ctx, "wsl", "dueno", ["a"], prepare=True)
-    assert called == [("runner", ["install", "dueno", "a", "--prepare", "--jobs", "1"])]
+    assert called == [
+        ("runner", ["install", "dueno", "a", "--prepare", "--jobs", "1", "--memory", "90%"])
+    ]
     ctx, _ = _programs(monkeypatch, {"WSL_RUNNER_DISTRO": "Runner", "WSL_RUNNER_JOBS": "0"})
     with pytest.raises(TaskError, match="al menos un job"):
         runners._install(ctx, "wsl", "dueno", ["a"], prepare=True)
@@ -488,8 +537,8 @@ def test_a_machine_with_no_repo_is_only_prepared(monkeypatch: pytest.MonkeyPatch
     runners._install(ctx, "wsl", "dueno", [], prepare=True)
     runners._install(ctx, "windows", "dueno", [], prepare=True)
     assert called == [
-        ("runner", ["prepare", "--jobs", "2"]),
-        ("windows", ["prepare", "-Jobs", "1"]),
+        ("runner", ["prepare", "--jobs", "2", "--memory", "90%"]),
+        ("windows", ["prepare", "-Jobs", "1", "-Memory", "90%"]),
     ]
 
 
@@ -497,7 +546,7 @@ def test_each_windows_pc_runs_its_jobs_at_a_time(monkeypatch: pytest.MonkeyPatch
     """This PC and the one by SSH, each with its key; 1 if empty."""
     ctx, called = _programs(monkeypatch, {"WINDOWS_PC_RUNNER_JOBS": "2"})
     runners._install(ctx, "windows", "dueno", [], prepare=True)
-    assert called == [("windows", ["prepare", "-Jobs", "2"])]
+    assert called == [("windows", ["prepare", "-Jobs", "2", "-Memory", "90%"])]
     by_ssh = TaskContext("x", config=Config({"WINDOWS_RUNNER_JOBS": "3"}))
     assert runners._jobs(by_ssh, "windows_ssh") == 3
     assert runners._jobs(TaskContext("x", config=Config({})), "windows_ssh") == 1
@@ -521,11 +570,22 @@ def test_the_runners_of_windows_take_the_mode_of_the_pc(
         (
             "windows",
             ["install", "-Owner", "dueno", "-Repositories", "a,b"]
-            + ["-Prepare", "-Jobs", "1", "-Manual"],
+            + ["-Prepare", "-Jobs", "1", "-Memory", "90%", "-Manual"],
         ),
         (
             "windows",
-            ["install", "-Owner", "dueno", "-Repositories", "a", "-Prepare", "-Jobs", "1"],
+            [
+                "install",
+                "-Owner",
+                "dueno",
+                "-Repositories",
+                "a",
+                "-Prepare",
+                "-Jobs",
+                "1",
+                "-Memory",
+                "90%",
+            ],
         ),
     ]
 
@@ -588,7 +648,7 @@ def test_the_runners_of_windows_by_ssh_run_runner_ps1_there(
     assert done == [
         "upload runner.ps1 consola-runner.ps1",
         "powershell -NoProfile -ExecutionPolicy Bypass -File consola-runner.ps1 install "
-        "-Owner dueno -Repositories repo -Prepare -Jobs 1",
+        "-Owner dueno -Repositories repo -Prepare -Jobs 1 -Memory 90%",
         "del consola-runner.ps1",
     ]
     assert stdin == ["token\n", None]
@@ -661,8 +721,8 @@ def test_a_machine_takes_the_private_repos_whose_jobs_ask_for_it(
     _account(monkeypatch, ctx, NAMES)
     runners.runner_machines(ctx, linux="wsl", windows="windows")
     assert called == [
-        ("runner", ["install", "dueno", "a", "--prepare", "--jobs", "1"]),
-        ("windows", ["prepare", "-Jobs", "1"]),
+        ("runner", ["install", "dueno", "a", "--prepare", "--jobs", "1", "--memory", "90%"]),
+        ("windows", ["prepare", "-Jobs", "1", "-Memory", "90%"]),
     ]
     assert saved == {"linux": "wsl", "windows": "windows"}
     # Chosen again, it is not touched; with «Preparar de nuevo», it
@@ -676,8 +736,8 @@ def test_a_machine_takes_the_private_repos_whose_jobs_ask_for_it(
     _account(monkeypatch, ctx, NAMES)
     runners.runner_machines(ctx, linux="wsl", windows="windows", again=True)
     assert called == [
-        ("runner", ["install", "dueno", "a", "--prepare", "--jobs", "1"]),
-        ("windows", ["prepare", "-Jobs", "1"]),
+        ("runner", ["install", "dueno", "a", "--prepare", "--jobs", "1", "--memory", "90%"]),
+        ("windows", ["prepare", "-Jobs", "1", "-Memory", "90%"]),
     ]
     assert saved == {"linux": "wsl", "windows": "windows"}
 
@@ -693,7 +753,7 @@ def test_only_the_system_that_changes_is_touched(monkeypatch: pytest.MonkeyPatch
     said: list[str] = []
     monkeypatch.setattr(ctx, "info", said.append)
     runners.runner_machines(ctx, linux="wsl", windows="windows")
-    assert called == [("windows", ["prepare", "-Jobs", "1"])]
+    assert called == [("windows", ["prepare", "-Jobs", "1", "-Memory", "90%"])]
     assert said[0] == "Linux. Sigue en Linux en esta PC: no se toca."
     called.clear()
     created: list[str] = []
@@ -703,7 +763,7 @@ def test_only_the_system_that_changes_is_touched(monkeypatch: pytest.MonkeyPatch
     )
     runners.runner_machines(ctx, linux="wsl", windows="windows")
     assert created == ["runner"]
-    assert called == [("runner", ["prepare", "--jobs", "1"])]
+    assert called == [("runner", ["prepare", "--jobs", "1", "--memory", "90%"])]
 
 
 def test_a_machine_registers_only_what_github_lacks_with_its_name(
@@ -718,11 +778,13 @@ def test_a_machine_registers_only_what_github_lacks_with_its_name(
     ctx, called = _programs(monkeypatch, LINUX_MACHINES)
     _account(monkeypatch, ctx, NAMES, "a")
     runners.runner_machines(ctx, linux="wsl", again=True)
-    assert called == [("runner", ["prepare", "--jobs", "1"])]
+    assert called == [("runner", ["prepare", "--jobs", "1", "--memory", "90%"])]
     called.clear()
     _account(monkeypatch, ctx, NAMES)
     runners.runner_machines(ctx, linux="wsl", again=True)
-    assert called == [("runner", ["install", "dueno", "a", "--prepare", "--jobs", "1"])]
+    assert called == [
+        ("runner", ["install", "dueno", "a", "--prepare", "--jobs", "1", "--memory", "90%"])
+    ]
 
 
 def test_moving_registers_on_the_new_machine_before_leaving_the_old(
@@ -734,7 +796,7 @@ def test_moving_registers_on_the_new_machine_before_leaving_the_old(
     ran = _account(monkeypatch, ctx, NAMES, "a", "b")
     runners.runner_machines(ctx, linux="wsl")
     assert called == [
-        ("runner", ["install", "dueno", "a", "--prepare", "--jobs", "1"]),
+        ("runner", ["install", "dueno", "a", "--prepare", "--jobs", "1", "--memory", "90%"]),
         ("root@vps:22 llave", ["remove", "dueno", "a", "b", "--uninstall"]),
     ]
     assert saved["linux"] == "wsl"
@@ -797,7 +859,9 @@ def test_the_waiting_jobs_come_back_with_a_machine(monkeypatch: pytest.MonkeyPat
         ["gh", "variable", "set", "RUNNER_SERVER", "--repo", "dueno/c"]
         + ["--body", '["self-hosted", "linux"]'],
     ]
-    assert called == [("runner", ["install", "dueno", "a", "c", "--prepare", "--jobs", "1"])]
+    assert called == [
+        ("runner", ["install", "dueno", "a", "c", "--prepare", "--jobs", "1", "--memory", "90%"])
+    ]
     assert saved["linux"] == "wsl"
     assert runners.own_runners.wished("b") == set()
     assert runners.own_runners.wished("c") == {"RUNNER_DESKTOP_WINDOWS"}
@@ -911,7 +975,9 @@ def test_a_machine_that_does_not_answer_is_left_on_github(
     _account(monkeypatch, ctx, {"wsl": "pc-linux"}, "a", "b")
     ran = _unreachable(monkeypatch, ctx, called)
     runners.runner_machines(ctx, linux="wsl")
-    assert called == [("runner", ["install", "dueno", "a", "--prepare", "--jobs", "1"])]
+    assert called == [
+        ("runner", ["install", "dueno", "a", "--prepare", "--jobs", "1", "--memory", "90%"])
+    ]
     assert ran == [
         ["gh", "api", "-X", "DELETE", "repos/dueno/a/actions/runners/7"],
         ["gh", "api", "-X", "DELETE", "repos/dueno/b/actions/runners/7"],

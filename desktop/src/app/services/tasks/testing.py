@@ -22,7 +22,7 @@ from app.services.elevation import as_admin, as_root
 from app.services.errors import TaskError
 from app.services.host import HOST
 from app.services.registry import registry
-from app.services.tasks.runners import boot, create_machine, drop_machine
+from app.services.tasks.runners import boot, busy, create_machine, drop_machine
 
 # The copy for restoring, in «Carpeta de la copia de pruebas».
 COPY = "clean.tar.gz"
@@ -216,7 +216,7 @@ def _compact(ctx: TaskContext, distro: str, vhd: Path) -> None:
             )
         )
     runners = ctx.config.get("WSL_RUNNER_DISTRO")
-    if runners and own_runners.exists(runners) and _busy(ctx, runners):
+    if runners and own_runners.exists(runners) and busy(ctx, runners):
         raise TaskError(
             QCoreApplication.translate(
                 "testing",
@@ -243,18 +243,6 @@ def _compact(ctx: TaskContext, distro: str, vhd: Path) -> None:
             _gb(before), _gb(vhd.stat().st_size)
         )
     )
-
-
-def _busy(ctx: TaskContext, distro: str) -> bool:
-    """Return whether a runner of the distro is running a job.
-
-    The pattern does not match itself: `sh -c` carries it in its own
-    command line, and plain `Runner.Worker` found `sh` every time.
-    """
-    found = ctx.capture(
-        _wsl(distro, "sh", "-c", "pgrep -f '[R]unner\\.Worker' || true"), timeout=60.0
-    )
-    return bool(found.strip())
 
 
 def _gb(size: int) -> str:

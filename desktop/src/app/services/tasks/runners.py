@@ -31,7 +31,7 @@ from typing import Any
 
 from PySide6.QtCore import QCoreApplication
 
-from app.services import canone, own_runners, process, ssh
+from app.services import canone, memory, own_runners, process, ssh, wsl_config
 from app.services.context import TaskContext
 from app.services.elevation import as_admin, as_root
 from app.services.envfile import Config
@@ -164,6 +164,18 @@ def _in_wsl(ctx: TaskContext, distro: str, arguments: list[str], tokens: str) ->
         ctx.run(_wsl(distro, "rm", "-f", REMOTE), check=False, echo=False)
     # The disks of Windows stay unmounted from the next start on.
     ctx.run(["wsl.exe", "--terminate", distro])
+
+
+def busy(ctx: TaskContext, distro: str) -> bool:
+    """Return whether a runner of the distro is running a job.
+
+    The pattern does not match itself: `sh -c` carries it in its own
+    command line, and plain `Runner.Worker` found `sh` every time.
+    """
+    found = ctx.capture(
+        _wsl(distro, "sh", "-c", "pgrep -f '[R]unner\\.Worker' || true"), timeout=60.0
+    )
+    return bool(found.strip())
 
 
 # --- in a container of this Linux ---
@@ -560,6 +572,48 @@ def _jobs(ctx: TaskContext, machine: str) -> int:
     return int(raw)
 
 
+_MEMORY = {
+    "wsl": "WSL_RUNNER_MEMORY",
+    "ssh": "LINUX_RUNNER_MEMORY",
+    "windows": "WINDOWS_PC_RUNNER_MEMORY",
+    "windows_ssh": "WINDOWS_RUNNER_MEMORY",
+}
+# runner.md of canone, «Memoria»: what the programs take if not given.
+MEMORY = "90%"
+
+
+def _memory(ctx: TaskContext, machine: str) -> str:
+    """Return the memory the jobs of the machine take at most, together.
+
+    As canone takes it: `4G`, `50%` (`services/memory.py`).
+    """
+    try:
+        return memory.normalize(ctx.config.get(_MEMORY[machine]) or MEMORY)
+    except ValueError as exc:
+        raise TaskError(str(exc)) from exc
+
+
+def _over_wsl(ctx: TaskContext, cap: str) -> None:
+    """Warn if the jobs of «Linux en esta PC» may take more than WSL.
+
+    WSL's cap holds first, so the jobs' would never be reached. A
+    percentage is of WSL's, and never passes it.
+    """
+    if HOST.system != "Windows" or cap.endswith("%"):
+        return
+    target = wsl_config.path()
+    text = target.read_text(encoding="utf-8") if target.is_file() else ""
+    whole = wsl_config.limit(text)
+    if memory.to_bytes(cap, whole) > whole:
+        ctx.warn(
+            QCoreApplication.translate(
+                "runners",
+                "Los jobs de esta PC pueden tomar {0} GB, pero WSL tiene {1} GB: el tope que "
+                "manda es el de WSL, «Memoria de WSL».",
+            ).format(memory.gb(memory.to_bytes(cap, whole)), memory.gb(whole))
+        )
+
+
 def _install(
     ctx: TaskContext, machine: str, login: str, repositories: list[str], prepare: bool
 ) -> None:
@@ -583,6 +637,7 @@ def _install(
         )
         if prepare:
             windows += (["-Prepare"] if repositories else []) + ["-Jobs", str(_jobs(ctx, machine))]
+            windows += ["-Memory", _memory(ctx, machine)]
         if machine == "windows_ssh":
             _windows_by_ssh(ctx, windows, tokens)
         elif repositories and own_runners.mode(own_runners.WINDOWS) != "always":
@@ -592,7 +647,11 @@ def _install(
     else:
         linux = ["install", login, *repositories] if repositories else ["prepare"]
         if prepare:
+            cap = _memory(ctx, machine)
             linux += (["--prepare"] if repositories else []) + ["--jobs", str(_jobs(ctx, machine))]
+            linux += ["--memory", cap]
+            if machine == "wsl":
+                _over_wsl(ctx, cap)
         _on_linux(ctx, machine, linux, tokens)
     if not repositories:
         return
@@ -968,6 +1027,58 @@ def runners_power(ctx: TaskContext, windows: str = "", wsl: str = "") -> None:
             _wsl_power(ctx, distro, wsl)
         own_runners.save_mode(own_runners.WSL, wsl)
         _power_said(ctx, "Linux", wsl, present)
+
+
+def wsl_memory(ctx: TaskContext, restart: bool = False) -> None:
+    """Write «Memoria de WSL» in `.wslconfig`, and restart WSL if asked.
+
+    `services/wsl_config.py`: with `autoMemoryReclaim=dropCache`. WSL
+    reads it on its next start; `restart` shuts it down now, which stops
+    every distro, and starts the runners again as their mode asks. It
+    stops first if the runner of «Distro de esta PC» is running a job.
+    """
+    if HOST.system != "Windows":
+        raise TaskError(QCoreApplication.translate("runners", "WSL es solo de Windows."))
+    cap = ctx.config.get("WSL_MEMORY")
+    target = wsl_config.path()
+    before = target.read_text(encoding="utf-8") if target.is_file() else ""
+    try:
+        after = wsl_config.settled(before, cap)
+    except ValueError as exc:
+        raise TaskError(str(exc)) from exc
+    whole = memory.gb(wsl_config.limit(after))
+    if after == before:
+        ctx.info(QCoreApplication.translate("runners", "{0} ya decía eso.").format(target))
+    else:
+        target.write_text(after, encoding="utf-8")
+        ctx.ok(
+            QCoreApplication.translate(
+                "runners", "{0}: WSL toma a lo sumo {1} GB y devuelve la caché a Windows."
+            ).format(target, whole)
+        )
+    if not restart:
+        ctx.info(
+            QCoreApplication.translate(
+                "runners",
+                "WSL lo lee al arrancar: cuando se apaguen todas sus distros, o con «Reiniciar "
+                "WSL».",
+            )
+        )
+        return
+    runners = ctx.config.get("WSL_RUNNER_DISTRO")
+    present = bool(runners) and own_runners.exists(runners)
+    if present and busy(ctx, runners):
+        raise TaskError(
+            QCoreApplication.translate(
+                "runners",
+                "La distro {0} está corriendo un job de un runner: reinicia cuando termine.",
+            ).format(runners)
+        )
+    ctx.info(QCoreApplication.translate("runners", "Se apaga WSL, con todas sus distros."))
+    ctx.run(["wsl.exe", "--shutdown"], env=WSL_ENV)
+    if present:
+        own_runners.start_now(runners)
+    ctx.ok(QCoreApplication.translate("runners", "WSL toma ahora a lo sumo {0} GB.").format(whole))
 
 
 def _wsl_power(ctx: TaskContext, distro: str, wanted: str) -> None:
@@ -1480,5 +1591,7 @@ def bind_all() -> None:
     registry.bind("runner_machines", runner_machines)
     registry.bind("runner_jobs", runner_jobs)
     registry.bind("runners_power", runners_power)
+    if HOST.system == "Windows":
+        registry.bind("wsl_memory", wsl_memory)
     registry.bind("runners_status", runners_status)
     registry.bind("cancel_queued", cancel_queued)

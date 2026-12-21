@@ -737,6 +737,16 @@ SETTINGS: tuple[Setting, ...] = (
         scope="machine",
         machine="ssh",
     ),
+    # What the jobs of a machine take at most, together: `4G` or `50%`
+    # (`runner.py --memory`, `runner.ps1 -Memory`).
+    Setting(
+        "LINUX_RUNNER_MEMORY",
+        QT_TRANSLATE_NOOP("settings", "Runner de Linux"),
+        QT_TRANSLATE_NOOP("settings", "Memoria de los jobs por SSH"),
+        default="90%",
+        scope="machine",
+        machine="ssh",
+    ),
     # «Linux en esta PC»: a distro of WSL on Windows, a container of
     # systemd-nspawn on Linux (`tasks/runners.py`).
     Setting(
@@ -765,6 +775,25 @@ SETTINGS: tuple[Setting, ...] = (
         default="1",
         scope="machine",
         machine="wsl",
+    ),
+    # A percentage is of what WSL takes, «Memoria de WSL».
+    Setting(
+        "WSL_RUNNER_MEMORY",
+        QT_TRANSLATE_NOOP("settings", "Runner de Linux"),
+        QT_TRANSLATE_NOOP("settings", "Memoria de los jobs en esta PC"),
+        default="90%",
+        scope="machine",
+        machine="wsl",
+    ),
+    # The `memory` of `.wslconfig`, for every distro (`wsl_config.py`).
+    # Empty, WSL takes half of the RAM.
+    Setting(
+        "WSL_MEMORY",
+        QT_TRANSLATE_NOOP("settings", "WSL"),
+        QT_TRANSLATE_NOOP("settings", "Memoria de WSL"),
+        default_hint=QT_TRANSLATE_NOOP("settings", "la mitad de la RAM"),
+        scope="machine",
+        used_by=("wsl_memory",),
     ),
     # A Windows PC with OpenSSH, entered with an administrator account.
     Setting(
@@ -809,10 +838,26 @@ SETTINGS: tuple[Setting, ...] = (
         machine="windows_ssh",
     ),
     Setting(
+        "WINDOWS_RUNNER_MEMORY",
+        QT_TRANSLATE_NOOP("settings", "Runner de Windows"),
+        QT_TRANSLATE_NOOP("settings", "Memoria de los jobs por SSH"),
+        default="90%",
+        scope="machine",
+        machine="windows_ssh",
+    ),
+    Setting(
         "WINDOWS_PC_RUNNER_JOBS",
         QT_TRANSLATE_NOOP("settings", "Runner de Windows"),
         QT_TRANSLATE_NOOP("settings", "Jobs a la vez en esta PC"),
         default="1",
+        scope="machine",
+        machine="windows",
+    ),
+    Setting(
+        "WINDOWS_PC_RUNNER_MEMORY",
+        QT_TRANSLATE_NOOP("settings", "Runner de Windows"),
+        QT_TRANSLATE_NOOP("settings", "Memoria de los jobs en esta PC"),
+        default="90%",
         scope="machine",
         machine="windows",
     ),

@@ -2561,13 +2561,19 @@ def load_catalog() -> None:
         "windows_ssh": {"WINDOWS_RUNNER_HOST", "WINDOWS_RUNNER_USER", "WINDOWS_RUNNER_KEY"},
     }
     # What each machine reads without requiring it: they have a default.
-    # The jobs at a time (`runner.py --jobs`), and where choosing «Linux
-    # en esta PC» creates its distro.
+    # The jobs at a time (`runner.py --jobs`), their memory
+    # (`--memory`), and where choosing «Linux en esta PC» creates its
+    # distro.
     reads = {
-        "ssh": {"LINUX_RUNNER_PORT", "LINUX_RUNNER_USER", "LINUX_RUNNER_JOBS"},
-        "wsl": {"WSL_RUNNER_JOBS", "WSL_RUNNER_DIR"},
-        "windows": {"WINDOWS_PC_RUNNER_JOBS"},
-        "windows_ssh": {"WINDOWS_RUNNER_PORT", "WINDOWS_RUNNER_JOBS"},
+        "ssh": {
+            "LINUX_RUNNER_PORT",
+            "LINUX_RUNNER_USER",
+            "LINUX_RUNNER_JOBS",
+            "LINUX_RUNNER_MEMORY",
+        },
+        "wsl": {"WSL_RUNNER_JOBS", "WSL_RUNNER_MEMORY", "WSL_RUNNER_DIR"},
+        "windows": {"WINDOWS_PC_RUNNER_JOBS", "WINDOWS_PC_RUNNER_MEMORY"},
+        "windows_ssh": {"WINDOWS_RUNNER_PORT", "WINDOWS_RUNNER_JOBS", "WINDOWS_RUNNER_MEMORY"},
     }
 
     def machine_axis(system: str, label: str, source: str) -> AxisDef:
@@ -2657,6 +2663,32 @@ def load_catalog() -> None:
             stub=True,
         )
     )
+    # The memory of WSL, for all its distros: `.wslconfig`
+    # (`services/wsl_config.py`). Only on Windows.
+    if HOST.system == "Windows":
+        registry.register(
+            Capability(
+                id="wsl_memory",
+                tools=("wsl",),
+                name=QT_TRANSLATE_NOOP("catalog", "Memoria de WSL"),
+                group=QT_TRANSLATE_NOOP("catalog", "Runners"),
+                kind="once",
+                icon="🧠",
+                scope="machine",
+                description=QT_TRANSLATE_NOOP(
+                    "catalog",
+                    "Lo que WSL toma a lo sumo de la RAM, para todas sus distros, y que devuelva "
+                    "a Windows la caché cuando no hace nada. WSL lo lee al arrancar.",
+                ),
+                axes=[
+                    _box(
+                        "restart",
+                        QT_TRANSLATE_NOOP("catalog", "Reiniciar WSL (apaga todas sus distros)"),
+                    )
+                ],
+                stub=True,
+            )
+        )
     # The machine of each system, for every repo: only in the brand's
     # tab. Each system marked in the machine it has; changing it moves
     # the runners, and unchecking it takes them off and passes their

@@ -134,3 +134,4 @@ La serie se escribió de una vez, al reconstruir la documentación desde el cód
 | [0124](0124-la-barra-dice-en-dolares-lo-que-queda-de-actions.md) | La barra dice en dólares lo que queda de Actions |
 | [0125](0125-el-avance-de-un-job-sale-de-sus-corridas-anteriores-en-el-mismo-runner.md) | El avance de un job sale de sus corridas anteriores en el mismo runner |
 | [0126](0126-un-runner-desconectado-se-le-pregunta-a-su-maquina.md) | A un runner desconectado se le pregunta a su máquina |
+| [0127](0127-la-memoria-de-los-jobs-y-la-de-wsl-se-eligen-en-consola.md) | La memoria de los jobs y la de WSL se eligen en Consola |
