@@ -10,16 +10,16 @@ only the step it is on: a job on GitHub and on the VPS take two or
 three times apart, and mixing them would say nothing.
 
 The jobs of a run that ended do not change: they are kept for the
-session, by run. What runs now is asked each time.
+session, by run. What runs now is asked each time, after each answer of
+the runners (`runner_status`), and costs no quota when nothing changed
+(`api/github.py`).
 """
 
 from __future__ import annotations
 
-import json
 import math
 import statistics
 import threading
-from collections.abc import Callable
 from dataclasses import dataclass, replace
 from datetime import datetime
 from pathlib import Path
@@ -27,20 +27,16 @@ from typing import Any, override
 
 from PySide6.QtCore import QThread, Signal
 
-from app.services import canone, process
+from app.api import github as api
+from app.services import canone, runner_status
 from app.services.errors import TaskError
 
 # How many of the workflow's last successful runs make the history.
 HISTORY_RUNS = 10
 
-# How often the bar asks again while a job runs, in ms.
-POLL_MS = 15_000
-
 # What GitHub names its own runners: «GitHub Actions 1000002074».
 _GITHUB_RUNNER = "GitHub Actions"
 GITHUB = "GitHub"
-
-Ask = Callable[..., Any]
 
 
 @dataclass(frozen=True)
@@ -138,35 +134,25 @@ _ENDED: dict[tuple[str, int], list[dict[str, Any]]] = {}
 _LOCK = threading.Lock()
 
 
-def _jobs(ask: Ask, repo: str, run: int) -> list[dict[str, Any]]:
-    return list(ask("api", f"repos/{repo}/actions/runs/{run}/jobs?per_page=100", "--jq", ".jobs"))
-
-
-def _ended_jobs(ask: Ask, repo: str, run: int) -> list[dict[str, Any]]:
+def _ended_jobs(key: str, repo: str, run: int) -> list[dict[str, Any]]:
     with _LOCK:
         if (repo, run) in _ENDED:
             return _ENDED[(repo, run)]
-    jobs = _jobs(ask, repo, run)
+    jobs = api.jobs(key, repo, run)
     with _LOCK:
         _ENDED[(repo, run)] = jobs
     return jobs
 
 
-def history(ask: Ask, repo: str, workflow: int, name: str, runner: str) -> list[dict[str, Any]]:
+def history(key: str, repo: str, workflow: int, name: str, runner: str) -> list[dict[str, Any]]:
     """Return the job `name` on `runner` in the workflow's last runs.
 
     Only the successful ones: a job that failed halfway says nothing of
     how long it takes.
     """
-    runs = ask(
-        "api",
-        f"repos/{repo}/actions/workflows/{workflow}/runs?status=success&per_page={HISTORY_RUNS}",
-        "--jq",
-        "[.workflow_runs[].id]",
-    )
     found = []
-    for run in runs:
-        for job in _ended_jobs(ask, repo, int(run)):
+    for run in api.successful(key, repo, workflow, HISTORY_RUNS):
+        for job in _ended_jobs(key, repo, run):
             if (
                 job.get("name") == name
                 and runner_of(job) == runner
@@ -204,30 +190,20 @@ def label(api_name: str, names: dict[str, str]) -> str:
 
 
 def read(root: Path) -> list[JobProgress]:
-    """Return the repo's jobs in progress; `TaskError` if `gh` fails."""
+    """Return the repo's jobs in progress; `OSError` if GitHub fails."""
     # circular: tasks imports the registry
-    from app.services.tasks.vps_release import _gh, _repo
+    from app.services.tasks.vps_release import _repo
 
     repo, _ = _repo(root)
-    gh = _gh()
-
-    def ask(*args: str) -> Any:
-        return json.loads(process.capture([*gh, *args], timeout=30.0) or "[]")
-
+    key = runner_status.token()
     names = job_names(root)
-    runs = ask(
-        "run", "list", "--repo", repo, "--status", "in_progress",
-        "--json", "databaseId,workflowDatabaseId",
-    )  # fmt: skip
     found = []
     now = datetime.now().astimezone()
-    for run in runs:
-        for job in _jobs(ask, repo, int(run["databaseId"])):
+    for run in api.running(key, repo):
+        for job in api.jobs(key, repo, run.id):
             if job.get("status") != "in_progress":
                 continue
-            past = history(
-                ask, repo, int(run["workflowDatabaseId"]), str(job["name"]), runner_of(job)
-            )
+            past = history(key, repo, run.workflow_id, str(job["name"]), runner_of(job))
             progress = estimate(job, past, now)
             found.append(replace(progress, name=label(progress.name, names)))
     return found

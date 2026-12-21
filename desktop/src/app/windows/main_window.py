@@ -688,7 +688,7 @@ class MainWindow(QMainWindow):
         self._refresh_readiness()
         self._apply_palette(palettes.get(project.theme))
         self._refresh_protection(workspace)
-        self.status_bar.set_vps(Config.for_project(project.path))
+        self.status_bar.set_vps(Config.for_project(project.path), root=Path(project.path))
         self.status_bar.set_runners(Path(project.path))
         workspace.reload_active()
         self.setWindowTitle(
@@ -844,4 +844,6 @@ class MainWindow(QMainWindow):
         self._refresh_readiness()
         project = self.project_tabs.active_project
         if project is not None:
-            self.status_bar.set_vps(Config.for_project(project.path), ask=False)
+            self.status_bar.set_vps(
+                Config.for_project(project.path), ask=False, root=Path(project.path)
+            )

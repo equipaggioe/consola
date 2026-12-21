@@ -12,6 +12,7 @@ from pytestqt.qtbot import QtBot
 from app.services import job_progress, runner_status
 from app.services.errors import TaskError
 from app.services.palettes import NEUTRAL
+from app.widgets import workspace_status_bar
 from app.widgets.workspace_status_bar import WorkspaceStatusBar, progress_button
 
 START = datetime(2026, 12, 18, 10, 0, tzinfo=UTC)
@@ -147,7 +148,6 @@ def test_with_no_job_running_the_bar_says_so(
 
     idle = QCoreApplication.translate("WorkspaceStatusBar", "Sin jobs")
     qtbot.waitUntil(lambda: idle in texts(), timeout=10000)
-    assert not bar._progress_timer.isActive()
     bar.shutdown()
 
 
@@ -176,4 +176,43 @@ def test_a_progress_that_fails_says_why(
     found = button()
     assert found is not None
     assert found.toolTip().startswith("gh: HTTP 502")
+    bar.shutdown()
+
+
+def test_github_is_asked_again_only_with_the_window_in_use(
+    qtbot: QtBot, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Not behind another window; in use, the answer stays meanwhile."""
+    asked: list[Path] = []
+
+    def read_runners(root: Path) -> runner_status.RepoRunners:
+        asked.append(root)
+        return runner_status.RepoRunners([], 0, None, "")
+
+    def read_jobs(_root: Path) -> list[job_progress.JobProgress]:
+        return []
+
+    monkeypatch.setattr(runner_status, "read", read_runners)
+    monkeypatch.setattr(job_progress, "read", read_jobs)
+    bar = WorkspaceStatusBar(NEUTRAL)
+    qtbot.addWidget(bar)
+    bar._runners_root = tmp_path
+    active = [False]
+    monkeypatch.setattr(workspace_status_bar, "_active", lambda: active[0])
+
+    bar.poll_github()
+    assert asked == []
+
+    active[0] = True
+    bar.poll_github()
+    qtbot.waitUntil(lambda: bar._progress_state == "live", timeout=10000)
+    assert asked == [tmp_path]
+
+    def texts() -> list[str]:
+        return [b.accessibleName() for b in bar.runners_box.findChildren(QPushButton)]
+
+    asking = QCoreApplication.translate("WorkspaceStatusBar", "Consultando runners")
+    bar.poll_github()
+    assert asking not in texts()
+    qtbot.waitUntil(lambda: len(asked) == 2, timeout=10000)
     bar.shutdown()

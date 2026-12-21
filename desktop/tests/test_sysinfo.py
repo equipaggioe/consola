@@ -12,11 +12,17 @@ import pytest
 from PySide6.QtCore import QCoreApplication, QLocale, QSettings, Qt, QTimer
 from pytestqt.qtbot import QtBot
 
-from app.services import ssh, sysinfo
+from app.services import ssh, sysinfo, vps_ports
 from app.services.envfile import Config
 from app.services.palettes import NEUTRAL
 from app.services.ssh import Remote
-from app.widgets.workspace_status_bar import WorkspaceStatusBar, amounts, disk_tip, ram_tip
+from app.widgets.workspace_status_bar import (
+    WorkspaceStatusBar,
+    amounts,
+    disk_tip,
+    ports_text,
+    ram_tip,
+)
 
 REMOTE = Remote("203.0.113.7", "admin", Path("/home/u/.ssh/vps"), 2222)
 
@@ -257,7 +263,9 @@ def test_the_bar_asks_on_entering_and_on_clicking_only(
     bar.set_vps(CONFIG)
     qtbot.waitUntil(bar.ram_label.isVisible, timeout=10000)
     assert len(calls) == 1
-    assert not [t for t in bar.findChildren(QTimer) if t.isActive() and not t.isSingleShot()]
+    # GitHub is asked by itself (ADR-0134); the VPS is not
+    repeating = [t for t in bar.findChildren(QTimer) if t.isActive() and not t.isSingleShot()]
+    assert repeating == [bar._github_timer]
 
     bar.set_vps(CONFIG, ask=False)
     qtbot.wait(1200)
@@ -361,3 +369,189 @@ def test_this_machine_without_figures_says_so(
     qtbot.waitUntil(bar.vps_button.isVisible, timeout=10000)
     assert bar.vps_button.text() == _tr("Sin datos de este equipo")
     assert not bar.ram_label.isVisible()
+
+
+# What `ss -Htuln` printed in the Testing distro (iproute2 6.15) for
+# each way of binding, plus a VPS's usual services.
+SS = [
+    "tcp LISTEN 0      128                            0.0.0.0:22    0.0.0.0:*",
+    "tcp LISTEN 0      128                               [::]:22       [::]:*",
+    "tcp LISTEN 0      4096                                 *:443         *:*",
+    "udp UNCONN 0      0                                    *:443         *:*",
+    "tcp LISTEN 0      200                          127.0.0.1:5432  0.0.0.0:*",
+    "tcp LISTEN 0      511                              [::1]:6379     [::]:*",
+    "tcp LISTEN 0      128                        0.0.0.0%lo:18084  0.0.0.0:*",
+    "tcp LISTEN 0      128                 [::ffff:127.0.0.1]:18087       *:*",
+    "udp UNCONN 0      0                        127.0.0.53%lo:53    0.0.0.0:*",
+    "udp UNCONN 0      0                              0.0.0.0:68    0.0.0.0:*",
+    "tcp LISTEN 0      128                      0.0.0.0%eth0:8000   0.0.0.0:*",
+    "tcp LISTEN 0      128    [fe80::215:5dff:fe90:b6b5]%eth0:8000     [::]:*",
+]
+
+
+def test_ports_are_what_listens_off_the_loopback() -> None:
+    """Each port once; the loopback, by address or by `lo`, does not."""
+    found = sysinfo.parse_ports(SS)
+    assert found is not None
+    assert [str(p) for p in found] == ["22/tcp", "68/udp", "443/tcp", "443/udp", "8000/tcp"]
+    assert [p.dhcp for p in found] == [False, True, False, False, False]
+
+
+def test_without_ss_there_are_no_ports() -> None:
+    """No line of `ss` is no answer, not «nothing listens»."""
+    assert sysinfo.parse_ports([]) is None
+    output = "\n".join(["@consola-sample", *SAMPLE, "@consola-ports", "@consola-end"])
+    sample = sysinfo.read(output)
+    assert sample is not None
+    assert sample.ports is None
+    assert [d.name for d in sample.disks] == ["/", "/srv/data files"]
+
+
+def test_the_probe_asks_the_ports_in_the_same_ssh() -> None:
+    """One query: the ports go between their mark and the end."""
+    assert "ss -Htuln" in sysinfo.PROBE
+    output = "\n".join(["@consola-sample", *SAMPLE, "@consola-ports", *SS, "@consola-end"])
+    sample = sysinfo.read(output)
+    assert sample is not None
+    assert sample.ram is not None
+    assert sample.ports is not None
+    assert len(sample.ports) == 5
+
+
+def _server(root: Path, *fields_: str) -> None:
+    """Write a `Settings` that declares those fields."""
+    config = root / "server" / "src" / "app" / "config.py"
+    config.parent.mkdir(parents=True)
+    lines = "".join(f"    {name}: str\n" for name in fields_)
+    config.write_text(f"class Settings:\n{lines or '    pass\n'}", encoding="utf-8")
+
+
+def test_the_ports_used_follow_what_the_repo_deploys(tmp_path: Path) -> None:
+    """Always SSH and the web; TURN and mail by their `Settings`."""
+    plain = Config({"SERVER_DIR": "server"}, repo_name="demo")
+    assert [str(p) for p in vps_ports.used(tmp_path, plain)] == [
+        "22/tcp",
+        "80/tcp",
+        "443/tcp",
+        "443/udp",
+    ]
+    _server(tmp_path, "turn_secret", "mail_secret")
+    found = [str(p) for p in vps_ports.used(tmp_path, plain)]
+    assert found[4:] == ["3478/tcp", "3478/udp", "25/tcp"]
+
+
+# What equipaggio's VPS answered on 2026-12-21: `systemctl is-active
+# nftables`, then `/etc/nftables.conf` and its `/etc/nftables.d/`, cut.
+FIREWALL = [
+    "active",
+    "#!/usr/sbin/nft -f",
+    "\t\ttcp dport { 22, 80, 443 } accept",
+    "\t\t# The HTTP/3 of Caddy.",
+    "\t\tudp dport 443 accept",
+    "add rule inet filter input udp dport 51820 accept",
+    'add rule inet filter input iifname "central" tcp dport 19532 accept',
+    "add rule inet filter input ip6 saddr { 2001::/32 } "
+    "meta l4proto { tcp, udp } th dport 3478 drop",
+    "add rule inet filter input udp dport { 3478, 49152-65535 } accept",
+]
+
+
+def test_the_firewall_says_what_comes_in() -> None:
+    """Only the rules that accept: a port, a set or a range."""
+    firewall = vps_ports.parse_firewall(FIREWALL)
+    assert firewall is not None
+    assert firewall.active
+    assert [str(o) for o in firewall.openings] == [
+        "22/tcp",
+        "80/tcp",
+        "443/tcp",
+        "443/udp",
+        "51820/udp",
+        "19532/tcp",
+        "3478/udp",
+        "49152-65535/udp",
+    ]
+    assert vps_ports.parse_firewall([]) is None
+    stopped = vps_ports.parse_firewall(["inactive"])
+    assert stopped is not None
+    assert not stopped.active
+    assert not stopped.openings
+
+
+def test_the_report_says_closed_and_unused() -> None:
+    """The ports used are the firewall's; the rest listening, unused.
+
+    A range opens while it is used; the DHCP client is apart; an unused
+    port says whether the firewall stops it.
+    """
+    firewall = vps_ports.parse_firewall(FIREWALL)
+    tcp = [vps_ports.Port(n, "tcp") for n in (22, 443, 5355)]
+    udp = [vps_ports.Port(n, "udp") for n in (68, 443, 50000, 51820)]
+    found = vps_ports.report(tuple(sorted([*tcp, *udp])), firewall, vps_ports.BASE)
+    assert [(str(p), is_open) for p, is_open in found.uses] == [
+        ("22/tcp", True),
+        ("80/tcp", False),
+        ("443/tcp", True),
+        ("443/udp", True),
+        ("51820/udp", True),
+        ("19532/tcp", False),
+        ("3478/udp", False),
+    ]
+    assert [str(r) for r in found.ranges] == ["49152-65535/udp"]
+    assert [(str(p), blocked) for p, blocked in found.unused] == [("5355/tcp", True)]
+    assert [str(p) for p in found.system] == ["68/udp"]
+    assert found.guarded
+    assert not found.fine
+    assert ports_text(found) == _tr("Puertos: {0}/{1}").format(4, 7) + _tr(
+        " · {0} sin usar"
+    ).format(1)
+
+
+def test_with_no_firewall_the_repo_says_what_is_used() -> None:
+    """A VPS without canone's firewall: what the repo deploys, open."""
+    listening = (vps_ports.Port(22, "tcp"), vps_ports.Port(5355, "udp"))
+    found = vps_ports.report(listening, None, vps_ports.BASE)
+    assert [str(p) for p, _ in found.uses] == ["22/tcp", "80/tcp", "443/tcp", "443/udp"]
+    assert [(str(p), blocked) for p, blocked in found.unused] == [("5355/udp", False)]
+    assert not found.guarded
+    assert ports_text(found).endswith(_tr(" · sin firewall"))
+
+
+@pytest.mark.usefixtures("remote")
+def test_the_bar_shows_the_ports_before_the_ram(
+    bar: WorkspaceStatusBar, qtbot: QtBot, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Each port used, open or closed, and the rest open, in warning."""
+    answer = [
+        "@consola-sample",
+        *SAMPLE,
+        "@consola-ports",
+        *SS,
+        "@consola-firewall",
+        *FIREWALL[:5],
+        "@consola-end",
+    ]
+    _fake_ssh(monkeypatch, _printing(answer))
+    bar.set_vps(CONFIG, root=tmp_path)
+    qtbot.waitUntil(bar.ports_button.isVisible, timeout=10000)
+    layout = bar.layout()
+    assert layout is not None
+    assert layout.indexOf(bar.ports_button) == layout.indexOf(bar.ram_label) - 1
+    assert bar.ports_button.text() == _tr("Puertos: {0}/{1}").format(3, 4) + _tr(
+        " · {0} sin usar"
+    ).format(1)
+    tip = bar.ports_button.toolTip()
+    assert f"80/tcp HTTP: {_tr('cerrado')}" in tip
+    assert f"443/udp HTTP/3: {_tr('abierto')}" in tip
+    assert f"8000/tcp: {_tr('escucha; el firewall lo frena')}" in tip
+    assert "68/udp" in tip
+
+
+def test_this_machine_shows_no_ports(
+    bar: WorkspaceStatusBar, qtbot: QtBot, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The ports are the VPS's: the brand's tab has none."""
+    monkeypatch.setattr(sysinfo, "local_sample", lambda: LOCAL)
+    bar.set_local()
+    qtbot.waitUntil(bar.ram_label.isVisible, timeout=10000)
+    assert not bar.ports_button.isVisible()

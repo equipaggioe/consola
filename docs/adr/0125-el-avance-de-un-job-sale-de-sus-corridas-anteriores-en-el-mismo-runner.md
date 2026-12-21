@@ -1,6 +1,7 @@
 # ADR-0125 · El avance de un job sale de sus corridas anteriores en el mismo runner
 
-- **Estado:** Aceptada. El desarrollador eligió el 2026-12-18 la opción «historial por paso»
+- **Estado:** Aceptada. El punto 4 lo reemplaza el
+  [ADR-0134](0134-lo-de-github-se-pregunta-cada-10-s-con-la-ventana-activa-sin-gastar-cuota.md). El desarrollador eligió el 2026-12-18 la opción «historial por paso»
   entre tres: solo el paso, el historial del job entero y el historial por paso, con la consulta
   cada 15 s mientras corre.
 - **Fecha:** 2026-12-18

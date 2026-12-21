@@ -8,18 +8,20 @@ wait in GitHub's queue. And the minutes of GitHub Actions of the month,
 of the whole account and of this repo, with what they cost: GitHub's
 billing API, which asks for the `user` scope of the token of `gh`.
 
-Six calls to `gh`, in a thread: on entering the repo, on clicking the
-bar and when a button of the Runners group ends. When GitHub says the
-runner of a machine by SSH is not connected, a short `ssh` to that
-machine says why: it does not answer, its service is stopped, or it
-answers and the runner has not connected yet (`check_machine`).
+Six requests to GitHub's API, in a thread, that cost no quota when
+nothing changed (`api/github.py`): on entering the repo, on coming back
+to the window, on clicking the bar, when a button that sends work to
+GitHub ends, and every `POLL_MS` while the window is active. When
+GitHub says the runner of a machine by SSH is not connected, a short
+`ssh` to that machine says why: it does not answer, its service is
+stopped, or it answers and the runner has not connected yet
+(`check_machine`), at most once each `CHECK_AGAIN` seconds.
 """
 
 from __future__ import annotations
 
-import json
 import threading
-from collections.abc import Callable
+import time
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -27,11 +29,37 @@ from typing import Any, override
 
 from PySide6.QtCore import QCoreApplication, QThread, Signal
 
+from app.api import github as api
 from app.services import canone, own_runners, process
 from app.services.errors import TaskError
 
 # The systems with a runner of its own; macOS has none in canone.
 SYSTEMS = ("linux", "windows")
+
+# How often the bar asks GitHub again while the window is active, in ms.
+POLL_MS = 10_000
+
+_TOKEN_LOCK = threading.Lock()
+# The token of `gh`, asked once per session.
+_TOKEN: list[str] = []
+
+
+def token() -> str:
+    """Return the token of `gh`, asked once; `TaskError` without it."""
+    with _TOKEN_LOCK:
+        if _TOKEN:
+            return _TOKEN[0]
+    # circular: tasks imports the registry
+    from app.services.tasks.vps_release import _gh
+
+    found = process.capture([*_gh(), "auth", "token"], timeout=30.0).strip()
+    if not found:
+        raise TaskError(
+            QCoreApplication.translate("runner_status", "gh no tiene sesión: corre gh auth login.")
+        )
+    with _TOKEN_LOCK:
+        _TOKEN[:] = [found]
+    return found
 
 
 @dataclass(frozen=True)
@@ -81,6 +109,23 @@ class MachineCheck:
     free_mb: int | None = None
     load: float | None = None
     cpus: int | None = None
+
+
+# Seconds a machine's answer holds: the bar asks GitHub every
+# `POLL_MS`, and an `ssh` that does not answer takes `CHECK_TIMEOUT`.
+CHECK_AGAIN = 60
+# (machine, repo) -> (when it was asked, what it said)
+_CHECKS: dict[tuple[str, str], tuple[float, MachineCheck]] = {}
+
+
+def _checked(machine: str, repo: str) -> MachineCheck:
+    """Return what the machine said, asking again past `CHECK_AGAIN`."""
+    kept = _CHECKS.get((machine, repo))
+    if kept is not None and time.monotonic() - kept[0] < CHECK_AGAIN:
+        return kept[1]
+    answer = check_machine(machine, repo)
+    _CHECKS[(machine, repo)] = (time.monotonic(), answer)
+    return answer
 
 
 def check_machine(machine: str, repo: str) -> MachineCheck:
@@ -219,19 +264,14 @@ def has_jobs(root: Path) -> bool:
 def read(root: Path) -> RepoRunners:
     """Ask GitHub where the repo's jobs run; `TaskError` if it fails."""
     # circular: tasks imports the registry
-    from app.services.tasks.vps_release import _gh, _repo
+    from app.services.tasks.vps_release import _repo
 
     found = canone.runner_variables(root)
     repo, app = _repo(root)
-    gh = _gh()
-
-    def ask(*args: str) -> Any:
-        return json.loads(process.capture([*gh, *args], timeout=30.0) or "[]")
-
-    listed = ask("variable", "list", "--repo", repo, "--json", "name,value")
-    values = {item["name"]: item["value"] for item in listed}
-    runners = ask("api", f"repos/{repo}/actions/runners", "--jq", ".runners")
-    queued = ask("run", "list", "--repo", repo, "--status", "queued", "--json", "databaseId")
+    key = token()
+    values = api.variables(key, repo)
+    runners = api.runners(key, repo)
+    queued = api.queued(key, repo)
     systems = []
     for system in SYSTEMS:
         own: dict[str, int] = {}
@@ -247,40 +287,37 @@ def read(root: Path) -> RepoRunners:
             machine = own_runners.machine(system)
             runner = _runner(runners, system)
             offline = runner is None or runner.get("status") != "online"
-            check = (
-                check_machine(machine, repo) if own and offline and machine in CHECKED else None
-            )
+            check = _checked(machine, repo) if own and offline and machine in CHECKED else None
             systems.append(SystemJobs(system, own, github, machine, runner, check))
     # Billing apart: without the `user` scope the runners still show.
     try:
-        minutes, why = _minutes(ask, app), ""
-    except (TaskError, ValueError, KeyError) as exc:
+        minutes, why = _minutes(key, app), ""
+    except (TaskError, OSError, ValueError, KeyError) as exc:
         minutes, why = None, str(exc)
-    return RepoRunners(systems, len(queued), minutes, why)
+    return RepoRunners(systems, queued, minutes, why)
 
 
-def _minutes(ask: Callable[..., Any], app: str) -> Minutes:
+def _minutes(key: str, app: str) -> Minutes:
     """Return the month's minutes and what is left of the included.
 
-    Billing is of the account of the token, the one `gh api user` says.
+    Billing is of the account of the token, the one `user` says.
     Its detail of the month says the repo of each minute, and the list
     of the account's repos which ones are private.
     """
-    user = ask("api", "user")
-    login, plan = str(user["login"]), str(user["plan"]["name"])
+    user = api.user(key)
+    login, plan = user.login, user.plan.name
     if plan not in INCLUDED_USD:
         raise TaskError(
             QCoreApplication.translate(
                 "runner_status", "No se sabe cuánto incluye el plan {0} de GitHub."
             ).format(plan)
         )
-    listed = ask("repo", "list", login, "--limit", "1000", "--json", "name,visibility")
-    private = {repo["name"] for repo in listed if repo["visibility"] != "PUBLIC"}
+    private = {repo.name for repo in api.owned_repos(key) if repo.private}
     now = datetime.now(UTC)
-    usage = ask("api", f"users/{login}/settings/billing/usage?year={now.year}&month={now.month}")
+    usage = api.usage(key, login, now.year, now.month)
     spent: dict[str, dict[str, Spent]] = {"private": {}, "repo": {}}
     net = 0.0
-    for item in usage.get("usageItems", []):
+    for item in usage:
         if item.get("product") != "actions":
             continue
         net += float(item.get("netAmount", 0))

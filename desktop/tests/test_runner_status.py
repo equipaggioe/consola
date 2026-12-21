@@ -1,14 +1,15 @@
 """Where the repo's jobs run, on the status bar (`runner_status.py`)."""
 
-import json
 from pathlib import Path
+from types import SimpleNamespace
+from typing import Any
 
 import pytest
 from PySide6.QtCore import QCoreApplication
 from pytestqt.qtbot import QtBot
 
-from app.services import canone, own_runners, process, runner_status
-from app.services.errors import TaskError
+from app.api import github as api
+from app.services import canone, own_runners, runner_status
 from app.services.tasks import vps_release
 from app.widgets.workspace_status_bar import minutes_button, runner_button
 
@@ -30,7 +31,7 @@ def used(repo: str, sku: str, quantity: float, gross: float) -> dict[str, object
 
 @pytest.fixture
 def github(monkeypatch: pytest.MonkeyPatch) -> dict[str, object]:
-    """Answer `gh` with what each test puts here."""
+    """Answer GitHub's API with what each test puts here."""
     answers: dict[str, object] = {
         "variable": [],
         "api": [],
@@ -40,14 +41,44 @@ def github(monkeypatch: pytest.MonkeyPatch) -> dict[str, object]:
         "usage": {"usageItems": []},
     }
 
-    def capture(argv: list[str], **_: object) -> str:
-        if argv[1:3] == ["api", "user"]:
-            return json.dumps({"login": "owner", "plan": {"name": answers["plan"]}})
-        if argv[1] == "api" and "billing/usage" in argv[2]:
-            if answers["usage"] is None:
-                raise TaskError("gh: Not Found (HTTP 404)")
-            return json.dumps(answers["usage"])
-        return json.dumps(answers[argv[1]])
+    def variables(_token: str, _repo: str) -> dict[str, str]:
+        listed = answers["variable"]
+        assert isinstance(listed, list)
+        return {item["name"]: item["value"] for item in listed}
+
+    def usage(_token: str, _login: str, _year: int, _month: int) -> list[dict[str, Any]]:
+        found = answers["usage"]
+        if found is None:
+            raise api.GitHubError("GitHub: 404 Not Found")
+        assert isinstance(found, dict)
+        return found["usageItems"]
+
+    def repos(_token: str) -> list[api.Repo]:
+        listed = answers["repo"]
+        assert isinstance(listed, list)
+        return [api.Repo(name=r["name"], private=r["visibility"] != "PUBLIC") for r in listed]
+
+    def user(_token: str) -> api.User:
+        return api.User(login="owner", plan=api.Plan(name=str(answers["plan"])))
+
+    monkeypatch.setattr(runner_status, "token", lambda: "token")
+    monkeypatch.setattr(runner_status, "_CHECKS", {})
+    monkeypatch.setattr(api, "variables", variables)
+
+    def runners(_token: str, _repo: str) -> object:
+        return answers["api"]
+
+    monkeypatch.setattr(api, "runners", runners)
+
+    def queued(_token: str, _repo: str) -> int:
+        listed = answers["run"]
+        assert isinstance(listed, list)
+        return len(listed)
+
+    monkeypatch.setattr(api, "queued", queued)
+    monkeypatch.setattr(api, "user", user)
+    monkeypatch.setattr(api, "owned_repos", repos)
+    monkeypatch.setattr(api, "usage", usage)
 
     def repo(_root: Path) -> tuple[str, str]:
         return "owner/app", "app"
@@ -62,8 +93,6 @@ def github(monkeypatch: pytest.MonkeyPatch) -> dict[str, object]:
             "RUNNER_DESKTOP_WINDOWS": ["desktop windows (release.yml)"],
         }
 
-    monkeypatch.setattr(process, "capture", capture)
-    monkeypatch.setattr(vps_release, "_gh", lambda: ["gh"])
     monkeypatch.setattr(vps_release, "_repo", repo)
     monkeypatch.setattr(own_runners, "machine", machine)
     monkeypatch.setattr(canone, "runner_variables", variables)
@@ -190,6 +219,24 @@ def test_an_offline_runner_asks_its_machine(github: dict[str, object], qtbot: Qt
     qtbot.addWidget(button)
     assert button.accessibleName() == "Linux: SSH 1/2 · no responde"
     assert "banner exchange" in button.toolTip()
+
+
+def test_the_machine_is_asked_again_only_after_a_while(
+    github: dict[str, object], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The bar asks GitHub often; the machine, once each CHECK_AGAIN."""
+    github["api"] = [
+        {"name": "vps-linux", "status": "offline", "busy": False, "labels": [{"name": "Linux"}]}
+    ]
+    now = [1000.0]
+    monkeypatch.setattr(runner_status, "time", SimpleNamespace(monotonic=lambda: now[0]))
+    runner_status.read(Path())
+    now[0] += runner_status.CHECK_AGAIN - 1
+    runner_status.read(Path())
+    assert github["checked"] == [("ssh", "owner/app")]
+    now[0] += 2
+    runner_status.read(Path())
+    assert github["checked"] == [("ssh", "owner/app")] * 2
 
 
 def test_an_online_runner_does_not_ask_its_machine(github: dict[str, object]) -> None:

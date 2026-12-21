@@ -140,3 +140,5 @@ La serie se escribió de una vez, al reconstruir la documentación desde el cód
 | [0130](0130-el-tooltip-de-una-accion-es-su-descripcion.md) | El tooltip de una acción es su descripción |
 | [0131](0131-un-control-que-depende-de-otro-del-panel-se-deshabilita.md) | Un control que depende de otro del panel se deshabilita |
 | [0132](0132-este-equipo-se-nombra-local-o-este-equipo.md) | Este equipo se nombra «local» o «este equipo» |
+| [0133](0133-la-barra-dice-que-puertos-usa-el-vps-y-cuales-estan-abiertos.md) | La barra dice qué puertos usa el VPS y cuáles están abiertos |
+| [0134](0134-lo-de-github-se-pregunta-cada-10-s-con-la-ventana-activa-sin-gastar-cuota.md) | Lo de GitHub se pregunta cada 10 s con la ventana activa, sin gastar cuota |

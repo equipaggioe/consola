@@ -1,6 +1,7 @@
 # ADR-0123 · Al angostar la barra se ocultan primero las herramientas y después los candados
 
-- **Estado:** Aceptada. El desarrollador la pidió el 2026-12-18: «todos juntos, después se deben
+- **Estado:** Aceptada. El [ADR-0133](0133-la-barra-dice-que-puertos-usa-el-vps-y-cuales-estan-abiertos.md)
+  agrega los puertos del VPS entre los puntos 1 y 2. El desarrollador la pidió el 2026-12-18: «todos juntos, después se deben
   ocultar los candados, pero asegúrate de que eso pase aunque cambien de lugar; al último queda lo
   de GitHub y la RAM y discos».
 - **Fecha:** 2026-12-18

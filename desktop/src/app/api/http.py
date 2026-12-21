@@ -73,6 +73,8 @@ class _End:
     error: QNetworkReply.NetworkError
     status: int | None
     message: str
+    # the answer's headers, by their name in lower case
+    headers: Mapping[str, str] = field(default_factory=dict[str, str])
 
     @property
     def retryable(self) -> bool:
@@ -125,8 +127,12 @@ class _Network(QObject):
             # touch it later.
             read()
             status = reply.attribute(QNetworkRequest.Attribute.HttpStatusCodeAttribute)
+            headers = {
+                bytes(name.data()).decode("latin-1").lower(): bytes(value.data()).decode("latin-1")
+                for name, value in reply.rawHeaderPairs()
+            }
             job.reply = None
-            job.events.put(_End(reply.error(), status, reply.errorString()))
+            job.events.put(_End(reply.error(), status, reply.errorString(), headers))
 
         reply.readyRead.connect(read)
         reply.downloadProgress.connect(progress)
@@ -170,6 +176,32 @@ def request(
     return b"".join(chunks)
 
 
+@dataclass(frozen=True)
+class Response:
+    """An answer: its status, its headers in lower case and its body."""
+
+    status: int
+    headers: Mapping[str, str]
+    body: bytes
+
+
+def fetch(
+    url: str, *, headers: Mapping[str, str] | None = None, timeout: float = 30.0
+) -> Response:
+    """Return the whole answer to a GET, or raise `OSError`.
+
+    For what needs its status or its headers, as a 304 or an `ETag`.
+    An error status raises `HttpError`, with the body the server sent.
+    """
+    chunks: list[bytes] = []
+    try:
+        end = _transfer(url, "GET", headers, None, timeout, chunks.append, chunks.clear)
+    except HttpError as exc:
+        raise HttpError(str(exc), exc.status, b"".join(chunks)) from None
+    status = end.status if end is not None and end.status is not None else 0
+    return Response(status, end.headers if end is not None else {}, b"".join(chunks))
+
+
 def download(
     url: str,
     on_chunk: Callable[[bytes], object],
@@ -200,8 +232,9 @@ def _transfer(
     on_restart: Callable[[], object],
     on_progress: Callable[[int, int], None] | None = None,
     should_stop: Callable[[], bool] | None = None,
-) -> None:
+) -> _End | None:
     # Retry the attempt as «Reintentos» says, starting over each time.
+    # Returns how the last attempt ended, or None if it was stopped.
     network = _caller_network()
     target = QNetworkRequest(QUrl(url))
     target.setTransferTimeout(int(timeout * 1000))
@@ -216,7 +249,7 @@ def _transfer(
         network.send.emit(job)
         end, delivered = _wait(network, job, on_chunk, on_progress, stop)
         if end is None or end.error == _Error.NoError:
-            return
+            return end
         if method not in _IDEMPOTENT or attempt == RETRIES or not end.retryable:
             if end.status is not None:
                 raise HttpError(end.message, end.status)
@@ -224,7 +257,8 @@ def _transfer(
         if delivered:
             on_restart()
         if _sleep(random.uniform(0, BACKOFF_S * 2**attempt), stop):
-            return
+            return None
+    return None
 
 
 def _caller_network() -> _Network:

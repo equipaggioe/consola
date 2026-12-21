@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any, override
 
 from PySide6.QtCore import QCoreApplication, QRect, QRectF, QSize, Qt, QTimer, Signal, Slot
-from PySide6.QtGui import QPainter, QPaintEvent, QPalette, QResizeEvent
+from PySide6.QtGui import QGuiApplication, QPainter, QPaintEvent, QPalette, QResizeEvent
 from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
@@ -29,6 +29,7 @@ from app.services import (
     ssh,
     sysinfo,
     toolstatus,
+    vps_ports,
 )
 from app.services.announce import announce
 from app.services.envfile import Config
@@ -116,6 +117,81 @@ def disk_tip(disk: sysinfo.Volume) -> str:
     return "\n".join(lines)
 
 
+def ports_text(found: vps_ports.Report) -> str:
+    """Return «Puertos: 7/7», and what is off: unused open, no firewall.
+
+    Open of the ports used, of how many; «· 2 sin usar» if something
+    else listens; «· sin firewall» if canone's is not there or stopped.
+    """
+    text = QCoreApplication.translate("WorkspaceStatusBar", "Puertos: {0}/{1}").format(
+        found.open, len(found.uses)
+    )
+    if found.unused:
+        text += QCoreApplication.translate("WorkspaceStatusBar", " · {0} sin usar").format(
+            len(found.unused)
+        )
+    if not found.guarded:
+        text += QCoreApplication.translate("WorkspaceStatusBar", " · sin firewall")
+    return text
+
+
+def _port_line(port: vps_ports.Port | vps_ports.Opening, state: str) -> str:
+    """Return «  443/tcp HTTPS: abierto»."""
+    what = port.what if isinstance(port, vps_ports.Port) else ""
+    name = f"{port} {QCoreApplication.translate('vps_ports', what)}" if what else str(port)
+    return f"  {name}: {state}"
+
+
+def ports_tip(found: vps_ports.Report) -> str:
+    """Return the tooltip of the ports, one per line.
+
+    Each port used, open or closed; the ranges, which open while used;
+    each port open unused, and whether the firewall stops it; the DHCP
+    client apart; the firewall, if it is not running; and that a click
+    refreshes.
+    """
+    opened = QCoreApplication.translate("WorkspaceStatusBar", "abierto")
+    lines = [
+        QCoreApplication.translate("WorkspaceStatusBar", "Los que deja entrar el firewall:")
+        if found.firewall is not None
+        else QCoreApplication.translate(
+            "WorkspaceStatusBar", "Los que usa el repo; el VPS no tiene el firewall de canone:"
+        )
+    ]
+    closed = QCoreApplication.translate("WorkspaceStatusBar", "cerrado")
+    lines += [_port_line(port, opened if is_open else closed) for port, is_open in found.uses]
+    lines += [
+        _port_line(opening, QCoreApplication.translate("WorkspaceStatusBar", "se abren al usarse"))
+        for opening in found.ranges
+    ]
+    if found.unused:
+        lines.append(QCoreApplication.translate("WorkspaceStatusBar", "Abiertos sin usar:"))
+        stopped = QCoreApplication.translate("WorkspaceStatusBar", "escucha; el firewall lo frena")
+        lines += [
+            _port_line(port, stopped if blocked else opened) for port, blocked in found.unused
+        ]
+    if found.system:
+        lines.append(
+            QCoreApplication.translate("WorkspaceStatusBar", "Del sistema: {0}, el DHCP.").format(
+                ", ".join(str(port) for port in found.system)
+            )
+        )
+    if found.firewall is not None and not found.firewall.active:
+        lines.append(
+            QCoreApplication.translate(
+                "WorkspaceStatusBar",
+                "El firewall no está corriendo: lo que escucha queda abierto.",
+            )
+        )
+    lines.append(QCoreApplication.translate("WorkspaceStatusBar", "Clic para actualizar."))
+    return "\n".join(lines)
+
+
+def _active() -> bool:
+    """Return whether the window is in use: not minimized or behind."""
+    return QGuiApplication.applicationState() == Qt.ApplicationState.ApplicationActive
+
+
 class _TextButton(QPushButton):
     """A button that reads as text of the bar: it asks the VPS.
 
@@ -144,6 +220,18 @@ class _TextButton(QPushButton):
     def minimumSizeHint(self) -> QSize:
         """Return the same: the text does not shrink."""
         return self.sizeHint()
+
+
+class _FoldingText(_TextButton):
+    """A `_TextButton` the bar hides when it does not fit (`_fit`).
+
+    Its minimum width is zero, as a `_Folding`'s.
+    """
+
+    @override
+    def minimumSizeHint(self) -> QSize:
+        """Return no width: the bar hides it rather than cut it."""
+        return QSize(0, self.sizeHint().height())
 
 
 class _PadlockChip(_TextButton):
@@ -597,8 +685,9 @@ def progress_button(jobs: list[job_progress.JobProgress]) -> _RunnerButton:
     lines += [
         "",
         QCoreApplication.translate(
-            "WorkspaceStatusBar", "Se actualiza cada {0} s mientras corre. Clic para actualizar."
-        ).format(job_progress.POLL_MS // 1000),
+            "WorkspaceStatusBar",
+            "Se actualiza cada {0} s con la ventana activa. Clic para actualizar.",
+        ).format(runner_status.POLL_MS // 1000),
     ]
     return _RunnerButton(text, "green", Colors.ON_SURFACE_VARIANT, "\n".join(lines))
 
@@ -818,13 +907,14 @@ class WorkspaceStatusBar(QFrame):
     """The window's bottom bar: from the repo, at left, to this PC.
 
     At left, the active repo's padlocks, the tools of this machine its
-    buttons use, and where its jobs run. At right, the RAM and the disks
-    of the active repo's VPS, or of this machine in the brand's tab.
+    buttons use, and where its jobs run. At right, the ports, the RAM
+    and the disks of the active repo's VPS, or the RAM and the disks of
+    this machine in the brand's tab.
 
     When it does not all fit, parts hide in the order of `_fit`, not of
-    their place: first the tools, then the padlocks; the runners, the
-    minutes, the RAM and the disks stay, and the disks that do not fit
-    hide last (`_DiskRow`).
+    their place: first the tools, then the VPS's ports, then the
+    padlocks; the runners, the minutes, the RAM and the disks stay, and
+    the disks that do not fit hide last (`_DiskRow`).
     """
 
     # a padlock was clicked: the id of its target
@@ -876,16 +966,22 @@ class WorkspaceStatusBar(QFrame):
         self._runners: runner_status.RepoRunners | None = None
         # The jobs running now and how far they are
         # (`services/job_progress.py`): asked after each answer of the
-        # runners and, while one runs, every `POLL_MS`.
+        # runners.
         self._progress: list[job_progress.JobProgress] = []
         # unknown (not answered yet), live, failed
         self._progress_state = "unknown"
         self._progress_reason = ""
         self._progress_probe: job_progress.ProgressProbe | None = None
-        self._progress_timer = QTimer(self)
-        self._progress_timer.setSingleShot(True)
-        self._progress_timer.setInterval(job_progress.POLL_MS)
-        self._progress_timer.timeout.connect(self._ask_progress)
+        # All of GitHub is asked again every `POLL_MS` while the window
+        # is in use, and at once on coming back to it (`poll_github`):
+        # what did not change costs no quota (`api/github.py`).
+        self._github_timer = QTimer(self)
+        self._github_timer.setInterval(runner_status.POLL_MS)
+        self._github_timer.timeout.connect(self.poll_github)
+        self._github_timer.start()
+        application = QGuiApplication.instance()
+        if isinstance(application, QGuiApplication):
+            application.applicationStateChanged.connect(self._on_application_state)
 
         layout.addStretch()
 
@@ -902,6 +998,16 @@ class WorkspaceStatusBar(QFrame):
         self.vps_button = _TextButton()
         self.vps_button.clicked.connect(self.refresh_vps)
         layout.addWidget(self.vps_button)
+        # The ports the repo uses on its VPS, open or not, and those
+        # open it does not use, before its RAM: in the same answer
+        # (`sysinfo.parse_ports`, `vps_ports.report`). Not on this
+        # machine.
+        self.ports_button = _FoldingText()
+        self.ports_button.clicked.connect(self.refresh_vps)
+        layout.addWidget(self.ports_button)
+        # Whether the ports are there to show; whether they show is
+        # `_fit`'s.
+        self._ports = False
         self.ram_label = _MeterButton()
         self.ram_label.clicked.connect(self.refresh_vps)
         layout.addWidget(self.ram_label)
@@ -933,6 +1039,7 @@ class WorkspaceStatusBar(QFrame):
         self.refresh_tools()
 
         self._config: Config | None = None
+        self._root: Path | None = None
         self._remote: ssh.Remote | None = None
         self._probe: sysinfo.VpsProbe | sysinfo.LocalProbe | None = None
         # Whether the figures are this machine's, not a VPS's.
@@ -997,6 +1104,8 @@ class WorkspaceStatusBar(QFrame):
             return any(key in self._shown for key in self._tools)
         if widget is self.security_box:
             return self._padlocks
+        if widget is self.ports_button:
+            return self._ports
         if widget is self._sep_runners:
             before = self._padlocks or any(key in self._shown for key in self._tools)
             return before and not self.runners_box.isHidden()
@@ -1006,15 +1115,16 @@ class WorkspaceStatusBar(QFrame):
         """Show what fits in the bar's width, and hide the rest.
 
         What hides first is what says least while working in the repo:
-        first the tools, all at once, then the padlocks with their line.
-        It goes by these parts, not by their place in the bar. The
-        disks hide last, on their own (`_DiskRow`).
+        first the tools, all at once, then the VPS's ports, then the
+        padlocks with their line. It goes by these parts, not by their
+        place in the bar. The disks hide last, on their own
+        (`_DiskRow`).
         """
         layout = self.layout()
         margins = layout.contentsMargins()
         parts = [layout.itemAt(n).widget() for n in range(layout.count())]
         wanted = [part for part in parts if part is not None and self._wanted(part)]
-        folds = [{self.tools_box}, {self.security_box, self._sep_runners}]
+        folds = [{self.tools_box}, {self.ports_button}, {self.security_box, self._sep_runners}]
         dropped: set[QWidget] = set()
 
         def need() -> int:
@@ -1028,7 +1138,7 @@ class WorkspaceStatusBar(QFrame):
             if need() <= self.width():
                 break
             dropped |= fold
-        for part in (self.tools_box, self.security_box, self._sep_runners):
+        for part in (self.tools_box, self.ports_button, self.security_box, self._sep_runners):
             part.setVisible(self._wanted(part) and part not in dropped)
 
     @override
@@ -1091,16 +1201,20 @@ class WorkspaceStatusBar(QFrame):
         if not (quiet and ok):
             announce(self, f"{tool.label}: {said}", urgent=not ok)
 
-    def set_vps(self, config: Config | None, *, ask: bool = True) -> None:
+    def set_vps(
+        self, config: Config | None, *, ask: bool = True, root: Path | None = None
+    ) -> None:
         """Show the VPS the active repo's config names.
 
         `None` is no repo open: nothing of a VPS shows. With `ask`, the
         VPS is asked again even if it is the same; without it, only if
-        the config now names another.
+        the config now names another. `root` is the repo's folder: the
+        ports it uses come from it (`vps_ports.used`).
         """
         if self._local:
             self._leave_source()
         self._config = config
+        self._root = root
         self._ask = self._ask or ask
         self._vps_timer.start()
 
@@ -1138,19 +1252,43 @@ class WorkspaceStatusBar(QFrame):
 
     @Slot()
     def refresh_runners(self) -> None:
-        """Ask GitHub again: a click, or a button of Runners ended."""
+        """Ask GitHub again: a click, a button that sends work ended.
+
+        With an answer already, it stays in view until the new one
+        comes: «Consultando runners» shows only the first time.
+        """
         if self._runners_root is None:
             self._runners_state = "off"
             self._paint_runners()
             return
         self._stop_runners()
-        self._runners_state = "asking"
+        if self._runners_state != "live":
+            self._runners_state = "asking"
         probe = runner_status.RunnersProbe(self._runners_root)
         probe.answered.connect(self._on_runners)
         probe.failed.connect(self._on_runners_failed)
         self._runners_probe = probe
         probe.launch()
         self._paint_runners()
+
+    @Slot()
+    def poll_github(self) -> None:
+        """Ask GitHub again by itself, if the window is in use.
+
+        Every `runner_status.POLL_MS` and on coming back to the window;
+        not while minimized or behind another, nor while a query runs.
+        """
+        if self._runners_root is None or not _active():
+            return
+        if self._runners_probe is not None or self._progress_probe is not None:
+            return
+        self.refresh_runners()
+
+    @Slot(Qt.ApplicationState)
+    def _on_application_state(self, state: Qt.ApplicationState) -> None:
+        """Ask at once on coming back to the window."""
+        if state == Qt.ApplicationState.ApplicationActive:
+            self.poll_github()
 
     def _stop_runners(self) -> runner_status.RunnersProbe | None:
         """Make the query in progress emit nothing, and return it."""
@@ -1181,8 +1319,7 @@ class WorkspaceStatusBar(QFrame):
         probe.launch()
 
     def _stop_progress(self) -> job_progress.ProgressProbe | None:
-        """Stop asking: no next round; the one asking emits nothing."""
-        self._progress_timer.stop()
+        """Make the query in progress emit nothing, and return it."""
         probe, self._progress_probe = self._progress_probe, None
         if probe is not None:
             probe.stop()
@@ -1190,11 +1327,10 @@ class WorkspaceStatusBar(QFrame):
 
     @Slot(object)
     def _on_progress(self, jobs: list[job_progress.JobProgress]) -> None:
-        """Show the jobs running, or none; ask again, or the runners.
+        """Show the jobs running, or none; the runners, if they ended.
 
         A job that ended leaves the runner free and spends minutes:
-        the rest of the bar is asked again once, and its answer asks
-        the jobs again.
+        the rest of the bar is asked again at once.
         """
         if self.sender() is not self._progress_probe:
             return
@@ -1202,9 +1338,7 @@ class WorkspaceStatusBar(QFrame):
         ended = bool(self._progress) and not jobs
         self._progress, self._progress_state = jobs, "live"
         self._paint_runners()
-        if jobs:
-            self._progress_timer.start()
-        elif ended:
+        if ended:
             self.refresh_runners()
 
     @Slot(str)
@@ -1302,6 +1436,7 @@ class WorkspaceStatusBar(QFrame):
     def shutdown(self) -> None:
         """Cut a query in progress: Consola is closing."""
         self._vps_timer.stop()
+        self._github_timer.stop()
         runners = self._stop_runners()
         if runners is not None:
             runners.wait(3000)
@@ -1358,7 +1493,7 @@ class WorkspaceStatusBar(QFrame):
         # them; those of another went above.
         self._stop_probe()
         self._vps_state = "asking"
-        self._probe = sysinfo.VpsProbe(remote, self)
+        self._probe = sysinfo.VpsProbe(remote, self, root=self._root, config=self._config)
         self._probe.sampled.connect(self._on_sample)
         self._probe.failed.connect(self._on_failed)
         self._probe.finished.connect(self._probe.deleteLater)
@@ -1449,10 +1584,31 @@ class WorkspaceStatusBar(QFrame):
         self.vps_button.setAccessibleDescription(tip)
         theme.glyph(self.vps_button, color, "transparent")
 
+        self._paint_ports(None if self._local else sample)
         self._paint_ram(ram)
         self.storage_box.setVisible(bool(disks))
         self.storage_box.set_disks(disks)
         self._fit()
+
+    def _paint_ports(self, sample: sysinfo.Sample | None) -> None:
+        """Show the ports used, open or not, and those open unused.
+
+        In warning if one used is closed, something else is open or
+        canone's firewall is not running.
+        """
+        self._ports = sample is not None and sample.ports is not None
+        if sample is None or sample.ports is None:
+            return
+        repo = sample.repo if sample.repo is not None else vps_ports.BASE
+        found = vps_ports.report(sample.ports, sample.firewall, repo)
+        text, tip = ports_text(found), ports_tip(found)
+        self.ports_button.setText(text)
+        self.ports_button.setToolTip(tip)
+        self.ports_button.setAccessibleName(text)
+        self.ports_button.setAccessibleDescription(tip)
+        color = Colors.ON_SURFACE_VARIANT if found.fine else Colors.WARNING
+        theme.glyph(self.ports_button, color, "transparent")
+        self.ports_button.updateGeometry()
 
     def _paint_ram(self, ram: tuple[float, float] | None) -> None:
         """Show the available and total RAM, to a tenth of a GB.
