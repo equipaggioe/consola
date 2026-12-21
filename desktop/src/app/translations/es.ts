@@ -5711,7 +5711,7 @@ aparece aquí</source>
     </message>
     <message>
         <location filename="../services/command_docs.py" line="1074"/>
-        <source>Sube plantilla/infra/ de CANONE_DIR a /tmp/consola-canone y corre uv.py, que instala la versión de uv que fija canone.</source>
+        <source>Sube plantilla/infra/ de CANONE_DIR a /tmp/consola-canone y corre uv.py, que instala la versión de uv que fija canone, y goatcounter.py si el repo tiene landing.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

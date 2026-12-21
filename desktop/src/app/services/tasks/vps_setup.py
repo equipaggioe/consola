@@ -258,7 +258,10 @@ def install_software(ctx: TaskContext) -> list[str]:
     (`canone.package_args`, ADR-0131 of canone). It runs with the
     machine's `python3`: an image without it gets it from apt first.
     `uv.py` installs the uv version canone fixes (ADR-0110 of canone):
-    it runs again when canone changes it.
+    it runs again when canone changes it. With a landing,
+    `goatcounter.py` installs GoatCounter, which counts its visits and
+    without which `install.py` stops; it too runs again when canone
+    changes its version («Estadísticas» of canone's despliegue.md).
     """
     entry = access(ctx)
     _, app = canone.origin(ctx.root)
@@ -274,6 +277,8 @@ def install_software(ctx: TaskContext) -> list[str]:
         _ensure_python(ctx, entry)
         entry.run(ctx, f"python3 {destination}/packages.py {options}".rstrip())
         entry.run(ctx, f"python3 {destination}/uv.py")
+        if "landing" not in canone.without(ctx.root, ctx.config):
+            entry.run(ctx, f"python3 {destination}/goatcounter.py")
     finally:
         _cleanup(ctx, entry)
     ctx.ok(

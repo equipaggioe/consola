@@ -1074,7 +1074,8 @@ DOCS: dict[str, CommandDoc] = {
             QT_TRANSLATE_NOOP(
                 "command_docs",
                 "Sube plantilla/infra/ de CANONE_DIR a /tmp/consola-canone y corre "
-                "uv.py, que instala la versión de uv que fija canone.",
+                "uv.py, que instala la versión de uv que fija canone, y goatcounter.py si el "
+                "repo tiene landing.",
             ),
             QT_TRANSLATE_NOOP("command_docs", "Borra /tmp/consola-canone."),
         ],

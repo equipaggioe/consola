@@ -5718,8 +5718,8 @@ shows here</translation>
     </message>
     <message>
         <location filename="../services/command_docs.py" line="1074"/>
-        <source>Sube plantilla/infra/ de CANONE_DIR a /tmp/consola-canone y corre uv.py, que instala la versión de uv que fija canone.</source>
-        <translation>Uploads plantilla/infra/ from CANONE_DIR to /tmp/consola-canone and runs uv.py, which installs the uv version canone pins.</translation>
+        <source>Sube plantilla/infra/ de CANONE_DIR a /tmp/consola-canone y corre uv.py, que instala la versión de uv que fija canone, y goatcounter.py si el repo tiene landing.</source>
+        <translation>Uploads plantilla/infra/ from CANONE_DIR to /tmp/consola-canone and runs uv.py, which installs the uv version canone pins, and goatcounter.py if the repo has a landing.</translation>
     </message>
     <message>
         <location filename="../services/command_docs.py" line="1083"/>
