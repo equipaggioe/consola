@@ -52,6 +52,13 @@ _DESKTOP = re.compile(r"^\s+archivo: desktop-(linux|windows|macos)\.", re.M)
 # Each app of mobile/ that the release brings as its universal APK
 # (despliegue.md of canone, «Versiones»).
 _MOBILE = re.compile(r'gh release upload "\$GITHUB_REF_NAME" (mobile(?:-[a-z]+)?)\.apk')
+# Each app of Flutter that the release builds for the web, as a PWA at
+# its route (despliegue.md of canone, «Caddy»): a step of release.yml
+# with `flutter build web --base-href /<name>/` and its working
+# directory.
+_STEP = re.compile(r"\n\s+- ")
+_BASE_HREF = re.compile(r"flutter build web\b[^\n]*?--base-href /([a-z][a-z0-9-]*)/")
+_WORKING_DIRECTORY = re.compile(r"^\s+working-directory: (mobile(?:-[a-z]+)?)\s*$", re.M)
 # Each piece in Java that release.yml builds with canone's
 # `scripts/java.py` (java.md of canone).
 _JAVA = re.compile(r"scripts/java\.py ([a-z][a-z0-9-]*) ")
@@ -595,6 +602,23 @@ def mobiles(root: Path) -> list[str]:
     return list(dict.fromkeys(_MOBILE.findall(release.read_text(encoding="utf-8"))))
 
 
+def pwas(root: Path) -> list[tuple[str, str]]:
+    """Return each app of mobile/ that `release.yml` builds as a PWA.
+
+    Each one with its route.
+    """
+    release = root / RELEASE
+    if not release.is_file():
+        return []
+    found: dict[str, str] = {}
+    for step in _STEP.split(release.read_text(encoding="utf-8")):
+        route = _BASE_HREF.search(step)
+        piece = _WORKING_DIRECTORY.search(step)
+        if route and piece:
+            found[piece[1]] = route[1]
+    return list(found.items())
+
+
 def java_pieces(root: Path) -> list[str]:
     """Return each piece in Java that `release.yml` builds."""
     release = root / RELEASE
@@ -844,8 +868,8 @@ def install_args(
     `--signer`. On a machine that has them, `install.py` adds nothing.
 
     `variables` are the repo's GitHub variables: a `desktop-<system>`
-    or an APK of `release.yml` goes as `--desktop` or `--mobile` only if
-    the repo publishes it (`published`).
+    or an APK of `release.yml` goes as `--desktop` or `--mobile`, and a
+    PWA as `--pwa`, only if the repo publishes it (`published`).
 
     `--development` goes if the README says `Estado: en desarrollo`:
     `database.py` empties the database only on a machine with that mark,
@@ -874,6 +898,9 @@ def install_args(
     for piece in mobiles(root):
         if published(variables, piece, "ANDROID"):
             args += ["--mobile", piece]
+    for piece, route in pwas(root):
+        if published(variables, piece, "WEB"):
+            args += ["--pwa", f"{piece}={route}"]
     for piece in without(root, config):
         args += ["--without", piece]
     for function in permissions(root):

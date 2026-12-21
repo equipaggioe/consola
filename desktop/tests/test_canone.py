@@ -74,6 +74,29 @@ def test_an_installable_the_repo_does_not_publish_is_not_asked(tmp_path: Path) -
     assert "--mobile" not in args
 
 
+def test_each_pwa_the_repo_publishes_goes_with_its_route(tmp_path: Path) -> None:
+    """A PWA goes as --pwa <piece>=<route> if the repo publishes it."""
+    root, config = repo(tmp_path)
+    workflows = root / ".github" / "workflows"
+    workflows.mkdir(parents=True)
+    step = (
+        "      - if: vars.RELEASE_{flag}_WEB == 'true'\n"
+        "        run: >-\n"
+        "          flutter build web --release --wasm --base-href /{route}/ --csp\n"
+        "        working-directory: {piece}\n"
+    )
+    (workflows / "release.yml").write_text(
+        "jobs:\n  artifact:\n"
+        + step.format(flag="MOBILE_CUSTOMER", route="cliente", piece="mobile-customer")
+        + step.format(flag="MOBILE_VENDOR", route="vendedor", piece="mobile-vendor"),
+        encoding="utf-8",
+    )
+    variables = {"RELEASE_MOBILE_CUSTOMER_WEB": "true", "RELEASE_MOBILE_VENDOR_WEB": "false"}
+    args = canone.install_args(root, config, "demo", "equipaggio", KEYS, "256mb", variables)
+    pwas = [args[i + 1] for i, a in enumerate(args) if a == "--pwa"]
+    assert pwas == ["mobile-customer=cliente"]
+
+
 def test_install_args_come_from_the_repo_and_the_configuration(tmp_path: Path) -> None:
     """Install arguments come from the repo and the configuration."""
     root, config = repo(tmp_path, PRIVATE="si")
