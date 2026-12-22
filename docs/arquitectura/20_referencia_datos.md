@@ -212,6 +212,7 @@ Archivo INI: `%APPDATA%\Equipaggio\Consola.ini` en Windows y `~/.config/Equipagg
 |  | `update_copies` | Actualizar copias de canone | A | destructiva |
 |  | `sync_common_files` | Copiar archivos comunes a otros repos | A | destructiva |
 |  | `recover_session` | Recuperar conversación de Claude Code | A |  |
+|  | `recover_any_session` | Recuperar conversación de Claude Code | A | ⌂ |
 |  | `git_force_push` | Force push | A | destructiva |
 |  | `git_force_reset` | Force reset | A | destructiva |
 | Base de datos | `bootstrap_db` | Configurar base de datos | C |  |

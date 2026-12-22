@@ -380,6 +380,8 @@ class AxisDef:
             return QCoreApplication.translate("AxisDef", "con ícono a cargo de Consola")
         if self.source.startswith("random"):
             return QCoreApplication.translate("AxisDef", "declarado en Settings")
+        if self.source.startswith("claude_all"):
+            return QCoreApplication.translate("AxisDef", "compactada en este equipo")
         if self.source.startswith("claude"):
             return QCoreApplication.translate("AxisDef", "compactado en este repo")
         if self.source.startswith("releases"):

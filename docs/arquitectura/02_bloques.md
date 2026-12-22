@@ -77,7 +77,7 @@ Un módulo por grupo del catálogo. `bind_all()` recorre los doce y reemplaza ca
 | `raster.py` | No es un grupo: el SVG como PNG o como ICO, con QtSvg y Pillow. Lo usan `images.py` y `builders.py` |
 | `emulators.py` | `install_system_image`, `create_avd`, `launch_emulator`, `stop_emulator`, `purge_emulators` |
 | `git.py` | `git_force_push`, `git_force_reset`, `clone_repo` |
-| `claude.py` | `recover_session`: copia una conversación de Claude Code del repo, elegida entre las 15 últimas compactaciones por su fecha y su título, cortada antes de compactarse, como una sesión nueva |
+| `claude.py` | `recover_session`: copia una conversación de Claude Code del repo, elegida entre las 15 últimas compactaciones por su fecha y su título, cortada antes de compactarse, como una sesión nueva. `recover_any_session`, en la pestaña de la marca, hace lo mismo con cualquier repo de este equipo, abierto o no en Consola: se elige el repo, por su carpeta, y después la conversación (`catalog.CLAUDE_FACETS`), y el log da la carpeta desde donde se abre. Un archivo que no cambió desde la última lectura no se vuelve a leer (`claude._read`) |
 | `vps_ops.py` | `health_check`, `view_events`, `run_command`, `revoke_ssh` |
 | `vps_server.py` | `systemd_action`, `view_logs` |
 | `vps_setup.py` | `refresh_known_host`, `install_software`, `load_credentials`, `load_setup_code`, `bootstrap_vps` |

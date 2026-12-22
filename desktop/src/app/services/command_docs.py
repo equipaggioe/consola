@@ -1783,6 +1783,34 @@ DOCS: dict[str, CommandDoc] = {
             ),
         ],
     ),
+    "recover_any_session": CommandDoc(
+        details=QT_TRANSLATE_NOOP(
+            "command_docs",
+            "Sirve para un repo que no está abierto en Consola: lee las conversaciones de "
+            "todos los repos de este equipo. La original no cambia.",
+        ),
+        steps=[
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Busca las compactaciones de las conversaciones de Claude Code de cada repo de "
+                "este equipo, en ~/.claude/projects.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Corta si no hay ninguna, o si la elegida ya no está.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Copia las líneas de la conversación hasta antes de esa compactación a una "
+                "nueva, con su propio id y «(antes de compactar)» en el título.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Deja en el log la carpeta del repo y el comando claude --resume con el id "
+                "nuevo, que se corre en ella.",
+            ),
+        ],
+    ),
     "git_force_push": CommandDoc(
         details=QT_TRANSLATE_NOOP(
             "command_docs",

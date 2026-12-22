@@ -47,6 +47,13 @@ _IMAGE_FACETS = (
     Facet("variant", QT_TRANSLATE_NOOP("catalog", "Variante"), 2),
     Facet("abi", QT_TRANSLATE_NOOP("catalog", "Arquitectura"), 3),
 )
+# The compactions of every repo of this machine, by repo and then by
+# conversation (`claude.any_value`): one list per repo would be a dozen,
+# one with all of them, two hundred.
+CLAUDE_FACETS = (
+    Facet("repo", QT_TRANSLATE_NOOP("catalog", "Repositorio"), 0),
+    Facet("conversation", QT_TRANSLATE_NOOP("catalog", "Conversación"), 1),
+)
 
 # The 'local'/'remote' axis repeats alike on a dozen buttons: one table
 # of labels so the panel does not show raw lower-case values.
@@ -253,6 +260,8 @@ TAILOR_NAME = "tailor_name"
 _TAILOR = (TAILOR_VERSIONS, TAILOR_SYSTEMS, TAILOR_BOXES, TAILOR_TEXTS, TAILOR_NAME)
 # the latest compactions of the repo's Claude Code conversations
 CLAUDE_COMPACTIONS = "claude_compactions"
+# and those of every repo of this machine
+CLAUDE_ALL_COMPACTIONS = "claude_all_compactions"
 # what the repo's camera says it captures: its apps, themes and
 # languages (ADR-0054)
 SHOTS_APPS = "shots_apps"
@@ -404,6 +413,8 @@ def queried_values(
         return _tailor(source, root)
     if source == CLAUDE_COMPACTIONS:
         return _claude_compactions(root)
+    if source == CLAUDE_ALL_COMPACTIONS:
+        return _all_compactions()
     if source in _SHOTS_AXES:
         return _shots_axis(source, config, root)
     if source == ICON_APPS:
@@ -723,6 +734,26 @@ def _claude_compactions(root: Path | str | None) -> tuple[list[str], dict[str, s
 
     recent = recent_compactions(project_folders(Path(root)))
     return [c.value for c in recent], {c.value: _compaction_label(c.title, c.when) for c in recent}
+
+
+def _all_compactions() -> tuple[list[str], dict[str, str]]:
+    """Return the latest compacted conversations of every repo.
+
+    Newest first, so the repo compacted last is the first of
+    «Repositorio». A repo reads by its folder, a conversation as in the
+    repo's button. Uncached, like that one.
+    """
+    # circular: tasks imports the registry
+    from app.services.tasks.claude import any_value, every_compaction
+
+    found: list[tuple[str, str]] = []
+    labels: dict[str, str] = {}
+    for key, path, recent in every_compaction():
+        labels[key] = path
+        for compaction in recent:
+            found.append((compaction.when, any_value(key, compaction)))
+            labels[compaction.value] = _compaction_label(compaction.title, compaction.when)
+    return [value for _, value in sorted(found, reverse=True)], labels
 
 
 def _compaction_label(title: str, when: str) -> str:
@@ -1918,6 +1949,35 @@ def load_catalog() -> None:
                     "pick",
                     label=QT_TRANSLATE_NOOP("catalog", "Conversación"),
                     source=CLAUDE_COMPACTIONS,
+                ),
+            ],
+            stub=True,
+        )
+    )
+    # The same for any repo of this machine, open in Consola or not: the
+    # conversations are under `~/.claude/projects`, of this machine and
+    # of no repo.
+    registry.register(
+        Capability(
+            id="recover_any_session",
+            name=QT_TRANSLATE_NOOP("catalog", "Recuperar conversación de Claude Code"),
+            group=QT_TRANSLATE_NOOP("catalog", "Repositorio"),
+            kind="once",
+            icon="⏪",
+            scope="machine",
+            description=QT_TRANSLATE_NOOP(
+                "catalog",
+                "Recupera una conversación de Claude Code de cualquier repo tal como estaba "
+                "antes de compactarse.",
+            ),
+            axes=[
+                AxisDef(
+                    "conversation",
+                    [],
+                    "pick",
+                    label=QT_TRANSLATE_NOOP("catalog", "Compactación"),
+                    source=CLAUDE_ALL_COMPACTIONS,
+                    facets=CLAUDE_FACETS,
                 ),
             ],
             stub=True,

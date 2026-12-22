@@ -133,3 +133,64 @@ def test_the_button_copies_the_chosen_one(tmp_path: Path, monkeypatch: pytest.Mo
     ctx = TaskContext("recover_session", project=Project("repo", str(repo), "blue"))
     new_id = claude.recover_session(ctx, conversation="s:1")
     assert (folder / f"{new_id}.jsonl").read_text(encoding="utf-8").count("\n") == 1
+
+
+def test_a_changed_conversation_is_read_again(tmp_path: Path) -> None:
+    """One that did not change is not: a compaction added shows."""
+    source = _session(tmp_path, "s", [_title("Tema"), _boundary("2026-12-01T10:00:00Z")])
+    assert len(claude.compactions(source)) == 1
+    with source.open("a", encoding="utf-8") as tail:
+        tail.write(json.dumps(_boundary("2026-12-02T10:00:00Z")) + "\n")
+    assert len(claude.compactions(source)) == 2
+
+
+def test_every_repo_goes_by_its_folder(tmp_path: Path) -> None:
+    """Both cases of the drive are one repo; its folder, from `cwd`.
+
+    A later `cwd` may be a subfolder: the first that gives the name.
+    """
+    repo = tmp_path / "Git" / "uno-dos"
+    key = claude.project_key(repo)
+    projects = tmp_path / "projects"
+    _session(
+        projects / key,
+        "a",
+        [
+            {"type": "user", "cwd": str(repo / "desktop")},
+            {"type": "user", "cwd": str(repo)},
+            _title("A"),
+            _boundary("2026-12-01T10:00:00Z"),
+        ],
+    )
+    _session(projects / key.lower(), "b", [_title("B"), _boundary("2026-12-03T10:00:00Z")])
+    _session(projects / "otro", "c", [_title("C")])
+    found = claude.every_compaction(projects)
+    assert [(k, path, [c.title for c in recent]) for k, path, recent in found] == [
+        (key.lower(), str(repo), ["B", "A"])
+    ]
+
+
+def test_the_machine_button_copies_one_of_any_repo(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """«Repositorio» and «Conversación» are the parts of the value."""
+    projects = tmp_path / "projects"
+    repos = {name: tmp_path / name for name in ("uno", "dos")}
+    for name, when in (("uno", "2026-12-01T10:00:00Z"), ("dos", "2026-12-02T10:00:00Z")):
+        folder = projects / claude.project_key(repos[name])
+        cwd: dict[str, object] = {"type": "user", "cwd": str(repos[name])}
+        entries = [cwd, _title(name), _boundary(when)]
+        _session(folder, name, entries)
+    monkeypatch.setattr(claude, "PROJECTS", projects)
+    values, labels = catalog.queried_values(catalog.CLAUDE_ALL_COMPACTIONS)
+    first = claude.project_key(repos["uno"]).lower()
+    second = claude.project_key(repos["dos"]).lower()
+    assert values == [f"{second};dos:2", f"{first};uno:2"]
+    assert labels[first] == str(repos["uno"])
+    assert labels["uno:2"].endswith("  ·  uno")
+    messages: list[str] = []
+    ctx = TaskContext("recover_any_session", log_sink=lambda text, level: messages.append(text))
+    new_id = claude.recover_any_session(ctx, conversation=f"{first};uno:2")
+    copy = projects / claude.project_key(repos["uno"]) / f"{new_id}.jsonl"
+    assert copy.read_text(encoding="utf-8").count("\n") == 2
+    assert messages[-2:] == [f"Se abre desde {repos['uno']}:", f"claude --resume {new_id}"]
