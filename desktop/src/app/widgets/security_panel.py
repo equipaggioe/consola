@@ -96,6 +96,6 @@ class SecurityPanel(QWidget):
             check.setChecked(not check.isChecked())
 
     def _toggle(self, target_id: str, checked: bool) -> None:
-        self._state[target_id] = bool(checked)
+        self._state[target_id] = checked
         params_store.save_protection(self.project.path, self._state)
         self.changed.emit(self.state())

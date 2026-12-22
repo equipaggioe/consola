@@ -1605,7 +1605,7 @@ shows here</translation>
         <translation>Stopped by the user.</translation>
     </message>
     <message>
-        <location filename="../services/task_runner.py" line="143"/>
+        <location filename="../services/task_runner.py" line="144"/>
         <source>Error inesperado: {0}</source>
         <translation>Unexpected error: {0}</translation>
     </message>

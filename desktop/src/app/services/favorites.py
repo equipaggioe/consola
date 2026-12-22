@@ -51,4 +51,4 @@ def only_favorites() -> bool:
 
 def set_only_favorites(value: bool) -> None:
     """Save whether the list shows only favorites."""
-    QSettings().setValue(_ONLY_KEY, bool(value))
+    QSettings().setValue(_ONLY_KEY, value)

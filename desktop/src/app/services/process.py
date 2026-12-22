@@ -21,7 +21,7 @@ LineSink = Callable[[str], None]
 
 def format_argv(argv: Argv) -> str:
     """Return a line for the log: to read it, not to rerun it."""
-    return " ".join(f'"{a}"' if " " in str(a) else str(a) for a in argv)
+    return " ".join(f'"{a}"' if " " in a else a for a in argv)
 
 
 def which_any(names: Iterable[str]) -> str | None:
@@ -84,7 +84,7 @@ def spawn(
     reads EOF.
     """
     return subprocess.Popen(
-        [str(a) for a in argv],
+        list(argv),
         cwd=str(cwd) if cwd else None,
         env={**os.environ, **env} if env else None,
         stdout=subprocess.PIPE,
@@ -106,7 +106,7 @@ def detach(argv: Argv, sink: IO[bytes]) -> subprocess.Popen[str]:
     reaches it.
     """
     return subprocess.Popen(
-        [str(a) for a in argv],
+        list(argv),
         stdout=sink,
         stderr=subprocess.STDOUT,
         stdin=subprocess.DEVNULL,
@@ -191,7 +191,7 @@ def converse(
     pass through `on_line`.
     """
     proc = subprocess.Popen(
-        [str(a) for a in argv],
+        list(argv),
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
         stdin=subprocess.PIPE,
@@ -265,7 +265,7 @@ def capture(
     )
     try:
         result = subprocess.run(
-            [str(a) for a in argv],
+            list(argv),
             cwd=str(cwd) if cwd else None,
             env={**os.environ, **env} if env else None,
             **entry,
@@ -309,7 +309,7 @@ def feed(argv: Argv, *, stdin_text: str, timeout: float | None = None) -> str:
     """
     try:
         result = subprocess.run(
-            [str(a) for a in argv],
+            list(argv),
             input=stdin_text,
             capture_output=True,
             text=True,

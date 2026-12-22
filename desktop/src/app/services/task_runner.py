@@ -10,7 +10,7 @@ from PySide6.QtCore import QCoreApplication, QObject, QThread, Signal
 
 from app.services import params_store
 from app.services.context import TaskContext
-from app.services.errors import Cancelled, MissingConfig, TaskError
+from app.services.errors import Cancelled, TaskError
 from app.services.projects import Project
 
 
@@ -134,7 +134,8 @@ class TaskRunner(QThread):
             ctx.warn(QCoreApplication.translate("TaskRunner", "Detenido por el usuario."))
             self._done(False)
             return
-        except (TaskError, MissingConfig) as exc:
+        # `MissingConfig` is a `TaskError`.
+        except TaskError as exc:
             ctx.error(str(exc))
             self._done(False)
             return

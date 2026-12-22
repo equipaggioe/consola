@@ -1599,7 +1599,7 @@ aparece aquí</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/task_runner.py" line="143"/>
+        <location filename="../services/task_runner.py" line="144"/>
         <source>Error inesperado: {0}</source>
         <translation type="unfinished"></translation>
     </message>

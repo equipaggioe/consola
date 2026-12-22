@@ -149,7 +149,8 @@ def _read(repo_path: str) -> dict[str, Any]:
             loaded = json.load(fh)
         if isinstance(loaded, dict):
             data = {k: v for k, v in loaded.items() if isinstance(v, dict)}
-    except (OSError, ValueError, UnicodeDecodeError):
+    # `UnicodeDecodeError` is a `ValueError`.
+    except (OSError, ValueError):
         data = {}
 
     _cache[key] = data
@@ -249,7 +250,7 @@ def save_tabs(repo_path: str | None, capability_ids: list[str], active: str) -> 
     They reopen as they were on the next start (`widgets/tab_panel.py`).
     `active` is "" when the active tab is not an action's.
     """
-    clean = {"open": [str(x) for x in capability_ids], "active": active}
+    clean = {"open": list(capability_ids), "active": active}
     if repo_path is None:
         QSettings().setValue(_CONSOLA_TABS_KEY, json.dumps(clean, ensure_ascii=False))
         return
@@ -283,7 +284,7 @@ def save_theme(repo_path: str, theme: str) -> None:
     data = _read(repo_path)
     # Wrapped in an object like the other '@' keys: `_read` discards
     # what is not an object, so a loose string was lost on rereading.
-    clean = {"key": str(theme)}
+    clean = {"key": theme}
     if data.get(_THEME_KEY) == clean:
         return
     data[_THEME_KEY] = clean

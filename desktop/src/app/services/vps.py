@@ -261,7 +261,7 @@ def journal_command(
     sense for start or stop, and `logs` stopped being a systemd action
     (ADR-0023).
     """
-    parts = [f"journalctl -u {quote(service)}", f"-n {int(lines)}"]
+    parts = [f"journalctl -u {quote(service)}", f"-n {lines}"]
     if follow:
         parts.append("-f")
     if since:

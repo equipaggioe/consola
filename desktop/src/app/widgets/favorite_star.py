@@ -41,7 +41,7 @@ class FavoriteStar(QPushButton):
 
     def set_favorite(self, value: bool, announce: bool = False) -> None:
         """Mark or unmark it, telling the listeners if `announce`."""
-        self._favorite = bool(value)
+        self._favorite = value
         self._restyle()
         if announce:
             self.marked.emit(self._favorite)

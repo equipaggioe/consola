@@ -39,7 +39,7 @@ def expanded(section_id: str, default: bool) -> bool:
 def set_expanded(section_id: str, value: bool) -> None:
     """Save that a section was opened or folded."""
     state = _expanded()
-    state[section_id] = bool(value)
+    state[section_id] = value
     QSettings().setValue(_EXPANDED_KEY, json.dumps(state, sort_keys=True))
 
 
@@ -54,7 +54,7 @@ def right_width() -> int | None:
 
 def set_right_width(width: int) -> None:
     """Save the width of the right column."""
-    QSettings().setValue(_RIGHT_WIDTH_KEY, int(width))
+    QSettings().setValue(_RIGHT_WIDTH_KEY, width)
 
 
 def console_share() -> float | None:
