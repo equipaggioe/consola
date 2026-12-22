@@ -382,7 +382,11 @@ class ParamsPanel(QWidget):
         self._live_box = self._build_live()
         lay.addWidget(self._live_box)
 
-        picks = self.capability.pick_axes
+        # A long list that follows an option goes under it, like a
+        # written field: «Repositorio» and «Conversación» of «Recuperar
+        # conversación de Claude Code» under «De la lista».
+        picks = [a for a in self.capability.pick_axes if not a.needs_option[0]]
+        following = [a for a in self.capability.pick_axes if a.needs_option[0]]
         if picks:
             lay.addWidget(self._build_picks(picks))
 
@@ -420,6 +424,8 @@ class ParamsPanel(QWidget):
         if groups:
             self._link_boxes()
             self._sync_fixed()
+        if following:
+            lay.addWidget(self._build_picks(following))
 
         # The written fields go last, under the choices: «Otra IP» reads
         # below the option that asks for it.
@@ -1040,7 +1046,7 @@ class ParamsPanel(QWidget):
         Not hidden: that control is in the same panel (12_interfaz.md,
         §5). A box shows unchecked meanwhile (`_hold`), also each of a
         list; an exclusive axis keeps its mark, in gray; a field and a
-        long list keep what they have.
+        long list keep what they have, also each list of one by feature.
         """
         for axis in self.capability.axes:
             if not (axis.needs_step or axis.needs_option[0] or axis.value_needs):
@@ -1058,14 +1064,15 @@ class ParamsPanel(QWidget):
                     line.setEnabled(not off)
                     line.setToolTip(off or (value if axis.text_of(value) != value else ""))
                 continue
+            widgets = list(self._facets.get(axis.name, {}).values())
             widget = (
                 self._option_rows.get(axis.name)
                 or self._picks.get(axis.name)
                 or self._fields.get(axis.name)
             )
-            if widget is not None:
-                widget.setEnabled(not why)
-                widget.setToolTip(why)
+            for each in [*widgets, *([widget] if widget is not None else [])]:
+                each.setEnabled(not why)
+                each.setToolTip(why)
 
     def _hold(self, check: QCheckBox, why: str) -> None:
         """Turn a box off while `why` says why; empty, turn it back on.
@@ -1789,9 +1796,15 @@ class ParamsPanel(QWidget):
         }
 
     def _pick_on(self, axis_name: str) -> bool:
-        """Return whether a long list is not turned off by another."""
+        """Return whether a long list is not turned off by another.
+
+        One by feature is off with all its lists.
+        """
+        combos = [*self._facets.get(axis_name, {}).values()]
         combo = self._picks.get(axis_name)
-        return combo is None or combo.isEnabled()
+        if combo is not None:
+            combos.append(combo)
+        return not combos or any(c.isEnabled() for c in combos)
 
     def set_env(self, values: dict[str, str]) -> None:
         """Take the settings panel's values, for the check."""

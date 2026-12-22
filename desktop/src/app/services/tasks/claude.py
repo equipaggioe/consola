@@ -296,12 +296,31 @@ def recover_session(ctx: TaskContext, conversation: str = "") -> str:
     return new_id
 
 
-def recover_any_session(ctx: TaskContext, conversation: str = "") -> str:
+def recover_any_session(
+    ctx: TaskContext, which: str = "latest", conversation: str = "", file: str = ""
+) -> str:
     """Copy a conversation of any repo from before it was compacted.
 
-    `conversation` is a value of the axis (`any_value`); empty is the
-    latest compaction of all. It returns the new session's id, and the
-    log gives the repo's folder and the command that opens it there.
+    `which` says which: the latest compaction of all (`latest`), one of
+    the axis (`listed`, `conversation` is its value, `any_value`), or
+    the latest of a conversation's file (`file`). It returns the new
+    session's id, and the log gives the repo's folder and the command
+    that opens it there.
+    """
+    if which == "file":
+        path, compaction = _of_file(file)
+    else:
+        path, compaction = _of_list(conversation if which == "listed" else "")
+    new_id = _copy(ctx, compaction)
+    ctx.info(QCoreApplication.translate("claude", "Se abre desde {0}:").format(path))
+    ctx.info(f"claude --resume {new_id}")
+    return new_id
+
+
+def _of_list(conversation: str) -> tuple[str, Compaction]:
+    """Return the repo's folder and the compaction the value names.
+
+    Empty, the latest compaction of all.
     """
     every = sorted(
         ((path, c, any_value(key, c)) for key, path, recent in every_compaction() for c in recent),
@@ -322,10 +341,36 @@ def recover_any_session(ctx: TaskContext, conversation: str = "") -> str:
             )
         )
     path, compaction, _value = chosen or every[0]
-    new_id = _copy(ctx, compaction)
-    ctx.info(QCoreApplication.translate("claude", "Se abre desde {0}:").format(path))
-    ctx.info(f"claude --resume {new_id}")
-    return new_id
+    return path, compaction
+
+
+def _of_file(file: str) -> tuple[str, Compaction]:
+    """Return the repo's folder and the latest compaction of a file.
+
+    The file explorer copies a path between quotes: they go. It has to
+    be a conversation of a folder of `PROJECTS`, because the copy goes
+    next to it and `claude --resume` looks for it there.
+    """
+    path = Path(file.strip().strip('"'))
+    if not path.is_file():
+        raise TaskError(QCoreApplication.translate("claude", "No existe {0}.").format(path))
+    folder = path.parent
+    if path.suffix != ".jsonl" or folder.parent.resolve() != PROJECTS.resolve():
+        raise TaskError(
+            QCoreApplication.translate(
+                "claude",
+                "{0} no es una conversación de Claude Code: son los .jsonl de las carpetas "
+                "de {1}.",
+            ).format(path, PROJECTS)
+        )
+    found = compactions(path)
+    if not found:
+        raise TaskError(
+            QCoreApplication.translate("claude", "{0} no se compactó nunca.").format(path.name)
+        )
+    key = folder.name.lower()
+    same = [f for f in PROJECTS.iterdir() if f.is_dir() and f.name.lower() == key]
+    return repo_path(key, same), found[-1]
 
 
 def _copy(ctx: TaskContext, chosen: Compaction) -> str:

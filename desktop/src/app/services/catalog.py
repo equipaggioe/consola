@@ -1956,7 +1956,8 @@ def load_catalog() -> None:
     )
     # The same for any repo of this machine, open in Consola or not: the
     # conversations are under `~/.claude/projects`, of this machine and
-    # of no repo.
+    # of no repo. It starts on the latest compacted of all, and also
+    # takes a conversation's file, one the list does not reach.
     registry.register(
         Capability(
             id="recover_any_session",
@@ -1972,12 +1973,37 @@ def load_catalog() -> None:
             ),
             axes=[
                 AxisDef(
+                    "which",
+                    ["latest", "listed", "file"],
+                    "scope",
+                    label=QT_TRANSLATE_NOOP("catalog", "Recuperar"),
+                    default="latest",
+                    labels={
+                        "latest": QT_TRANSLATE_NOOP("catalog", "Última compactada"),
+                        "listed": QT_TRANSLATE_NOOP("catalog", "De la lista"),
+                        "file": QT_TRANSLATE_NOOP("catalog", "De archivo"),
+                    },
+                    remembered=False,
+                ),
+                AxisDef(
                     "conversation",
                     [],
                     "pick",
                     label=QT_TRANSLATE_NOOP("catalog", "Compactación"),
                     source=CLAUDE_ALL_COMPACTIONS,
                     facets=CLAUDE_FACETS,
+                    needs_option=("which", "listed"),
+                ),
+                # A `.jsonl` of `~/.claude/projects`, as the file
+                # explorer copies it, quotes included.
+                AxisDef(
+                    "file",
+                    [""],
+                    "field",
+                    label=QT_TRANSLATE_NOOP("catalog", "Archivo"),
+                    required=True,
+                    remembered=False,
+                    needs_option=("which", "file"),
                 ),
             ],
             stub=True,

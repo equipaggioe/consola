@@ -1792,12 +1792,24 @@ DOCS: dict[str, CommandDoc] = {
         steps=[
             QT_TRANSLATE_NOOP(
                 "command_docs",
-                "Busca las compactaciones de las conversaciones de Claude Code de cada repo de "
-                "este equipo, en ~/.claude/projects.",
+                "Con «Última compactada», toma la compactación más nueva de las "
+                "conversaciones de Claude Code de todos los repos de este equipo, en "
+                "~/.claude/projects.",
             ),
             QT_TRANSLATE_NOOP(
                 "command_docs",
-                "Corta si no hay ninguna, o si la elegida ya no está.",
+                "Con «De la lista», la elegida en «Repositorio» y «Conversación», que "
+                "ofrecen las 15 últimas compactaciones de cada repo.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Con «De archivo», la última compactación de ese .jsonl, que tiene que "
+                "estar en una carpeta de ~/.claude/projects.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Corta si no hay ninguna, si la elegida ya no está o si el archivo no es una "
+                "conversación compactada.",
             ),
             QT_TRANSLATE_NOOP(
                 "command_docs",
