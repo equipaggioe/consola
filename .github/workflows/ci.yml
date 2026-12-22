@@ -74,7 +74,10 @@ jobs:
       - run: uv run deptry .
       - run: |
           uv export --locked --no-emit-project --format requirements.txt -o "$RUNNER_TEMP/req.txt"
-          uv run pip-audit --disable-pip --require-hashes -r "$RUNNER_TEMP/req.txt"
+          # GHSA-rr9w-vmjp-9cg9: Pillow's ImageMath, which Consola does not use, with no fixed
+          # version yet. It goes when Pillow 13.1.0 is out (30_riesgos_y_pendientes.md).
+          uv run pip-audit --disable-pip --require-hashes -r "$RUNNER_TEMP/req.txt" \
+            --ignore-vuln GHSA-rr9w-vmjp-9cg9
       - run: uv run pytest
         env:
           PYTHONDEVMODE: "1"

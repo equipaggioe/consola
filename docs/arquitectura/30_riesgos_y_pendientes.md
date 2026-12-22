@@ -50,6 +50,7 @@ Encontrados al leer el código para esta serie, **sin confirmar**. No se tratan 
 | Capturas: marcos de dispositivo, y la landing leyendo el manifiesto (del repo) | [0049](../adr/0049-la-camara-de-capturas-es-un-script-del-repo.md) | [capturas.md](../planes/capturas.md) |
 | `build_binary` con eje `many` descubierto y `install_python_deps` | — | [apps-python.md](../planes/apps-python.md) |
 | «Instalar receptora» y «Pedir respaldo». Pendiente por decisión del 2026-11-02. **Hasta entonces, un VPS de canone no tiene respaldo:** el volcado corre solo cuando la receptora lo pide, y «Ver eventos» dice «último respaldo: ninguno» | — | [despliegue_canone.md](../planes/despliegue_canone.md) |
+| Subir Pillow a 13.1.0 cuando salga, prevista para el 2027-01-02, y quitar `--ignore-vuln GHSA-rr9w-vmjp-9cg9` del `pip-audit` de `ci.yml`. El aviso, publicado el 2026-12-22, es un DoS en `ImageMath`, que Consola no usa, y afecta a toda versión hasta la 13.0.0: bajar de versión no sirve, porque la 12.3.0 tiene 45 avisos, 6 críticos | — | — |
 
 ### Sin decidir
 
