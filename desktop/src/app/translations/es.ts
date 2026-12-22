@@ -3315,11 +3315,6 @@ aparece aquí</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1359"/>
-        <source>El que esté corriendo</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <location filename="../services/catalog.py" line="1372"/>
         <source>Levantar app de escritorio</source>
         <translation type="unfinished"></translation>
@@ -3357,6 +3352,7 @@ aparece aquí</source>
     </message>
     <message>
         <location filename="../services/catalog.py" line="1495"/>
+        <location filename="../services/catalog.py" line="2742"/>
         <source>App</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3659,6 +3655,7 @@ aparece aquí</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <location filename="../services/catalog.py" line="1570"/>
         <location filename="../services/catalog.py" line="2003"/>
         <location filename="../services/catalog.py" line="3476"/>
         <location filename="../services/tasks/consola.py" line="60"/>
@@ -3791,11 +3788,6 @@ aparece aquí</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="1570"/>
-        <source>Un archivo</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <location filename="../services/catalog.py" line="1465"/>
         <location filename="../services/catalog.py" line="1571"/>
         <source>Carpeta</source>
@@ -3889,6 +3881,11 @@ aparece aquí</source>
     <message>
         <location filename="../services/catalog.py" line="1334"/>
         <source>Corre la app móvil del repo en un emulador vivo.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/catalog.py" line="1359"/>
+        <source>Cualquiera corriendo</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -4251,6 +4248,16 @@ aparece aquí</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <location filename="../services/catalog.py" line="2741"/>
+        <source>Base</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/catalog.py" line="2743"/>
+        <source>Máquina</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <location filename="../services/catalog.py" line="2867"/>
         <source>Ninguna máquina de runners es este equipo: se eligen en «Máquinas de runners».</source>
         <translation type="unfinished"></translation>
@@ -4348,21 +4355,6 @@ aparece aquí</source>
     <message>
         <location filename="../services/catalog.py" line="2738"/>
         <source>Nivel</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../services/catalog.py" line="2741"/>
-        <source>La base</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../services/catalog.py" line="2742"/>
-        <source>La app</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../services/catalog.py" line="2743"/>
-        <source>La máquina</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
