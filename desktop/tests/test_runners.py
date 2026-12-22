@@ -3,7 +3,7 @@
 import json
 from collections.abc import Sequence
 from pathlib import Path
-from typing import Any
+from typing import Any, NoReturn
 
 import pytest
 
@@ -13,6 +13,7 @@ from app.services.envfile import Config
 from app.services.errors import MissingConfig, TaskError
 from app.services.projects import Project
 from app.services.tasks import runners
+from tests.stubs import returns
 
 CI = """jobs:
   canone:
@@ -439,9 +440,9 @@ def _programs(
     monkeypatch.setattr(runners, "_ssh_entry", ssh_entry)
     monkeypatch.setattr(runners, "_by_ssh", by_ssh)
     monkeypatch.setattr(runners.own_runners, "start", start)
-    monkeypatch.setattr(runners.own_runners, "forget_wsl", lambda distro: None)
+    monkeypatch.setattr(runners.own_runners, "forget_wsl", returns(None))
     # The distro exists: «Linux local» does not create it.
-    monkeypatch.setattr(runners.own_runners, "exists", lambda distro: True)
+    monkeypatch.setattr(runners.own_runners, "exists", returns(True))
     monkeypatch.setattr(runners, "_wsl_power", wsl_power)
     return ctx, called
 
@@ -535,7 +536,7 @@ def test_the_runners_of_linux_need_their_machine_and_one_job(
 def test_registering_alone_does_not_prepare(monkeypatch: pytest.MonkeyPatch) -> None:
     """Without `prepare`, neither `--prepare` nor the jobs at a time."""
     ctx, called = _programs(monkeypatch, {"WSL_RUNNER_DISTRO": "runner", "WSL_RUNNER_JOBS": "2"})
-    monkeypatch.setattr(runners.own_runners, "mode", lambda system: "always")
+    monkeypatch.setattr(runners.own_runners, "mode", returns("always"))
     runners._install(ctx, "wsl", "dueno", ["a"], prepare=False)
     runners._install(ctx, "windows", "dueno", ["a"], prepare=False)
     assert called == [
@@ -615,7 +616,7 @@ def test_a_runner_of_this_pc_takes_the_mode_chosen_before(
         put.append((distro, wanted))
 
     monkeypatch.setattr(runners, "_wsl_power", wsl_power)
-    monkeypatch.setattr(runners.own_runners, "saved_mode", lambda system: "always")
+    monkeypatch.setattr(runners.own_runners, "saved_mode", returns("always"))
     runners._install(ctx, "wsl", "dueno", ["a"], prepare=True)
     runners._install(ctx, "wsl", "dueno", [], prepare=True)
     assert put == [("Runner", "always")]
@@ -709,7 +710,7 @@ def _account(
         ran.append(list(argv))
         return 0
 
-    monkeypatch.setattr(runners, "owner", lambda ctx: "dueno")
+    monkeypatch.setattr(runners, "owner", returns("dueno"))
     monkeypatch.setattr(runners, "_account", account)
     monkeypatch.setattr(runners, "runner_name", name)
     monkeypatch.setattr(runners, "repositories_on", on)
@@ -741,9 +742,13 @@ def test_a_machine_takes_the_private_repos_whose_jobs_ask_for_it(
     # Chosen again, it is not touched; with «Preparar de nuevo», it
     # prepares again and registers what is missing.
     called.clear()
+
     # Nor is GitHub asked: nothing changes.
-    monkeypatch.setattr(runners, "_account", lambda ctx, login: pytest.fail("asked"))
-    monkeypatch.setattr(runners, "owner", lambda ctx: pytest.fail("asked"))
+    def asked(*_args: object) -> NoReturn:
+        pytest.fail("asked")
+
+    monkeypatch.setattr(runners, "_account", asked)
+    monkeypatch.setattr(runners, "owner", asked)
     runners.runner_machines(ctx, linux="wsl", windows="windows")
     assert called == []
     _account(monkeypatch, ctx, NAMES)
@@ -770,10 +775,12 @@ def test_only_the_system_that_changes_is_touched(monkeypatch: pytest.MonkeyPatch
     assert said[0] == "Linux. Sigue en Linux local: no se toca."
     called.clear()
     created: list[str] = []
-    monkeypatch.setattr(runners.own_runners, "exists", lambda distro: False)
-    monkeypatch.setattr(
-        runners, "create_machine", lambda ctx, distro, folder: created.append(distro)
-    )
+    monkeypatch.setattr(runners.own_runners, "exists", returns(False))
+
+    def create(ctx: TaskContext, distro: str, folder: str) -> None:
+        created.append(distro)
+
+    monkeypatch.setattr(runners, "create_machine", create)
     runners.runner_machines(ctx, linux="wsl", windows="windows")
     assert created == ["runner"]
     assert called == [("runner", ["prepare", "--jobs", "1", "--memory", "90%"])]
@@ -987,7 +994,7 @@ def test_the_distro_is_created_with_linux_here_and_deleted_when_asked(
 
     there = {"runner": False}
     monkeypatch.setattr(ctx, "run", run)
-    monkeypatch.setattr(runners.own_runners, "exists", lambda distro: there[distro])
+    monkeypatch.setattr(runners.own_runners, "exists", there.__getitem__)
     runners.runner_machines(ctx, linux="wsl")
     there["runner"] = True
     runners.runner_machines(ctx, linux="ssh", drop=True)
@@ -1009,8 +1016,12 @@ def test_the_distro_is_deleted_without_asking(monkeypatch: pytest.MonkeyPatch) -
     ctx, called = _programs(monkeypatch, LINUX_MACHINES, answer="no")
     _account(monkeypatch, ctx, NAMES)
     dropped: list[str] = []
-    monkeypatch.setattr(runners.own_runners, "exists", lambda distro: True)
-    monkeypatch.setattr(runners, "drop_machine", lambda ctx, distro: dropped.append(distro))
+    monkeypatch.setattr(runners.own_runners, "exists", returns(True))
+
+    def drop(ctx: TaskContext, distro: str) -> None:
+        dropped.append(distro)
+
+    monkeypatch.setattr(runners, "drop_machine", drop)
     runners.runner_machines(ctx, drop=True)
     assert (called, dropped) == ([], ["runner"])
 
@@ -1085,6 +1096,11 @@ def test_the_build_tools_are_looked_for_on_the_pc_of_the_runners(
     assert runners._windows_build_tools(Config()) is None
 
 
+def _usr_bin(tool: str) -> str:
+    """Find every tool in /usr/bin, as `shutil.which` would."""
+    return f"/usr/bin/{tool}"
+
+
 def _root(monkeypatch: pytest.MonkeyPatch) -> list[tuple[list[str], str]]:
     """Log what runs as root on this Linux, with its stdin."""
     done: list[tuple[list[str], str]] = []
@@ -1103,7 +1119,7 @@ def test_the_container_boots_debian_13_with_the_name_of_the_pc(
 ) -> None:
     """debootstrap, the .nspawn, /proc/sys writable, the polkit rule."""
     done = _root(monkeypatch)
-    monkeypatch.setattr(runners.shutil, "which", lambda tool: f"/usr/bin/{tool}")
+    monkeypatch.setattr(runners.shutil, "which", _usr_bin)
     monkeypatch.setattr(runners.socket, "gethostname", lambda: "pc")
     monkeypatch.setattr(runners.getpass, "getuser", lambda: "ana")
     runners._create_container(TaskContext("install_runner"), "runner")
@@ -1142,7 +1158,7 @@ def test_the_distro_goes_to_its_folder_if_one_is_given(
         return 0
 
     monkeypatch.setattr(ctx, "run", run)
-    monkeypatch.setattr(runners.own_runners, "exists", lambda distro: False)
+    monkeypatch.setattr(runners.own_runners, "exists", returns(False))
     monkeypatch.setattr(runners.HOST, "system", "Windows")
     runners.create_machine(ctx, "runner", r"D:\wsl\runner")
     assert ran == [
@@ -1150,7 +1166,7 @@ def test_the_distro_goes_to_its_folder_if_one_is_given(
         + ["--location", r"D:\wsl\runner", "--no-launch"]
     ]
     done = _root(monkeypatch)
-    monkeypatch.setattr(runners.shutil, "which", lambda tool: f"/usr/bin/{tool}")
+    monkeypatch.setattr(runners.shutil, "which", _usr_bin)
     runners._create_container(ctx, "runner", "/srv/runner")
     argv = [" ".join(command) for command, _ in done]
     assert "trixie /srv/runner http" in argv[1]
@@ -1172,8 +1188,15 @@ def test_the_container_takes_sudo_only_to_or_from_always(
     done = _root(monkeypatch)
     now: list[str] = []
     modes = iter(["always", "consola"])
-    monkeypatch.setattr(runners.own_runners, "mode", lambda system, distro: next(modes))
-    monkeypatch.setattr(runners.own_runners, "container_now", lambda d, w: now.append(w))
+
+    def mode(*_args: object) -> str:
+        return next(modes)
+
+    def container_now(distro: str, wanted: str) -> None:
+        now.append(wanted)
+
+    monkeypatch.setattr(runners.own_runners, "mode", mode)
+    monkeypatch.setattr(runners.own_runners, "container_now", container_now)
     ctx = TaskContext("runners_power")
     runners._container_mode(ctx, "runner", "always")
     runners._container_mode(ctx, "runner", "off")
@@ -1231,7 +1254,7 @@ def _modes(
     monkeypatch.setattr(runners.own_runners, "windows_now", windows_now)
     monkeypatch.setattr(runners.own_runners, "wsl_mode", wsl_mode)
     # Both machines of «Máquinas de runners» are this PC.
-    monkeypatch.setattr(runners.own_runners, "here", lambda system: True)
+    monkeypatch.setattr(runners.own_runners, "here", returns(True))
     return ctx, done, saved
 
 
@@ -1275,7 +1298,7 @@ def test_a_system_without_runner_only_saves_its_mode(
 def test_a_system_whose_machine_is_another_is_left(monkeypatch: pytest.MonkeyPatch) -> None:
     """Its mode is neither saved nor put: the log says so."""
     ctx, done, saved = _modes(monkeypatch, "consola")
-    monkeypatch.setattr(runners.own_runners, "here", lambda system: system == "windows")
+    monkeypatch.setattr(runners.own_runners, "here", "windows".__eq__)
     messages: list[str] = []
     ctx.log_sink = lambda text, level: messages.append(text)
     runners.runners_power(ctx, windows="off", wsl="always")

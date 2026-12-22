@@ -1366,7 +1366,7 @@ class ParamsPanel(QWidget):
         """
         if not self.capability.plan:
             return
-        plan = (
+        plan: list[tuple[str, str]] = (
             []
             if self._loading
             else plan_lines(self.capability.plan, self.capability.kwargs_from(self.payload()))

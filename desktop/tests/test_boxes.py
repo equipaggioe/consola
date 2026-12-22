@@ -27,6 +27,7 @@ from app.widgets.machine_panel import MachinePanel
 from app.widgets.params_panel import ParamsPanel
 from app.widgets.tab_panel import TabPanel
 from app.widgets.workspace_status_bar import WorkspaceStatusBar
+from tests.stubs import returns
 
 
 @pytest.fixture(autouse=True)
@@ -137,7 +138,7 @@ def test_deleting_the_distro_waits_for_linux_on_another_machine(
     tmp_path: Path, qtbot: QtBot, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """«Borrar distro» is off, with why, while Linux is on it."""
-    monkeypatch.setattr(own_runners, "exists", lambda distro: True)
+    monkeypatch.setattr(own_runners, "exists", returns(True))
     panel = opened("runner_machines", tmp_path, qtbot)
     (drop,) = panel._options["drop"].values()
     panel._options["linux"]["wsl"].setChecked(True)
@@ -156,7 +157,7 @@ def test_deduced_says_what_each_system_will_do(
     «Preparar de nuevo» is off, with why, while no system keeps it.
     """
     chosen = {"linux": "ssh", "windows": ""}
-    monkeypatch.setattr(own_runners, "machine", lambda system: chosen[system])
+    monkeypatch.setattr(own_runners, "machine", chosen.__getitem__)
     panel = opened("runner_machines", tmp_path, qtbot)
     (again,) = panel._options["again"].values()
 
@@ -199,7 +200,7 @@ def test_each_system_is_marked_in_its_machine(
     it is the only one.
     """
     chosen = {"linux": "ssh", "windows": ""}
-    monkeypatch.setattr(own_runners, "machine", lambda system: chosen[system])
+    monkeypatch.setattr(own_runners, "machine", chosen.__getitem__)
     panel = opened("runner_machines", tmp_path, qtbot)
     linux, windows = panel._options["linux"], panel._options["windows"]
     assert list(linux) == ["wsl", "ssh"]
@@ -222,9 +223,9 @@ def test_the_runners_of_this_pc_are_chosen_with_no_runner(
     tmp_path: Path, qtbot: QtBot, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Each system shows its modes, marked in the one it is in."""
-    monkeypatch.setattr(own_runners, "here", lambda system: True)
-    monkeypatch.setattr(own_runners, "installed", lambda system, distro: False)
-    monkeypatch.setattr(own_runners, "mode", lambda system, distro="": "off")
+    monkeypatch.setattr(own_runners, "here", returns(True))
+    monkeypatch.setattr(own_runners, "installed", returns(False))
+    monkeypatch.setattr(own_runners, "mode", returns("off"))
     panel = opened("runners_power", tmp_path, qtbot)
     qtbot.waitUntil(lambda: not panel._loading, timeout=5000)
     assert not panel._option_rows["wsl"].isHidden()
@@ -248,7 +249,7 @@ def test_a_system_on_another_machine_hides(
         assert here[system]
         return "off"
 
-    monkeypatch.setattr(own_runners, "installed", lambda system, distro: False)
+    monkeypatch.setattr(own_runners, "installed", returns(False))
     monkeypatch.setattr(own_runners, "mode", mode)
     monkeypatch.setattr(own_runners, "here", here.__getitem__)
     panel = opened("runners_power", tmp_path, qtbot)
@@ -322,7 +323,7 @@ def test_the_machine_keys_follow_the_chosen_machines(
     tmp_path: Path, qtbot: QtBot, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Like the repo's: only what the chosen machines read, or all."""
-    monkeypatch.setattr(own_runners, "machine", lambda system: own_runners.NONE)
+    monkeypatch.setattr(own_runners, "machine", returns(own_runners.NONE))
     panel = opened("runner_machines", tmp_path, qtbot)
     machine = MachinePanel(palettes.NEUTRAL, 160)
     qtbot.addWidget(machine)
@@ -399,7 +400,11 @@ def test_the_folder_of_the_distro_shows_the_real_one_or_nothing(
 ) -> None:
     """The folder the distro uses, by its name; none if not known."""
     folders = {"runner": "", "Testing": r"D:\_testing\wsl"}
-    monkeypatch.setattr(own_runners, "folder", lambda distro: folders.get(distro, ""))
+
+    def folder(distro: str) -> str:
+        return folders.get(distro, "")
+
+    monkeypatch.setattr(own_runners, "folder", folder)
     panel = MachinePanel(palettes.NEUTRAL, 160)
     qtbot.addWidget(panel)
     field = panel.rows["WSL_RUNNER_DIR"].field

@@ -296,7 +296,7 @@ class _ToolButton(QPushButton):
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setFocusPolicy(Qt.FocusPolicy.TabFocus)
         theme.glyph(self, Colors.ON_SURFACE_VARIANT, "transparent")
-        row = QHBoxLayout(self)
+        row = self._row = QHBoxLayout(self)
         row.setContentsMargins(3, 0, 3, 0)
         row.setSpacing(5)
         self.led = LedIndicator(size=8)
@@ -318,7 +318,7 @@ class _ToolButton(QPushButton):
     @override
     def sizeHint(self) -> QSize:
         """Return the row's size, 24 px high: WCAG 2.5.8's target."""
-        row = self.layout().sizeHint()
+        row = self._row.sizeHint()
         return QSize(row.width(), max(24, row.height()))
 
     @override
@@ -932,7 +932,7 @@ class WorkspaceStatusBar(QFrame):
         # be repainted, and the repo holds the state, not the bar.
         self._protection: dict[str, Any] = {}
         self.setFixedHeight(34)
-        layout = QHBoxLayout(self)
+        layout = self._row = QHBoxLayout(self)
         layout.setContentsMargins(16, 0, 16, 0)
         layout.setSpacing(12)
 
@@ -1124,9 +1124,10 @@ class WorkspaceStatusBar(QFrame):
         place in the bar. The disks hide last, on their own
         (`_DiskRow`).
         """
-        layout = self.layout()
+        layout = self._row
         margins = layout.contentsMargins()
-        parts = [layout.itemAt(n).widget() for n in range(layout.count())]
+        items = [layout.itemAt(n) for n in range(layout.count())]
+        parts = [item.widget() for item in items if item is not None]
         wanted = [part for part in parts if part is not None and self._wanted(part)]
         folds = [{self.tools_box}, {self.ports_button}, {self.security_box, self._sep_runners}]
         dropped: set[QWidget] = set()

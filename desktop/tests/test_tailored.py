@@ -19,6 +19,7 @@ from app.services.registry import registry
 from app.services.tasks import tailored
 from app.widgets.env_panel import EnvPanel
 from app.widgets.params_panel import ParamsPanel
+from tests.stubs import returns
 
 CATALOG = """
 [license]
@@ -148,7 +149,9 @@ def test_the_panel_draws_the_functions_of_the_repo(tmp_path: Path, qtbot: QtBot)
     assert name.placeholderText() == "percorso.exe"
     boxes["license"].setChecked(False)
     site.setText("https://citas.example/")
-    kwargs = registry.get_capability("build_tailored").kwargs_from(panel.payload())  # type: ignore[union-attr]
+    capability = registry.get_capability("build_tailored")
+    assert capability is not None
+    kwargs = capability.kwargs_from(panel.payload())
     assert kwargs["version"] == "v0.1.1"
     assert kwargs["system"] == "windows"
     assert kwargs["functions"] == ["captcha"]
@@ -203,7 +206,7 @@ def test_the_build_fires_follows_and_downloads(
         project=Project("percorso", str(root), ""),
         log_sink=lambda text, level: messages.append(text),
     )
-    monkeypatch.setattr(tailored, "_repo", lambda _root: ("o/percorso", "percorso"))
+    monkeypatch.setattr(tailored, "_repo", returns(("o/percorso", "percorso")))
     monkeypatch.setattr(tailored, "_gh", lambda: ["gh"])
     fired: list[list[str]] = []
     old, new = {"databaseId": 7}, {"databaseId": 9}
@@ -226,8 +229,8 @@ def test_the_build_fires_follows_and_downloads(
 
     monkeypatch.setattr(ctx, "capture", capture)
     monkeypatch.setattr(ctx, "run", run)
-    monkeypatch.setattr(ctx, "wait_cancelled", lambda _seconds: False)
-    monkeypatch.setattr(tailored, "follow_run", lambda *args: "success")
+    monkeypatch.setattr(ctx, "wait_cancelled", returns(False))
+    monkeypatch.setattr(tailored, "follow_run", returns("success"))
 
     out = tmp_path / "out"
     tailored.build_tailored(
@@ -254,15 +257,17 @@ def test_a_failed_run_leaves_no_executable(
     """The build says how it ended and downloads nothing."""
     root = _repo(tmp_path)
     ctx = TaskContext("build_tailored", project=Project("percorso", str(root), ""))
-    monkeypatch.setattr(tailored, "_repo", lambda _root: ("o/percorso", "percorso"))
+    monkeypatch.setattr(tailored, "_repo", returns(("o/percorso", "percorso")))
     monkeypatch.setattr(tailored, "_gh", lambda: ["gh"])
-    monkeypatch.setattr(tailored, "_runs", lambda *args: set())
-    monkeypatch.setattr(tailored, "_new_run", lambda *args: "9")
+    monkeypatch.setattr(tailored, "_runs", returns(set[str]()))
+    monkeypatch.setattr(tailored, "_new_run", returns("9"))
     real_capture = ctx.capture
-    monkeypatch.setattr(
-        ctx, "capture", lambda argv, **kw: "" if argv[0] == "gh" else real_capture(argv, **kw)
-    )
-    monkeypatch.setattr(tailored, "follow_run", lambda *args: "failure")
+
+    def capture(argv: list[str], **kwargs: Any) -> str:
+        return "" if argv[0] == "gh" else real_capture(argv, **kwargs)
+
+    monkeypatch.setattr(ctx, "capture", capture)
+    monkeypatch.setattr(tailored, "follow_run", returns("failure"))
     with pytest.raises(TaskError, match="failure"):
         tailored.build_tailored(
             ctx, version="v0.1.1", system="windows", folder=str(tmp_path / "out")

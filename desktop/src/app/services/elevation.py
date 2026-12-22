@@ -8,7 +8,6 @@ What installs on this machine and needs rights: the runners
 from __future__ import annotations
 
 import getpass
-import os
 import subprocess
 import tempfile
 from pathlib import Path
@@ -17,6 +16,7 @@ from PySide6.QtCore import QCoreApplication
 
 from app.services import session
 from app.services.context import TaskContext
+from app.services.host import HOST
 
 # The password of sudo, asked once per session.
 _SUDO = "LOCAL_SUDO_PASSWORD"
@@ -37,7 +37,7 @@ def as_root(
 
     The password goes first in stdin, and `text` after it.
     """
-    if os.geteuid() == 0:
+    if HOST.is_root():
         return ctx.run(argv, stdin_text=text or None, check=check, echo=echo)
     password = session.read(session.MACHINE, _SUDO)
     if not password:

@@ -128,6 +128,10 @@ class Host(ABC):
     def bind_to_app(self, proc: subprocess.Popen[str]) -> None:
         """Make the process die with Consola, even on a crash."""
 
+    @abstractmethod
+    def is_root(self) -> bool:
+        """Return whether Consola runs as root (`elevation.as_root`)."""
+
     # --- ssh ---
 
     @property
@@ -261,6 +265,10 @@ class WindowsHost(Host):
     def run_options(self) -> dict[str, Any]:
         """Return the flag that hides the console window."""
         return {"creationflags": self._NO_WINDOW}
+
+    def is_root(self) -> bool:
+        """Return False: Windows has no root; it elevates instead."""
+        return False
 
     def kill_group(self, proc: subprocess.Popen[str]) -> None:
         """Run `taskkill /T` over the process tree."""
@@ -521,6 +529,12 @@ class PosixHost(Host):
             os.killpg(proc.pid, signal.SIGTERM)
         else:
             raise OSError("Only exists on POSIX.")
+
+    def is_root(self) -> bool:
+        """Return whether the effective user is root."""
+        if sys.platform != "win32":
+            return os.geteuid() == 0
+        return False
 
     def bind_to_app(self, proc: subprocess.Popen[str]) -> None:
         """Do nothing: there is no equivalent yet.

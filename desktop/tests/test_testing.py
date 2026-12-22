@@ -9,6 +9,7 @@ from app.services.context import TaskContext
 from app.services.envfile import Config
 from app.services.errors import TaskError
 from app.services.tasks import testing
+from tests.stubs import returns
 
 
 def _context(
@@ -22,7 +23,7 @@ def _context(
     `alive` holds the distros that exist, as WSL would.
     """
     alive = set() if alive is None else alive
-    monkeypatch.setattr(testing.own_runners, "exists", lambda distro: distro in alive)
+    monkeypatch.setattr(testing.own_runners, "exists", alive.__contains__)
     canone = tmp_path / "canone"
     (canone / "plantilla" / "pruebas").mkdir(parents=True, exist_ok=True)
     (canone / "plantilla" / "pruebas" / "setup.sh").write_text("echo listo\n", encoding="utf-8")
@@ -52,7 +53,7 @@ def _context(
         return 0
 
     monkeypatch.setattr(ctx, "run", run)
-    monkeypatch.setattr(ctx, "capture", lambda argv, **_: "systemd")
+    monkeypatch.setattr(ctx, "capture", returns("systemd"))
     return ctx, ran
 
 
@@ -126,9 +127,9 @@ def _compacting(
     vhd = tmp_path / "pruebas" / "wsl" / "ext4.vhdx"
     vhd.parent.mkdir(parents=True)
     vhd.write_bytes(b"x" * 2048)
-    monkeypatch.setattr(testing.own_runners, "folder", lambda distro: str(vhd.parent))
+    monkeypatch.setattr(testing.own_runners, "folder", returns(str(vhd.parent)))
     started: list[str] = []
-    monkeypatch.setattr(testing.own_runners, "start_now", lambda distro: started.append(distro))
+    monkeypatch.setattr(testing.own_runners, "start_now", started.append)
     scripts: list[str] = []
 
     def diskpart(ctx: TaskContext, argv: list[str], *, text: str = "") -> int:
@@ -137,9 +138,11 @@ def _compacting(
         return 0
 
     monkeypatch.setattr(testing, "as_admin", diskpart)
-    monkeypatch.setattr(
-        ctx, "capture", lambda argv, **_: busy if "unner\\.Worker" in " ".join(argv) else "systemd"
-    )
+
+    def capture(argv: list[str], **_kwargs: object) -> str:
+        return busy if "unner\\.Worker" in " ".join(argv) else "systemd"
+
+    monkeypatch.setattr(ctx, "capture", capture)
     return ctx, ran, scripts, started
 
 
@@ -180,7 +183,7 @@ def test_a_failed_compaction_still_starts_the_runners(
 ) -> None:
     """A failing diskpart leaves the runners on all the same."""
     ctx, ran, scripts, started = _compacting(tmp_path, monkeypatch)
-    monkeypatch.setattr(testing, "as_admin", lambda *_, **__: 1)
+    monkeypatch.setattr(testing, "as_admin", returns(1))
     with pytest.raises(TaskError, match="diskpart"):
         testing.prepare_test_distro(ctx, copy=False, compact=True)
     assert started == ["runner"]

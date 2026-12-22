@@ -466,11 +466,8 @@ def _emulator_logs() -> tuple[list[str], dict[str, str]]:
     reads by its serial and when it was last written.
     """
     folder = android.log_path(0).parent
-    found = sorted(
-        folder.glob("emulator-*.log") if folder.is_dir() else [],
-        key=lambda path: path.stat().st_mtime,
-        reverse=True,
-    )
+    logs = list(folder.glob("emulator-*.log")) if folder.is_dir() else []
+    found = sorted(logs, key=lambda path: path.stat().st_mtime, reverse=True)
     return [path.stem for path in found], {path.stem: _log_label(path) for path in found}
 
 

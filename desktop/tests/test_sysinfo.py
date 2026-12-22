@@ -344,13 +344,13 @@ def test_narrowing_hides_the_tools_then_the_padlocks(
     bar.resize(3000, 34)
     qtbot.waitUntil(bar.tools_box.isVisible, timeout=3000)
     assert bar.security_box.isVisible()
-    everything = bar.layout().sizeHint().width()
+    everything = bar._row.sizeHint().width()
 
     bar.resize(everything - 1, 34)
     qtbot.waitUntil(lambda: not bar.tools_box.isVisible(), timeout=3000)
     assert bar.security_box.isVisible()
 
-    bar.resize(bar.layout().sizeHint().width() - 1, 34)
+    bar.resize(bar._row.sizeHint().width() - 1, 34)
     qtbot.waitUntil(lambda: not bar.security_box.isVisible(), timeout=3000)
     assert bar.ram_label.isVisible()
     qtbot.waitUntil(bar.storage_box.labels["C:\\"].isVisible, timeout=3000)

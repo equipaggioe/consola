@@ -7,7 +7,7 @@ import pytest
 from PySide6.QtCore import QPoint, QSettings, Qt
 from PySide6.QtGui import QContextMenuEvent
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QLabel
 from pytestqt.qtbot import QtBot
 
 from app.services import project_store
@@ -111,7 +111,9 @@ def test_the_repos_open_after_the_window_shows(
     again = MainWindow(defer_repos=True)
     qtbot.addWidget(again)
     assert not again.project_tabs.tabs
-    assert again.workspace_stack.currentWidget().text() == "Abriendo repos…"
+    waiting = again.workspace_stack.currentWidget()
+    assert isinstance(waiting, QLabel)
+    assert waiting.text() == "Abriendo repos…"
     again.show()
     qtbot.waitUntil(lambda: len(again.project_tabs.tabs) == 2)
     assert again.project_tabs.active_project is not None

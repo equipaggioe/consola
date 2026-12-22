@@ -418,9 +418,7 @@ class TabPanel(ReorderableBar):
         sub_bar_layout.setSpacing(self.SUB_BAR_GAP)
         # The right click on the bar, outside the tabs: «Cerrar todas».
         self.sub_bar.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
-        self.sub_bar.customContextMenuRequested.connect(
-            lambda pos: self._show_tab_menu(self.sub_bar.mapToGlobal(pos), None)
-        )
+        self.sub_bar.customContextMenuRequested.connect(self._on_bar_menu)
 
         # The tabs go in a box of no minimum width: those that do not
         # fit hide (`_fit_tabs`) and never stop the window narrowing.
@@ -1156,7 +1154,11 @@ class TabPanel(ReorderableBar):
 
         tab.clicked.connect(lambda t=tab: self._activate(t))
         tab.close_requested.connect(lambda t=tab: self.close_tab(t))
-        tab.menu_requested.connect(lambda pos, t=tab: self._show_tab_menu(pos, t))
+
+        def on_menu(pos: QPoint, t: _SubTabButton = tab) -> None:
+            self._show_tab_menu(pos, t)
+
+        tab.menu_requested.connect(on_menu)
 
         self.empty_hint.setVisible(False)
         self._activate(tab)
@@ -1287,6 +1289,11 @@ class TabPanel(ReorderableBar):
             self.info_section.set_expanded(False, announce=False)
             # Parameters stays open: it is its default state, even if it
             # only shows the placeholder now.
+
+    @Slot(QPoint)
+    def _on_bar_menu(self, pos: QPoint) -> None:
+        """Open the menu of the bar, outside the tabs, where clicked."""
+        self._show_tab_menu(self.sub_bar.mapToGlobal(pos), None)
 
     def _show_tab_menu(self, global_pos: QPoint, tab: _SubTabButton | None) -> None:
         """Open the menu of a tab, or of the bar outside them.

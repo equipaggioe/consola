@@ -11,6 +11,7 @@ from app.services import android
 from app.services.context import TaskContext
 from app.services.errors import Cancelled, TaskError
 from app.services.tasks import emulators
+from tests.stubs import returns
 
 _CHECK = "accel:\n{0}\n{1}\naccel\n"
 
@@ -24,7 +25,11 @@ def test_the_acceleration_is_read_from_accel_check(monkeypatch: pytest.MonkeyPat
             "emulator: unknown option",
         ]
     )
-    monkeypatch.setattr(android, "capture", lambda argv, **_: next(answers))
+
+    def capture(*_args: object, **_kwargs: object) -> str:
+        return next(answers)
+
+    monkeypatch.setattr(android, "capture", capture)
     monkeypatch.setattr(android.Sdk, "emulator", property(lambda self: "emulator"))
     sdk = android.Sdk(Path("sdk"))
     assert android.acceleration(sdk) == ""
@@ -49,7 +54,7 @@ def test_the_emulator_does_not_start_without_acceleration(
         raise TaskError("arranca")
 
     monkeypatch.setattr(android, "resolve_sdk", lambda: android.Sdk(Path("sdk")))
-    monkeypatch.setattr(android, "list_avds", lambda sdk: ["pixel"])
+    monkeypatch.setattr(android, "list_avds", returns(["pixel"]))
     monkeypatch.setattr(android, "acceleration", acceleration)
     monkeypatch.setattr(android, "running", running)
     with pytest.raises(TaskError, match="no tiene aceleración por hardware"):
@@ -75,8 +80,8 @@ def test_the_box_turns_the_acceleration_on_and_does_not_start(
         raise AssertionError("no arranca")
 
     monkeypatch.setattr(android, "resolve_sdk", lambda: android.Sdk(Path("sdk")))
-    monkeypatch.setattr(android, "list_avds", lambda sdk: ["pixel"])
-    monkeypatch.setattr(android, "acceleration", lambda sdk: "WHPX is not installed.")
+    monkeypatch.setattr(android, "list_avds", returns(["pixel"]))
+    monkeypatch.setattr(android, "acceleration", returns("WHPX is not installed."))
     monkeypatch.setattr(android, "running", running)
     monkeypatch.setattr(emulators.HOST, "system", "Windows")
     monkeypatch.setattr(emulators, "as_admin", as_admin)
@@ -147,9 +152,13 @@ def test_the_log_of_a_closed_emulator_shows_whole(
     """Every line, and it says the emulator does not run."""
     log = tmp_path / "emulator-5556.log"
     log.write_text("INFO | arranca\nWARNING | sin red\n", encoding="utf-8")
-    monkeypatch.setattr(android, "log_path", lambda port: tmp_path / f"emulator-{port}.log")
+
+    def log_path(port: int) -> Path:
+        return tmp_path / f"emulator-{port}.log"
+
+    monkeypatch.setattr(android, "log_path", log_path)
     monkeypatch.setattr(android, "resolve_sdk", lambda: android.Sdk(Path("sdk")))
-    monkeypatch.setattr(android, "list_devices", lambda sdk: ["emulator-5554"])
+    monkeypatch.setattr(android, "list_devices", returns(["emulator-5554"]))
     lines: list[str] = []
     ctx = TaskContext("view_emulator_log", log_sink=lambda text, level: lines.append(text))
     emulators.view_emulator_log(ctx, log="emulator-5556")
