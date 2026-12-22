@@ -188,7 +188,7 @@ Archivo INI: `%APPDATA%\Equipaggio\Consola.ini` en Windows y `~/.config/Equipagg
 
 ## 7. El catálogo, de un vistazo
 
-65 capacidades. `C` = compuesta, `A` = atómica; `⌂` = `scope='machine'`.
+75 capacidades. `C` = compuesta, `A` = atómica; `⌂` = `scope='machine'`.
 
 | Grupo | Id | Botón | Tipo | |
 |---|---|---|---|---|
@@ -201,6 +201,7 @@ Archivo INI: `%APPDATA%\Equipaggio\Consola.ini` en Windows y `~/.config/Equipagg
 |  | `build_flutter` | Compilar app Flutter | A |  |
 |  | `build_vite` | Compilar SPA | A |  |
 |  | `build_binary` | Compilar ejecutable | C |  |
+|  | `build_tailored` | Construir ejecutable a medida | A | `requires_repo: tailored` |
 |  | `bump_version` | Subir número de versión | A | oculta |
 |  | `clean_artifacts` | Borrar artefactos de build | A | destructiva |
 | Imágenes | `generate_icons` | Generar íconos | A |  |
@@ -232,6 +233,8 @@ Archivo INI: `%APPDATA%\Equipaggio\Consola.ini` en Windows y `~/.config/Equipagg
 |  | `systemd_action` | Control del servicio | A |  |
 |  | `view_logs` | Ver logs del servicio | A | `live` |
 |  | `upload_to_vps` | Subir artefacto al VPS | A | oculta |
+|  | `upload_signing` | Subir firma a GitHub | A |  |
+|  | `upload_token` | Subir token de Equipaggio a GitHub | A |  |
 | VPS | `bootstrap_vps` | Configurar VPS | C | `writes_config` |
 |  | `install_software` | Instalar paquetes base | A |  |
 |  | `load_credentials` | Cargar credenciales | A | `writes_config` |
