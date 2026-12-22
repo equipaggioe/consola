@@ -1,6 +1,7 @@
 """The run tabs: closing several at once, and their width."""
 
 import threading
+from collections.abc import Iterable
 from pathlib import Path
 
 import pytest
@@ -125,27 +126,31 @@ def _shown(workspace: TabPanel) -> list[int]:
     return [i for i, tab in enumerate(workspace.tabs) if not tab.isHidden()]
 
 
+def _laid_out(workspace: TabPanel, indexes: Iterable[int]) -> bool:
+    """Return whether those tabs have the width of their name."""
+    return all(workspace.tabs[i].width() == workspace.tabs[i].sizeHint().width() for i in indexes)
+
+
 def test_each_tab_is_as_wide_as_its_name(workspace: TabPanel, qtbot: QtBot) -> None:
     """While they fit, each tab takes the width of its name."""
-    qtbot.wait(100)  # the bold of the active one changes its width
+    # The bold of the active one changes its width: waited for, not
+    # timed, since under load the layout comes later.
+    qtbot.waitUntil(lambda: _laid_out(workspace, range(len(workspace.tabs))), timeout=3000)
     assert not workspace.pager.isVisible()
-    assert [tab.width() for tab in workspace.tabs] == [
-        tab.sizeHint().width() for tab in workspace.tabs
-    ]
 
 
 def test_the_tabs_that_do_not_fit_hide(workspace: TabPanel, qtbot: QtBot) -> None:
     """Past the narrowest width, «N más» and ‹ › or the wheel scroll."""
     _open_many(workspace, 20)
     qtbot.waitUntil(workspace.pager.isVisible, timeout=3000)
-    qtbot.wait(100)  # the bar lays out again with «N más» in it
+    # The bar lays out again with «N más» in it: waited for, not timed.
+    qtbot.waitUntil(lambda: _laid_out(workspace, _shown(workspace)), timeout=3000)
     shown = _shown(workspace)
     hidden = len(workspace.tabs) - len(shown)
     assert hidden > 0
     assert workspace.more_label.text() == f"{hidden} más"
     # the last one opened is the active one, and it is in view
     assert shown[-1] == len(workspace.tabs) - 1
-    assert all(workspace.tabs[i].width() == workspace.tabs[i].sizeHint().width() for i in shown)
     assert not workspace.next_tabs_btn.isEnabled()
 
     workspace.prev_tabs_btn.click()
