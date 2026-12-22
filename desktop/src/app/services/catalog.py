@@ -2822,7 +2822,8 @@ def load_catalog() -> None:
                 ),
                 # Under Linux, only on Windows: the memory of WSL is
                 # written with «Linux local», and WSL reads it on its
-                # next start (ADR-0135).
+                # next start (ADR-0135). Not remembered: checked once,
+                # the next run would shut WSL down again.
                 *(
                     [
                         replace(
@@ -2834,6 +2835,7 @@ def load_catalog() -> None:
                             ),
                             enabled_if=LOCAL_LINUX,
                             under="linux",
+                            remembered=False,
                         )
                     ]
                     if HOST.system == "Windows"

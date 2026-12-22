@@ -13,6 +13,7 @@ El [ADR-0127](0127-la-memoria-de-los-jobs-y-la-de-wsl-se-eligen-en-consola.md) d
 1. «Memoria de WSL» deja de ser un botón: la fija «Máquinas de runners».
 2. *(propuesta)* Solo en Windows y con «Linux local» marcado. La clave `WSL_MEMORY` va en el grupo «Runner de Linux» y se muestra con las demás claves de esa máquina. La corrida escribe `.wslconfig` antes de tocar las máquinas, también si Linux sigue en la suya. Con Linux en otra máquina o en ninguna, no lo toca.
 3. *(propuesta)* «Reiniciar WSL (apaga todas sus distros)» es una casilla bajo «Linux», habilitada solo con «Linux local» marcado (`catalog.LOCAL_LINUX`). Corre al final, después de mover las máquinas, y corta si el runner de la distro corre un job.
+4. «Reiniciar WSL» no se recuerda entre corridas: marcada una vez, la siguiente no vuelve a apagar WSL. El desarrollador lo pidió el 2026-12-21.
 
 ## Consecuencias
 

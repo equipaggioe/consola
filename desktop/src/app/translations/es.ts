@@ -3085,7 +3085,7 @@ aparece aquí</source>
     </message>
     <message>
         <location filename="../services/catalog.py" line="1080"/>
-        <location filename="../services/catalog.py" line="3303"/>
+        <location filename="../services/catalog.py" line="3305"/>
         <source>Instalar paquetes del SDK</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3171,7 +3171,7 @@ aparece aquí</source>
     <message>
         <location filename="../services/catalog.py" line="1159"/>
         <location filename="../services/catalog.py" line="1325"/>
-        <location filename="../services/catalog.py" line="3187"/>
+        <location filename="../services/catalog.py" line="3189"/>
         <source>Emulador</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3273,7 +3273,7 @@ aparece aquí</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2846"/>
+        <location filename="../services/catalog.py" line="2848"/>
         <source>Borrar distro</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3434,7 +3434,7 @@ aparece aquí</source>
     </message>
     <message>
         <location filename="../services/catalog.py" line="1816"/>
-        <location filename="../services/catalog.py" line="3364"/>
+        <location filename="../services/catalog.py" line="3366"/>
         <location filename="../services/tasks/consola.py" line="35"/>
         <source>Carpeta destino</source>
         <translation type="unfinished"></translation>
@@ -3575,67 +3575,67 @@ aparece aquí</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2862"/>
+        <location filename="../services/catalog.py" line="2864"/>
         <source>Estado de runners</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2927"/>
+        <location filename="../services/catalog.py" line="2929"/>
         <source>Crea la distro de pruebas si falta y corre en ella setup.sh de canone.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2961"/>
+        <location filename="../services/catalog.py" line="2963"/>
         <source>Borra la distro de pruebas con todo lo que tiene.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2993"/>
+        <location filename="../services/catalog.py" line="2995"/>
         <source>Descarga del SDK la imagen de sistema sobre la que corre un AVD.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="3019"/>
+        <location filename="../services/catalog.py" line="3021"/>
         <source>Crea un dispositivo virtual con un modelo del catálogo del SDK.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="3057"/>
+        <location filename="../services/catalog.py" line="3059"/>
         <source>Arranca uno de los AVD creados y sigue su salida hasta que se cierra.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="3071"/>
+        <location filename="../services/catalog.py" line="3073"/>
         <source>Borrar datos al arrancar</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="3207"/>
+        <location filename="../services/catalog.py" line="3209"/>
         <source>Borra los AVD y las imágenes de sistema marcados.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="3248"/>
+        <location filename="../services/catalog.py" line="3250"/>
         <source>Deja este equipo listo para compilar y emular Android.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="3284"/>
+        <location filename="../services/catalog.py" line="3286"/>
         <source>Instala las command-line tools del SDK de Android en el entorno del usuario.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="3308"/>
+        <location filename="../services/catalog.py" line="3310"/>
         <source>Acepta las licencias e instala los paquetes marcados del SDK que falten.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="3326"/>
+        <location filename="../services/catalog.py" line="3328"/>
         <source>Instala la versión de Flutter de stack.md de canone en el entorno del usuario.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="3388"/>
+        <location filename="../services/catalog.py" line="3390"/>
         <location filename="../services/tasks/consola.py" line="60"/>
         <source>Archivo</source>
         <translation type="unfinished"></translation>
@@ -4216,27 +4216,27 @@ aparece aquí</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2881"/>
+        <location filename="../services/catalog.py" line="2883"/>
         <source>Cancelar jobs</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2886"/>
+        <location filename="../services/catalog.py" line="2888"/>
         <source>Cancela los jobs marcados de la cuenta, los que corren y los que esperan un runner.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2904"/>
+        <location filename="../services/catalog.py" line="2906"/>
         <source>Corriendo</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2905"/>
+        <location filename="../services/catalog.py" line="2907"/>
         <source>En espera</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="3379"/>
+        <location filename="../services/catalog.py" line="3381"/>
         <source>Reemplaza lo que Consola guarda en este equipo por un archivo exportado.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4331,53 +4331,53 @@ aparece aquí</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2831"/>
+        <location filename="../services/catalog.py" line="2832"/>
         <source>Reiniciar WSL (apaga todas sus distros)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2934"/>
+        <location filename="../services/catalog.py" line="2936"/>
         <source>Crear copia para restauración</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2942"/>
+        <location filename="../services/catalog.py" line="2944"/>
         <source>Compactar disco (apaga WSL un momento)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2969"/>
+        <location filename="../services/catalog.py" line="2971"/>
         <source>Restaurar desde la copia</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="3140"/>
+        <location filename="../services/catalog.py" line="3142"/>
         <source>Ver log del emulador</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="3154"/>
+        <location filename="../services/catalog.py" line="3156"/>
         <source>Log</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="3350"/>
+        <location filename="../services/catalog.py" line="3352"/>
         <source>Exportar configuración</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="3351"/>
-        <location filename="../services/catalog.py" line="3375"/>
+        <location filename="../services/catalog.py" line="3353"/>
+        <location filename="../services/catalog.py" line="3377"/>
         <source>Configuración</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="3355"/>
+        <location filename="../services/catalog.py" line="3357"/>
         <source>Copia a un archivo lo que Consola guarda en este equipo.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="3374"/>
+        <location filename="../services/catalog.py" line="3376"/>
         <source>Importar configuración</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4390,8 +4390,8 @@ aparece aquí</source>
         <location filename="../services/catalog.py" line="2722"/>
         <location filename="../services/catalog.py" line="2762"/>
         <location filename="../services/catalog.py" line="2805"/>
-        <location filename="../services/catalog.py" line="2863"/>
-        <location filename="../services/catalog.py" line="2882"/>
+        <location filename="../services/catalog.py" line="2865"/>
+        <location filename="../services/catalog.py" line="2884"/>
         <source>Runners</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4401,174 +4401,174 @@ aparece aquí</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2867"/>
+        <location filename="../services/catalog.py" line="2869"/>
         <source>Dice cómo está cada máquina de runners, qué runners tiene y qué jobs esperan.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2922"/>
+        <location filename="../services/catalog.py" line="2924"/>
         <source>Preparar distro de pruebas</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2923"/>
-        <location filename="../services/catalog.py" line="2957"/>
+        <location filename="../services/catalog.py" line="2925"/>
+        <location filename="../services/catalog.py" line="2959"/>
         <source>Pruebas</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2956"/>
+        <location filename="../services/catalog.py" line="2958"/>
         <source>Borrar distro de pruebas</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2988"/>
+        <location filename="../services/catalog.py" line="2990"/>
         <source>Instalar imagen de sistema</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="2989"/>
-        <location filename="../services/catalog.py" line="3015"/>
-        <location filename="../services/catalog.py" line="3053"/>
-        <location filename="../services/catalog.py" line="3141"/>
-        <location filename="../services/catalog.py" line="3173"/>
-        <location filename="../services/catalog.py" line="3203"/>
+        <location filename="../services/catalog.py" line="2991"/>
+        <location filename="../services/catalog.py" line="3017"/>
+        <location filename="../services/catalog.py" line="3055"/>
+        <location filename="../services/catalog.py" line="3143"/>
+        <location filename="../services/catalog.py" line="3175"/>
+        <location filename="../services/catalog.py" line="3205"/>
         <source>Emuladores</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="3002"/>
+        <location filename="../services/catalog.py" line="3004"/>
         <source>Máquina virtual</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="3014"/>
+        <location filename="../services/catalog.py" line="3016"/>
         <source>Crear AVD</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="3028"/>
+        <location filename="../services/catalog.py" line="3030"/>
         <source>Dispositivo</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="3041"/>
+        <location filename="../services/catalog.py" line="3043"/>
         <source>Máquina virtual (instaladas)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="3052"/>
+        <location filename="../services/catalog.py" line="3054"/>
         <source>Abrir emulador</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="3066"/>
-        <location filename="../services/catalog.py" line="3217"/>
+        <location filename="../services/catalog.py" line="3068"/>
+        <location filename="../services/catalog.py" line="3219"/>
         <source>AVD</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="3076"/>
+        <location filename="../services/catalog.py" line="3078"/>
         <source>Seguir abierto al cerrar Consola</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="3079"/>
+        <location filename="../services/catalog.py" line="3081"/>
         <source>Activar aceleración si falta</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="3091"/>
+        <location filename="../services/catalog.py" line="3093"/>
         <source>Opciones de arranque</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="3093"/>
+        <location filename="../services/catalog.py" line="3095"/>
         <source>Arranque en frío (ignora el snapshot)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="3096"/>
+        <location filename="../services/catalog.py" line="3098"/>
         <source>No guardar el snapshot al cerrar</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="3099"/>
+        <location filename="../services/catalog.py" line="3101"/>
         <source>Sin ventana (headless, solo adb)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="3110"/>
+        <location filename="../services/catalog.py" line="3112"/>
         <source>GPU</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="3112"/>
+        <location filename="../services/catalog.py" line="3114"/>
         <source>Host (GPU real)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="3113"/>
+        <location filename="../services/catalog.py" line="3115"/>
         <source>Software (swiftshader)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="3127"/>
+        <location filename="../services/catalog.py" line="3129"/>
         <source>Flags extra del emulador</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="3145"/>
+        <location filename="../services/catalog.py" line="3147"/>
         <source>Muestra el log del emulador elegido y lo sigue mientras corre.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="3172"/>
+        <location filename="../services/catalog.py" line="3174"/>
         <source>Apagar emulador</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="3177"/>
+        <location filename="../services/catalog.py" line="3179"/>
         <source>Apaga por adb el emulador indicado.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="3202"/>
+        <location filename="../services/catalog.py" line="3204"/>
         <source>Borrar AVDs e imágenes</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="3227"/>
+        <location filename="../services/catalog.py" line="3229"/>
         <source>Máquinas virtuales</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="3243"/>
+        <location filename="../services/catalog.py" line="3245"/>
         <source>Instalar SDK de Android</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="3244"/>
-        <location filename="../services/catalog.py" line="3280"/>
-        <location filename="../services/catalog.py" line="3304"/>
-        <location filename="../services/catalog.py" line="3322"/>
+        <location filename="../services/catalog.py" line="3246"/>
+        <location filename="../services/catalog.py" line="3282"/>
+        <location filename="../services/catalog.py" line="3306"/>
+        <location filename="../services/catalog.py" line="3324"/>
         <source>SDKs</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="3260"/>
-        <location filename="../services/catalog.py" line="3293"/>
-        <location filename="../services/catalog.py" line="3335"/>
+        <location filename="../services/catalog.py" line="3262"/>
+        <location filename="../services/catalog.py" line="3295"/>
+        <location filename="../services/catalog.py" line="3337"/>
         <source>Directorio</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="3278"/>
+        <location filename="../services/catalog.py" line="3280"/>
         <source>Instalar command-line tools</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/catalog.py" line="3320"/>
+        <location filename="../services/catalog.py" line="3322"/>
         <source>Instalar SDK de Flutter</source>
         <translation type="unfinished"></translation>
     </message>

@@ -287,6 +287,14 @@ def test_each_system_goes_under_its_own_title(tmp_path: Path, qtbot: QtBot) -> N
     params_store.flush()
 
 
+def test_restarting_wsl_is_not_remembered(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Checked once, the next run does not shut WSL down again."""
+    monkeypatch.setattr(HOST, "system", "Windows")
+    load_catalog()
+    restart = next(axis for axis in capability("runner_machines").axes if axis.name == "restart")
+    assert not restart.remembered
+
+
 def test_restoring_needs_the_copy_where_its_folder_says(
     tmp_path: Path, qtbot: QtBot, monkeypatch: pytest.MonkeyPatch
 ) -> None:
