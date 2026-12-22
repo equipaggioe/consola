@@ -13,6 +13,7 @@ they ask `HOST`.
 
 from __future__ import annotations
 
+import importlib
 import os
 import platform
 import re
@@ -65,6 +66,14 @@ def _port_in(conf: Path) -> int | None:
 
 # Where `ssh` finds the password its `SSH_ASKPASS` prints.
 ASKPASS_VARIABLE = "CONSOLA_SSH_PASSWORD"
+
+
+def winreg_module() -> Any:
+    """Return `winreg`: it and its stubs exist only on Windows.
+
+    Imported by name, so the type check passes on Linux too.
+    """
+    return importlib.import_module("winreg")
 
 
 class Host(ABC):
@@ -396,59 +405,61 @@ class WindowsHost(Host):
 
         from app.services import sysinfo
 
-        if sys.platform != "win32":
-            return sysinfo.Sample(None, [])
-        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        # A block and not an early return: the type check reads it
+        # only for Windows.
+        if sys.platform == "win32":
+            kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
 
-        class _Memory(ctypes.Structure):
-            _fields_ = [
-                ("dwLength", wintypes.DWORD),
-                ("dwMemoryLoad", wintypes.DWORD),
-                *[
-                    (name, ctypes.c_uint64)
-                    for name in (
-                        "ullTotalPhys",
-                        "ullAvailPhys",
-                        "ullTotalPageFile",
-                        "ullAvailPageFile",
-                        "ullTotalVirtual",
-                        "ullAvailVirtual",
-                        "ullAvailExtendedVirtual",
-                    )
-                ],
-            ]
+            class _Memory(ctypes.Structure):
+                _fields_ = [
+                    ("dwLength", wintypes.DWORD),
+                    ("dwMemoryLoad", wintypes.DWORD),
+                    *[
+                        (name, ctypes.c_uint64)
+                        for name in (
+                            "ullTotalPhys",
+                            "ullAvailPhys",
+                            "ullTotalPageFile",
+                            "ullAvailPageFile",
+                            "ullTotalVirtual",
+                            "ullAvailVirtual",
+                            "ullAvailExtendedVirtual",
+                        )
+                    ],
+                ]
 
-        memory = _Memory()
-        memory.dwLength = ctypes.sizeof(_Memory)
-        ram = None
-        if kernel32.GlobalMemoryStatusEx(ctypes.byref(memory)) and memory.ullTotalPhys:
-            ram = memory.ullAvailPhys / sysinfo.GB, memory.ullTotalPhys / sysinfo.GB
-        disks: list[sysinfo.Volume] = []
-        drives = kernel32.GetLogicalDrives()
-        for n in range(26):
-            letter = chr(ord("A") + n)
-            root = f"{letter}:\\"
-            if not drives & (1 << n) or kernel32.GetDriveTypeW(root) != self._DRIVE_FIXED:
-                continue
-            file_system = ctypes.create_unicode_buffer(64)
-            kernel32.GetVolumeInformationW(
-                root, None, 0, None, None, None, file_system, len(file_system)
-            )
-            try:
-                usage = shutil.disk_usage(root)
-            except OSError:
-                continue
-            if usage.total > 0:
-                disks.append(
-                    sysinfo.Volume(
-                        root,
-                        file_system.value,
-                        usage.free / sysinfo.GB,
-                        usage.total / sysinfo.GB,
-                        f"{letter}:",
-                    )
+            memory = _Memory()
+            memory.dwLength = ctypes.sizeof(_Memory)
+            ram = None
+            if kernel32.GlobalMemoryStatusEx(ctypes.byref(memory)) and memory.ullTotalPhys:
+                ram = memory.ullAvailPhys / sysinfo.GB, memory.ullTotalPhys / sysinfo.GB
+            disks: list[sysinfo.Volume] = []
+            drives = kernel32.GetLogicalDrives()
+            for n in range(26):
+                letter = chr(ord("A") + n)
+                root = f"{letter}:\\"
+                if not drives & (1 << n) or kernel32.GetDriveTypeW(root) != self._DRIVE_FIXED:
+                    continue
+                file_system = ctypes.create_unicode_buffer(64)
+                kernel32.GetVolumeInformationW(
+                    root, None, 0, None, None, None, file_system, len(file_system)
                 )
-        return sysinfo.Sample(ram, disks)
+                try:
+                    usage = shutil.disk_usage(root)
+                except OSError:
+                    continue
+                if usage.total > 0:
+                    disks.append(
+                        sysinfo.Volume(
+                            root,
+                            file_system.value,
+                            usage.free / sysinfo.GB,
+                            usage.total / sysinfo.GB,
+                            f"{letter}:",
+                        )
+                    )
+            return sysinfo.Sample(ram, disks)
+        return sysinfo.Sample(None, [])
 
     def askpass(self, folder: Path) -> Path:
         """Write a `.cmd` that has PowerShell print the variable.
@@ -600,6 +611,8 @@ class PosixHost(Host):
                 sysinfo.DF,
                 capture_output=True,
                 text=True,
+                encoding="utf-8",
+                errors="replace",
                 timeout=sysinfo.TIMEOUT,
                 check=False,
                 stdin=subprocess.DEVNULL,

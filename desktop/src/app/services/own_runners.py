@@ -34,7 +34,7 @@ from pathlib import Path, PurePosixPath
 from PySide6.QtCore import QSettings
 
 from app.services.errors import TaskError
-from app.services.host import HOST
+from app.services.host import HOST, winreg_module
 from app.services.language import QT_TRANSLATE_NOOP
 
 WINDOWS = "windows"
@@ -217,8 +217,7 @@ def folder(distro: str) -> str:
         return ""
     if HOST.system != "Windows":
         return str(MACHINES / distro)
-    import winreg  # noqa: PLC0415 - only on Windows
-
+    winreg = winreg_module()
     try:
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER, _LXSS) as root:
             for index in range(winreg.QueryInfoKey(root)[0]):

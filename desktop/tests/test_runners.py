@@ -1321,7 +1321,9 @@ def test_the_status_of_a_machine_reads_its_counts_and_runners() -> None:
     )
 
 
-def test_the_runs_of_every_repo_in_a_status_go_oldest_first() -> None:
+def test_the_runs_of_every_repo_in_a_status_go_oldest_first(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     """A repo that cannot be read is skipped; each reads since when."""
     answers = {
         "dueno/a": [{"databaseId": 2, "workflowName": "CI", "startedAt": "2026-12-16T10:05:00Z"}],
@@ -1336,6 +1338,7 @@ def test_the_runs_of_every_repo_in_a_status_go_oldest_first() -> None:
             raise TaskError("sin acceso")
         return json.dumps(answers[repo])
 
+    monkeypatch.setattr(runners, "_gh", returns(["gh"]))
     runs = runners.account_runs(capture, "dueno", ["a", "b", "c"], "in_progress")
     assert [(run["repository"], run["databaseId"]) for run in runs] == [("b", 1), ("a", 2)]
     assert asked == ["in_progress"] * 3

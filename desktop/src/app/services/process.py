@@ -111,6 +111,7 @@ def detach(argv: Argv, sink: IO[bytes]) -> subprocess.Popen[str]:
         stderr=subprocess.STDOUT,
         stdin=subprocess.DEVNULL,
         text=True,
+        encoding="utf-8",
         **HOST.spawn_options(detached=True),
     )
 

@@ -12,7 +12,6 @@ no duplicated exports or dangling old paths.
 
 from __future__ import annotations
 
-import importlib
 import os
 import re
 from collections.abc import Callable, Iterable, Mapping
@@ -22,7 +21,7 @@ from typing import Any
 from PySide6.QtCore import QCoreApplication
 
 from app.services.context import TaskContext
-from app.services.host import HOST
+from app.services.host import HOST, winreg_module
 
 BEGIN = "# >>> consola >>>"
 END = "# <<< consola <<<"
@@ -168,7 +167,7 @@ _SYSTEM_ENV_KEY = r"SYSTEM\CurrentControlSet\Control\Session Manager\Environment
 def _configure_windows(
     ctx: TaskContext, variables: dict[str, str], path_add: list[str], path_drop: PathFilter | None
 ) -> None:
-    winreg = _winreg()
+    winreg = winreg_module()
 
     with winreg.CreateKeyEx(
         winreg.HKEY_CURRENT_USER, "Environment", 0, winreg.KEY_READ | winreg.KEY_WRITE
@@ -206,13 +205,8 @@ def _configure_windows(
     _warn_system_path(ctx, path_drop)
 
 
-def _winreg() -> Any:
-    """Return `winreg`: it and its stubs exist only on Windows."""
-    return importlib.import_module("winreg")
-
-
 def _query(key: Any, name: str) -> tuple[str, int | None]:
-    winreg = _winreg()
+    winreg = winreg_module()
 
     try:
         value, kind = winreg.QueryValueEx(key, name)
@@ -231,7 +225,7 @@ def _warn_system_path(ctx: TaskContext, path_drop: PathFilter | None) -> None:
     """
     if path_drop is None:
         return
-    winreg = _winreg()
+    winreg = winreg_module()
 
     try:
         with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, _SYSTEM_ENV_KEY, 0, winreg.KEY_READ) as key:

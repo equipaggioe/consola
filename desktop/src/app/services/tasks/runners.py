@@ -1477,11 +1477,14 @@ def account_runs(
     missing, or GitHub's; `in_progress` runs, on either. Each with its
     repo, the oldest first. A repo whose runs cannot be read has none.
     """
+    # Out of the loop: without `gh` it stops, and does not read as no
+    # runs.
+    gh = _gh()
     runs: list[dict[str, Any]] = []
     for repository in repositories:
         try:
             answer = capture(
-                [*_gh(), "run", "list", "--repo", f"{login}/{repository}"]
+                [*gh, "run", "list", "--repo", f"{login}/{repository}"]
                 + ["--status", status, "--json", _RUN_FIELDS],
                 timeout=30.0,
             )

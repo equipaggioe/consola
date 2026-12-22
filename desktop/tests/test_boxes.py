@@ -87,12 +87,13 @@ def test_a_written_default_is_a_watermark_and_empty_runs_it(tmp_path: Path, qtbo
     panel = opened("install_android_sdk", tmp_path, qtbot)
     folder = panel._fields["install_dir"]
     assert isinstance(folder, QLineEdit)
-    assert (folder.text(), folder.placeholderText()) == ("", r"D:\Android")
+    default = HOST.android_dir_default
+    assert (folder.text(), folder.placeholderText()) == ("", default)
     kwargs = panel.capability.kwargs_from(panel.payload())
-    assert (kwargs["install_dir"], kwargs["api_level"]) == (r"D:\Android", "36")
+    assert (kwargs["install_dir"], kwargs["api_level"]) == (default, "36")
     folder.setText(r"E:\sdk")
     assert panel.capability.kwargs_from(panel.payload())["install_dir"] == r"E:\sdk"
-    panel.apply_state({"fields": {"install_dir": r"D:\Android"}})
+    panel.apply_state({"fields": {"install_dir": default}})
     assert folder.text() == ""
     params_store.flush()
 
@@ -419,6 +420,8 @@ def test_the_memory_of_wsl_shows_the_size_it_takes_empty(
     """Half of the RAM, as it is written: never a phrase."""
     monkeypatch.setattr("app.widgets.machine_panel.HOST.system", "Windows")
     monkeypatch.setattr(memory, "total_ram", lambda: 32 * 2**30)
+    # On Linux, where `winreg` does not exist.
+    monkeypatch.setattr(own_runners, "folder", returns(""))
     panel = MachinePanel(palettes.NEUTRAL, 160)
     qtbot.addWidget(panel)
     assert panel.rows["WSL_MEMORY"].field.placeholderText() == "16G"

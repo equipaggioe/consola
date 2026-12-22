@@ -1052,12 +1052,12 @@ y vuelve a consultar los catálogos de los parámetros</source>
 <context>
     <name>PosixHost</name>
     <message>
-        <location filename="../services/host.py" line="554"/>
+        <location filename="../services/host.py" line="565"/>
         <source>No se encontro {0}: instala una terminal (gnome-terminal, konsole, xterm) o configura la alternativa con update-alternatives --config {1}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/host.py" line="569"/>
+        <location filename="../services/host.py" line="580"/>
         <source>No se encontró {0} en {1}: instala PostgreSQL en este equipo (apt install postgresql).</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1671,7 +1671,7 @@ aparece aquí</source>
 <context>
     <name>WindowsHost</name>
     <message>
-        <location filename="../services/host.py" line="370"/>
+        <location filename="../services/host.py" line="379"/>
         <source>No se encontró {0}.exe en {1}: instala PostgreSQL en este equipo.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -8116,25 +8116,25 @@ Commitéalos, o marca «Descartar cambios sin commitear».</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/process.py" line="160"/>
-        <location filename="../services/process.py" line="213"/>
+        <location filename="../services/process.py" line="161"/>
+        <location filename="../services/process.py" line="214"/>
         <source>Detenido por el usuario.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/process.py" line="280"/>
-        <location filename="../services/process.py" line="322"/>
+        <location filename="../services/process.py" line="281"/>
+        <location filename="../services/process.py" line="323"/>
         <source>No se encontro el ejecutable: {0}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/process.py" line="286"/>
-        <location filename="../services/process.py" line="328"/>
+        <location filename="../services/process.py" line="287"/>
+        <location filename="../services/process.py" line="329"/>
         <source>El comando excedio {0}s: {1}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/process.py" line="294"/>
+        <location filename="../services/process.py" line="295"/>
         <source>Fallo ({0}): {1}
 {2}</source>
         <translation type="unfinished"></translation>
@@ -8454,7 +8454,7 @@ Commitéalos, o marca «Descartar cambios sin commitear».</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1524"/>
+        <location filename="../services/tasks/runners.py" line="1527"/>
         <source>«Máquinas de runners» no tiene una máquina por SSH con sus datos.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -8489,72 +8489,72 @@ Commitéalos, o marca «Descartar cambios sin commitear».</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1496"/>
+        <location filename="../services/tasks/runners.py" line="1499"/>
         <source>{0} · {1} · {2} · desde {3}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1533"/>
+        <location filename="../services/tasks/runners.py" line="1536"/>
         <source>Ningún job espera en la cola de GitHub.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1536"/>
+        <location filename="../services/tasks/runners.py" line="1539"/>
         <source>{0} esperan en la cola de GitHub:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1553"/>
+        <location filename="../services/tasks/runners.py" line="1556"/>
         <source>{0}: no contestó. {1}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1561"/>
+        <location filename="../services/tasks/runners.py" line="1564"/>
         <source>  {0} jobs a la vez: {1} corriendo, {2} esperando lugar.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1572"/>
+        <location filename="../services/tasks/runners.py" line="1575"/>
         <source>sin instalar</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1575"/>
+        <location filename="../services/tasks/runners.py" line="1578"/>
         <source>GitHub no lo tiene</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1577"/>
+        <location filename="../services/tasks/runners.py" line="1580"/>
         <source>desconectado</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1579"/>
+        <location filename="../services/tasks/runners.py" line="1582"/>
         <source>conectado, corriendo un job</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1581"/>
+        <location filename="../services/tasks/runners.py" line="1584"/>
         <source>conectado, libre</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1582"/>
+        <location filename="../services/tasks/runners.py" line="1585"/>
         <source>  {0}: servicio {1}; {2}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1590"/>
+        <location filename="../services/tasks/runners.py" line="1593"/>
         <source>  Sin runners.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1610"/>
+        <location filename="../services/tasks/runners.py" line="1613"/>
         <source>No se marcó ningún job.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1615"/>
+        <location filename="../services/tasks/runners.py" line="1618"/>
         <source>{0} jobs cancelados.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -9822,42 +9822,42 @@ Commitéalos, o marca «Descartar cambios sin commitear».</source>
 <context>
     <name>userenv</name>
     <message>
-        <location filename="../services/userenv.py" line="103"/>
+        <location filename="../services/userenv.py" line="102"/>
         <source>Se quitaron {0} ruta(s) anteriores del PATH.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/userenv.py" line="107"/>
+        <location filename="../services/userenv.py" line="106"/>
         <source>Perfil actualizado: {0}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/userenv.py" line="109"/>
+        <location filename="../services/userenv.py" line="108"/>
         <source>Abre una terminal nueva para que el PATH se actualice ahi.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/userenv.py" line="195"/>
+        <location filename="../services/userenv.py" line="194"/>
         <source>Se quitaron {0} ruta(s) anteriores del PATH de usuario.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/userenv.py" line="199"/>
+        <location filename="../services/userenv.py" line="198"/>
         <source>PATH de usuario actualizado.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/userenv.py" line="202"/>
+        <location filename="../services/userenv.py" line="201"/>
         <source>El PATH de usuario ya estaba configurado.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/userenv.py" line="246"/>
+        <location filename="../services/userenv.py" line="240"/>
         <source>El PATH del sistema todavia tiene rutas anteriores, y tienen prioridad:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/userenv.py" line="253"/>
+        <location filename="../services/userenv.py" line="247"/>
         <source>Quitalas desde Variables de entorno del sistema (requiere administrador).</source>
         <translation type="unfinished"></translation>
     </message>
