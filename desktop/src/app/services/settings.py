@@ -278,6 +278,18 @@ SETTINGS: tuple[Setting, ...] = (
         kind="list",
         used_by=("bootstrap_vps",),
     ),
+    # The other domains Postfix receives for, besides the host of
+    # `--mail`: one `--mail-domain` of `install.py` each («Correo» of
+    # canone's despliegue.md). Each run passes the whole list: a domain
+    # left out stops being received.
+    Setting(
+        "MAIL_DOMAINS",
+        QT_TRANSLATE_NOOP("settings", "VPS"),
+        QT_TRANSLATE_NOOP("settings", "Dominios que recibe Postfix"),
+        kind="list",
+        used_by=("bootstrap_vps",),
+        needs="mail_secret",
+    ),
     # --- Database ---
     #
     # The local database's, save `DB_EXTENSIONS`, which is also the

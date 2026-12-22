@@ -422,6 +422,40 @@ def test_mail_comes_from_mail_secret(tmp_path: Path) -> None:
     assert "MAIL_SECRET" not in [s.key for s in fields.field_settings(root / "server")]
 
 
+def test_each_mail_domain_goes_as_its_own_flag(tmp_path: Path) -> None:
+    """Each domain of MAIL_DOMAINS is a `--mail-domain`, after `--mail`.
+
+    packages.py does not get them: they add no package.
+    """
+    root, config = repo(tmp_path)
+    _with_mail(root)
+    config = Config(
+        {
+            **config.values,
+            "EMAIL_BOUNCE_DOMAIN": "correo.ejemplo.net",
+            "MAIL_DOMAINS": "ejemplo.net,otro.example",
+        },
+        repo_name="demo",
+    )
+    args = canone.install_args(root, config, "demo", "equipaggio", KEYS, "256mb", {})
+    assert args[args.index("--mail") :][:6] == [
+        "--mail",
+        "correo.ejemplo.net",
+        "--mail-domain",
+        "ejemplo.net",
+        "--mail-domain",
+        "otro.example",
+    ]
+    assert canone.package_args(root, config, "demo") == ["--mail", "correo.ejemplo.net"]
+
+
+def test_mail_domains_without_mail_stops(tmp_path: Path) -> None:
+    """`MAIL_DOMAINS` in a repo without `mail_secret` stops."""
+    root, config = repo(tmp_path, MAIL_DOMAINS="ejemplo.net")
+    with pytest.raises(TaskError, match="mail_secret"):
+        canone.install_args(root, config, "demo", "equipaggio", KEYS, "256mb", {})
+
+
 def test_central_goes_without_logs(tmp_path: Path) -> None:
     """Equipaggio installs the end of the tunnel, and sends no journal.
 

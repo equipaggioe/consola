@@ -977,8 +977,8 @@ DOCS: dict[str, CommandDoc] = {
                 "como --key y --signer, --private, --desktop y --mobile del release.yml, "
                 "--without por las piezas que faltan, --allow por cada línea de "
                 "permissions, --extension, --turn si Settings declara turn_secret, "
-                "--mail si declara mail_secret, y --central si el repo es equipaggio, o si no "
-                "--logs.",
+                "--mail si declara mail_secret, con un --mail-domain por cada uno de "
+                "MAIL_DOMAINS, y --central si el repo es equipaggio, o si no --logs.",
             ),
             QT_TRANSLATE_NOOP(
                 "command_docs", "Sube plantilla/infra/ de CANONE_DIR a /tmp/consola-canone."

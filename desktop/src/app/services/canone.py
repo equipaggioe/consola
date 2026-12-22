@@ -939,8 +939,18 @@ def install_args(
     for proxy in envfile.split_list(config.get("VPS_PROXY")):
         args += ["--proxy", proxy]
     host = mail_host(root, config)
+    domains = envfile.split_list(config.get("MAIL_DOMAINS"))
     if host is not None:
         args += ["--mail", host]
+        for domain in domains:
+            args += ["--mail-domain", domain]
+    elif domains:
+        raise TaskError(
+            QCoreApplication.translate(
+                "canone",
+                "{0} sin {1} en Settings: --mail-domain necesita --mail. Bórrala de config.env.",
+            ).format(names(["MAIL_DOMAINS"]), fields.MAIL)
+        )
     if central(app):
         args.append("--central")
         return args
