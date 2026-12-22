@@ -103,13 +103,12 @@ class EnvRow(QWidget):
         # leaving the field empty is no error, it runs with the
         # watermark shown here.
         #
-        # And only that, or the `default_hint` of those with no default
-        # to resolve: with neither, the watermark stays empty. It used
+        # And only that: with none, the watermark stays empty. It used
         # to fall back to the key's name, which is no value but a
         # reminder of what goes in the field; in the same gray and place
         # as the next row's default, it read as if something were
         # loaded.
-        self.field.setPlaceholderText(default_display or setting.hint)
+        self.field.setPlaceholderText(default_display)
         self.field.textChanged.connect(self._on_text)
 
         lay.addWidget(self.label)
@@ -123,7 +122,7 @@ class EnvRow(QWidget):
         `DOMAIN`'s changes with what is written in other keys, so it
         does not stay fixed since the row was built.
         """
-        self.field.setPlaceholderText(default_display or self.setting.hint)
+        self.field.setPlaceholderText(default_display)
 
     def value(self) -> str:
         """Return what the field holds."""

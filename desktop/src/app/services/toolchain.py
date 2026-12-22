@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import platform
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -18,6 +19,8 @@ from app.services.process import resolve_executable
 
 FLUTTER = "flutter"
 FLET = "flet"
+# How Flutter names this machine's architecture in its build folders.
+_ARCH = "arm64" if platform.machine().lower() in ("arm64", "aarch64") else "x64"
 
 
 @dataclass(frozen=True)
@@ -44,6 +47,19 @@ class BuildPlatform:
     def output(self, kind: str) -> str:
         """Return the output glob for that framework."""
         return self.flutter_out if kind == FLUTTER else self.flet_out
+
+    def folder(self, kind: str) -> str:
+        """Return where that framework leaves the build, as typed.
+
+        It is the watermark of `BUILD_OUT_<PLATAFORMA>`: a build that is
+        one file lies inside the folder, one that is a folder is it. The
+        `*` in Flutter's desktop folders is the architecture, this
+        machine's: it compiles for no other.
+        """
+        parts = self.output(kind).split("/")
+        if self.suffix:
+            parts = parts[:-1]
+        return "/".join(_ARCH if part == "*" else part for part in parts)
 
 
 # Their labels read in the catalog's platforms axis, which translates

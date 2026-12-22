@@ -24,8 +24,7 @@ El archivo se pierde al formatear la máquina, así que el menú «Configuració
 |---|---|
 | `group` | En qué bloque del formulario aparece |
 | `secret` | `config.env` la comenta como «secreto». El formulario la muestra en claro a propósito: el valor ya está en claro en `config.env`, y ocultarlo solo impediría revisar lo escrito. El log no la mira: lo enmascara cada tarea con `ctx.guard` ([04](04_conceptos_transversales.md) §5) |
-| `default` | El mismo valor para cualquier repo (`ROOT_USER=root`) |
-| `default_hint` | El default existe pero lo pone otro (la carpeta de build de cada framework): se muestra de marca de agua. Es el valor, escrito como iría en el campo, nunca una frase que lo describa ([12](12_interfaz.md) §5). Uno que depende de este equipo no va aquí: lo calcula `MachinePanel.refresh_defaults` |
+| `default` | El mismo valor para cualquier repo (`ROOT_USER=root`). Uno que depende de este equipo, del repo o del VPS no va aquí: lo calcula el formulario que muestra la clave (`MachinePanel.refresh_defaults`, `EnvPanel._refresh_defaults`), como valor escrito como iría en el campo y nunca como una frase que lo describa ([12](12_interfaz.md) §5) |
 | `kind='list'` | Campo multilínea; en el archivo se guarda separado por comas |
 | `scope` | `repo` (va al archivo) o `machine` (va a `QSettings`) |
 | `required_by` | Sin ella, esas acciones no pueden correr |

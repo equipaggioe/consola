@@ -1429,7 +1429,7 @@ class TabPanel(ReorderableBar):
             # `refresh`, so what expires fast is asked again and the
             # SDK's large catalogs stay from the cache.
             panel.reload_catalogs()
-            self._filter_config(panel.relevant_keys())
+            self._filter_config(panel)
             self.info_panel.set_capability(panel.capability)
             # Opening an action opens its parameters; if it was folded
             # by hand, it opens again: it is what the click went looking
@@ -1443,10 +1443,16 @@ class TabPanel(ReorderableBar):
             self._filter_config(None)
             self.info_panel.set_capability(None)
 
-    def _filter_config(self, keys: set[str] | None) -> None:
-        """Filter both configurations by what the open action reads."""
+    def _filter_config(self, panel: ParamsPanel | None) -> None:
+        """Filter both configurations by what the open action reads.
+
+        The repo's also takes the apps it works on: the build folders'
+        watermarks follow them (`EnvPanel.set_apps`). None is no action.
+        """
+        keys = None if panel is None else panel.relevant_keys()
         if self.env_panel is not None:
             self.env_panel.filter_for(keys)
+            self.env_panel.set_apps([] if panel is None else panel.chosen_apps())
         self.machine_panel.filter_for(keys)
 
     def _env_values(self) -> dict[str, str]:
@@ -1475,7 +1481,7 @@ class TabPanel(ReorderableBar):
         looked at.
         """
         if self.current_params() is panel:
-            self._filter_config(panel.relevant_keys())
+            self._filter_config(panel)
 
     def reload_machine(self) -> None:
         """Reread the machine keys that another form saved."""

@@ -43,13 +43,13 @@ Formatos, claves y archivos. Lo que **significa** cada uno está en el documento
 | `SETUP_CODE` | Credenciales | Código de instalación | | si está vacío, Consola genera uno al cargarlo | usa |
 | `RESTIC_PASSWORD` | Credenciales | Contraseña de restic | secreto | | exige |
 | `GITHUB_TOKEN` | Credenciales | Token de GitHub | secreto | | exige |
-| `BUILD_OUT_APK` | Builds | Carpeta del build APK | | donde lo deja el framework | usa |
-| `BUILD_OUT_AAB` | Builds | Carpeta del build AAB | | ídem | usa |
-| `BUILD_OUT_WEB` | Builds | Carpeta del build web | | ídem | usa |
-| `BUILD_OUT_WINDOWS` | Builds | Carpeta del build Windows | | ídem | usa |
-| `BUILD_OUT_LINUX` | Builds | Carpeta del build Linux | | ídem | usa |
-| `BUILD_OUT_MACOS` | Builds | Carpeta del build macOS | | ídem | usa |
-| `BUILD_OUT_IPA` | Builds | Carpeta del build iOS | | ídem | usa |
+| `BUILD_OUT_APK` | Builds | Carpeta del build APK | Relativa a la app. La marca de agua es la carpeta del framework de las apps del repo, como `build/app/outputs/flutter-apk`, y nada si no es una sola | donde lo deja el framework | usa |
+| `BUILD_OUT_AAB` | Builds | Carpeta del build AAB | ídem | ídem | usa |
+| `BUILD_OUT_WEB` | Builds | Carpeta del build web | ídem | ídem | usa |
+| `BUILD_OUT_WINDOWS` | Builds | Carpeta del build Windows | ídem | ídem | usa |
+| `BUILD_OUT_LINUX` | Builds | Carpeta del build Linux | ídem | ídem | usa |
+| `BUILD_OUT_MACOS` | Builds | Carpeta del build macOS | ídem | ídem | usa |
+| `BUILD_OUT_IPA` | Builds | Carpeta del build iOS | ídem | ídem | usa |
 | `BRAND_ICON` | Marca | Logo (SVG) | | | exige |
 | `BRAND_ICON_FOREGROUND` | Marca | Capa frontal Android (SVG) | | | usa |
 | `BRAND_ICON_MASKABLE` | Marca | Ícono maskable de PWA (SVG) | | | usa |

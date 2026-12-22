@@ -8,7 +8,15 @@ from PySide6.QtWidgets import QLabel, QLineEdit
 from pytestqt.qtbot import QtBot
 
 from app.services import catalog as catalog_module
-from app.services import memory, own_runners, palettes, params_store, protection, sysinfo
+from app.services import (
+    memory,
+    own_runners,
+    palettes,
+    params_store,
+    protection,
+    sysinfo,
+    toolchain,
+)
 from app.services.catalog import load_catalog
 from app.services.host import HOST
 from app.services.projects import Project
@@ -17,6 +25,7 @@ from app.services.settings import names
 from app.widgets.env_panel import EnvPanel
 from app.widgets.machine_panel import MachinePanel
 from app.widgets.params_panel import ParamsPanel
+from app.widgets.tab_panel import TabPanel
 from app.widgets.workspace_status_bar import WorkspaceStatusBar
 
 
@@ -419,6 +428,80 @@ def test_the_memory_of_valkey_shows_its_share_of_the_vps(tmp_path: Path, qtbot: 
     assert field.placeholderText() == "1024mb"
     env.set_vps_memory(None)
     assert field.placeholderText() == ""
+
+
+def _flutter_app(repo: Path, name: str) -> None:
+    (repo / name).mkdir(parents=True)
+    (repo / name / "pubspec.yaml").write_text(f"name: {name}\n", encoding="utf-8")
+
+
+def _flet_app(repo: Path, name: str) -> None:
+    (repo / name).mkdir(parents=True)
+    (repo / name / "pyproject.toml").write_text(
+        '[project]\ndependencies = ["flet"]\n', encoding="utf-8"
+    )
+    (repo / name / "main.py").write_text("", encoding="utf-8")
+
+
+def test_each_framework_leaves_its_build_in_a_folder(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The folder as the key would hold it: a file lies inside it."""
+    monkeypatch.setattr(toolchain, "_ARCH", "x64")
+    folders = {
+        platform_id: (platform.folder(toolchain.FLUTTER), platform.folder(toolchain.FLET))
+        for platform_id, platform in toolchain.BUILD_PLATFORMS.items()
+    }
+    assert folders == {
+        "apk": ("build/app/outputs/flutter-apk", "build/apk"),
+        "aab": ("build/app/outputs/bundle/release", "build/aab"),
+        "web": ("build/web", "build/web"),
+        "windows": ("build/windows/x64/runner/Release", "build/windows"),
+        "linux": ("build/linux/x64/release/bundle", "build/linux"),
+        "macos": ("build/macos/Build/Products/Release", "build/macos"),
+        "ipa": ("build/ios/ipa", "build/ipa"),
+    }
+
+
+def test_the_build_folders_show_where_the_framework_leaves_them(
+    tmp_path: Path, qtbot: QtBot
+) -> None:
+    """That of the repo's apps; with both frameworks, of the one chosen.
+
+    Nothing while it is not one folder.
+    """
+    repo = tmp_path / "demo"
+    _flutter_app(repo, "mobile")
+    env = EnvPanel(Project("demo", str(repo), next(iter(palettes.THEMES))))
+    qtbot.addWidget(env)
+    apk = env.rows["BUILD_OUT_APK"].field
+    assert apk.placeholderText() == "build/app/outputs/flutter-apk"
+    assert env.rows["BUILD_OUT_WEB"].field.placeholderText() == "build/web"
+    _flet_app(repo, "desktop")
+    env.reload()
+    assert apk.placeholderText() == ""
+    env.set_apps(["desktop"])
+    assert apk.placeholderText() == "build/apk"
+    env.set_apps(["mobile"])
+    assert apk.placeholderText() == "build/app/outputs/flutter-apk"
+
+
+def test_the_build_folders_follow_the_app_of_the_open_tab(tmp_path: Path, qtbot: QtBot) -> None:
+    """«Compilar app Flutter» passes the app it compiles to the form."""
+    repo = tmp_path / "demo"
+    _flutter_app(repo, "mobile")
+    _flet_app(repo, "desktop")
+    workspace = TabPanel(Project("demo", str(repo), next(iter(palettes.THEMES))))
+    qtbot.addWidget(workspace)
+    workspace.open_tab(capability("build_flutter"))
+    panel = workspace.current_params()
+    assert panel is not None
+    assert workspace.env_panel is not None
+    qtbot.waitUntil(lambda: not panel._loading, timeout=10000)
+    apk = workspace.env_panel.rows["BUILD_OUT_APK"].field
+    panel._options["directory"]["desktop"].setChecked(True)
+    assert apk.placeholderText() == "build/apk"
+    panel._options["directory"]["mobile"].setChecked(True)
+    assert apk.placeholderText() == "build/app/outputs/flutter-apk"
+    params_store.flush()
 
 
 def test_the_bar_says_the_ram_of_the_vps_it_read(qtbot: QtBot) -> None:

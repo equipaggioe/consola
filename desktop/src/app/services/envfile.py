@@ -107,6 +107,9 @@ _DYNAMIC_DEFAULT_HINTS = {
     "DB_NAME": "<nombre del repo>_db",
     "DOMAIN": "<CF_DOMAIN_NAME>",
 }
+# The build folders: empty, the build stays where its framework leaves
+# it, which depends on the app (`EnvPanel._build_folder`).
+_BUILD_OUT = "BUILD_OUT_"
 
 
 def describe(setting: Setting) -> str:
@@ -124,8 +127,8 @@ def describe(setting: Setting) -> str:
         bits.append("secreto")
     if setting.default:
         bits.append(f"por defecto: {setting.default}")
-    elif setting.default_hint:
-        bits.append(f"por defecto: {setting.default_hint}")
+    elif setting.key.startswith(_BUILD_OUT):
+        bits.append("por defecto: donde lo deja el framework")
     elif setting.key in _DYNAMIC_DEFAULT_HINTS:
         bits.append(f"por defecto: {_DYNAMIC_DEFAULT_HINTS[setting.key]}")
     return " · ".join(bits)

@@ -1873,6 +1873,19 @@ class ParamsPanel(QWidget):
             needed |= set(relevant_keys_for(step.id))
         return needed
 
+    def chosen_apps(self) -> list[str]:
+        """Return the apps of the repo checked on its discovered axes.
+
+        The settings panel resolves with them what depends on the app:
+        where its framework leaves a build (`EnvPanel.set_apps`).
+        """
+        return [
+            value
+            for axis in self.capability.axes
+            if axis.discover
+            for value in self.selection(axis.name) + self.option_values(axis.name)
+        ]
+
     # --- internal ---
 
     def _missing_keys(self) -> list[str]:

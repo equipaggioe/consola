@@ -17,7 +17,7 @@ from PySide6.QtWidgets import (
 )
 
 from app import theme
-from app.services import canone, envfile, fields, palettes, params_store
+from app.services import canone, envfile, fields, palettes, params_store, targets, toolchain
 from app.services.errors import TaskError
 from app.services.palettes import Palette
 from app.services.projects import Project
@@ -95,6 +95,11 @@ class EnvPanel(QWidget):
         # The RAM of the repo's VPS, as the status bar read it
         # (`set_vps_memory`).
         self._vps_memory: int | None = None
+        # The framework of each app of the repo that `build_flutter`
+        # compiles, read on reloading, and the apps the open action
+        # works on (`set_apps`): the build folders' watermarks.
+        self._app_kinds: dict[str, str] = {}
+        self._apps: list[str] = []
         # The file's state for the section header: the short word, the
         # detail for its tooltip, and whether it asks for attention.
         self.file_status = ""
@@ -274,6 +279,9 @@ class EnvPanel(QWidget):
 
         # A key with `needs` can appear or go with what was reread.
         self.filter_for(self._filter)
+        self._app_kinds = {
+            t.name: t.kind for t in targets.by_kinds(Path(self.project.path), targets.MOBILE_APP)
+        }
         self._sync_file_bar(text)
         self._refresh_defaults()
         self.values_changed.emit(self.values())
@@ -342,6 +350,10 @@ class EnvPanel(QWidget):
         valkey = self.rows.get("VALKEY_MEMORY")
         if valkey is not None:
             valkey.set_default_display(self._valkey(current))
+        for platform_id in toolchain.BUILD_PLATFORMS:
+            row = self.rows.get(toolchain.out_key(platform_id))
+            if row is not None:
+                row.set_default_display(self._build_folder(platform_id))
 
     def set_vps_memory(self, memory: int | None) -> None:
         """Take the RAM of the VPS the status bar asked, in bytes.
@@ -367,6 +379,33 @@ class EnvPanel(QWidget):
             return canone.valkey_share(self._vps_memory, percent)
         except TaskError:
             return ""
+
+    def set_apps(self, apps: list[str]) -> None:
+        """Take the apps of the repo the open action works on.
+
+        In a repo with Flutter and Flet apps, the build folders show
+        where the framework of the chosen one leaves its build
+        (`_build_folder`). Empty, those of the whole repo.
+        """
+        if apps != self._apps:
+            self._apps = apps
+            self._refresh_defaults()
+
+    def _build_folder(self, platform_id: str) -> str:
+        """Return where the build stays with its key empty, or empty.
+
+        Where the framework of the repo's apps leaves it, or that of the
+        apps the open action works on (`set_apps`). With apps of both
+        frameworks and none chosen, or with no app, it is not one
+        folder.
+        """
+        kinds = {
+            kind for name, kind in self._app_kinds.items() if not self._apps or name in self._apps
+        }
+        if len(kinds) != 1:
+            return ""
+        kind = toolchain.FLUTTER if kinds == {targets.FLUTTER_APP} else toolchain.FLET
+        return toolchain.BUILD_PLATFORMS[platform_id].folder(kind)
 
     def _sync_file_bar(self, text: str | None) -> None:
         """Show the file's state and the button that updates it.

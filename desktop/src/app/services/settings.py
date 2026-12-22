@@ -22,17 +22,13 @@ class Setting:
     group: str
     label: str = ""
     secret: bool = False
+    # What an empty field runs with, shown as its watermark. One that
+    # depends on this machine, the repo or the VPS is computed where the
+    # form shows it (`MachinePanel.refresh_defaults`,
+    # `EnvPanel._refresh_defaults`): always the value, as it would be
+    # written in the field, never a phrase that describes it
+    # (12_interfaz.md §5).
     default: str = ""
-    # The default, written by hand, for when there is no
-    default_hint: str = ""
-    # `default` to set: what happens with an empty field is not a value
-    # to save but where something else leaves it (each framework's build
-    # folder). It shows as a watermark like a resolved default, so only
-    # what will actually be used goes here, written as it would be
-    # written in the field: never a phrase that describes it («la mitad
-    # de la RAM»), which reads as a loaded value. One that depends on
-    # this machine is computed where the form shows it
-    # (`MachinePanel.refresh_defaults`), 12_interfaz.md §5.
     # 'text' | 'list'. 'list' is a multi-line field: one entry per line,
     # saved separated by commas.
     kind: str = "text"
@@ -65,11 +61,6 @@ class Setting:
     def display(self) -> str:
         """Return how the key reads in the form."""
         return QCoreApplication.translate("settings", self.label) if self.label else self.key
-
-    @property
-    def hint(self) -> str:
-        """Return `default_hint` in the interface language."""
-        return QCoreApplication.translate("settings", self.default_hint)
 
 
 # The runner keys are claimed by the machines chosen in «Máquinas de
@@ -511,59 +502,21 @@ SETTINGS: tuple[Setting, ...] = (
     # --- Builds ---
     #
     # Where each `build_flutter` build lands, relative to the app's
-    # folder. Empty, where the framework leaves it: the watermark says
-    # which. With a value, the build copies there. No `used_by`: each
-    # platform's checkbox claims them (`AxisDef.uses_env` of the
-    # catalog), and only those of the checked platforms show.
+    # folder. Empty, where the framework leaves it, and the watermark is
+    # that folder (`EnvPanel._build_folder`). With a value, the build
+    # copies there. No `used_by`: each platform's checkbox claims them
+    # (`AxisDef.uses_env` of the catalog), and only those of the checked
+    # platforms show.
     *(
-        Setting(
-            f"BUILD_OUT_{key}",
-            QT_TRANSLATE_NOOP("settings", "Builds"),
-            label,
-            default_hint=default,
-        )
-        for key, label, default in (
-            (
-                "APK",
-                QT_TRANSLATE_NOOP("settings", "Carpeta del build APK"),
-                QT_TRANSLATE_NOOP(
-                    "settings", "build/app/outputs/flutter-apk · en Flet: build/apk"
-                ),
-            ),
-            (
-                "AAB",
-                QT_TRANSLATE_NOOP("settings", "Carpeta del build AAB"),
-                QT_TRANSLATE_NOOP(
-                    "settings", "build/app/outputs/bundle/release · en Flet: build/aab"
-                ),
-            ),
-            ("WEB", QT_TRANSLATE_NOOP("settings", "Carpeta del build web"), "build/web"),
-            (
-                "WINDOWS",
-                QT_TRANSLATE_NOOP("settings", "Carpeta del build Windows"),
-                QT_TRANSLATE_NOOP(
-                    "settings", "build/windows/x64/runner/Release · en Flet: build/windows"
-                ),
-            ),
-            (
-                "LINUX",
-                QT_TRANSLATE_NOOP("settings", "Carpeta del build Linux"),
-                QT_TRANSLATE_NOOP(
-                    "settings", "build/linux/x64/release/bundle · en Flet: build/linux"
-                ),
-            ),
-            (
-                "MACOS",
-                QT_TRANSLATE_NOOP("settings", "Carpeta del build macOS"),
-                QT_TRANSLATE_NOOP(
-                    "settings", "build/macos/Build/Products/Release · en Flet: build/macos"
-                ),
-            ),
-            (
-                "IPA",
-                QT_TRANSLATE_NOOP("settings", "Carpeta del build iOS"),
-                QT_TRANSLATE_NOOP("settings", "build/ios/ipa · en Flet: build/ipa"),
-            ),
+        Setting(f"BUILD_OUT_{key}", QT_TRANSLATE_NOOP("settings", "Builds"), label)
+        for key, label in (
+            ("APK", QT_TRANSLATE_NOOP("settings", "Carpeta del build APK")),
+            ("AAB", QT_TRANSLATE_NOOP("settings", "Carpeta del build AAB")),
+            ("WEB", QT_TRANSLATE_NOOP("settings", "Carpeta del build web")),
+            ("WINDOWS", QT_TRANSLATE_NOOP("settings", "Carpeta del build Windows")),
+            ("LINUX", QT_TRANSLATE_NOOP("settings", "Carpeta del build Linux")),
+            ("MACOS", QT_TRANSLATE_NOOP("settings", "Carpeta del build macOS")),
+            ("IPA", QT_TRANSLATE_NOOP("settings", "Carpeta del build iOS")),
         )
     ),
     # --- Brand ---
