@@ -101,14 +101,17 @@ def not_offered(
 ) -> list[str]:
     """Return what the panel chose and the version does not take.
 
-    A function unchecked, or a text written, that the catalog of the
-    version does not offer on that system.
+    A function unchecked, or a text written, that the catalog on disk
+    offers on that system and the catalog of the version does not. One
+    the catalog on disk does not offer there, the panel turns off
+    (`catalog.queried_needs`), and it says nothing.
     """
     offered = set(tailor.offered(built, system))
+    drawn_here = set(tailor.offered(drawn, system))
     boxes, _ = tailor.kind_of(drawn, tailor.CHECKBOX)
     asked = [key for key in boxes if key not in chosen]
     asked += [key for key, text in texts.items() if key in drawn and text.strip()]
-    return [key for key in asked if key not in offered]
+    return [key for key in asked if key in drawn_here and key not in offered]
 
 
 def _runs(ctx: TaskContext, gh: list[str], repo: str, workflow: str) -> set[str]:

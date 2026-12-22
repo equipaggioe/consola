@@ -23,7 +23,7 @@ Los roles de canone no tienen contraseña y entran por `peer`. Por el socket, Po
 
 El túnel vive lo que vive la tarea: `ctx.hold_tunnel` lo anota, `Connection.close` lo cierra y «Limpiar» detiene la tarea si tiene uno vivo. «Abrir túnel a Postgres» es el mismo mecanismo con botón propio, para conectarse con otra herramienta: informa el extremo local, el rol y la base.
 
-«Levantar backend» con ámbito remoto sigue por `database.connect`: pregunta el puerto con `sudo -n` y entra con `DB_USER` y su contraseña (H8 del [30](30_riesgos_y_pendientes.md)).
+«Levantar backend» con ámbito remoto sigue por `database.connect`: pregunta el puerto con `sudo -n` y entra con `DB_USER` y su contraseña (H8 del [30](30_riesgos_y_pendientes.md)). Lo ofrece solo un repo con un servidor sin el `config.py` de canone (`targets.URL_SERVER`): uno de canone corre solo contra la base local, con sus credenciales de desarrollo ([ADR-0069](../adr/0069-un-repo-de-canone-corre-en-desarrollo-con-sus-credenciales.md)), y el ámbito pasa a «Deducido».
 
 En local, el puerto sale de leer `postgresql.conf` de la instalación más nueva —`C:\Program Files\PostgreSQL\<versión>\data` en Windows, `/etc/postgresql/<versión>/main` en Linux—: una máquina con varias versiones no siempre deja la buena en 5432, y el síntoma era un «no conecta» contra el puerto equivocado. `psql`, `pg_dump` y `pg_restore` salen de la misma versión más nueva, ordenada por número ([ADR-0048](../adr/0048-las-diferencias-de-sistema-viven-en-host.md)).
 

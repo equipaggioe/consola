@@ -43,7 +43,8 @@ DOCS: dict[str, CommandDoc] = {
         details=QT_TRANSLATE_NOOP(
             "command_docs",
             "Publica su URL para el resto de la sesión. Con la base del VPS entra por un "
-            "túnel SSH, que se cierra al detener la pestaña.",
+            "túnel SSH, que se cierra al detener la pestaña. Un repo de canone corre solo "
+            "contra la base local: no ofrece la del VPS.",
         ),
         steps=[
             QT_TRANSLATE_NOOP(
@@ -82,6 +83,12 @@ DOCS: dict[str, CommandDoc] = {
             QT_TRANSLATE_NOOP(
                 "command_docs",
                 "Corre uvicorn desde la carpeta del servidor, con DATABASE_URL en el entorno.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "En un repo de canone, en vez de la base: corta si el ámbito no es local, "
+                "escribe sus credenciales de desarrollo y corre uvicorn con "
+                "CREDENTIALS_DIRECTORY y su .env.",
             ),
             QT_TRANSLATE_NOOP(
                 "command_docs", "Al terminar, olvida el puerto publicado y cierra el túnel."
@@ -324,7 +331,7 @@ DOCS: dict[str, CommandDoc] = {
                 "command_docs",
                 "Arma las opciones: una por función que la versión ofrece en el sistema, "
                 "true o false si es una casilla y el texto escrito si es un campo. Avisa de "
-                "lo elegido que la versión no ofrece.",
+                "lo elegido que el catálogo del disco ofrece en el sistema y la versión no.",
             ),
             QT_TRANSLATE_NOOP(
                 "command_docs",
@@ -1890,49 +1897,30 @@ DOCS: dict[str, CommandDoc] = {
             ),
         ],
     ),
-    "wsl_memory": CommandDoc(
-        details=QT_TRANSLATE_NOOP(
-            "command_docs",
-            "Vale para todas sus distros. WSL lo lee al arrancar; «Reiniciar WSL» lo "
-            "aplica ya, y apaga todas las distros.",
-        ),
-        steps=[
-            QT_TRANSLATE_NOOP("command_docs", "Corta fuera de Windows."),
-            QT_TRANSLATE_NOOP(
-                "command_docs",
-                "Escribe en .wslconfig el tope de WSL_MEMORY y autoMemoryReclaim=dropCache, o "
-                "dice que ya estaba.",
-            ),
-            QT_TRANSLATE_NOOP(
-                "command_docs",
-                "Sin «Reiniciar WSL», termina: WSL lo lee al arrancar.",
-            ),
-            QT_TRANSLATE_NOOP(
-                "command_docs",
-                "Corta si la distro de los runners está corriendo un job.",
-            ),
-            QT_TRANSLATE_NOOP(
-                "command_docs",
-                "Corre wsl --shutdown y vuelve a arrancar los runners de la distro.",
-            ),
-        ],
-    ),
     "runner_machines": CommandDoc(
         details=QT_TRANSLATE_NOOP(
             "command_docs",
             "Cambiarla mueve los runners, y desmarcarla los quita y pasa sus jobs a "
-            "GitHub. La que no cambia no se toca, salvo con «Preparar de nuevo».",
+            "GitHub. La que no cambia no se toca, salvo con «Preparar de nuevo». En "
+            "Windows, con «Linux local», fija también la memoria de WSL, que vale para "
+            "todas sus distros: WSL la lee al arrancar, y «Reiniciar WSL» la aplica ya.",
         ),
         steps=[
             QT_TRANSLATE_NOOP(
                 "command_docs",
-                "Corta si un sistema pide una máquina que no existe, o si «Borrar distro» pide "
-                "borrar la que es la máquina de Linux o una que no existe.",
+                "Corta si un sistema pide una máquina que no existe, si «Borrar distro» pide "
+                "borrar la que es la máquina de Linux o una que no existe, o si «Reiniciar "
+                "WSL» va sin «Linux local».",
             ),
             QT_TRANSLATE_NOOP(
                 "command_docs",
                 "Escribe en el log lo que le va a pasar a cada sistema, las líneas de «Al "
                 "ejecutar».",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "En Windows, con «Linux local»: escribe en .wslconfig el tope de «Memoria de "
+                "WSL» y autoMemoryReclaim=dropCache, o dice que ya estaba.",
             ),
             QT_TRANSLATE_NOOP(
                 "command_docs",
@@ -1953,6 +1941,12 @@ DOCS: dict[str, CommandDoc] = {
             QT_TRANSLATE_NOOP(
                 "command_docs",
                 "La máquina que no cambia no se toca, salvo con «Preparar de nuevo».",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Con «Reiniciar WSL»: corta si la distro de los runners está corriendo un job; "
+                "si no, corre wsl --shutdown y vuelve a arrancar sus runners. Sin él, si "
+                ".wslconfig cambió, dice que WSL lo lee al arrancar.",
             ),
             QT_TRANSLATE_NOOP("command_docs", "Con «Borrar distro», la borra al final."),
         ],
@@ -1984,13 +1978,17 @@ DOCS: dict[str, CommandDoc] = {
             ),
         ],
     ),
-    "cancel_queued": CommandDoc(
-        details=QT_TRANSLATE_NOOP("command_docs", "Ofrece los de todos los repos de la cuenta."),
+    "cancel_runs": CommandDoc(
+        details=QT_TRANSLATE_NOOP(
+            "command_docs",
+            "Ofrece los de todos los repos de la cuenta, en un runner propio o de GitHub. "
+            "Cancela el run entero: todos sus jobs.",
+        ),
         steps=[
             QT_TRANSLATE_NOOP("command_docs", "Termina si no se marcó ningún job."),
             QT_TRANSLATE_NOOP(
                 "command_docs",
-                "Corre gh run cancel por cada run marcado, en su repo.",
+                "Corre gh run cancel por cada run marcado, primero los que corren, en su repo.",
             ),
             QT_TRANSLATE_NOOP("command_docs", "Dice cuántos canceló."),
         ],

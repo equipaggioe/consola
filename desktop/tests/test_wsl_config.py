@@ -1,14 +1,8 @@
-"""«Memoria de WSL»: `.wslconfig`, and restarting WSL."""
-
-from pathlib import Path
+"""«Memoria de WSL»: `.wslconfig`."""
 
 import pytest
 
 from app.services import memory, wsl_config
-from app.services.context import TaskContext
-from app.services.envfile import Config
-from app.services.errors import TaskError
-from app.services.tasks import runners
 
 GB = 2**30
 
@@ -48,63 +42,11 @@ def test_an_empty_cap_leaves_half_of_the_ram() -> None:
         wsl_config.settled("", "mucha")
 
 
-@pytest.fixture
-def wsl(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> tuple[Path, list[list[str]]]:
-    """Give a Windows with `.wslconfig` in tmp_path; and what it ran."""
-    config = tmp_path / ".wslconfig"
-    ran: list[list[str]] = []
-
-    def exists(distro: str) -> bool:
-        del distro
-        return True
-
-    def start_now(distro: str) -> list[str]:
-        del distro
-        ran.append(["start"])
-        return []
-
-    monkeypatch.setattr(runners.HOST, "system", "Windows")
-    monkeypatch.setattr(wsl_config, "path", lambda: config)
-    monkeypatch.setattr(runners.own_runners, "exists", exists)
-    monkeypatch.setattr(runners.own_runners, "start_now", start_now)
-    return config, ran
-
-
-def _context(
-    monkeypatch: pytest.MonkeyPatch, ran: list[list[str]], busy: bool = False
-) -> TaskContext:
-    ctx = TaskContext("x", config=Config({"WSL_MEMORY": "6G", "WSL_RUNNER_DISTRO": "runner"}))
-
-    def run(argv: list[str], **kwargs: object) -> None:
-        del kwargs
-        ran.append(list(argv))
-
-    def capture(argv: list[str], **kwargs: object) -> str:
-        del argv, kwargs
-        return "123" if busy else ""
-
-    monkeypatch.setattr(ctx, "run", run)
-    monkeypatch.setattr(ctx, "capture", capture)
-    return ctx
-
-
-def test_without_restart_it_only_writes(
-    monkeypatch: pytest.MonkeyPatch, wsl: tuple[Path, list[list[str]]]
+def test_with_no_cap_wsl_takes_half_of_the_ram_as_a_size(
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """WSL reads it on its next start."""
-    config, ran = wsl
-    runners.wsl_memory(_context(monkeypatch, ran))
-    assert "memory=6144MB" in config.read_text(encoding="utf-8")
-    assert ran == []
-
-
-def test_restarting_shuts_wsl_down_and_starts_the_runners(
-    monkeypatch: pytest.MonkeyPatch, wsl: tuple[Path, list[list[str]]]
-) -> None:
-    """Not while a runner runs a job: then WSL keeps running."""
-    _, ran = wsl
-    with pytest.raises(TaskError, match="corriendo un job"):
-        runners.wsl_memory(_context(monkeypatch, ran, busy=True), restart=True)
-    assert ran == []
-    runners.wsl_memory(_context(monkeypatch, ran), restart=True)
-    assert ran == [["wsl.exe", "--shutdown"], ["start"]]
+    """The watermark of «Memoria de WSL»: a value, not a phrase."""
+    assert wsl_config.default() == "8G"
+    monkeypatch.setattr(memory, "total_ram", lambda: 31 * GB)
+    assert wsl_config.default() == "15.5G"
+    assert memory.normalize(wsl_config.default()) == "15.5G"

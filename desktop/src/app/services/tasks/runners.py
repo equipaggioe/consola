@@ -946,6 +946,7 @@ def runner_machines(
     linux: str = "",
     windows: str = "",
     again: bool = False,
+    restart: bool = False,
     drop: bool = False,
 ) -> None:
     """Choose the machine of each system for the runners of every repo.
@@ -953,11 +954,14 @@ def runner_machines(
     Empty, none: it passes its jobs to GitHub and takes them off the one
     it had; another moves them (`_move`). «Linux local» first
     creates its distro if it does not exist. A system that keeps its
-    machine is not touched, unless `again` prepares it again. With
-    `drop`, the distro is deleted at the end, when it is not the machine
-    of Linux. Nothing is asked: the log starts with what it will do to
-    each system, the lines of «Al ejecutar» (`catalog.plan_lines`), and
-    says what was done. GitHub is not asked when no system changes.
+    machine is not touched, unless `again` prepares it again. On
+    Windows, with «Linux local», «Memoria de WSL» goes to `.wslconfig`
+    before anything (`_settle_wsl`), and `restart` shuts WSL down at
+    the end so it reads it (ADR-0135). With `drop`, the distro is
+    deleted at the end, when it is not the machine of Linux. Nothing is
+    asked: the log starts with what it will do to each system, the
+    lines of «Al ejecutar» (`catalog.plan_lines`), and says what was
+    done. GitHub is not asked when no system changes.
     """
     # Here: the catalog imports this module.
     from app.services.catalog import RUNNER_PLAN, plan_lines
@@ -973,13 +977,31 @@ def runner_machines(
                 "runners", "La distro «{0}» no se borra: no existe o es la máquina de Linux."
             ).format(distro)
         )
+    wsl = linux == "wsl" and HOST.system == "Windows"
+    if restart and not wsl:
+        raise TaskError(
+            QCoreApplication.translate(
+                "runners", "«Reiniciar WSL» va solo con «Linux local», en Windows."
+            )
+        )
     for system, line in plan_lines(RUNNER_PLAN, {**chosen, "again": again}):
         ctx.info(f"{system}. {line}.")
+    changed = _settle_wsl(ctx) if wsl else False
     moving = not all(_stays(ctx, system, machine, again) for system, machine in chosen.items())
     login = owner(ctx) if moving else ""
     account = _account(ctx, login) if moving else {}
     for system, machine in chosen.items():
         _move(ctx, login, system, machine, account, again)
+    if restart:
+        _restart_wsl(ctx)
+    elif changed:
+        ctx.info(
+            QCoreApplication.translate(
+                "runners",
+                "WSL lo lee al arrancar: cuando se apaguen todas sus distros, o con «Reiniciar "
+                "WSL».",
+            )
+        )
     if drop:
         drop_machine(ctx, distro)
 
@@ -998,8 +1020,8 @@ def runners_power(ctx: TaskContext, windows: str = "", wsl: str = "") -> None:
     (`_install`). Changing the start of the services of Windows,
     to or from `always`, is `runner.ps1 mode`, and Windows asks for the
     administrator; the rest needs no administrator. Stopping cuts a
-    running job. A system whose machine is not this PC is left: its
-    modes are disabled in the panel.
+    running job. A system whose machine is not this PC is left: the
+    panel does not show it.
     """
     for system, chosen in ((own_runners.WINDOWS, windows), (own_runners.WSL, wsl)):
         if chosen in own_runners.MODES and not own_runners.here(system):
@@ -1029,55 +1051,60 @@ def runners_power(ctx: TaskContext, windows: str = "", wsl: str = "") -> None:
         _power_said(ctx, "Linux", wsl, present)
 
 
-def wsl_memory(ctx: TaskContext, restart: bool = False) -> None:
-    """Write «Memoria de WSL» in `.wslconfig`, and restart WSL if asked.
+def _settle_wsl(ctx: TaskContext) -> bool:
+    """Write «Memoria de WSL» in `.wslconfig`; return if it changed.
 
-    `services/wsl_config.py`: with `autoMemoryReclaim=dropCache`. WSL
-    reads it on its next start; `restart` shuts it down now, which stops
-    every distro, and starts the runners again as their mode asks. It
-    stops first if the runner of «Distro local» is running a job.
+    `services/wsl_config.py`: with `autoMemoryReclaim=dropCache`, for
+    every distro. A value that is not a cap stops before anything. WSL
+    reads it on its next start.
     """
-    if HOST.system != "Windows":
-        raise TaskError(QCoreApplication.translate("runners", "WSL es solo de Windows."))
-    cap = ctx.config.get("WSL_MEMORY")
     target = wsl_config.path()
     before = target.read_text(encoding="utf-8") if target.is_file() else ""
     try:
-        after = wsl_config.settled(before, cap)
+        after = wsl_config.settled(before, ctx.config.get("WSL_MEMORY"))
     except ValueError as exc:
         raise TaskError(str(exc)) from exc
     whole = memory.gb(wsl_config.limit(after))
     if after == before:
-        ctx.info(QCoreApplication.translate("runners", "{0} ya decía eso.").format(target))
-    else:
-        target.write_text(after, encoding="utf-8")
-        ctx.ok(
-            QCoreApplication.translate(
-                "runners", "{0}: WSL toma a lo sumo {1} GB y devuelve la caché a Windows."
-            ).format(target, whole)
-        )
-    if not restart:
         ctx.info(
             QCoreApplication.translate(
-                "runners",
-                "WSL lo lee al arrancar: cuando se apaguen todas sus distros, o con «Reiniciar "
-                "WSL».",
-            )
+                "runners", "{0} ya dice que WSL toma a lo sumo {1} GB."
+            ).format(target, whole)
         )
-        return
-    runners = ctx.config.get("WSL_RUNNER_DISTRO")
-    present = bool(runners) and own_runners.exists(runners)
-    if present and busy(ctx, runners):
+        return False
+    target.write_text(after, encoding="utf-8")
+    ctx.ok(
+        QCoreApplication.translate(
+            "runners", "{0}: WSL toma a lo sumo {1} GB y devuelve la caché a Windows."
+        ).format(target, whole)
+    )
+    return True
+
+
+def _restart_wsl(ctx: TaskContext) -> None:
+    """Shut WSL down so it reads `.wslconfig`, and start the runners.
+
+    It stops every distro, that of testing too, and starts the runners
+    again as their mode asks. It stops first if the runner of «Distro
+    local» is running a job.
+    """
+    distro = ctx.config.get("WSL_RUNNER_DISTRO")
+    present = bool(distro) and own_runners.exists(distro)
+    if present and busy(ctx, distro):
         raise TaskError(
             QCoreApplication.translate(
                 "runners",
                 "La distro {0} está corriendo un job de un runner: reinicia cuando termine.",
-            ).format(runners)
+            ).format(distro)
         )
     ctx.info(QCoreApplication.translate("runners", "Se apaga WSL, con todas sus distros."))
     ctx.run(["wsl.exe", "--shutdown"], env=WSL_ENV)
     if present:
-        own_runners.start_now(runners)
+        own_runners.start_now(distro)
+    target = wsl_config.path()
+    whole = memory.gb(
+        wsl_config.limit(target.read_text(encoding="utf-8") if target.is_file() else "")
+    )
     ctx.ok(QCoreApplication.translate("runners", "WSL toma ahora a lo sumo {0} GB.").format(whole))
 
 
@@ -1436,40 +1463,41 @@ def registered_runners(
     return found
 
 
-# The fields of a run in GitHub's queue that the state and the cancel
-# show.
-_RUN_FIELDS = "databaseId,workflowName,headBranch,createdAt,url"
+# The fields of a run that the state and the cancel show. `startedAt`
+# is when its attempt started, running or waiting.
+_RUN_FIELDS = "databaseId,workflowName,headBranch,startedAt,url"
 
 
-def queued_runs(
-    capture: Callable[..., str], login: str, repositories: list[str]
+def account_runs(
+    capture: Callable[..., str], login: str, repositories: list[str], status: str
 ) -> list[dict[str, Any]]:
-    """Return the runs of those repos that wait in GitHub's queue.
+    """Return the runs of those repos in that status of GitHub.
 
-    Each with its repo, the oldest first. A queued run waits for a
-    runner: one of its own that is off, busy or missing, or GitHub's.
+    `queued` waits for a runner: one of its own that is off, busy or
+    missing, or GitHub's; `in_progress` runs, on either. Each with its
+    repo, the oldest first. A repo whose runs cannot be read has none.
     """
     runs: list[dict[str, Any]] = []
     for repository in repositories:
         try:
             answer = capture(
                 [*_gh(), "run", "list", "--repo", f"{login}/{repository}"]
-                + ["--status", "queued", "--json", _RUN_FIELDS],
+                + ["--status", status, "--json", _RUN_FIELDS],
                 timeout=30.0,
             )
         except TaskError:
             continue
         runs += [{**run, "repository": repository} for run in json.loads(answer or "[]")]
-    return sorted(runs, key=lambda run: str(run.get("createdAt", "")))
+    return sorted(runs, key=lambda run: str(run.get("startedAt", "")))
 
 
 def run_label(run: dict[str, Any]) -> str:
-    """Return how a queued run reads: repo, workflow, branch, since."""
+    """Return how a run reads: repo, workflow, branch, since."""
     return QCoreApplication.translate("runners", "{0} · {1} · {2} · desde {3}").format(
         run["repository"],
         run.get("workflowName", ""),
         run.get("headBranch", ""),
-        str(run.get("createdAt", "")).replace("T", " ").removesuffix("Z"),
+        str(run.get("startedAt", "")).replace("T", " ").removesuffix("Z"),
     )
 
 
@@ -1480,7 +1508,7 @@ def runners_status(ctx: TaskContext) -> None:
     time, the slots busy, the jobs that wait for one, and the service of
     each runner. GitHub, by the machine's runner name: whether each
     repo's runner is online and busy. Then the runs of the account that
-    wait in GitHub's queue: they can be cancelled with «Jobs en espera».
+    wait in GitHub's queue: they can be cancelled with «Cancelar jobs».
     """
     # Only the machines chosen in «Máquinas de runners»: the form shows
     # no other's data (`Setting.machine`).
@@ -1500,7 +1528,7 @@ def runners_status(ctx: TaskContext) -> None:
         )
     for machine in machines:
         _say_machine(ctx, machine, registered)
-    runs = queued_runs(ctx.capture, login, repositories)
+    runs = account_runs(ctx.capture, login, repositories, "queued")
     if not runs:
         ctx.ok(QCoreApplication.translate("runners", "Ningún job espera en la cola de GitHub."))
         return
@@ -1567,15 +1595,17 @@ def _machine_label(machine: str) -> str:
     return QCoreApplication.translate("catalog", MACHINE_LABELS[machine])
 
 
-def cancel_queued(ctx: TaskContext, runs: list[str] | None = None) -> None:
-    """Cancel the checked runs that wait in GitHub's queue.
+def cancel_runs(
+    ctx: TaskContext, running: list[str] | None = None, queued: list[str] | None = None
+) -> None:
+    """Cancel the checked runs: those that run and those that wait.
 
-    Each value is `<repo>#<run id>` (`catalog.QUEUED_RUNS`). A run that
-    started meanwhile is cancelled all the same: `gh run cancel` stops
-    it.
+    Each value is `<repo>#<run id>` (`catalog.RUNNING_RUNS`,
+    `catalog.QUEUED_RUNS`). A queued run that started meanwhile is
+    cancelled all the same: `gh run cancel` stops it.
     """
     login = owner(ctx)
-    chosen = runs or []
+    chosen = [*(running or []), *(queued or [])]
     if not chosen:
         ctx.ok(QCoreApplication.translate("runners", "No se marcó ningún job."))
         return
@@ -1590,7 +1620,5 @@ def bind_all() -> None:
     registry.bind("runner_machines", runner_machines)
     registry.bind("runner_jobs", runner_jobs)
     registry.bind("runners_power", runners_power)
-    if HOST.system == "Windows":
-        registry.bind("wsl_memory", wsl_memory)
     registry.bind("runners_status", runners_status)
-    registry.bind("cancel_queued", cancel_queued)
+    registry.bind("cancel_runs", cancel_runs)

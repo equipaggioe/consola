@@ -181,8 +181,33 @@ class AxisDef:
     # only an option axis or a box: the step it is a parameter of. With
     # that step unchecked it is disabled, keeping what it has, and its
     # tooltip names the step: «Sube» of «Publicar versión» without
-    # «Crear tag». The function does not read it then.
+    # «Crear tag». The function does not read it then. Also a list of
+    # boxes, a long list or a written field: «Destinos» of «Capturar y
+    # publicar» without «Revelar capturas».
     needs_step: str = ""
+    # (axis, value): the option of the panel it is a parameter of. With
+    # that value not chosen, it is disabled as with `needs_step`, and
+    # its tooltip names the value: «Otra IP» of «Actualizar Cloudflare»
+    # without «Otra». With no value, any checked on that axis:
+    # «Reemplazar los que ya tienen valor» with no secret to generate.
+    needs_option: tuple[str, str] = ("", "")
+    # value -> repo feature without which that value does not exist
+    # (`services/targets.py`), like `Step.requires_repo`: «Remoto» of
+    # «Levantar backend» in a repo of canone, which runs only against
+    # the local database (ADR-0069).
+    value_requires: dict[str, str] = field(default_factory=dict)
+    # only an axis with a `source`: value -> (option axis of the panel,
+    # its values it goes with), as the source says. With another chosen
+    # the value is disabled, as with `needs_option`: a function of
+    # «Construir ejecutable a medida» and the systems it is offered on.
+    # The panel fills it (`catalog.queried_needs`).
+    value_needs: dict[str, tuple[str, frozenset[str]]] = field(default_factory=dict)
+    # only an exclusive axis with a `source`: why it does not apply
+    # when the source gives it no values. Then it hides, as what does
+    # not apply here (12_interfaz.md, §5), and Run blocks with this
+    # only when every axis of the button hides: «Runners locales»
+    # with no system whose machine is this PC.
+    absent_reason: str = ""
 
     uses_env: dict[str, set[str]] = field(
         default_factory=dict
@@ -359,6 +384,10 @@ class AxisDef:
             return QCoreApplication.translate("AxisDef", "compactado en este repo")
         if self.source.startswith("releases"):
             return QCoreApplication.translate("AxisDef", "firmado en GitHub")
+        # The runs of the account, also those on a runner of its own:
+        # GitHub is who lists them.
+        if self.source.endswith("_runs"):
+            return QCoreApplication.translate("AxisDef", "en GitHub")
         # The tags are versions of the repo, but only those whose piece
         # has its catalog can be built.
         if self.source.startswith("tailor_versions"):
@@ -416,6 +445,11 @@ class Step:
     # unchecked, keeping its value for when the scope comes back, and
     # does not run.
     scopes: frozenset[str] = frozenset()
+    # Another step of the button without which this one does nothing:
+    # with it unchecked, this one is disabled and unchecked, keeping its
+    # value (12_interfaz.md, §5). «Subir número de versión» of
+    # «Compilar ejecutable» without «Compilar binario».
+    needs: str = ""
 
     def applies(self, scope: str) -> bool:
         """Return whether the step exists with that scope."""
@@ -456,6 +490,10 @@ class Capability:
     # steps ALL need that feature does not stay empty, it disappears
     # (ADR-0007).
     requires_repo: str = ""
+    # lists of boxes that may each stay empty, but not all: Run waits
+    # for one value checked on any of them. «Corriendo» and «En
+    # espera» of «Cancelar jobs».
+    any_of: tuple[str, ...] = ()
     # what the task delivers is a repo folder: the window opens it as a
     # tab at the end. It is all that has to be declared for cloning to
     # end where it should, without the interface knowing the cloning

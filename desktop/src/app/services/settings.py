@@ -28,8 +28,11 @@ class Setting:
     # `default` to set: what happens with an empty field is not a value
     # to save but where something else leaves it (each framework's build
     # folder). It shows as a watermark like a resolved default, so only
-    # what will actually be used goes here: an explanation of what goes
-    # in the field would read as a loaded value.
+    # what will actually be used goes here, written as it would be
+    # written in the field: never a phrase that describes it («la mitad
+    # de la RAM»), which reads as a loaded value. One that depends on
+    # this machine is computed where the form shows it
+    # (`MachinePanel.refresh_defaults`), 12_interfaz.md §5.
     # 'text' | 'list'. 'list' is a multi-line field: one entry per line,
     # saved separated by commas.
     kind: str = "text"
@@ -228,12 +231,12 @@ SETTINGS: tuple[Setting, ...] = (
     ),
     # Its Valkey's `maxmemory`, like `256mb`. It wins: empty,
     # «Configurar VPS» computes it with `VALKEY_PERCENT` of the VPS's
-    # memory (ADR-0086).
+    # memory (ADR-0086). The watermark is that, with the RAM the status
+    # bar read (`EnvPanel.set_vps_memory`).
     Setting(
         "VALKEY_MEMORY",
         QT_TRANSLATE_NOOP("settings", "VPS"),
         QT_TRANSLATE_NOOP("settings", "Memoria de Valkey"),
-        default_hint=QT_TRANSLATE_NOOP("settings", "el % de RAM de abajo, al configurar"),
         used_by=("bootstrap_vps",),
     ),
     # Only for computing `VALKEY_MEMORY` when it is empty. Valkey fixes
@@ -785,15 +788,16 @@ SETTINGS: tuple[Setting, ...] = (
         scope="machine",
         machine="wsl",
     ),
-    # The `memory` of `.wslconfig`, for every distro (`wsl_config.py`).
-    # Empty, WSL takes half of the RAM.
+    # The `memory` of `.wslconfig`, for every distro (`wsl_config.py`),
+    # that «Máquinas de runners» writes with «Linux local» on Windows
+    # (ADR-0135). Empty, WSL takes half of the RAM: the watermark is
+    # that size (`MachinePanel.refresh_defaults`).
     Setting(
         "WSL_MEMORY",
-        QT_TRANSLATE_NOOP("settings", "WSL"),
+        QT_TRANSLATE_NOOP("settings", "Runner de Linux"),
         QT_TRANSLATE_NOOP("settings", "Memoria de WSL"),
-        default_hint=QT_TRANSLATE_NOOP("settings", "la mitad de la RAM"),
         scope="machine",
-        used_by=("wsl_memory",),
+        machine="wsl",
     ),
     # A Windows PC with OpenSSH, entered with an administrator account.
     Setting(
@@ -880,14 +884,14 @@ SETTINGS: tuple[Setting, ...] = (
         required_by=_TESTING,
     ),
     # Where `clean.tar.gz` goes; empty, in «Carpeta de pruebas». «Borrar
-    # distro de pruebas» reads it only to restore from the copy: its box
-    # claims it (`uses_env` of the catalog).
+    # distro de pruebas» reads it to know if «Restaurar desde la copia»
+    # can be checked (`catalog.COPY_SAVED`).
     Setting(
         "TEST_COPY_DIR",
         QT_TRANSLATE_NOOP("settings", "Pruebas"),
         QT_TRANSLATE_NOOP("settings", "Carpeta de la copia de pruebas"),
         scope="machine",
-        used_by=("prepare_test_distro",),
+        used_by=_TESTING,
     ),
 )
 

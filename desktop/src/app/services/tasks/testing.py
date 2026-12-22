@@ -19,6 +19,7 @@ from PySide6.QtCore import QCoreApplication
 from app.services import own_runners
 from app.services.context import TaskContext
 from app.services.elevation import as_admin, as_root
+from app.services.envfile import Config
 from app.services.errors import TaskError
 from app.services.host import HOST
 from app.services.registry import registry
@@ -45,7 +46,7 @@ def prepare_test_distro(ctx: TaskContext, copy: bool = True, compact: bool = Fal
     what it no longer uses.
     """
     distro, folder = _machine(ctx)
-    copies = _copies(ctx, folder)
+    copies = _copies(ctx.config, folder)
     script = _script(ctx)
     if not own_runners.exists(distro):
         create_machine(ctx, distro, str(disk(folder)))
@@ -69,14 +70,10 @@ def drop_test_distro(ctx: TaskContext, again: bool = False) -> None:
     broken.
     """
     distro, folder = _machine(ctx)
-    image = _copies(ctx, folder) / COPY
-    if again and not image.is_file():
-        raise TaskError(
-            QCoreApplication.translate(
-                "testing",
-                "No hay copia para restauración en {0}: se crea con «Preparar distro de pruebas».",
-            ).format(image)
-        )
+    image = _copies(ctx.config, folder) / COPY
+    missing = copy_missing(ctx.config) if again else ""
+    if missing:
+        raise TaskError(missing)
     if own_runners.exists(distro):
         if not ctx.confirm(
             QCoreApplication.translate(
@@ -107,10 +104,29 @@ def _machine(ctx: TaskContext) -> tuple[str, Path]:
     return distro, _full(Path(ctx.config.require("TEST_DIR")), "Carpeta de pruebas")
 
 
-def _copies(ctx: TaskContext, folder: Path) -> Path:
+def _copies(config: Config, folder: Path) -> Path:
     """Return the copy's folder: its own, or «Carpeta de pruebas»."""
-    chosen = ctx.config.get("TEST_COPY_DIR")
+    chosen = config.get("TEST_COPY_DIR")
     return _full(Path(chosen), "Carpeta de la copia de pruebas") if chosen else folder
+
+
+def copy_missing(config: Config) -> str:
+    """Return why there is no copy to restore from, or empty.
+
+    «Restaurar desde la copia» is enabled with it
+    (`catalog.COPY_SAVED`), and the task stops without it.
+    """
+    try:
+        folder = _full(Path(config.require("TEST_DIR")), "Carpeta de pruebas")
+        image = _copies(config, folder) / COPY
+    except TaskError as exc:
+        return str(exc)
+    if image.is_file():
+        return ""
+    return QCoreApplication.translate(
+        "testing",
+        "No hay copia para restauración en {0}: se crea con «Preparar distro de pruebas».",
+    ).format(image)
 
 
 def _full(folder: Path, setting: str) -> Path:

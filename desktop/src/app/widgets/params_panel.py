@@ -28,7 +28,7 @@ from PySide6.QtWidgets import (
 
 from app import theme
 from app.services import envfile, favorites, fields, palettes, params_store
-from app.services.axes_loader import ERRORS, LIVE, MARKS, PREVIEW, AxesLoader, BoxCheck
+from app.services.axes_loader import ERRORS, LIVE, MARKS, NEEDS, PREVIEW, AxesLoader, BoxCheck
 from app.services.catalog import (
     PREVIEW_HINTS,
     PREVIEW_TITLES,
@@ -215,6 +215,8 @@ class ParamsPanel(QWidget):
         # checked box reads as «always» (`Step.optional`); on again,
         # they get it back. It is also what is saved.
         self._held: dict[QCheckBox, bool] = {}
+        # The tooltip each held box had, back when it is on again.
+        self._tips: dict[QCheckBox, str] = {}
         # axis -> its row in «Opciones», hidden while it has one value
         self._option_rows: dict[str, QWidget] = {}
         # Each section of options with its axes: «Opciones», and
@@ -312,6 +314,7 @@ class ParamsPanel(QWidget):
                 axis.values, axis.labels = resolved[axis.name]
                 axis.query_error = resolved[ERRORS].get(axis.name, "")
                 axis.marks = resolved.get(MARKS, {}).get(axis.name)
+                axis.value_needs = resolved.get(NEEDS, {}).get(axis.name, {})
                 if axis.marks is not None:
                     axis.labels = {**axis.labels, **axis.marks.labels}
                 if axis.name in self._facets:
@@ -324,6 +327,11 @@ class ParamsPanel(QWidget):
                     self._fill_options(axis)
                 elif axis.name in self._field_group_layouts:
                     self._fill_field_group(axis)
+                elif axis.default_from[0]:
+                    # A field whose asked default follows an option:
+                    # one per value of it, in the labels
+                    # (`_follow_defaults`).
+                    axis.default_from = (axis.default_from[0], dict(axis.labels))
                 elif isinstance(field := self._fields.get(axis.name), QLineEdit):
                     # A field whose default is asked: the repo's name.
                     field.setPlaceholderText(axis.values[0] if axis.values else "")
@@ -412,14 +420,12 @@ class ParamsPanel(QWidget):
         if groups:
             self._link_boxes()
             self._sync_fixed()
-            self._link_step_axes()
 
         # The written fields go last, under the choices: «Otra IP» reads
         # below the option that asks for it.
         fields = [a for a in self.capability.axes if a.expand in ("field", "fields")]
         if fields:
             lay.addWidget(self._build_fields(fields))
-            self._link_field_defaults()
 
         self._content = content
         return content
@@ -617,18 +623,20 @@ class ParamsPanel(QWidget):
         lay = self._multi_layouts.get(axis.name)
         if lay is None:
             return
+        # What is not saved has only its boxes to keep what is checked,
+        # also those held (`_hold`).
+        kept_before = self.selection(axis.name, saved=True)
         for check in self._checks.get(axis.name, {}).values():
+            self._held.pop(check, None)
+            self._tips.pop(check, None)
             lay.removeWidget(check)
             check.deleteLater()
         note = self._empty_notes.pop(axis.name, None)
         if note is not None:
             lay.removeWidget(note)
             note.deleteLater()
-        # What is not saved has only its boxes to keep what is checked.
         # What the source says is true now wins over both.
-        kept: list[str] = (
-            [] if axis.remembered or axis.marks is not None else self.selection(axis.name)
-        )
+        kept: list[str] = [] if axis.remembered or axis.marks is not None else kept_before
         disabled = axis.marks.disabled if axis.marks is not None else frozenset()
         reasons = axis.marks.reasons if axis.marks is not None else {}
         self._checks[axis.name] = {}
@@ -864,15 +872,15 @@ class ParamsPanel(QWidget):
             for value, field in self._field_groups.get(axis_name, {}).items()
         }
 
-    def _link_field_defaults(self) -> None:
-        """Make each field whose default follows an option follow it."""
+    def _follow_defaults(self) -> None:
+        """Make each field whose default follows an option follow it.
+
+        It runs with every change (`_refresh_summary`): the option may
+        be queried, and its boxes made again.
+        """
         for axis in self.capability.field_axes:
-            other = axis.default_from[0]
-            if not other:
-                continue
-            for check in self._options.get(other, {}).values():
-                check.toggled.connect(partial(self._follow_default, axis))
-            self._follow_default(axis)
+            if axis.default_from[0]:
+                self._follow_default(axis)
 
     def _follow_default(self, axis: AxisDef, *_: object) -> None:
         """Give a field the default of the option chosen now.
@@ -983,34 +991,81 @@ class ParamsPanel(QWidget):
         for axis in linked:
             self._sync_linked(axis)
 
-    def _link_step_axes(self) -> None:
-        """Make each axis of a step follow that step's box."""
-        steps = {a.needs_step for a in self.capability.single_axes if a.needs_step}
-        for step_id in steps:
-            check = self._step_checks.get(step_id)
-            if check is not None:
-                check.toggled.connect(self._sync_step_axes)
-        self._sync_step_axes()
+    def _need_reason(self, axis: AxisDef) -> str:
+        """Return why another control leaves an axis off, or empty.
 
-    def _sync_step_axes(self, *_: object) -> None:
-        """Disable the axes of an unchecked step; they keep their value.
-
-        Not hidden: the step is checked again in the same panel
-        (12_interfaz.md, §5). A box shows unchecked meanwhile
-        (`_hold`); an exclusive axis keeps its mark, in gray.
+        Its step unchecked (`AxisDef.needs_step`), or its option not
+        chosen (`AxisDef.needs_option`): «Solo con «…».».
         """
-        for axis in self.capability.single_axes:
-            step = self._step_checks.get(axis.needs_step)
-            row = self._option_rows.get(axis.name)
-            if step is None or row is None:
+        step = self._step_checks.get(axis.needs_step) if axis.needs_step else None
+        if step is not None and not self._runs(step):
+            return _only_with(step.text())
+        other, value = axis.needs_option
+        source = self._axis(other) if other else None
+        if source is None:
+            return ""
+        chosen = self._chosen(other)
+        if value:
+            return "" if value in chosen else _only_with(source.text_of(value))
+        return "" if chosen else _only_with(source.display)
+
+    def _value_reason(self, axis: AxisDef, value: str) -> str:
+        """Return why the option chosen leaves a value off, or empty.
+
+        What the source says the value goes with
+        (`AxisDef.value_needs`): a function offered on other systems.
+        """
+        if value not in axis.value_needs:
+            return ""
+        other, allowed = axis.value_needs[value]
+        source = self._axis(other)
+        if source is None or allowed & set(self._chosen(other)):
+            return ""
+        names = QCoreApplication.translate("ParamsPanel", " o ").join(
+            f"«{source.text_of(v)}»" for v in source.values if v in allowed
+        )
+        return QCoreApplication.translate("ParamsPanel", "Solo con {0}.").format(names)
+
+    def _runs(self, step: QCheckBox) -> bool:
+        """Return whether a step's box is checked and not turned off."""
+        return step not in self._held and step.isChecked()
+
+    def _chosen(self, axis_name: str) -> list[str]:
+        """Return what is checked now on an option axis or a list."""
+        return [*self.option_values(axis_name), *self.selection(axis_name)]
+
+    def _sync_needs(self) -> None:
+        """Turn off what another control of the panel leaves idle.
+
+        Not hidden: that control is in the same panel (12_interfaz.md,
+        §5). A box shows unchecked meanwhile (`_hold`), also each of a
+        list; an exclusive axis keeps its mark, in gray; a field and a
+        long list keep what they have.
+        """
+        for axis in self.capability.axes:
+            if not (axis.needs_step or axis.needs_option[0] or axis.value_needs):
                 continue
-            why = "" if self._saved(step) and step.isEnabled() else _only_with(step.text())
-            if axis.is_box:
-                for check in self._options.get(axis.name, {}).values():
-                    self._hold(check, why)
-            else:
-                row.setEnabled(not why)
-                row.setToolTip(why)
+            why = self._need_reason(axis)
+            if axis.is_box or axis.is_multi:
+                checks = (self._options if axis.is_box else self._checks).get(axis.name, {})
+                for value, check in checks.items():
+                    self._hold(check, why or self._value_reason(axis, value))
+                self._sync_all(axis.name)
+                continue
+            if axis.expand == "fields":
+                for value, line in self._field_groups.get(axis.name, {}).items():
+                    off = why or self._value_reason(axis, value)
+                    line.setEnabled(not off)
+                    line.setToolTip(off or (value if axis.text_of(value) != value else ""))
+                continue
+            widget = (
+                self._option_rows.get(axis.name)
+                or self._picks.get(axis.name)
+                or self._fields.get(axis.name)
+            )
+            if widget is not None:
+                widget.setEnabled(not why)
+                widget.setToolTip(why)
 
     def _hold(self, check: QCheckBox, why: str) -> None:
         """Turn a box off while `why` says why; empty, turn it back on.
@@ -1019,14 +1074,17 @@ class ParamsPanel(QWidget):
         and `_held` keeps its value; back on, it gets that value.
         """
         if why:
-            if check.isChecked() or check not in self._held:
+            if check not in self._held:
+                self._tips[check] = check.toolTip()
                 self._held[check] = check.isChecked()
+            elif check.isChecked():
+                self._held[check] = True
             check.setChecked(False)
             check.setEnabled(False)
             check.setToolTip(why)
         elif check in self._held:
             check.setEnabled(True)
-            check.setToolTip("")
+            check.setToolTip(self._tips.pop(check, ""))
             check.setChecked(self._held.pop(check))
 
     def _saved(self, check: QCheckBox) -> bool:
@@ -1178,12 +1236,6 @@ class ParamsPanel(QWidget):
                     check.setToolTip(
                         QCoreApplication.translate("ParamsPanel", "Única opción disponible")
                     )
-            # What the source says cannot change now, with why
-            # (12_interfaz.md, §5): «Runners locales» when the
-            # system's machine is not this PC.
-            if axis.marks is not None and value in axis.marks.disabled:
-                check.setEnabled(False)
-                check.setToolTip(axis.marks.reasons.get(value, ""))
             if axis.allow_empty:
                 check.toggled.connect(partial(self._only, axis.name, value))
             check.toggled.connect(self._refresh_summary)
@@ -1192,7 +1244,9 @@ class ParamsPanel(QWidget):
             self._options[axis.name][value] = check
             lay.addWidget(check)
 
-        if not axis.values:
+        # One that does not apply here hides, with nothing to say
+        # (`_sync_fixed`).
+        if not axis.values and not self._absent(axis):
             # The same text as an empty long list's watermark: the gap
             # has to say why it is empty, not stay mute. A failed query
             # says why it failed, as the boxes do.
@@ -1314,15 +1368,31 @@ class ParamsPanel(QWidget):
             self._shown_plan = plan
             self._fill_lines(self._plan_box, self._plan_lines, plan)
 
+    def _absent(self, axis: AxisDef) -> bool:
+        """Return whether the source said the axis does not apply here.
+
+        It answered with no values, and the axis declares why that is
+        so (`AxisDef.absent_reason`).
+        """
+        return (
+            bool(axis.absent_reason)
+            and self._answered
+            and not axis.values
+            and not axis.query_error
+        )
+
     def _sync_fixed(self) -> None:
-        """Move the one-valued options from «Opciones» to «Deducido»."""
+        """Move the one-valued options from «Opciones» to «Deducido».
+
+        And hide those that do not apply here (`_absent`).
+        """
         fixed = []
         for axis in self.capability.single_axes:
             row = self._option_rows.get(axis.name)
             if row is None:
                 continue
             locked = len(axis.values) == 1 and not axis.combine and not axis.allow_empty
-            row.setVisible(not locked)
+            row.setVisible(not locked and not self._absent(axis))
             if locked:
                 fixed.append((axis.display, axis.text_of(axis.values[0])))
         for box, shown in self._options_boxes:
@@ -1416,14 +1486,24 @@ class ParamsPanel(QWidget):
         self.fav_star.set_favorite(favorites.is_favorite(self.capability.id))
 
     # --- state ---
-    def selection(self, axis_name: str) -> list[str]:
-        """Return the values checked on an axis."""
-        return [v for v, c in self._checks.get(axis_name, {}).items() if c.isChecked()]
+    def selection(self, axis_name: str, *, saved: bool = False) -> list[str]:
+        """Return the values checked on an axis.
+
+        With `saved`, a held box counts with its value (`_held`).
+        """
+        checks = self._checks.get(axis_name, {})
+        if saved:
+            return [v for v, c in checks.items() if self._saved(c)]
+        return [v for v, c in checks.items() if c.isChecked()]
 
     def active_steps(self) -> list[Step]:
-        """Return the steps that run: checked, and of this scope."""
+        """Return the steps that run: checked, of this scope, and on.
+
+        A step held off by another (`Step.needs`) does not run.
+        """
         scope = self.option_value("scope")
-        return [s for s in self._checked_steps() if s.applies(scope)]
+        held = {step_id for step_id, check in self._step_checks.items() if check in self._held}
+        return [s for s in self._checked_steps() if s.applies(scope) and s.id not in held]
 
     def _checked_steps(self) -> list[Step]:
         # With one required step the section does not draw: with no
@@ -1514,7 +1594,9 @@ class ParamsPanel(QWidget):
         remembered = {a.name for a in self.capability.axes if a.remembered}
         return {
             "variants": {
-                name: self.selection(name) for name in self._checks if name in remembered
+                name: self.selection(name, saved=True)
+                for name in self._checks
+                if name in remembered
             },
             "steps": [s.id for s in self._checked_steps()],
             "options": {
@@ -1549,7 +1631,7 @@ class ParamsPanel(QWidget):
                 if saved is None:
                     continue
                 for value, check in checks.items():
-                    check.setChecked(value in saved)
+                    self._set(check, value in saved)
 
             steps = state.get("steps")
             if steps is not None:
@@ -1674,19 +1756,42 @@ class ParamsPanel(QWidget):
         self.params_changed.emit()
 
     def payload(self) -> dict[str, Any]:
-        """Return what the run needs, grouped by control type."""
+        """Return what the run needs, grouped by control type.
+
+        A field or a long list turned off by another control goes
+        empty, and a field of a group off does not go: the function
+        does not get what is disabled (12_interfaz.md, §5).
+        """
         return {
             "capability_id": self.capability.id,
             "variants": {name: self.selection(name) for name in self._checks},
             "steps": [s.id for s in self.active_steps()],
             "options": {name: self._option_payload(name) for name in self._options},
             "fields": {
-                **{name: self.field_value(name) for name in self._fields},
-                **{name: self.field_group_value(name) for name in self._field_groups},
+                **{
+                    name: self.field_value(name) if field.isEnabled() else ""
+                    for name, field in self._fields.items()
+                },
+                **{
+                    name: {
+                        value: line.text().strip()
+                        for value, line in group.items()
+                        if line.isEnabled()
+                    }
+                    for name, group in self._field_groups.items()
+                },
             },
-            "picks": {name: self.pick_value(name) for name in self._pick_names()},
+            "picks": {
+                name: self.pick_value(name) if self._pick_on(name) else ""
+                for name in self._pick_names()
+            },
             "missing_env": self._missing_keys(),
         }
+
+    def _pick_on(self, axis_name: str) -> bool:
+        """Return whether a long list is not turned off by another."""
+        combo = self._picks.get(axis_name)
+        return combo is None or combo.isEnabled()
 
     def set_env(self, values: dict[str, str]) -> None:
         """Take the settings panel's values, for the check."""
@@ -1805,7 +1910,18 @@ class ParamsPanel(QWidget):
         # also ask to choose from an empty list.
         if self._loading:
             return [QCoreApplication.translate("ParamsPanel", "leyendo el catálogo…")]
-        vacios = {a.name for a in self.capability.axes if a.is_discovered and not a.values}
+        # An axis that does not apply here blocks nothing, unless none
+        # of the button applies: then there is nothing to run.
+        absent = [a for a in self.capability.axes if self._absent(a)]
+        if absent and len(absent) == len(self.capability.axes):
+            return list(dict.fromkeys(a.absent_reason for a in absent))
+        # Nor does one another control turns off: it does not run.
+        off = {a.name for a in self.capability.axes if self._need_reason(a)}
+        vacios = {
+            a.name
+            for a in self.capability.axes
+            if a.is_discovered and not a.values and not self._absent(a) and a.name not in off
+        }
         for axis in self.capability.axes:
             if axis.name not in vacios:
                 continue
@@ -1831,6 +1947,8 @@ class ParamsPanel(QWidget):
                 )
             )
         for axis in self.capability.field_axes:
+            if axis.name in off:
+                continue
             if axis.required and not self.field_value(axis.name).strip():
                 reasons.append(
                     QCoreApplication.translate("ParamsPanel", "escribe {0}").format(
@@ -1838,6 +1956,8 @@ class ParamsPanel(QWidget):
                     )
                 )
         for axis in self.capability.pick_axes:
+            if axis.name in off:
+                continue
             if axis.values and not axis.allow_empty and not self.pick_value(axis.name):
                 reasons.append(
                     QCoreApplication.translate("ParamsPanel", "elige {0}").format(
@@ -1845,7 +1965,7 @@ class ParamsPanel(QWidget):
                     )
                 )
         for axis in self.capability.multi_axes:
-            if axis.name in vacios:
+            if axis.name in vacios or axis.name in off:
                 continue
             if not axis.allow_empty and not self.selection(axis.name):
                 reasons.append(
@@ -1853,6 +1973,7 @@ class ParamsPanel(QWidget):
                         "ParamsPanel", "selecciona al menos un valor en {0}"
                     ).format(axis.display.lower())
                 )
+        reasons += self._any_of()
         if not self.active_steps():
             reasons.append(
                 QCoreApplication.translate("ParamsPanel", "selecciona al menos un paso")
@@ -1866,6 +1987,31 @@ class ParamsPanel(QWidget):
             )
         return reasons
 
+    def _any_of(self) -> list[str]:
+        """Return why none of the lists of `Capability.any_of` runs.
+
+        Each may stay empty, not all: with nothing on any, as with
+        nothing checked.
+        """
+        lists = [a for a in self.capability.multi_axes if a.name in self.capability.any_of]
+        if not lists or any(self.selection(a.name) for a in lists):
+            return []
+        if not any(a.values for a in lists):
+            return [
+                QCoreApplication.translate("ParamsPanel", "no hay ninguno {0}").format(
+                    lists[0].query_place
+                )
+            ]
+        return [
+            QCoreApplication.translate(
+                "ParamsPanel", "selecciona al menos un valor en {0}"
+            ).format(
+                QCoreApplication.translate("ParamsPanel", " o ").join(
+                    a.display.lower() for a in lists
+                )
+            )
+        ]
+
     @Slot()
     def _refresh_summary(self, *_args) -> None:
         scope = self.option_value("scope")
@@ -1873,13 +2019,22 @@ class ParamsPanel(QWidget):
         for step in self.steps:
             check = self._step_checks.get(step.id)
             row = self._step_rows.get(step.id)
-            if check is None or row is None or scopes is None or not step.scopes:
+            if check is None or row is None or not (step.scopes or step.needs):
                 continue
-            # With one scope to choose, the other is not chosen here:
-            # its steps do not show (12_interfaz.md, §5).
-            row.setVisible(len(scopes.values) > 1 or step.applies(scope))
-            names = ", ".join(scopes.text_of(s) for s in sorted(step.scopes))
-            self._hold(check, "" if step.applies(scope) else _only_with(names))
+            why = ""
+            if step.scopes and scopes is not None:
+                # With one scope to choose, the other is not chosen
+                # here: its steps do not show (12_interfaz.md, §5).
+                row.setVisible(len(scopes.values) > 1 or step.applies(scope))
+                if not step.applies(scope):
+                    names = ", ".join(scopes.text_of(s) for s in sorted(step.scopes))
+                    why = _only_with(names)
+            needed = self._step_checks.get(step.needs) if step.needs else None
+            if not why and needed is not None and not self._runs(needed):
+                why = _only_with(needed.text())
+            self._hold(check, why)
+        self._sync_needs()
+        self._follow_defaults()
         self._persist()
         blockers = self._blockers()
         self.run_btn.setEnabled(not blockers)

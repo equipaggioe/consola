@@ -300,6 +300,7 @@ class MainWindow(QMainWindow):
         # task touches the environment (`TabPanel.machine_changed`).
         self.status_bar = WorkspaceStatusBar(NEUTRAL)
         self.status_bar.padlock_clicked.connect(self._on_padlock_clicked)
+        self.status_bar.vps_memory.connect(self._on_vps_memory)
         self.main_layout.addWidget(self.status_bar)
 
         # Over all the content, so they are created last.
@@ -714,6 +715,17 @@ class MainWindow(QMainWindow):
             self._refresh_protection(workspace)
 
     @Slot(str)
+    @Slot(object)
+    def _on_vps_memory(self, memory: int | None) -> None:
+        """Give the active repo's configuration the RAM of its VPS.
+
+        The watermark of «Memoria de Valkey» is computed with it
+        (`EnvPanel.set_vps_memory`).
+        """
+        workspace = self._repo_workspace()
+        if workspace is not None and workspace.env_panel is not None:
+            workspace.env_panel.set_vps_memory(memory)
+
     def _on_padlock_clicked(self, target_id: str) -> None:
         """Protect or unprotect that target of the active repo.
 

@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 
-from app.services import canone, memory, own_runners, settings, wsl_config
+from app.services import canone, catalog, memory, own_runners, settings, wsl_config
 from app.services.context import TaskContext
 from app.services.envfile import Config
 from app.services.errors import MissingConfig, TaskError
@@ -31,6 +31,19 @@ RELEASE = """jobs:
   android:
     runs-on: ${{ fromJSON(vars.RUNNER_ANDROID) }}
 """
+
+
+@pytest.fixture(autouse=True)
+def wslconfig(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
+    """Keep `.wslconfig` in tmp_path, on a PC of 16 GB.
+
+    «Máquinas de runners» writes it with «Linux local» as on Windows,
+    and the developer's must stay as it is.
+    """
+    config = tmp_path / ".wslconfig"
+    monkeypatch.setattr(wsl_config, "path", lambda: config)
+    monkeypatch.setattr(memory, "total_ram", lambda: 16 * 2**30)
+    return config
 
 
 def _repo(tmp_path: Path) -> Path:
@@ -766,6 +779,74 @@ def test_only_the_system_that_changes_is_touched(monkeypatch: pytest.MonkeyPatch
     assert called == [("runner", ["prepare", "--jobs", "1", "--memory", "90%"])]
 
 
+def test_linux_local_writes_the_memory_of_wsl(
+    monkeypatch: pytest.MonkeyPatch, wslconfig: Path
+) -> None:
+    """On Windows, also if Linux keeps it; another machine, never."""
+    _machines(monkeypatch, linux="wsl")
+    ctx, _ = _programs(monkeypatch, {**LINUX_MACHINES, "WSL_MEMORY": "6 GB"})
+    _account(monkeypatch, ctx, NAMES, "a")
+    said: list[str] = []
+    monkeypatch.setattr(ctx, "info", said.append)
+    runners.runner_machines(ctx, linux="wsl")
+    assert wsl_config.read(wslconfig.read_text(encoding="utf-8"), "wsl2", "memory") == "6144MB"
+    assert said[-1].startswith("WSL lo lee al arrancar")
+    said.clear()
+    runners.runner_machines(ctx, linux="wsl")
+    assert f"{wslconfig} ya dice que WSL toma a lo sumo 6.0 GB." in said
+    assert not any(line.startswith("WSL lo lee") for line in said)
+    wslconfig.unlink()
+    runners.runner_machines(ctx, linux="ssh")
+    assert not wslconfig.exists()
+    ctx, _ = _programs(monkeypatch, {**LINUX_MACHINES, "WSL_MEMORY": "mucha"})
+    _machines(monkeypatch, linux="wsl")
+    _account(monkeypatch, ctx, NAMES, "a")
+    with pytest.raises(TaskError, match="no es un tope"):
+        runners.runner_machines(ctx, linux="wsl")
+
+
+def test_restarting_wsl_shuts_it_down_and_starts_its_runners(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Only with «Linux local»; not while its runner runs a job."""
+    _machines(monkeypatch, linux="wsl")
+    ctx, _ = _programs(monkeypatch, LINUX_MACHINES)
+    ran = _account(monkeypatch, ctx, NAMES, "a")
+    started: list[str] = []
+
+    def start_now(distro: str) -> list[str]:
+        started.append(distro)
+        return []
+
+    running = [True]
+
+    def busy(ctx: TaskContext, distro: str) -> bool:
+        del ctx
+        assert distro == "runner"
+        return running[0]
+
+    monkeypatch.setattr(runners.own_runners, "start_now", start_now)
+    monkeypatch.setattr(runners, "busy", busy)
+    with pytest.raises(TaskError, match="corriendo un job"):
+        runners.runner_machines(ctx, linux="wsl", restart=True)
+    assert ["wsl.exe", "--shutdown"] not in ran
+    running[0] = False
+    runners.runner_machines(ctx, linux="wsl", restart=True)
+    assert (ran[-1], started) == (["wsl.exe", "--shutdown"], ["runner"])
+    with pytest.raises(TaskError, match="Reiniciar WSL"):
+        runners.runner_machines(ctx, linux="ssh", restart=True)
+
+
+def test_restarting_wsl_is_enabled_only_with_linux_local() -> None:
+    """It depends on the machine of Linux, in the same panel."""
+
+    def why(linux: str) -> str:
+        return catalog.box_check(catalog.LOCAL_LINUX, {"linux": linux}, config=Config(), root=None)
+
+    assert why("wsl") == ""
+    assert why("ssh") == why("") == "Solo con «Linux local»."
+
+
 def test_a_machine_registers_only_what_github_lacks_with_its_name(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -1217,22 +1298,25 @@ def test_the_status_of_a_machine_reads_its_counts_and_runners() -> None:
     )
 
 
-def test_the_queue_lists_the_runs_of_every_repo_oldest_first() -> None:
-    """A repo that cannot be read is skipped."""
+def test_the_runs_of_every_repo_in_a_status_go_oldest_first() -> None:
+    """A repo that cannot be read is skipped; each reads since when."""
     answers = {
-        "dueno/a": [{"databaseId": 2, "workflowName": "CI", "createdAt": "2026-12-16T10:05:00Z"}],
-        "dueno/b": [{"databaseId": 1, "workflowName": "CI", "createdAt": "2026-12-16T10:00:00Z"}],
+        "dueno/a": [{"databaseId": 2, "workflowName": "CI", "startedAt": "2026-12-16T10:05:00Z"}],
+        "dueno/b": [{"databaseId": 1, "workflowName": "CI", "startedAt": "2026-12-16T10:00:00Z"}],
     }
+    asked: list[str] = []
 
     def capture(argv: Sequence[str], **_: object) -> str:
         repo = argv[argv.index("--repo") + 1]
-        assert argv[argv.index("--status") + 1] == "queued"
+        asked.append(argv[argv.index("--status") + 1])
         if repo not in answers:
             raise TaskError("sin acceso")
         return json.dumps(answers[repo])
 
-    runs = runners.queued_runs(capture, "dueno", ["a", "b", "c"])
+    runs = runners.account_runs(capture, "dueno", ["a", "b", "c"], "in_progress")
     assert [(run["repository"], run["databaseId"]) for run in runs] == [("b", 1), ("a", 2)]
+    assert asked == ["in_progress"] * 3
+    assert runners.run_label(runs[0]).endswith("desde 2026-12-16 10:00:00")
 
 
 def test_cancelling_stops_each_checked_run(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -1248,10 +1332,11 @@ def test_cancelling_stops_each_checked_run(monkeypatch: pytest.MonkeyPatch) -> N
 
     monkeypatch.setattr(runners, "_gh", lambda: ["gh"])
     monkeypatch.setattr(runners, "owner", owner)
-    ctx = TaskContext("cancel_queued")
+    ctx = TaskContext("cancel_runs")
     monkeypatch.setattr(ctx, "run", run)
-    runners.cancel_queued(ctx, runs=["a#12", "b#7"])
+    runners.cancel_runs(ctx, running=["c#3"], queued=["a#12", "b#7"])
     assert ran == [
+        ["gh", "run", "cancel", "3", "--repo", "dueno/c"],
         ["gh", "run", "cancel", "12", "--repo", "dueno/a"],
         ["gh", "run", "cancel", "7", "--repo", "dueno/b"],
     ]
@@ -1282,8 +1367,9 @@ def test_the_status_says_each_runner_of_a_machine(monkeypatch: pytest.MonkeyPatc
         del capture, login, repos
         return registered
 
-    def queued(capture: object, login: str, repos: list[str]) -> list[dict[str, Any]]:
+    def queued(capture: object, login: str, repos: list[str], status: str) -> list[dict[str, Any]]:
         del capture, login, repos
+        assert status == "queued"
         return []
 
     def name(config: Config, machine: str) -> str:
@@ -1297,7 +1383,7 @@ def test_the_status_says_each_runner_of_a_machine(monkeypatch: pytest.MonkeyPatc
     monkeypatch.setattr(runners, "owner", owner)
     monkeypatch.setattr(runners, "account_repositories", account)
     monkeypatch.setattr(runners, "registered_runners", found)
-    monkeypatch.setattr(runners, "queued_runs", queued)
+    monkeypatch.setattr(runners, "account_runs", queued)
     monkeypatch.setattr(runners, "runner_name", name)
     monkeypatch.setattr(runners, "_machine_status", status)
     chosen = {"linux": "ssh", "windows": ""}

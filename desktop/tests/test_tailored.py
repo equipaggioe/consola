@@ -59,14 +59,14 @@ def _git(root: Path, *args: str) -> None:
     )
 
 
-def _repo(tmp_path: Path) -> Path:
+def _repo(tmp_path: Path, catalog: str = CATALOG) -> Path:
     """Return a repo: v0.1.0 before the catalog and v0.1.1 with it."""
     root = tmp_path / "percorso"
     (root / "desktop").mkdir(parents=True)
     _git(root, "init", "-q", "-b", "main")
     _git(root, "commit", "-q", "--allow-empty", "-m", "a")
     _git(root, "tag", "v0.1.0")
-    (root / "desktop" / tailor.CATALOG).write_text(CATALOG, encoding="utf-8")
+    (root / "desktop" / tailor.CATALOG).write_text(catalog, encoding="utf-8")
     _git(root, "add", ".")
     _git(root, "commit", "-q", "-m", "b")
     _git(root, "tag", "v0.1.1")
@@ -113,6 +113,8 @@ def test_what_the_version_does_not_offer_is_said() -> None:
         "site",
     ]
     assert tailored.not_offered(drawn, built, "windows", {"license", "captcha"}, {}) == []
+    # Not offered there by the catalog on disk: the panel turns it off.
+    assert tailored.not_offered(drawn, built, "linux", set(), {"site": "x"}) == []
 
 
 def test_a_kind_that_is_not_one_is_said() -> None:
@@ -158,6 +160,35 @@ def test_the_panel_draws_the_functions_of_the_repo(tmp_path: Path, qtbot: QtBot)
     again = _panel(root, qtbot)
     assert again._field_groups["texts"]["site"].text() == "https://citas.example/"
     assert not again._checks["functions"]["license"].isChecked()
+    params_store.flush()
+
+
+def test_a_function_of_another_system_goes_off(tmp_path: Path, qtbot: QtBot) -> None:
+    """Only on its systems; the file's name follows the one chosen."""
+    tray = '[tray]\nname = "Bandeja"\nkind = "checkbox"\nnumber = 4\nsystems = ["linux"]\n'
+    root = _repo(tmp_path, CATALOG + tray)
+    panel = _panel(root, qtbot)
+    boxes = panel._checks["functions"]
+    site = panel._field_groups["texts"]["site"]
+    name = panel._fields["name"]
+    assert isinstance(name, QLineEdit)
+    panel._options["system"]["windows"].setChecked(True)
+    assert boxes["license"].isEnabled()
+    assert not boxes["tray"].isEnabled()
+    assert boxes["tray"].toolTip() == "Solo con «Linux»."
+    assert site.isEnabled()
+    assert name.placeholderText() == "percorso.exe"
+    panel._options["system"]["linux"].setChecked(True)
+    assert not boxes["license"].isEnabled()
+    assert not boxes["license"].isChecked()
+    assert boxes["tray"].isChecked()
+    assert not site.isEnabled()
+    assert name.placeholderText() == "percorso"
+    site.setText("https://citas.example/")
+    capability = registry.get_capability("build_tailored")
+    assert capability is not None
+    kwargs = capability.kwargs_from(panel.payload())
+    assert (kwargs["functions"], kwargs["texts"]) == (["tray"], {})
     params_store.flush()
 
 

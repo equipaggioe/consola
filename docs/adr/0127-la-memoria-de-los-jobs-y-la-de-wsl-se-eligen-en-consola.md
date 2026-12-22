@@ -1,6 +1,6 @@
 # ADR-0127 · La memoria de los jobs y la de WSL se eligen en Consola
 
-- **Estado:** Aceptada. El desarrollador la pidió el 2026-12-18: elegir desde Consola la memoria máxima de los runners de cada máquina, como 4 GB o un porcentaje, en todas las máquinas, también Windows; controlar también el tope de WSL, y que WSL devuelva la memoria a Windows (`autoMemoryReclaim`).
+- **Estado:** Aceptada. El punto 3 lo reemplaza el [ADR-0135](0135-la-memoria-de-wsl-se-fija-en-maquinas-de-runners.md). El desarrollador la pidió el 2026-12-18: elegir desde Consola la memoria máxima de los runners de cada máquina, como 4 GB o un porcentaje, en todas las máquinas, también Windows; controlar también el tope de WSL, y que WSL devuelva la memoria a Windows (`autoMemoryReclaim`).
 - **Fecha:** 2026-12-18
 - **Alcance:** desktop: `services/memory.py`, `services/wsl_config.py`, `services/settings.py`, `services/catalog.py`, `services/tasks/runners.py`, `services/tasks/testing.py`
 

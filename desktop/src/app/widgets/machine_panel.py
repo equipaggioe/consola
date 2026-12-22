@@ -20,8 +20,9 @@ from PySide6.QtWidgets import (
 )
 
 from app import theme
-from app.services import own_runners, params_store
+from app.services import own_runners, params_store, wsl_config
 from app.services.envfile import Config
+from app.services.host import HOST
 from app.services.palettes import Palette
 from app.services.settings import machine_settings, settings_by_group
 from app.theme import Fonts, Spacing
@@ -142,16 +143,20 @@ class MachinePanel(QWidget):
 
     @Slot()
     def refresh_defaults(self) -> None:
-        """Show as watermark the folder the distro really uses.
+        """Show as watermark the values that depend on this machine.
 
-        It is not fixed: it depends on «Distro local», and on
-        Windows on where WSL has that distro. Of one that does not exist
-        yet nothing is known, and it stays empty.
+        The folder the distro really uses: it depends on «Distro
+        local», and on Windows on where WSL has that distro. Of one
+        that does not exist yet nothing is known, and it stays empty.
+        On Windows, the memory WSL takes with no cap, as a size
+        (`wsl_config.default`).
         """
         distro = Config({key: row.value() for key, row in self.rows.items()}).get(
             "WSL_RUNNER_DISTRO"
         )
         self.rows["WSL_RUNNER_DIR"].set_default_display(own_runners.folder(distro))
+        if HOST.system == "Windows":
+            self.rows["WSL_MEMORY"].set_default_display(wsl_config.default())
 
     @Slot()
     def save(self) -> None:

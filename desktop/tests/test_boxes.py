@@ -7,7 +7,8 @@ from PySide6.QtCore import QCoreApplication, QEvent, QSettings, Qt
 from PySide6.QtWidgets import QLabel, QLineEdit
 from pytestqt.qtbot import QtBot
 
-from app.services import own_runners, palettes, params_store, protection
+from app.services import catalog as catalog_module
+from app.services import memory, own_runners, palettes, params_store, protection, sysinfo
 from app.services.catalog import load_catalog
 from app.services.host import HOST
 from app.services.projects import Project
@@ -16,6 +17,7 @@ from app.services.settings import names
 from app.widgets.env_panel import EnvPanel
 from app.widgets.machine_panel import MachinePanel
 from app.widgets.params_panel import ParamsPanel
+from app.widgets.workspace_status_bar import WorkspaceStatusBar
 
 
 @pytest.fixture(autouse=True)
@@ -223,19 +225,38 @@ def test_the_runners_of_this_pc_are_chosen_with_no_runner(
     params_store.flush()
 
 
-def test_the_modes_of_a_system_on_another_machine_are_disabled(
+def test_a_system_on_another_machine_hides(
     tmp_path: Path, qtbot: QtBot, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Marked in its mode, with why in the tooltip."""
+    """It does not apply here; with none here, Run says why.
+
+    Its mode is not asked: knowing it may start the distro.
+    """
+    here = {own_runners.WSL: False, own_runners.WINDOWS: True}
+
+    def mode(system: str, distro: str = "") -> str:
+        del distro
+        assert here[system]
+        return "off"
+
     monkeypatch.setattr(own_runners, "installed", lambda system, distro: False)
-    monkeypatch.setattr(own_runners, "mode", lambda system, distro="": "off")
-    monkeypatch.setattr(own_runners, "here", lambda system: False)
+    monkeypatch.setattr(own_runners, "mode", mode)
+    monkeypatch.setattr(own_runners, "here", here.__getitem__)
     panel = opened("runners_power", tmp_path, qtbot)
     qtbot.waitUntil(lambda: not panel._loading, timeout=5000)
-    modes = panel._options["wsl"]
-    assert modes["off"].isChecked()
-    assert not any(check.isEnabled() for check in modes.values())
-    assert "no es este equipo" in modes["always"].toolTip()
+    assert panel._option_rows["wsl"].isHidden()
+    assert panel._options["wsl"] == {}
+    assert panel._option_rows["wsl"].findChildren(QLabel) == []
+    if HOST.system == "Windows":
+        assert not panel._option_rows["windows"].isHidden()
+        assert panel.blockers() == []
+        here[own_runners.WINDOWS] = False
+        panel.refresh_machine()
+        qtbot.waitUntil(lambda: panel._option_rows["windows"].isHidden(), timeout=5000)
+    assert panel.blockers() == [
+        "Ninguna máquina de runners es este equipo: se eligen en «Máquinas de runners»."
+    ]
+    assert not panel.run_btn.isEnabled()
     params_store.flush()
 
 
@@ -248,7 +269,8 @@ def test_each_system_goes_under_its_own_title(tmp_path: Path, qtbot: QtBot) -> N
     titles = [label.text() for label in panel.findChildren(QLabel)]
     assert [titles.count(title) for title in ("LINUX", "WINDOWS", "OPCIONES")] == [1, 1, 1]
     sections = [names for _, names in panel._options_boxes]
-    assert sections == [["linux", "drop"], ["windows"], ["again"]]
+    linux = ["linux", "restart", "drop"] if HOST.system == "Windows" else ["linux", "drop"]
+    assert sections == [linux, ["windows"], ["again"]]
     # The note «leyendo el catálogo…» goes with `deleteLater`: until
     # then it is still a child.
     QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
@@ -256,12 +278,26 @@ def test_each_system_goes_under_its_own_title(tmp_path: Path, qtbot: QtBot) -> N
     params_store.flush()
 
 
-def test_the_copy_folder_shows_only_to_restore(tmp_path: Path, qtbot: QtBot) -> None:
-    """«Borrar distro de pruebas» reads it only from the copy."""
+def test_restoring_needs_the_copy_where_its_folder_says(
+    tmp_path: Path, qtbot: QtBot, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Off with no copy, and why; the folder always in view."""
+    copies = tmp_path / "copias"
+    copies.mkdir()
+    monkeypatch.setattr(
+        params_store,
+        "machine_env",
+        lambda: {"TEST_DIR": str(tmp_path), "TEST_COPY_DIR": str(copies)},
+    )
     panel = opened("drop_test_distro", tmp_path, qtbot)
-    assert "TEST_COPY_DIR" not in panel.relevant_keys()
-    panel._options["again"]["again"].setChecked(True)
     assert "TEST_COPY_DIR" in panel.relevant_keys()
+    (again,) = panel._options["again"].values()
+    qtbot.waitUntil(lambda: "Consultando" not in again.toolTip(), timeout=5000)
+    assert not again.isEnabled()
+    assert "No hay copia para restauración" in again.toolTip()
+    (copies / "clean.tar.gz").write_bytes(b"")
+    panel.refresh_machine()
+    qtbot.waitUntil(again.isEnabled, timeout=5000)
     params_store.flush()
 
 
@@ -297,6 +333,7 @@ def test_the_machine_keys_follow_the_chosen_machines(
         "WSL_RUNNER_DIR",
         "WSL_RUNNER_JOBS",
         "WSL_RUNNER_MEMORY",
+        *(["WSL_MEMORY"] if HOST.system == "Windows" else []),
         "WINDOWS_RUNNER_HOST",
         "WINDOWS_RUNNER_PORT",
         "WINDOWS_RUNNER_USER",
@@ -354,6 +391,50 @@ def test_the_folder_of_the_distro_shows_the_real_one_or_nothing(
     assert field.placeholderText() == r"D:\_testing\wsl"
 
 
+def test_the_memory_of_wsl_shows_the_size_it_takes_empty(
+    qtbot: QtBot, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Half of the RAM, as it is written: never a phrase."""
+    monkeypatch.setattr("app.widgets.machine_panel.HOST.system", "Windows")
+    monkeypatch.setattr(memory, "total_ram", lambda: 32 * 2**30)
+    panel = MachinePanel(palettes.NEUTRAL, 160)
+    qtbot.addWidget(panel)
+    assert panel.rows["WSL_MEMORY"].field.placeholderText() == "16G"
+
+
+def test_the_memory_of_valkey_shows_its_share_of_the_vps(tmp_path: Path, qtbot: QtBot) -> None:
+    """What «Configurar VPS» would give it, with the RAM the bar read.
+
+    Nothing while that RAM is not known.
+    """
+    repo = tmp_path / "demo"
+    repo.mkdir()
+    env = EnvPanel(Project("demo", str(repo), next(iter(palettes.THEMES))))
+    qtbot.addWidget(env)
+    field = env.rows["VALKEY_MEMORY"].field
+    assert field.placeholderText() == ""
+    env.set_vps_memory(4 * 2**30)
+    assert field.placeholderText() == "512mb"
+    env.rows["VALKEY_PERCENT"].set_value("25")
+    assert field.placeholderText() == "1024mb"
+    env.set_vps_memory(None)
+    assert field.placeholderText() == ""
+
+
+def test_the_bar_says_the_ram_of_the_vps_it_read(qtbot: QtBot) -> None:
+    """In bytes; none for this machine or while it is not known."""
+    bar = WorkspaceStatusBar(palettes.NEUTRAL)
+    qtbot.addWidget(bar)
+    said: list[int | None] = []
+    bar.vps_memory.connect(said.append)
+    bar._vps_state, bar._sample = "live", sysinfo.Sample((1.5, 3.75), [])
+    bar._paint_vps()
+    bar._vps_state, bar._sample = "failed", None
+    bar._paint_vps()
+    assert said == [int(3.75 * 2**30), None]
+    bar.shutdown()
+
+
 def test_the_machine_keys_go_under_their_groups(qtbot: QtBot) -> None:
     """General, Runner de Linux and Runner de Windows, short labels."""
     panel = MachinePanel(palettes.NEUTRAL, 160)
@@ -407,6 +488,132 @@ def test_the_options_of_a_step_follow_its_box(tmp_path: Path, qtbot: QtBot) -> N
     assert ignore.isChecked()
     assert not unpushed.isChecked()
     assert ignore.toolTip() == ""
+    params_store.flush()
+
+
+def test_a_step_and_its_options_follow_the_step_they_need(tmp_path: Path, qtbot: QtBot) -> None:
+    """«Compilar ejecutable»: bumping needs compiling; options, steps.
+
+    The step held does not run, and what it had is what is saved.
+    """
+    panel = opened("build_binary", tmp_path, qtbot)
+    build, bump = panel._step_checks["build"], panel._step_checks["bump"]
+    assert bump.isChecked()
+    build.setChecked(False)
+    assert not bump.isEnabled()
+    assert not bump.isChecked()
+    assert build.text() in bump.toolTip()
+    assert "bump" not in [s.id for s in panel.active_steps()]
+    assert "bump" in panel.state()["steps"]
+    assert not panel._option_rows["runs_in"].isEnabled()
+    assert not panel._option_rows["bump_mode"].isEnabled()
+    build.setChecked(True)
+    assert bump.isChecked()
+    assert panel._option_rows["runs_in"].isEnabled()
+    bump.setChecked(False)
+    assert not panel._option_rows["bump_mode"].isEnabled()
+    assert bump.text() in panel._option_rows["bump_mode"].toolTip()
+    assert panel._option_rows["packaging"].isEnabled()
+    params_store.flush()
+
+
+def test_the_lists_of_a_step_go_off_and_ask_for_nothing(tmp_path: Path, qtbot: QtBot) -> None:
+    """«Capturar y publicar»: developing alone does not ask for apps.
+
+    A list held shows unchecked and keeps what it had.
+    """
+    panel = opened("screenshots", tmp_path, qtbot)
+    shoot, render = panel._step_checks["shoot"], panel._step_checks["render"]
+    landing = panel._checks["destinations"]["landing"]
+    assert landing.isChecked()
+    render.setChecked(False)
+    assert not landing.isEnabled()
+    assert not landing.isChecked()
+    assert panel.state()["variants"]["destinations"] == ["landing"]
+    render.setChecked(True)
+    assert landing.isChecked()
+    shoot.setChecked(False)
+    assert not panel._picks["avd"].isEnabled()
+    assert not any("apps" in reason or "temas" in reason for reason in panel.blockers())
+    params_store.flush()
+
+
+def test_a_field_of_a_step_goes_off_and_runs_empty(tmp_path: Path, qtbot: QtBot) -> None:
+    """«Instalar SDK de Android»: the folder is of the tools."""
+    panel = opened("install_android_sdk", tmp_path, qtbot)
+    folder, level = panel._fields["install_dir"], panel._fields["api_level"]
+    assert isinstance(folder, QLineEdit)
+    folder.setText(r"E:\Android")
+    panel._step_checks["tools"].setChecked(False)
+    assert not folder.isEnabled()
+    assert level.isEnabled()
+    assert panel.payload()["fields"]["install_dir"] == ""
+    assert panel.state()["fields"]["install_dir"] == r"E:\Android"
+    panel._step_checks["packages"].setChecked(False)
+    assert not level.isEnabled()
+    assert not panel._checks["components"]["emulator"].isEnabled()
+    params_store.flush()
+
+
+def test_a_field_follows_the_option_that_reads_it(tmp_path: Path, qtbot: QtBot) -> None:
+    """«Otra IP» only with «Otra»."""
+    panel = opened("update_cloudflare", tmp_path, qtbot)
+    custom = panel._fields["custom_ip"]
+    panel._options["ip_mode"]["detect"].setChecked(True)
+    assert not custom.isEnabled()
+    assert custom.toolTip() == "Solo con «Otra»."
+    panel._options["ip_mode"]["static"].setChecked(True)
+    assert custom.isEnabled()
+    assert custom.toolTip() == ""
+    params_store.flush()
+
+
+def test_replacing_needs_a_secret_to_generate(tmp_path: Path, qtbot: QtBot) -> None:
+    """With none checked, there is nothing to replace."""
+    panel = opened("load_credentials", tmp_path, qtbot)
+    (replace,) = panel._options["replace"].values()
+    assert not replace.isEnabled()
+    assert replace.toolTip() == "Solo con «Secretos a generar»."
+    params_store.flush()
+
+
+def test_cancelling_needs_a_job_checked_on_either_list(
+    tmp_path: Path, qtbot: QtBot, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Either may stay empty, not both; with no jobs, it says so."""
+    runs: dict[str, tuple[list[str], dict[str, str]]] = {
+        "in_progress": (["a#1"], {"a#1": "a · CI · main"}),
+        "queued": ([], {}),
+    }
+    monkeypatch.setattr(catalog_module, "_runs", runs.__getitem__)
+    panel = opened("cancel_runs", tmp_path, qtbot)
+    assert panel.blockers() == ["selecciona al menos un valor en corriendo o en espera"]
+    panel._checks["running"]["a#1"].setChecked(True)
+    assert panel.blockers() == []
+    runs["in_progress"] = runs["queued"]
+    panel.refresh_machine()
+    qtbot.waitUntil(lambda: not panel._checks["running"], timeout=5000)
+    assert panel.blockers() == ["no hay ninguno en GitHub"]
+    params_store.flush()
+
+
+def test_remote_is_only_of_a_server_without_canone(tmp_path: Path, qtbot: QtBot) -> None:
+    """A repo of canone runs its backend only against the local base."""
+    server = tmp_path / "demo" / "server"
+    (server / "src" / "app").mkdir(parents=True)
+    (server / "src" / "app" / "main.py").write_text(
+        "from fastapi import FastAPI\napp = FastAPI()\n", encoding="utf-8"
+    )
+    (server / "pyproject.toml").write_text("[project]\nname = 's'\n", encoding="utf-8")
+    panel = opened("backend", tmp_path, qtbot)
+    assert list(panel._options["scope"]) == ["local", "remote"]
+    params_store.flush()
+    (server / "src" / "app" / "config.py").write_text(
+        "class Settings:\n    domain: str\n", encoding="utf-8"
+    )
+    panel = opened("backend", tmp_path, qtbot)
+    assert list(panel._options["scope"]) == ["local"]
+    assert panel._option_rows["scope"].isHidden()
     params_store.flush()
 
 

@@ -11,6 +11,7 @@ from app.services.catalog import (
     new_pass,
     preview_checks,
     queried_marks,
+    queried_needs,
     queried_values,
 )
 from app.services.envfile import Config
@@ -59,6 +60,7 @@ class AxesLoader(QThread):
         resolved: dict[str, Any] = {}
         errors: dict[str, str] = {}
         marked: dict[str, Marks] = {}
+        needs: dict[str, dict[str, tuple[str, frozenset[str]]]] = {}
         for axis in self._capability.axes:
             if not axis.is_queried:
                 continue
@@ -69,6 +71,7 @@ class AxesLoader(QThread):
                 marks = queried_marks(axis.source, root=self._root, config=self._config)
                 if marks is not None:
                     marked[axis.name] = marks
+                needs[axis.name] = queried_needs(axis.source, root=self._root)
             except TaskError as exc:
                 # The axis stays empty and the panel says why
                 # (ADR-0076).
@@ -94,6 +97,7 @@ class AxesLoader(QThread):
                 errors[PREVIEW] = str(exc)
         resolved[ERRORS] = errors
         resolved[MARKS] = marked
+        resolved[NEEDS] = needs
         self.ready.emit(resolved)
 
 
@@ -137,3 +141,5 @@ PREVIEW = "@preview"
 ERRORS = "@errors"
 # And that of what the source says is checked now (`Marks`).
 MARKS = "@marks"
+# And that of what each value goes with (`AxisDef.value_needs`).
+NEEDS = "@needs"

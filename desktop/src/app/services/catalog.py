@@ -172,14 +172,21 @@ def for_project(cap: Capability, root: Path | str | None) -> Capability:
     if not root:
         return cap
     has_steps = any(s.requires_repo for s in cap.steps)
-    if not has_steps and not any(a.is_discovered for a in cap.axes):
+    if not has_steps and not any(a.is_discovered or a.value_requires for a in cap.axes):
         return cap
     # `Project.path` is a str; discovery works with paths.
     folder = Path(root)
     if not folder.is_dir():
         return cap
+    features = repo_features(folder)
     resolved = [
-        replace(a, values=targets.names_of(folder, a.discover)) if a.is_discovered else a
+        replace(a, values=targets.names_of(folder, a.discover))
+        if a.is_discovered
+        else replace(
+            a, values=[v for v in a.values if a.value_requires.get(v, "") in {"", *features}]
+        )
+        if a.value_requires
+        else a
         for a in cap.axes
     ]
     chosen_steps = cap.steps_for(repo_features(folder)) if has_steps else cap.steps
@@ -262,12 +269,15 @@ PACKAGES = "packages"
 # of the CI, and those only of the release
 RUNNER_CI_JOBS = "runner_ci_jobs"
 RUNNER_RELEASE_JOBS = "runner_release_jobs"
-# the runs of the account that wait in GitHub's queue
+# the runs of the account that run, and those that wait in GitHub's
+# queue
+RUNNING_RUNS = "running_runs"
 QUEUED_RUNS = "queued_runs"
 # the machines of the runners of each system, marked in the chosen one
 RUNNER_LINUX = "runner_linux"
 RUNNER_WINDOWS = "runner_windows"
-# the modes of the runners of each system of this PC, if it has one
+# the modes of the runners of each system of this PC, if its machine is
+# this PC
 PC_RUNNERS_WINDOWS = "pc_runners_windows"
 PC_RUNNERS_WSL = "pc_runners_wsl"
 # the title each preview goes under in the panel, and what decides it
@@ -404,10 +414,14 @@ def queried_values(
         return _runner_jobs(root, "ci" if source == RUNNER_CI_JOBS else "release")
     if source in (RUNNER_LINUX, RUNNER_WINDOWS):
         return _runner_machines(source)
-    if source == QUEUED_RUNS:
-        return _queued_runs()
+    if source in (RUNNING_RUNS, QUEUED_RUNS):
+        return _runs("in_progress" if source == RUNNING_RUNS else "queued")
     if source in (PC_RUNNERS_WINDOWS, PC_RUNNERS_WSL):
-        # Also with no runner: the first one takes the mode.
+        # Also with no runner: the first one takes the mode. None when
+        # its runners are on another machine, or on none: the axis
+        # does not apply here (`AxisDef.absent_reason`).
+        if not own_runners.here(_pc_system(source)):
+            return [], {}
         return list(own_runners.MODES), dict(own_runners.MODE_LABELS)
     if source == EMULATOR_LOGS:
         return _emulator_logs()
@@ -549,7 +563,9 @@ def _tailor(source: str, root: Path | str | None) -> tuple[list[str], dict[str, 
         return tailor.kind_of(functions, tailor.CHECKBOX)
     if source == TAILOR_TEXTS:
         return tailor.kind_of(functions, tailor.TEXT)
-    return [tailor.default_name(root, systems[0] if systems else "")], {}
+    # One name per system, for the field to follow the one chosen.
+    names = {system: tailor.default_name(root, system) for system in systems}
+    return list(names.values())[:1], names
 
 
 def _runner_jobs(root: Path | str | None, workflow: str) -> tuple[list[str], dict[str, str]]:
@@ -564,6 +580,11 @@ def _runner_jobs(root: Path | str | None, workflow: str) -> tuple[list[str], dic
 def _system(source: str) -> str:
     """Return the system of a source of the runners' machines."""
     return "linux" if source == RUNNER_LINUX else "windows"
+
+
+def _pc_system(source: str) -> str:
+    """Return the system of a source of «Runners locales»."""
+    return own_runners.WINDOWS if source == PC_RUNNERS_WINDOWS else own_runners.WSL
 
 
 def _runner_machines(source: str) -> tuple[list[str], dict[str, str]]:
@@ -587,6 +608,11 @@ def _runner_machines(source: str) -> tuple[list[str], dict[str, str]]:
 DISTRO_LEFT = "distro_left"
 # `AxisDef.enabled_if`: a system keeps the machine it has.
 KEPT_MACHINE = "kept_machine"
+# `AxisDef.enabled_if`: the machine of Linux chosen is «Linux local».
+LOCAL_LINUX = "local_linux"
+# `AxisDef.enabled_if`: the copy for restoring the testing distro is
+# there.
+COPY_SAVED = "copy_saved"
 
 
 def _kept(kwargs: dict[str, Any]) -> list[str]:
@@ -606,6 +632,15 @@ def box_check(
     It runs in a thread: it may ask a machine and GitHub.
     """
     del root
+    if check == COPY_SAVED:
+        # circular: tasks imports the registry
+        from app.services.tasks.testing import copy_missing
+
+        return copy_missing(config)
+    if check == LOCAL_LINUX:
+        if kwargs.get("linux") == "wsl":
+            return ""
+        return QCoreApplication.translate("catalog", "Solo con «Linux local».")
     if check == KEPT_MACHINE:
         if _kept(kwargs):
             return ""
@@ -631,21 +666,16 @@ def queried_marks(
 
     «Jobs propios»: each box shows where its job runs today, as GitHub
     says (`runners.job_state`). «Runners locales»: the mode each
-    system is in. «Máquinas de runners»: the machine of each system.
+    system is in, if its machine is this PC. «Máquinas de runners»: the
+    machine of each system.
     """
     if source in (PC_RUNNERS_WINDOWS, PC_RUNNERS_WSL):
-        system = own_runners.WINDOWS if source == PC_RUNNERS_WINDOWS else own_runners.WSL
+        system = _pc_system(source)
+        # Not asked if its axis hides: knowing it may start the distro.
+        if not own_runners.here(system):
+            return None
         distro = config.get("WSL_RUNNER_DISTRO") if config is not None else ""
-        checked = frozenset({own_runners.mode(system, distro)})
-        if own_runners.here(system):
-            return Marks(checked=checked)
-        # Its runners are on another machine, or on none: nothing of
-        # this PC to start or stop.
-        why = QCoreApplication.translate(
-            "catalog", "La máquina de {0} no es este equipo: se elige en «Máquinas de runners»."
-        ).format("Windows" if system == own_runners.WINDOWS else "Linux")
-        modes = frozenset(own_runners.MODES)
-        return Marks(checked=checked, disabled=modes, reasons=dict.fromkeys(modes, why))
+        return Marks(checked=frozenset({own_runners.mode(system, distro)}))
     if source in (RUNNER_LINUX, RUNNER_WINDOWS):
         return Marks(checked=frozenset({own_runners.machine(_system(source))}))
     if source not in (RUNNER_CI_JOBS, RUNNER_RELEASE_JOBS) or not root:
@@ -658,6 +688,25 @@ def queried_marks(
     return _once(
         f"jobs:{root}", lambda: job_state(process.capture, Path(root), config or Config()).marks
     )
+
+
+def queried_needs(
+    source: str, *, root: Path | str | None = None
+) -> dict[str, tuple[str, frozenset[str]]]:
+    """Return what each value goes with, as the source says.
+
+    `AxisDef.value_needs`: each function of «Construir ejecutable a
+    medida», with the systems it is offered on; with another, the panel
+    turns it off. Empty for every other source.
+    """
+    if source not in (TAILOR_BOXES, TAILOR_TEXTS) or not root:
+        return {}
+    kind = tailor.CHECKBOX if source == TAILOR_BOXES else tailor.TEXT
+    return {
+        key: ("system", frozenset(function.get("systems", ())))
+        for key, function in tailor.catalog(root).items()
+        if function["kind"] == kind
+    }
 
 
 def _claude_compactions(root: Path | str | None) -> tuple[list[str], dict[str, str]]:
@@ -690,18 +739,24 @@ def _compaction_label(title: str, when: str) -> str:
     return f"{stamp}  ·  {title}"
 
 
-def _queued_runs() -> tuple[list[str], dict[str, str]]:
-    """Return the runs of the account in GitHub's queue: `<repo>#<id>`.
+def _runs(status: str) -> tuple[list[str], dict[str, str]]:
+    """Return the runs of the account in that status: `<repo>#<id>`.
 
+    `in_progress`, those that run; `queued`, those in GitHub's queue.
     Never cached: it is state, as the emulators that run. Its label
-    says the repo, the workflow, the branch and since when.
+    says the repo, the workflow, the branch and since when. The two
+    axes of «Cancelar jobs» ask the account once (`_once`).
     """
     # circular: tasks imports the registry
-    from app.services.tasks.runners import account_repositories, queued_runs, run_label
+    from app.services.tasks.runners import account_repositories, account_runs, run_label
     from app.services.tasks.vps_release import _gh
 
-    login = process.capture([*_gh(), "api", "user", "--jq", ".login"], timeout=30.0)
-    runs = queued_runs(process.capture, login, account_repositories(process.capture, login))
+    def account() -> tuple[str, list[str]]:
+        login = process.capture([*_gh(), "api", "user", "--jq", ".login"], timeout=30.0)
+        return login, account_repositories(process.capture, login)
+
+    login, repositories = _once("account", account)
+    runs = account_runs(process.capture, login, repositories, status)
     values = [f"{run['repository']}#{run['databaseId']}" for run in runs]
     return values, {value: run_label(run) for value, run in zip(values, runs, strict=True)}
 
@@ -866,8 +921,10 @@ def _platforms_axis() -> AxisDef:
 # SHA-256» belongs to the binary: a downloaded executable cannot be
 # looked into, and the hash is all that lets one check that what was
 # downloaded is what was published.
+# Bumping without compiling does nothing: the binary on disk keeps the
+# version it was packaged with (`builders.build_binary`).
 BUILD_BINARY_STEPS = [
-    Step("bump", QT_TRANSLATE_NOOP("catalog", "Subir número de versión")),
+    Step("bump", QT_TRANSLATE_NOOP("catalog", "Subir número de versión"), needs="build"),
     Step("build", QT_TRANSLATE_NOOP("catalog", "Compilar binario")),
     Step("checksum", QT_TRANSLATE_NOOP("catalog", "Calcular checksum")),
     Step(
@@ -1166,7 +1223,10 @@ def load_catalog() -> None:
                     label=QT_TRANSLATE_NOOP("catalog", "Servidor"),
                     discover=(targets.FASTAPI,),
                 ),
-                _scope_axis(),
+                # A repo of canone runs only against the local database
+                # (ADR-0069): «Remoto» is of a server that takes its
+                # base by DATABASE_URL.
+                replace(_scope_axis(), value_requires={"remote": targets.URL_SERVER}),
                 _host_axis(),
                 AxisDef(
                     "preferred_port",
@@ -1480,6 +1540,8 @@ def load_catalog() -> None:
                         "folder": QT_TRANSLATE_NOOP("catalog", "Carpeta"),
                     },
                 ),
+                # Only compiling reads it; the packaging, also uploading
+                # what is on disk, to find it.
                 AxisDef(
                     "runs_in",
                     ["console", "window"],
@@ -1489,8 +1551,9 @@ def load_catalog() -> None:
                         "console": QT_TRANSLATE_NOOP("catalog", "Consola"),
                         "window": QT_TRANSLATE_NOOP("catalog", "Ventana"),
                     },
+                    needs_step="build",
                 ),
-                _semver_axis(),
+                replace(_semver_axis(), needs_step="bump"),
             ],
             steps=BUILD_BINARY_STEPS,
             stub=True,
@@ -1539,12 +1602,15 @@ def load_catalog() -> None:
                     allow_empty=True,
                 ),
                 AxisDef("texts", [], "fields", source=TAILOR_TEXTS, allow_empty=True),
+                # The file's name of each system, as it is asked: `.exe`
+                # on Windows (`tailor.default_name`).
                 AxisDef(
                     "name",
                     [],
                     "field",
                     label=QT_TRANSLATE_NOOP("catalog", "Nombre del archivo"),
                     source=TAILOR_NAME,
+                    default_from=("system", {}),
                 ),
                 AxisDef(
                     "folder",
@@ -1698,7 +1764,10 @@ def load_catalog() -> None:
                 "Saca las capturas de las apps y las revela para cada destino marcado.",
             ),
             composed_of=["shoot_screens", "render_shots"],
-            axes=[*_shot_camera_axes(), _shot_destinations_axis()],
+            axes=[
+                *(replace(axis, needs_step="shoot") for axis in _shot_camera_axes()),
+                replace(_shot_destinations_axis(), needs_step="render"),
+            ],
             steps=SCREENSHOTS_STEPS,
             stub=True,
         )
@@ -2384,6 +2453,8 @@ def load_catalog() -> None:
                         ),
                     },
                     remembered=False,
+                    # It is of the secrets checked to generate.
+                    needs_option=("generate", ""),
                 ),
             ],
             writes_config=True,
@@ -2466,7 +2537,13 @@ def load_catalog() -> None:
                 ),
                 # Read only with «Otra»: `update_cloudflare` stops if
                 # that is chosen and it is empty.
-                AxisDef("custom_ip", [""], "field", label=QT_TRANSLATE_NOOP("catalog", "Otra IP")),
+                AxisDef(
+                    "custom_ip",
+                    [""],
+                    "field",
+                    label=QT_TRANSLATE_NOOP("catalog", "Otra IP"),
+                    needs_option=("ip_mode", "static"),
+                ),
             ],
             stub=True,
         )
@@ -2600,8 +2677,8 @@ def load_catalog() -> None:
     }
     # What each machine reads without requiring it: they have a default.
     # The jobs at a time (`runner.py --jobs`), their memory
-    # (`--memory`), and where choosing «Linux local» creates its
-    # distro.
+    # (`--memory`), where choosing «Linux local» creates its distro
+    # and, on Windows, the memory of WSL (ADR-0135).
     reads = {
         "ssh": {
             "LINUX_RUNNER_PORT",
@@ -2609,7 +2686,12 @@ def load_catalog() -> None:
             "LINUX_RUNNER_JOBS",
             "LINUX_RUNNER_MEMORY",
         },
-        "wsl": {"WSL_RUNNER_JOBS", "WSL_RUNNER_MEMORY", "WSL_RUNNER_DIR"},
+        "wsl": {
+            "WSL_RUNNER_JOBS",
+            "WSL_RUNNER_MEMORY",
+            "WSL_RUNNER_DIR",
+            *(["WSL_MEMORY"] if HOST.system == "Windows" else []),
+        },
         "windows": {"WINDOWS_PC_RUNNER_JOBS", "WINDOWS_PC_RUNNER_MEMORY"},
         "windows_ssh": {"WINDOWS_RUNNER_PORT", "WINDOWS_RUNNER_JOBS", "WINDOWS_RUNNER_MEMORY"},
     }
@@ -2686,10 +2768,22 @@ def load_catalog() -> None:
                 "Elige cuándo corren los runners locales de Linux y de Windows.",
             ),
             # Each system marked in the mode it is in, also with no
-            # runner yet (`services/own_runners.py`). Windows only on
-            # Windows.
+            # runner yet (`services/own_runners.py`), and hidden if its
+            # machine is not this PC. Windows only on Windows.
             axes=[
-                AxisDef(name, [], "scope", label=label, source=source, remembered=False)
+                AxisDef(
+                    name,
+                    [],
+                    "scope",
+                    label=label,
+                    source=source,
+                    remembered=False,
+                    absent_reason=QT_TRANSLATE_NOOP(
+                        "catalog",
+                        "Ninguna máquina de runners es este equipo: se eligen en «Máquinas de "
+                        "runners».",
+                    ),
+                )
                 for name, label, source in (
                     ("wsl", QT_TRANSLATE_NOOP("catalog", "Linux"), PC_RUNNERS_WSL),
                     ("windows", QT_TRANSLATE_NOOP("catalog", "Windows"), PC_RUNNERS_WINDOWS),
@@ -2699,31 +2793,6 @@ def load_catalog() -> None:
             stub=True,
         )
     )
-    # The memory of WSL, for all its distros: `.wslconfig`
-    # (`services/wsl_config.py`). Only on Windows.
-    if HOST.system == "Windows":
-        registry.register(
-            Capability(
-                id="wsl_memory",
-                tools=("wsl",),
-                name=QT_TRANSLATE_NOOP("catalog", "Memoria de WSL"),
-                group=QT_TRANSLATE_NOOP("catalog", "Runners"),
-                kind="once",
-                icon="🧠",
-                scope="machine",
-                description=QT_TRANSLATE_NOOP(
-                    "catalog",
-                    "Fija cuánta RAM toma WSL a lo sumo y hace que devuelva la caché a Windows.",
-                ),
-                axes=[
-                    _box(
-                        "restart",
-                        QT_TRANSLATE_NOOP("catalog", "Reiniciar WSL (apaga todas sus distros)"),
-                    )
-                ],
-                stub=True,
-            )
-        )
     # The machine of each system, for every repo: only in the brand's
     # tab. Each system marked in the machine it has; changing it moves
     # the runners, and unchecking it takes them off and passes their
@@ -2750,6 +2819,25 @@ def load_catalog() -> None:
                 replace(
                     _box("again", QT_TRANSLATE_NOOP("catalog", "Preparar de nuevo")),
                     enabled_if=KEPT_MACHINE,
+                ),
+                # Under Linux, only on Windows: the memory of WSL is
+                # written with «Linux local», and WSL reads it on its
+                # next start (ADR-0135).
+                *(
+                    [
+                        replace(
+                            _box(
+                                "restart",
+                                QT_TRANSLATE_NOOP(
+                                    "catalog", "Reiniciar WSL (apaga todas sus distros)"
+                                ),
+                            ),
+                            enabled_if=LOCAL_LINUX,
+                            under="linux",
+                        )
+                    ]
+                    if HOST.system == "Windows"
+                    else []
                 ),
                 # Under Linux. Enabled while the distro exists and Linux
                 # is on another machine, or on none
@@ -2783,30 +2871,39 @@ def load_catalog() -> None:
             stub=True,
         )
     )
+    # The runs of the account that run, on any runner, and those that
+    # wait for one: either list may be empty.
     registry.register(
         Capability(
-            id="cancel_queued",
+            id="cancel_runs",
+            any_of=("running", "queued"),
             tools=("gh",),
-            name=QT_TRANSLATE_NOOP("catalog", "Jobs en espera"),
+            name=QT_TRANSLATE_NOOP("catalog", "Cancelar jobs"),
             group=QT_TRANSLATE_NOOP("catalog", "Runners"),
             kind="destructive",
             icon="⏹",
             scope="machine",
             description=QT_TRANSLATE_NOOP(
                 "catalog",
-                "Cancela los jobs marcados que esperan un runner en la cola de GitHub.",
+                "Cancela los jobs marcados de la cuenta, los que corren y los que esperan un "
+                "runner.",
             ),
             axes=[
                 AxisDef(
-                    "runs",
+                    name,
                     [],
                     "checks",
                     select="many",
-                    label=QT_TRANSLATE_NOOP("catalog", "Jobs en espera"),
-                    source=QUEUED_RUNS,
+                    label=label,
+                    source=source,
                     checked_by_default=False,
+                    allow_empty=True,
                     remembered=False,
-                ),
+                )
+                for name, label, source in (
+                    ("running", QT_TRANSLATE_NOOP("catalog", "Corriendo"), RUNNING_RUNS),
+                    ("queued", QT_TRANSLATE_NOOP("catalog", "En espera"), QUEUED_RUNS),
+                )
             ],
             stub=True,
         )
@@ -2866,11 +2963,11 @@ def load_catalog() -> None:
                 "Borra la distro de pruebas con todo lo que tiene.",
             ),
             axes=[
-                # The copy's folder matters only to restore from it.
-                _box(
-                    "again",
-                    QT_TRANSLATE_NOOP("catalog", "Restaurar desde la copia"),
-                    uses_env=frozenset({"TEST_COPY_DIR"}),
+                # Enabled while the copy is there, where «Carpeta de la
+                # copia de pruebas» says (`testing.copy_missing`).
+                replace(
+                    _box("again", QT_TRANSLATE_NOOP("catalog", "Restaurar desde la copia")),
+                    enabled_if=COPY_SAVED,
                 )
             ],
             stub=True,
@@ -3153,14 +3250,17 @@ def load_catalog() -> None:
                 "Deja este equipo listo para compilar y emular Android.",
             ),
             composed_of=["install_android_tools", "install_android_packages"],
+            # The packages go to the SDK the tools left: the folder is
+            # only of installing them.
             axes=[
                 AxisDef(
                     "install_dir",
                     [ANDROID_DIR_DEFAULT],
                     "field",
                     label=QT_TRANSLATE_NOOP("catalog", "Directorio"),
+                    needs_step="tools",
                 ),
-                *ANDROID_PACKAGE_AXES,
+                *(replace(axis, needs_step="packages") for axis in ANDROID_PACKAGE_AXES),
             ],
             steps=INSTALL_ANDROID_SDK_STEPS,
             stub=True,
@@ -3313,6 +3413,7 @@ def _translated(cap: Capability) -> Capability:
             axis,
             label=text(axis.label),
             labels={value: text(label) for value, label in axis.labels.items()},
+            absent_reason=text(axis.absent_reason),
             facets=tuple(replace(facet, label=text(facet.label)) for facet in axis.facets),
         )
         for axis in cap.axes

@@ -82,7 +82,7 @@ Un módulo por grupo del catálogo. `bind_all()` recorre los doce y reemplaza ca
 | `vps_server.py` | `systemd_action`, `view_logs` |
 | `vps_setup.py` | `refresh_known_host`, `install_software`, `load_credentials`, `load_setup_code`, `bootstrap_vps` |
 | `vps_release.py` | `publish_release`, `deploy_version` |
-| `runners.py` | `runner_machines`, `runner_jobs`, `runners_power`, `wsl_memory`, `runners_status`, `cancel_queued` |
+| `runners.py` | `runner_machines`, `runner_jobs`, `runners_power`, `runners_status`, `cancel_runs` |
 | `testing.py` | `prepare_test_distro`, `drop_test_distro` |
 | `database.py` | Los doce del grupo Base de datos |
 | `utils.py` | Limpieza, Cloudflare, `verify_canone`, `update_copies`, sincronización y los cinco de SDK |

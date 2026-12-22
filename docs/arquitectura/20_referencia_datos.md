@@ -20,7 +20,7 @@ Formatos, claves y archivos. Lo que **significa** cada uno está en el documento
 | `VPS_KEY_NAME` | VPS | Nombre de la llave SSH | | | exige |
 | `VPS_DEPLOY_DIR` | VPS | Directorio de despliegue | | | exige |
 | `DOMAIN` | VPS | Dominio | | `CF_DOMAIN_NAME` | exige |
-| `VALKEY_MEMORY` | VPS | Memoria de Valkey | | el `VALKEY_PERCENT` de la RAM del VPS, calculado al configurar | usa |
+| `VALKEY_MEMORY` | VPS | Memoria de Valkey | La marca de agua es ese cálculo con la RAM que leyó la barra de estado, como `512mb`, y nada mientras no la sabe | el `VALKEY_PERCENT` de la RAM del VPS, calculado al configurar | usa |
 | `VALKEY_PERCENT` | VPS | % de RAM para Valkey | | `12.5` | usa |
 | `TURN_IP` | VPS | IP pública para TURN | `needs='turn_secret'` | | usa |
 | `LOGS_IP` | VPS | IP del túnel de logs | | | usa |
@@ -71,7 +71,7 @@ Formatos, claves y archivos. Lo que **significa** cada uno está en el documento
 | `WSL_RUNNER_DIR` | Runner de Linux | Carpeta de la distro | `scope='machine'`; donde se crea la distro al elegir «Linux local». La marca de agua es la carpeta real: en Windows, donde WSL tiene la distro, y nada si todavía no existe; en Linux, `/var/lib/machines/<distro>` | la de WSL; en Linux, `/var/lib/machines/<distro>` | usa |
 | `WSL_RUNNER_JOBS` | Runner de Linux | Jobs locales a la vez | `scope='machine'`; `runner.py --jobs` | `1` | usa |
 | `WSL_RUNNER_MEMORY` | Runner de Linux | Memoria de los jobs locales | `scope='machine'`; `runner.py --memory`. En WSL, un porcentaje es de la memoria de WSL | `90%` | usa |
-| `WSL_MEMORY` | WSL | Memoria de WSL | `scope='machine'`; `memory` del `.wslconfig` de la cuenta, para todas las distros. Un porcentaje es de la RAM de este equipo | la mitad de la RAM | usa |
+| `WSL_MEMORY` | Runner de Linux | Memoria de WSL | `scope='machine'`; `memory` del `.wslconfig` de la cuenta, para todas las distros, que «Máquinas de runners» escribe con «Linux local» en Windows. Un porcentaje es de la RAM de este equipo. La marca de agua es la mitad de la RAM de este equipo como tamaño, como `16G` (`wsl_config.default`) | la mitad de la RAM | usa, solo en Windows |
 | `WINDOWS_RUNNER_HOST` | Runner de Windows | Host SSH | `scope='machine'` | | exige |
 | `WINDOWS_RUNNER_PORT` | Runner de Windows | Puerto SSH | `scope='machine'` | `22` | usa |
 | `WINDOWS_RUNNER_USER` | Runner de Windows | Cuenta SSH | `scope='machine'`; de un administrador | | exige |
@@ -246,10 +246,9 @@ Archivo INI: `%APPDATA%\Equipaggio\Consola.ini` en Windows y `~/.config/Equipagg
 |  | `clean_vps` | Vaciar VPS | A | destructiva |
 | Runners | `runner_jobs` | Jobs propios | A |  |
 |  | `runners_power` | Runners locales | A | ⌂ |
-|  | `wsl_memory` | Memoria de WSL | A | ⌂, solo en Windows |
 |  | `runner_machines` | Máquinas de runners | A | ⌂ |
 |  | `runners_status` | Estado de runners | A | ⌂ |
-|  | `cancel_queued` | Jobs en espera | A | destructiva, ⌂ |
+|  | `cancel_runs` | Cancelar jobs | A | destructiva, ⌂ |
 | Pruebas | `prepare_test_distro` | Preparar distro de pruebas | A | ⌂ |
 |  | `drop_test_distro` | Borrar distro de pruebas | A | destructiva, ⌂ |
 | Emuladores | `install_system_image` | Instalar imagen de sistema | A | ⌂ |

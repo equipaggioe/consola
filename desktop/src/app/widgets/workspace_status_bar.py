@@ -919,6 +919,10 @@ class WorkspaceStatusBar(QFrame):
 
     # a padlock was clicked: the id of its target
     padlock_clicked = Signal(str)
+    # the RAM of the active repo's VPS, in bytes, or None while it is
+    # not known: the watermark of «Memoria de Valkey»
+    # (`EnvPanel.set_vps_memory`)
+    vps_memory = Signal(object)
 
     def __init__(self, pal: Palette, parent: QWidget | None = None) -> None:
         """Build the bar."""
@@ -1586,6 +1590,9 @@ class WorkspaceStatusBar(QFrame):
 
         self._paint_ports(None if self._local else sample)
         self._paint_ram(ram)
+        # Each time, for the repo just entered, which may have the same
+        # VPS. Exact: bytes over a power of two stay a float.
+        self.vps_memory.emit(None if self._local or ram is None else round(ram[1] * sysinfo.GB))
         self.storage_box.setVisible(bool(disks))
         self.storage_box.set_disks(disks)
         self._fit()

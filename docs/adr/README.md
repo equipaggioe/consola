@@ -142,3 +142,4 @@ La serie se escribió de una vez, al reconstruir la documentación desde el cód
 | [0132](0132-este-equipo-se-nombra-local-o-este-equipo.md) | Este equipo se nombra «local» o «este equipo» |
 | [0133](0133-la-barra-dice-que-puertos-usa-el-vps-y-cuales-estan-abiertos.md) | La barra dice qué puertos usa el VPS y cuáles están abiertos |
 | [0134](0134-lo-de-github-se-pregunta-cada-10-s-con-la-ventana-activa-sin-gastar-cuota.md) | Lo de GitHub se pregunta cada 10 s con la ventana activa, sin gastar cuota |
+| [0135](0135-la-memoria-de-wsl-se-fija-en-maquinas-de-runners.md) | La memoria de WSL se fija en «Máquinas de runners» |

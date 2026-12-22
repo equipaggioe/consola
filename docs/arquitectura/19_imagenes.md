@@ -29,7 +29,7 @@ Como la cámara no corre sin ese kit, vive en la carpeta de Consola del repo, y 
 |---|---|
 | `shoot_screens` · Sacar capturas | Corre la cámara y comprueba lo que dejó |
 | `render_shots` · Revelar capturas | Convierte los crudos para cada destino marcado |
-| `screenshots` · Capturar y publicar | Compuesta: los dos anteriores, cada uno desmarcable |
+| `screenshots` · Capturar y publicar | Compuesta: los dos anteriores, cada uno desmarcable. Las listas de la cámara siguen a «Sacar capturas» y «Destinos», a «Revelar capturas»: sin su paso quedan deshabilitadas y no se piden |
 
 Ejes de `shoot_screens` (y del paso `shoot` de la compuesta):
 

@@ -12,6 +12,7 @@ from PySide6.QtCore import QCoreApplication
 
 from app.services import tailor
 from app.services.errors import TaskError
+from app.services.fields import CONFIG
 from app.services.files import read_text
 
 SPA_VITE = "spa-vite"
@@ -58,6 +59,10 @@ MIGRATIONS = "migrations"
 # A piece declares the functions of an executable made to measure
 # (`services/tailor.py`): without it there is nothing to build.
 TAILORED = "tailored"
+# A FastAPI server that takes its base by `DATABASE_URL`, without the
+# `config.py` of canone's template: only it runs against the VPS's base
+# (ADR-0069).
+URL_SERVER = "url_server"
 
 IGNORED = {
     "node_modules",
@@ -322,4 +327,7 @@ def features(root: Path) -> frozenset[str]:
     found = {MIGRATIONS} if has_migrations(root) else set()
     if _shared(("tailored", str(root)), lambda: bool(tailor.pieces(root))):
         found.add(TAILORED)
+    servers = [t.path for t in discover(root) if t.kind == FASTAPI]
+    if any(not (server / CONFIG).is_file() for server in servers):
+        found.add(URL_SERVER)
     return frozenset(found)

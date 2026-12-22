@@ -39,6 +39,14 @@ def value(cap: str) -> str:
     return f"{memory.to_bytes(cap, total) // 2**20}MB"
 
 
+def default() -> str:
+    """Return the cap WSL takes without `memory`, as a size: `15.9G`.
+
+    Half of the RAM, written as the field takes it.
+    """
+    return f"{memory.gb(memory.total_ram() // 2).removesuffix('.0')}G"
+
+
 def read(text: str, section: str, key: str) -> str:
     """Return a key of a section, empty if it is not there."""
     current = ""

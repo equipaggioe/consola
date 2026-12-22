@@ -17,7 +17,7 @@ from PySide6.QtWidgets import (
 )
 
 from app import theme
-from app.services import envfile, fields, palettes, params_store
+from app.services import canone, envfile, fields, palettes, params_store
 from app.services.errors import TaskError
 from app.services.palettes import Palette
 from app.services.projects import Project
@@ -92,6 +92,9 @@ class EnvPanel(QWidget):
         self.rows: dict[str, EnvRow] = {}
         self._row_group: dict[str, QWidget] = {}
         self._filter: set[str] | None = None
+        # The RAM of the repo's VPS, as the status bar read it
+        # (`set_vps_memory`).
+        self._vps_memory: int | None = None
         # The file's state for the section header: the short word, the
         # detail for its tooltip, and whether it asks for attention.
         self.file_status = ""
@@ -336,6 +339,34 @@ class EnvPanel(QWidget):
             without_this = {k: v for k, v in current.items() if k != key}
             cfg = envfile.Config(without_this, repo_name=envfile.repo_name_of(self.project.path))
             row.set_default_display(cfg.get(key))
+        valkey = self.rows.get("VALKEY_MEMORY")
+        if valkey is not None:
+            valkey.set_default_display(self._valkey(current))
+
+    def set_vps_memory(self, memory: int | None) -> None:
+        """Take the RAM of the VPS the status bar asked, in bytes.
+
+        With it, «Memoria de Valkey» shows as watermark what «Configurar
+        VPS» would give it (`_valkey`). None while it is not known.
+        """
+        self._vps_memory = memory
+        self._refresh_defaults()
+
+    def _valkey(self, current: dict[str, str]) -> str:
+        """Return Valkey's `maxmemory` with the key empty, or empty.
+
+        `VALKEY_PERCENT` of the RAM the status bar read of the VPS
+        (`canone.valkey_share`). Without that RAM, or with a percent
+        that is not one, nothing is known: the run would read the RAM,
+        or stop.
+        """
+        if self._vps_memory is None:
+            return ""
+        percent = envfile.Config(current).get("VALKEY_PERCENT")
+        try:
+            return canone.valkey_share(self._vps_memory, percent)
+        except TaskError:
+            return ""
 
     def _sync_file_bar(self, text: str | None) -> None:
         """Show the file's state and the button that updates it.

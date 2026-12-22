@@ -648,6 +648,15 @@ def valkey_memory(meminfo: str, percent: str) -> str:
         raise TaskError(
             QCoreApplication.translate("canone", "/proc/meminfo del VPS no trae MemTotal.")
         )
+    return valkey_share(int(found.group(1)) * 1024, percent)
+
+
+def valkey_share(total: int, percent: str) -> str:
+    """Return that percent of `total` bytes, as `maxmemory` in MB.
+
+    What «Configurar VPS» gives Valkey with `VALKEY_MEMORY` empty, and
+    the watermark of that key (`EnvPanel.set_vps_memory`).
+    """
     try:
         share = float(percent)
     except ValueError:
@@ -662,7 +671,7 @@ def valkey_memory(meminfo: str, percent: str) -> str:
                 names(["VALKEY_PERCENT"]), percent
             )
         )
-    return f"{max(1, int(int(found.group(1)) * share / 100 / 1024))}mb"
+    return f"{max(1, int(total * share / 100 / 2**20))}mb"
 
 
 def proxies(output: str) -> list[str]:
