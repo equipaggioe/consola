@@ -249,6 +249,8 @@ EMULATOR_LOGS = "emulator_logs"  # the emulators' logs, the latest first
 VPS_SERVICES = "vps_services"  # systemd services existing on the VPS
 BACKUP_FILES = "backup_files"  # backups of this repo already saved
 RELEASES = "releases"  # the repo's signed releases on GitHub
+# the pieces the repo publishes, by its RELEASE_* variables on GitHub
+PUBLISHED_PIECES = "published_pieces"
 # The executable made to measure (`services/tailor.py`): the tags that
 # can be built, the systems, the functions that go or not, those
 # written, and the file it is left as
@@ -409,6 +411,8 @@ def queried_values(
         return _backup_files(config, root)
     if source == RELEASES:
         return _releases(root)
+    if source == PUBLISHED_PIECES:
+        return _published_pieces(root)
     if source in _TAILOR:
         return _tailor(source, root)
     if source == CLAUDE_COMPACTIONS:
@@ -550,6 +554,20 @@ def _releases(root: Path | str | None) -> tuple[list[str], dict[str, str]]:
         [r["tag_name"] for r in signed],
         {r["tag_name"]: f"{r['tag_name']}  ({r['published_at'][:10]})" for r in signed},
     )
+
+
+def _published_pieces(root: Path | str | None) -> tuple[list[str], dict[str, str]]:
+    """Return the pieces the repo publishes, by its GitHub variables.
+
+    Uncached, like `RELEASES`. If GitHub does not answer, the
+    `TaskError` rises with what `gh` said.
+    """
+    if not root:
+        return [], {}
+    # circular: tasks imports the registry
+    from app.services.tasks.vps_release import published_pieces
+
+    return published_pieces(Path(root)), {}
 
 
 def _tailor(source: str, root: Path | str | None) -> tuple[list[str], dict[str, str]]:
@@ -2558,6 +2576,41 @@ def load_catalog() -> None:
                 "catalog",
                 "Carga en el VPS el código con que se registra el superadministrador.",
             ),
+            writes_config=True,
+            stub=True,
+        )
+    )
+    # The minimum of a piece is a published release (transversal.md of
+    # canone, «Versión mínima de cliente»): it is chosen from them.
+    registry.register(
+        Capability(
+            id="load_min_version",
+            tools=("gh", "ssh"),
+            name=QT_TRANSLATE_NOOP("catalog", "Versión mínima"),
+            group=QT_TRANSLATE_NOOP("catalog", "VPS"),
+            kind="once",
+            icon="⛔",
+            description=QT_TRANSLATE_NOOP(
+                "catalog",
+                "Fija la versión mínima de una pieza en un release publicado, y la carga "
+                "en el VPS.",
+            ),
+            axes=[
+                AxisDef(
+                    "piece",
+                    [],
+                    "pick",
+                    label=QT_TRANSLATE_NOOP("catalog", "Pieza"),
+                    source=PUBLISHED_PIECES,
+                ),
+                AxisDef(
+                    "version",
+                    [],
+                    "pick",
+                    label=QT_TRANSLATE_NOOP("catalog", "Versión"),
+                    source=RELEASES,
+                ),
+            ],
             writes_config=True,
             stub=True,
         )

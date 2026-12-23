@@ -157,8 +157,8 @@ Archivo INI: `%APPDATA%\Equipaggio\Consola.ini` en Windows y `~/.config/Equipagg
 | `<VPS_DEPLOY_DIR>/<repo>/…` | `build_binary`: el ejecutable, su manifiesto, su checksum y su manifiesto de release |
 | Los paquetes de `packages.py` y `/usr/local/bin/uv` | `install_software` |
 | `/swapfile` y su línea de `/etc/fstab`, de `swap.py` | `create_swap` |
-| Lo que instalan `install.py` y `credentials.py` | `install_infra`, `load_credentials`, `load_setup_code` |
-| `/tmp/consola-canone/` | `install_software`, `create_swap`, `install_infra`, `load_credentials` y `load_setup_code`; se borra al terminar |
+| Lo que instalan `install.py` y `credentials.py` | `install_infra`, `load_credentials`, `load_setup_code`, `load_min_version` |
+| `/tmp/consola-canone/` | `install_software`, `create_swap`, `install_infra`, `load_credentials`, `load_setup_code` y `load_min_version`; se borra al terminar |
 | Lo que instala `runner.py` de canone, en la máquina de un runner | `runner_machines` y `runner_jobs`, que suben `/tmp/consola-runner.py` y lo borran al terminar |
 
 ### En este equipo
@@ -240,6 +240,7 @@ Archivo INI: `%APPDATA%\Equipaggio\Consola.ini` en Windows y `~/.config/Equipagg
 |  | `install_software` | Instalar paquetes base | A |  |
 |  | `load_credentials` | Cargar credenciales | A | `writes_config` |
 |  | `load_setup_code` | Código de instalación | A | `writes_config` |
+|  | `load_min_version` | Versión mínima | A | `writes_config` |
 |  | `reset_passkeys` | Restablecer passkeys | A | destructiva |
 |  | `refresh_known_host` | Refrescar known_hosts | A |  |
 |  | `update_cloudflare` | Actualizar Cloudflare | A |  |

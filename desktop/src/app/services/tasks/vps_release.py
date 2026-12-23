@@ -62,6 +62,31 @@ def variables(ctx: TaskContext) -> dict[str, str]:
     return {item["name"]: item["value"] for item in listed}
 
 
+def published_pieces(root: Path) -> list[str]:
+    """Return the pieces the repo publishes, by its GitHub variables.
+
+    Uncached, like `releases`: a variable changes while Consola is open.
+    """
+    repo, _ = _repo(root)
+    listed = json.loads(
+        process.capture(
+            [*_gh(), "variable", "list", "--repo", repo, "--json", "name,value"],
+            cwd=root,
+            timeout=30.0,
+        )
+    )
+    return canone.published_pieces({item["name"]: item["value"] for item in listed})
+
+
+def signed_versions(root: Path) -> list[str]:
+    """Return the version of each signed release, newest first.
+
+    Without the `v` of the tag.
+    """
+    _, app = _repo(root)
+    return [r["tag_name"].removeprefix("v") for r in canone.signed(app, releases(root))]
+
+
 def releases(root: Path) -> list[dict[str, Any]]:
     """Return the repo's releases, newest first, with their files."""
     repo, _ = _repo(root)

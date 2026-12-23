@@ -16,6 +16,7 @@ provider's panel set or `install_key` added with root's password. After
 
 from __future__ import annotations
 
+import json
 import secrets
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -450,8 +451,11 @@ def load_credentials(
     entry = admin(ctx) if generate else None
     new = new_secrets(ctx, entry, app, generate, replace) if entry else {}
     ctx.config.values.update(new)
-    if fields.SETUP_CODE in fields.settings_fields(ctx.root / ctx.config.get("SERVER_DIR")):
+    declared = fields.settings_fields(ctx.root / ctx.config.get("SERVER_DIR"))
+    if fields.SETUP_CODE in declared:
         setup_code(ctx)
+    if canone.MIN_VERSIONS in declared:
+        check_minimums(ctx, canone.min_versions(ctx.config.get("MIN_CLIENT_VERSIONS")))
     lines = canone.credential_lines(ctx.root, ctx.config)
     for line in lines.splitlines():
         field, _, value = line.partition("=")
@@ -560,6 +564,72 @@ def load_setup_code(ctx: TaskContext) -> None:
     )
 
 
+def check_minimums(ctx: TaskContext, minimums: dict[str, str]) -> None:
+    """Stop if a minimum of a published piece is no signed release.
+
+    transversal.md of canone, «Versión mínima de cliente»: a minimum
+    above every published version leaves the whole app out, with nothing
+    to update to. Without minimums it asks GitHub nothing.
+    """
+    if not minimums:
+        return
+    # Circular: `vps_release` enters the VPS with `access`, from this
+    # module.
+    from app.services.tasks.vps_release import published_pieces, signed_versions
+
+    wrong = canone.unpublished_minimums(
+        minimums, published_pieces(ctx.root), signed_versions(ctx.root)
+    )
+    if wrong:
+        raise TaskError(
+            QCoreApplication.translate(
+                "vps_setup",
+                "Estas mínimas no son la versión de un release publicado: {0}. Elígelas con "
+                "«Versión mínima».",
+            ).format(", ".join(wrong))
+        )
+
+
+def load_min_version(ctx: TaskContext, piece: str = "", version: str = "") -> None:
+    """Set the minimum of a piece to a published release, and load it.
+
+    It keeps the others of `MIN_CLIENT_VERSIONS`, saves it in
+    `config.env` and passes it alone to `credentials.py`, which writes
+    only the fields it reads and restarts the server.
+    """
+    if not piece or not version:
+        raise TaskError(
+            QCoreApplication.translate("vps_setup", "Elige la pieza y la versión mínima.")
+        )
+    if canone.MIN_VERSIONS not in fields.settings_fields(ctx.root / ctx.config.get("SERVER_DIR")):
+        raise TaskError(
+            QCoreApplication.translate("vps_setup", "Settings no declara {0}.").format(
+                canone.MIN_VERSIONS
+            )
+        )
+    minimums = canone.min_versions(ctx.config.get("MIN_CLIENT_VERSIONS"))
+    minimums[piece] = version.removeprefix("v")
+    check_minimums(ctx, minimums)
+    text = json.dumps(minimums, separators=(", ", ": "))
+    _, app = canone.origin(ctx.root)
+    entry = admin(ctx)
+    destination = _upload(ctx, entry)
+    try:
+        _keep(ctx, {"MIN_CLIENT_VERSIONS": text})
+        entry.run(
+            ctx,
+            f"python3 {destination}/credentials.py {ssh.quote(app)}",
+            text=f"{canone.MIN_VERSIONS}={text}\n",
+        )
+    finally:
+        _cleanup(ctx, entry)
+    ctx.ok(
+        QCoreApplication.translate(
+            "vps_setup", "Versión mínima de {0}: {1}, en {2}. El servidor se reinició."
+        ).format(piece, minimums[piece], entry.remote.host)
+    )
+
+
 # --- undo ---
 
 
@@ -649,5 +719,6 @@ def bind_all() -> None:
     registry.bind("install_software", install_software)
     registry.bind("load_credentials", load_credentials)
     registry.bind("load_setup_code", load_setup_code)
+    registry.bind("load_min_version", load_min_version)
     registry.bind("bootstrap_vps", bootstrap_vps)
     registry.bind("clean_vps", clean_vps)

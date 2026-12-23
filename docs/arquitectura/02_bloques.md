@@ -80,7 +80,7 @@ Un módulo por grupo del catálogo. `bind_all()` recorre los doce y reemplaza ca
 | `claude.py` | `recover_session`: copia una conversación de Claude Code del repo, elegida entre las 15 últimas compactaciones por su fecha y su título, cortada antes de compactarse, como una sesión nueva. `recover_any_session`, en la pestaña de la marca, hace lo mismo con cualquier repo de este equipo, abierto o no en Consola. Empieza en «Última compactada», la más nueva de todos los repos; con «De la lista» se elige el repo, por su carpeta, y después la conversación (`catalog.CLAUDE_FACETS`); con «De archivo», la última compactación de un `.jsonl` de una carpeta de `~/.claude/projects`, pegado como lo copia el explorador, con comillas. El log da la carpeta desde donde se abre. Un archivo que no cambió desde la última lectura no se vuelve a leer (`claude._read`) |
 | `vps_ops.py` | `health_check`, `view_events`, `run_command`, `revoke_ssh` |
 | `vps_server.py` | `systemd_action`, `view_logs` |
-| `vps_setup.py` | `refresh_known_host`, `install_software`, `load_credentials`, `load_setup_code`, `bootstrap_vps` |
+| `vps_setup.py` | `refresh_known_host`, `install_software`, `load_credentials`, `load_setup_code`, `load_min_version`, `bootstrap_vps` |
 | `vps_release.py` | `publish_release`, `deploy_version` |
 | `runners.py` | `runner_machines`, `runner_jobs`, `runners_power`, `runners_status`, `cancel_runs` |
 | `testing.py` | `prepare_test_distro`, `drop_test_distro` |

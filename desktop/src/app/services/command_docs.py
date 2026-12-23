@@ -1040,6 +1040,11 @@ DOCS: dict[str, CommandDoc] = {
             ),
             QT_TRANSLATE_NOOP(
                 "command_docs",
+                "Si Settings declara min_client_versions, corta si la mínima de una pieza que "
+                "el repo publica no es la versión de un release firmado.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
                 "Crea los secretos marcados que no tienen valor, de health_token, "
                 "refresh_key y vapid_key que declara Settings. Corta si "
                 "config.env tiene uno vacío y el VPS ya lo tiene.",
@@ -1122,6 +1127,40 @@ DOCS: dict[str, CommandDoc] = {
                 "command_docs",
                 "Corre sudo python3 credentials.py <app> con la sola línea setup_code=…; "
                 "credentials.py la cifra y reinicia el servidor.",
+            ),
+            QT_TRANSLATE_NOOP("command_docs", "Borra /tmp/consola-canone."),
+        ],
+    ),
+    "load_min_version": CommandDoc(
+        details=QT_TRANSLATE_NOOP(
+            "command_docs",
+            "Solo ofrece versiones de releases firmados: una mínima mayor que todas deja fuera "
+            "a toda la app.",
+        ),
+        steps=[
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Lista las piezas que el repo publica, por sus variables RELEASE_* de GitHub, "
+                "y los releases firmados.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Pone la versión elegida como mínima de la pieza en MIN_CLIENT_VERSIONS, sin "
+                "tocar las demás, y corta si alguna mínima de una pieza publicada no es un "
+                "release firmado.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Entra como VPS_USER y sube plantilla/infra/ de CANONE_DIR a /tmp/consola-canone.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Guarda MIN_CLIENT_VERSIONS en la configuración del repo.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Corre sudo python3 credentials.py <app> con la sola línea "
+                "min_client_versions=…; credentials.py la cifra y reinicia el servidor.",
             ),
             QT_TRANSLATE_NOOP("command_docs", "Borra /tmp/consola-canone."),
         ],

@@ -386,6 +386,8 @@ class AxisDef:
             return QCoreApplication.translate("AxisDef", "compactado en este repo")
         if self.source.startswith("releases"):
             return QCoreApplication.translate("AxisDef", "firmado en GitHub")
+        if self.source.startswith("published"):
+            return QCoreApplication.translate("AxisDef", "publicada en GitHub")
         # The runs of the account, also those on a runner of its own:
         # GitHub is who lists them.
         if self.source.endswith("_runs"):

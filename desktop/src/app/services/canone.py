@@ -1003,6 +1003,75 @@ def signed(app: str, releases: list[dict[str, Any]]) -> list[dict[str, Any]]:
     ]
 
 
+# The `Settings` field with the minimum version of each piece
+# (transversal.md of canone, «Versión mínima de cliente»).
+MIN_VERSIONS = "min_client_versions"
+# `RELEASE_<PIEZA>_<PLATAFORMA>` (transversal.md of canone,
+# «Distribución»).
+_RELEASE_VARIABLE = re.compile(r"RELEASE_([A-Z0-9_]+?)_(ANDROID|IOS|LINUX|MACOS|WINDOWS)")
+
+
+def published_pieces(variables: Mapping[str, str]) -> list[str]:
+    """Return each piece the repo publishes on some platform, sorted.
+
+    The piece is the one of its `User-Agent`:
+    `RELEASE_MOBILE_CUSTOMER_IOS` is `mobile-customer`, as `published`
+    writes it the other way.
+    """
+    pieces = {
+        match[1].lower().replace("_", "-")
+        for name, value in variables.items()
+        if value == "true" and (match := _RELEASE_VARIABLE.fullmatch(name))
+    }
+    return sorted(pieces)
+
+
+def min_versions(text: str) -> dict[str, str]:
+    """Return `MIN_CLIENT_VERSIONS`, `{pieza: versión}`; empty is none.
+
+    It stops if it is not a JSON object of texts: the server would not
+    start with it.
+    """
+    if not text.strip():
+        return {}
+    try:
+        value = json.loads(text)
+    except json.JSONDecodeError as exc:
+        raise TaskError(
+            QCoreApplication.translate("canone", "{0} no es JSON: {1}").format(
+                fields.label(MIN_VERSIONS), exc
+            )
+        ) from exc
+    if not isinstance(value, dict) or not all(
+        isinstance(k, str) and isinstance(v, str) for k, v in value.items()
+    ):
+        raise TaskError(
+            QCoreApplication.translate(
+                "canone", "{0} tiene que ser un objeto de textos, como {1}."
+            ).format(fields.label(MIN_VERSIONS), '{"mobile": "1.0.4"}')
+        )
+    return value
+
+
+def unpublished_minimums(
+    minimums: Mapping[str, str], pieces: Sequence[str], versions: Sequence[str]
+) -> list[str]:
+    """Return `pieza=versión` for each minimum that is no release.
+
+    transversal.md of canone, «Versión mínima de cliente»: the minimum
+    of a piece is the version of a published release, so the app it
+    leaves out always has one to update to. `versions` are those of the
+    signed releases, without the `v`. A key that is no piece the repo
+    publishes, like the `Dart` of an app from before its `User-Agent`,
+    is not compared: it leaves out no app that can update.
+    """
+    return [
+        f"{piece}={version}"
+        for piece, version in minimums.items()
+        if piece in pieces and version not in versions
+    ]
+
+
 # A public key as `ssh-keygen` writes it: type and base64. The base64 of
 # a key always starts with `AAAA`, the length of its type.
 _KEY = re.compile(r"(\S+) (AAAA[A-Za-z0-9+/]+=*)")
