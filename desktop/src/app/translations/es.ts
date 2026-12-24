@@ -963,171 +963,171 @@ y vuelve a consultar los catálogos de los parámetros</source>
 <context>
     <name>ParamsPanel</name>
     <message>
-        <location filename="../widgets/params_panel.py" line="597"/>
-        <location filename="../widgets/params_panel.py" line="630"/>
-        <location filename="../widgets/params_panel.py" line="1274"/>
-        <location filename="../widgets/params_panel.py" line="1951"/>
+        <location filename="../widgets/params_panel.py" line="587"/>
+        <location filename="../widgets/params_panel.py" line="620"/>
+        <location filename="../widgets/params_panel.py" line="1292"/>
+        <location filename="../widgets/params_panel.py" line="1969"/>
         <source>leyendo el catálogo…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="599"/>
+        <location filename="../widgets/params_panel.py" line="589"/>
         <source>no hay ninguna {0}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="622"/>
+        <location filename="../widgets/params_panel.py" line="612"/>
         <source>automático</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="632"/>
-        <location filename="../widgets/params_panel.py" line="678"/>
-        <location filename="../widgets/params_panel.py" line="1276"/>
-        <location filename="../widgets/params_panel.py" line="2040"/>
+        <location filename="../widgets/params_panel.py" line="622"/>
+        <location filename="../widgets/params_panel.py" line="677"/>
+        <location filename="../widgets/params_panel.py" line="1294"/>
+        <location filename="../widgets/params_panel.py" line="2058"/>
         <source>no hay ninguno {0}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="701"/>
+        <location filename="../widgets/params_panel.py" line="719"/>
         <source>Corriendo ahora</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="729"/>
+        <location filename="../widgets/params_panel.py" line="747"/>
         <source>Apagar</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="731"/>
+        <location filename="../widgets/params_panel.py" line="749"/>
         <source>Apagar {0}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="967"/>
+        <location filename="../widgets/params_panel.py" line="985"/>
         <source>Pasos</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="432"/>
+        <location filename="../widgets/params_panel.py" line="422"/>
         <source>Opciones</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="49"/>
+        <location filename="../widgets/params_panel.py" line="50"/>
         <source>Solo con «{0}».</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="982"/>
+        <location filename="../widgets/params_panel.py" line="1000"/>
         <source>Siempre corre.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="1043"/>
-        <location filename="../widgets/params_panel.py" line="2048"/>
+        <location filename="../widgets/params_panel.py" line="1061"/>
+        <location filename="../widgets/params_panel.py" line="2066"/>
         <source> o </source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="1046"/>
+        <location filename="../widgets/params_panel.py" line="1064"/>
         <source>Solo con {0}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="1137"/>
+        <location filename="../widgets/params_panel.py" line="1155"/>
         <source>Consultando la máquina…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="1257"/>
+        <location filename="../widgets/params_panel.py" line="1275"/>
         <source>Única opción disponible</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="1310"/>
+        <location filename="../widgets/params_panel.py" line="1328"/>
         <source>Al ejecutar</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="1316"/>
+        <location filename="../widgets/params_panel.py" line="1334"/>
         <source>Fijas</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="1320"/>
+        <location filename="../widgets/params_panel.py" line="1338"/>
         <source>Esta acción no usa nada deducido.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="1436"/>
+        <location filename="../widgets/params_panel.py" line="1454"/>
         <source>Limpiar</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="1440"/>
+        <location filename="../widgets/params_panel.py" line="1458"/>
         <source>Vaciar el log de esta pestaña y cerrar sus túneles SSH</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="1455"/>
+        <location filename="../widgets/params_panel.py" line="1473"/>
         <source>Actualizar</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="1456"/>
+        <location filename="../widgets/params_panel.py" line="1474"/>
         <source>Actualizar: volver a preguntar las listas de esta acción</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="1478"/>
+        <location filename="../widgets/params_panel.py" line="1496"/>
         <source>Simulacro</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="1482"/>
-        <location filename="../widgets/params_panel.py" line="2087"/>
+        <location filename="../widgets/params_panel.py" line="1500"/>
+        <location filename="../widgets/params_panel.py" line="2105"/>
         <source>Corre sin tocar nada: solo muestra qué haría</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="1489"/>
+        <location filename="../widgets/params_panel.py" line="1507"/>
         <source>Ejecutar</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="1976"/>
+        <location filename="../widgets/params_panel.py" line="1994"/>
         <source>en este repo</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="1984"/>
+        <location filename="../widgets/params_panel.py" line="2002"/>
         <source>no hay {0} {1}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="1993"/>
+        <location filename="../widgets/params_panel.py" line="2011"/>
         <source>escribe {0}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="2002"/>
+        <location filename="../widgets/params_panel.py" line="2020"/>
         <source>elige {0}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="2011"/>
-        <location filename="../widgets/params_panel.py" line="2045"/>
+        <location filename="../widgets/params_panel.py" line="2029"/>
+        <location filename="../widgets/params_panel.py" line="2063"/>
         <source>selecciona al menos un valor en {0}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="2018"/>
+        <location filename="../widgets/params_panel.py" line="2036"/>
         <source>selecciona al menos un paso</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="2023"/>
+        <location filename="../widgets/params_panel.py" line="2041"/>
         <source>faltan claves de configuración: {0}</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2621,49 +2621,49 @@ aparece aquí</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="588"/>
+        <location filename="../services/canone.py" line="590"/>
         <source>Falta la máquina de {0}: se elige en «Máquinas de runners».</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="702"/>
+        <location filename="../services/canone.py" line="695"/>
         <source>/proc/meminfo del VPS no trae MemTotal.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="760"/>
+        <location filename="../services/canone.py" line="753"/>
         <source>No hay {0}: el servidor no trae las tareas de canone.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="777"/>
+        <location filename="../services/canone.py" line="770"/>
         <source>{0} no declara el diccionario TASKS.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="808"/>
+        <location filename="../services/canone.py" line="801"/>
         <source>{0}: {1} está en TIMERS y en BROWSER_TIMERS.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="834"/>
-        <location filename="../services/canone.py" line="865"/>
+        <location filename="../services/canone.py" line="827"/>
+        <location filename="../services/canone.py" line="858"/>
         <source>{0}: cada tarea de {1} es un texto.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="871"/>
+        <location filename="../services/canone.py" line="864"/>
         <source>{0}: el calendario de {1} en {2} es un texto, como minutely.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="840"/>
-        <location filename="../services/canone.py" line="877"/>
+        <location filename="../services/canone.py" line="833"/>
+        <location filename="../services/canone.py" line="870"/>
         <source>{0}: {1} está en {2} y no en TASKS.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="717"/>
+        <location filename="../services/canone.py" line="710"/>
         <source>{0} tiene que ser un número, como 12.5: {1!r}.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2780,138 +2780,133 @@ aparece aquí</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="569"/>
+        <location filename="../services/canone.py" line="566"/>
+        <source>falta su variable, se crea al ejecutar</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/canone.py" line="571"/>
         <source>{0} vale {1}, que no es un runs-on de canone.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="577"/>
+        <location filename="../services/canone.py" line="579"/>
         <source>El repo es público: corre solo en GitHub, porque el pull request de cualquiera correría en la máquina.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="583"/>
+        <location filename="../services/canone.py" line="585"/>
         <source>canone no tiene runner propio de macOS.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="594"/>
+        <location filename="../services/canone.py" line="596"/>
         <source>La máquina de los runners de Windows no tiene las Build Tools con MSVC x64, que el instalador de Windows necesita.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="603"/>
-        <source>Falta 1 variable en GitHub: se crea al ejecutar.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../services/canone.py" line="607"/>
-        <source>Faltan {0} variables en GitHub: se crean al ejecutar.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../services/canone.py" line="723"/>
+        <location filename="../services/canone.py" line="716"/>
         <source>{0} va de 0 a 100: {1}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="846"/>
+        <location filename="../services/canone.py" line="839"/>
         <source>{0}: {1} está en WORKERS y en TIMERS o BROWSER_TIMERS.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="907"/>
+        <location filename="../services/canone.py" line="900"/>
         <source>{0} van los tres juntos o ninguno.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="986"/>
+        <location filename="../services/canone.py" line="979"/>
         <source>{0} sin {1} en Settings: --turn-ip necesita --turn. Bórrala de config.env.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="1002"/>
+        <location filename="../services/canone.py" line="995"/>
         <source>{0} sin {1} en Settings: --mail-domain necesita --mail. Bórrala de config.env.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="1024"/>
+        <location filename="../services/canone.py" line="1017"/>
         <source>No se sube {0!r}: es una de {1}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="1094"/>
+        <location filename="../services/canone.py" line="1087"/>
         <source>{0} no es JSON: {1}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="1102"/>
+        <location filename="../services/canone.py" line="1095"/>
         <source>{0} tiene que ser un objeto de textos, como {1}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="1153"/>
+        <location filename="../services/canone.py" line="1146"/>
         <source>No es una firma SSH.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="1162"/>
+        <location filename="../services/canone.py" line="1155"/>
         <source>ninguno</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="1164"/>
+        <location filename="../services/canone.py" line="1157"/>
         <source>último evento</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="1165"/>
+        <location filename="../services/canone.py" line="1158"/>
         <source>último crítico</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="1166"/>
+        <location filename="../services/canone.py" line="1159"/>
         <source>último respaldo</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="1167"/>
+        <location filename="../services/canone.py" line="1160"/>
         <source>disco libre</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="1167"/>
+        <location filename="../services/canone.py" line="1160"/>
         <source>{0:.1f} GB de {1:.1f} GB</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="1180"/>
+        <location filename="../services/canone.py" line="1173"/>
         <source>{0!r} no es un tag como v1.4.0.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="1201"/>
+        <location filename="../services/canone.py" line="1194"/>
         <source>DATABASE_URL no nombra su rol: hace falta para entrar como el dueño.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="1221"/>
-        <location filename="../services/canone.py" line="1309"/>
+        <location filename="../services/canone.py" line="1214"/>
+        <location filename="../services/canone.py" line="1302"/>
         <source>Faltan en config.env: {0}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="1284"/>
+        <location filename="../services/canone.py" line="1277"/>
         <source>No hay campos de Settings en {0}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="1292"/>
+        <location filename="../services/canone.py" line="1285"/>
         <source>Estas claves de config.env no son de Consola ni campos de Settings: {0}. Bórralas antes de cargar las credenciales.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="1316"/>
+        <location filename="../services/canone.py" line="1309"/>
         <source>{0} tiene un salto de linea: credentials.py lee una por linea.</source>
         <translation type="unfinished"></translation>
     </message>

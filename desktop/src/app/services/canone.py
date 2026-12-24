@@ -542,16 +542,16 @@ def job_marks(
     whose variable is no runs-on of canone cannot change at all.
 
     A missing variable is of the system of `systems` (`job_systems`),
-    unchecked, and the task creates it: the notice says how many. Not
-    one of the desktop matrix whose system the repo does not publish:
-    canone rejects it.
+    unchecked, and the task creates it: its warning says so. Not one
+    of the desktop matrix whose system the repo does not publish: canone
+    rejects it.
     `build_tools` is None when it is not known.
     """
     checked: set[str] = set()
     disabled: set[str] = set()
     reasons: dict[str, str] = {}
     labels: dict[str, str] = {}
-    missing = 0
+    warnings: dict[str, str] = {}
     for variable, jobs in found.items():
         value = values.get(variable)
         system = systems[variable] if value is None else runner_system(value)
@@ -563,7 +563,9 @@ def job_marks(
                     "canone", "El repo no publica este instalador: {0} no es true en GitHub."
                 ).format(variable.replace("RUNNER_", "RELEASE_", 1))
                 continue
-            missing += 1
+            warnings[variable] = QCoreApplication.translate(
+                "canone", "falta su variable, se crea al ejecutar"
+            )
         if not system:
             disabled.add(variable)
             reasons[variable] = QCoreApplication.translate(
@@ -598,16 +600,7 @@ def job_marks(
             )
         if variable in reasons and variable not in checked:
             disabled.add(variable)
-    notice = ""
-    if missing == 1:
-        notice = QCoreApplication.translate(
-            "canone", "Falta 1 variable en GitHub: se crea al ejecutar."
-        )
-    elif missing:
-        notice = QCoreApplication.translate(
-            "canone", "Faltan {0} variables en GitHub: se crean al ejecutar."
-        ).format(missing)
-    return Marks(frozenset(checked), frozenset(disabled), reasons, labels, notice)
+    return Marks(frozenset(checked), frozenset(disabled), reasons, labels, warnings)
 
 
 def published_job(variable: str, values: Mapping[str, str]) -> bool:

@@ -4,7 +4,8 @@ from pathlib import Path
 
 import pytest
 from PySide6.QtCore import QCoreApplication, QEvent, QSettings, Qt
-from PySide6.QtWidgets import QLabel, QLineEdit
+from PySide6.QtGui import QPalette
+from PySide6.QtWidgets import QCheckBox, QLabel, QLineEdit
 from pytestqt.qtbot import QtBot
 
 from app.services import catalog as catalog_module
@@ -23,6 +24,8 @@ from app.services.host import HOST
 from app.services.projects import Project
 from app.services.registry import Capability, Marks, registry
 from app.services.settings import names
+from app.theme import Colors
+from app.widgets.elided_label import ElidedLabel
 from app.widgets.env_panel import EnvPanel
 from app.widgets.machine_panel import MachinePanel
 from app.widgets.params_panel import ParamsPanel
@@ -739,25 +742,27 @@ def test_a_step_of_the_other_scope_goes_off(tmp_path: Path, qtbot: QtBot) -> Non
     params_store.flush()
 
 
-def test_a_notice_shows_once_above_the_boxes(tmp_path: Path, qtbot: QtBot) -> None:
-    """Both axes of «Jobs propios» bring it; without it, no gap."""
+def test_a_warning_goes_after_the_text_of_its_box(tmp_path: Path, qtbot: QtBot) -> None:
+    """In its own color; asked again without it, only the box stays."""
     panel = opened("runner_jobs", tmp_path, qtbot)
-    assert panel._notice.isHidden()
 
-    def answer(notice: str) -> None:
-        marks = Marks(notice=notice)
+    def answer(warnings: dict[str, str]) -> QCheckBox:
         panel._on_machine_ready(
             {
                 "ci": (["RUNNER_WEB"], {"RUNNER_WEB": "Web"}),
-                "release": (["RUNNER_MOBILE"], {"RUNNER_MOBILE": "Móvil"}),
                 ERRORS: {},
-                MARKS: {"ci": marks, "release": marks},
+                MARKS: {"ci": Marks(warnings=warnings)},
             }
         )
+        return panel._checks["ci"]["RUNNER_WEB"]
 
-    answer("Faltan 2")
-    assert not panel._notice.isHidden()
-    assert panel._notice.text() == "Faltan 2"
-    answer("")
-    assert panel._notice.isHidden()
+    check = answer({"RUNNER_WEB": "falta"})
+    (row,) = panel._warned_rows["ci"]
+    label = row.findChild(ElidedLabel)
+    assert label is not None
+    assert (check.text(), label.full, check.accessibleDescription()) == ("Web", "· falta", "falta")
+    assert label.palette().color(QPalette.ColorRole.WindowText) == Colors.WARNING
+    check = answer({})
+    assert not panel._warned_rows.get("ci")
+    assert check.accessibleDescription() == ""
     params_store.flush()

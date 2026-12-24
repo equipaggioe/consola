@@ -40,6 +40,7 @@ from app.services.projects import Project
 from app.services.registry import AxisDef, Capability, Step, registry
 from app.services.settings import Setting, names, relevant_keys_for, required_keys_for
 from app.theme import Colors, Fonts, Metrics, tint
+from app.widgets.elided_label import ElidedLabel
 from app.widgets.favorite_star import FavoriteStar
 from app.widgets.grow_field import GrowField
 
@@ -219,6 +220,8 @@ class ParamsPanel(QWidget):
         self._tips: dict[QCheckBox, str] = {}
         # axis -> its row in «Opciones», hidden while it has one value
         self._option_rows: dict[str, QWidget] = {}
+        # The rows of the boxes with a warning after their text.
+        self._warned_rows: dict[str, list[QWidget]] = {}
         # Each section of options with its axes: «Opciones», and
         # one per axis that is not a box.
         self._options_boxes: list[tuple[QWidget, list[str]]] = []
@@ -335,10 +338,6 @@ class ParamsPanel(QWidget):
                 elif isinstance(field := self._fields.get(axis.name), QLineEdit):
                     # A field whose default is asked: the repo's name.
                     field.setPlaceholderText(axis.values[0] if axis.values else "")
-            # The axes of one source say the same.
-            notices = [a.marks.notice for a in self.capability.axes if a.marks is not None]
-            self._notice.setText(next(filter(None, notices), ""))
-            self._notice.setVisible(bool(self._notice.text()))
             self._fill_live(resolved.get(LIVE, ([], {})), resolved[ERRORS].get(LIVE, ""))
             self._fill_preview(resolved.get(PREVIEW, ([], [])), resolved[ERRORS].get(PREVIEW, ""))
         finally:
@@ -385,15 +384,6 @@ class ParamsPanel(QWidget):
         # stops from.
         self._live_box = self._build_live()
         lay.addWidget(self._live_box)
-
-        # What the source of the boxes says of all of them, once: the
-        # variables «Jobs propios» will create.
-        self._notice = QLabel()
-        self._notice.setWordWrap(True)
-        self._notice.setFont(theme.font(Fonts.SIZE_SM))
-        theme.ink(self._notice, Colors.WARNING)
-        self._notice.hide()
-        lay.addWidget(self._notice)
 
         # A long list that follows an option goes under it, like a
         # written field: «Repositorio» and «Conversación» of «Recuperar
@@ -654,6 +644,9 @@ class ParamsPanel(QWidget):
         if note is not None:
             lay.removeWidget(note)
             note.deleteLater()
+        for row in self._warned_rows.pop(axis.name, []):
+            lay.removeWidget(row)
+            row.deleteLater()
         # What the source says is true now wins over both.
         kept: list[str] = [] if axis.remembered or axis.marks is not None else kept_before
         disabled = axis.marks.disabled if axis.marks is not None else frozenset()
@@ -673,7 +666,13 @@ class ParamsPanel(QWidget):
             check.stateChanged.connect(self._refresh_summary)
             check.stateChanged.connect(partial(self._sync_all, axis.name))
             self._checks[axis.name][value] = check
-            lay.addWidget(check)
+            warning = axis.marks.warnings.get(value, "") if axis.marks is not None else ""
+            if warning:
+                row = self._warned_row(check, warning)
+                self._warned_rows.setdefault(axis.name, []).append(row)
+                lay.addWidget(row)
+            else:
+                lay.addWidget(check)
         self._sync_all(axis.name)
         text = axis.query_error or QCoreApplication.translate(
             "ParamsPanel", "no hay ninguno {0}"
@@ -691,6 +690,25 @@ class ParamsPanel(QWidget):
             theme.ink(note, Colors.ON_SURFACE_VARIANT)
             self._empty_notes[axis.name] = note
             lay.addWidget(note)
+
+    def _warned_row(self, check: QCheckBox, warning: str) -> QWidget:
+        """Return a box with its warning at its right.
+
+        The warning shortens in a narrow column. Its color does not say
+        it alone: a screen reader reads it as the box's description.
+        """
+        row = QWidget()
+        lay = QHBoxLayout(row)
+        lay.setContentsMargins(0, 0, 0, 0)
+        lay.setSpacing(5)
+        label = ElidedLabel()
+        label.setFont(theme.font(Fonts.SIZE_SM))
+        theme.ink(label, Colors.WARNING)
+        label.set_full(f"· {warning}")
+        check.setAccessibleDescription(warning)
+        lay.addWidget(check)
+        lay.addWidget(label, 1)
+        return row
 
     def _build_live(self) -> QWidget:
         """Build the header with what is running now and its ✕."""
