@@ -917,17 +917,18 @@ DOCS: dict[str, CommandDoc] = {
     "view_logs": CommandDoc(
         steps=[
             QT_TRANSLATE_NOOP(
-                "command_docs", "Traduce el servicio elegido al nombre real de la unidad."
+                "command_docs", "Le pregunta al VPS qué servicios tiene, y comprueba sudo."
             ),
             QT_TRANSLATE_NOOP(
                 "command_docs",
-                "Arma el journalctl con la cantidad de líneas, -f si es en vivo, y los "
-                "filtros de fecha, prioridad y patrón que estén cargados.",
+                "Corre por SSH journalctl con el servicio y el período elegidos, con sudo -S y "
+                "la contraseña de la cuenta por stdin, y se queda con las 2000 líneas más "
+                "nuevas del nivel elegido.",
             ),
             QT_TRANSLATE_NOOP(
                 "command_docs",
-                "Lo corre por SSH con sudo -S, con la contraseña de la cuenta por stdin, "
-                "y vuelca la salida a medida que llega.",
+                "Las muestra en la sección Registro y, en vivo, las que llegan después. Cambiar "
+                "el servicio, el nivel o el período en su cabecera vuelve a consultar.",
             ),
         ],
     ),

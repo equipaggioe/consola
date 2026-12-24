@@ -1,10 +1,10 @@
 """What the layout of the window keeps between sessions.
 
 Which sections are open or folded, the width of the right column and
-how the console and the explorer share their height. Like the hidden
-sections (`services/section_visibility.py`), it is a preference of the
-app and not of the repo, in QSettings: every repo opens with the last
-layout chosen in any of them.
+how the console and the section below it share their height. Like the
+hidden sections (`services/section_visibility.py`), it is a preference
+of the app and not of the repo, in QSettings: every repo opens with the
+last layout chosen in any of them.
 
 Only what the user chose is saved: a section folded or opened by the
 app itself (Parámetros, which opens with each action) does not count.
@@ -18,7 +18,12 @@ from PySide6.QtCore import QSettings
 
 _EXPANDED_KEY = "ui/expanded_sections"
 _RIGHT_WIDTH_KEY = "ui/right_width"
-_CONSOLE_SHARE_KEY = "ui/console_share"
+# Beside the explorer and beside the journal, one each: the console
+# holds little next to a journal, which is what one reads.
+_CONSOLE_SHARE_KEYS = {
+    "explorador": "ui/console_share",
+    "registro": "ui/console_share_journal",
+}
 
 
 def _expanded() -> dict[str, bool]:
@@ -57,19 +62,18 @@ def set_right_width(width: int) -> None:
     QSettings().setValue(_RIGHT_WIDTH_KEY, width)
 
 
-def console_share() -> float | None:
-    """Return the console's part of the height beside the explorer.
+def console_share(beside: str) -> float | None:
+    """Return the console's part of the height beside a section.
 
-    None while the bar between them was never moved: they share in
-    equal parts.
+    None while the bar between them was never moved.
     """
     try:
-        share = float(str(QSettings().value(_CONSOLE_SHARE_KEY, "")))
+        share = float(str(QSettings().value(_CONSOLE_SHARE_KEYS[beside], "")))
     except ValueError:
         return None
     return share if 0 < share < 1 else None
 
 
-def set_console_share(share: float) -> None:
+def set_console_share(beside: str, share: float) -> None:
     """Save the part of the height the console takes."""
-    QSettings().setValue(_CONSOLE_SHARE_KEY, round(float(share), 4))
+    QSettings().setValue(_CONSOLE_SHARE_KEYS[beside], round(float(share), 4))

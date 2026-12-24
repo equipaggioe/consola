@@ -76,6 +76,8 @@ class TaskContext:
     progress_sink: ProgressSink | None = None
     note_sink: NoteSink | None = None
     serve_sink: ServeSink | None = None
+    # What the tab's second view shows (`attach`).
+    attach_sink: Callable[[object], None] | None = None
 
     _asked: dict[str, str] = field(default_factory=dict, repr=False)
     _cancel: threading.Event = field(default_factory=threading.Event, repr=False)
@@ -351,6 +353,15 @@ class TaskContext:
             session.forget(project, endpoint_key)
         self._published.clear()
 
+    def attach(self, source: object) -> None:
+        """Give the tab what its second view reads from.
+
+        It is for a view that talks to the task while it lives, as
+        «Registro» with its `JournalFeed`, and not to an address.
+        """
+        if self.attach_sink:
+            self.attach_sink(source)
+
     def publish(self, key: str, value: object) -> None:
         """Leave a value in the project's session while the task lives.
 
@@ -562,6 +573,7 @@ class TaskContext:
             progress_sink=self.progress_sink,
             note_sink=self.note_sink,
             serve_sink=self.serve_sink,
+            attach_sink=self.attach_sink,
             _asked=self._asked,
             _cancel=self._cancel,
             _served=self._served,

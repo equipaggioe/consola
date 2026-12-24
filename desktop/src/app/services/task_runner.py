@@ -40,6 +40,8 @@ class TaskRunner(QThread):
     # is still delivered, queued (ADR-0008).
     ask_requested = Signal(str, str, bool, str)
     serve_requested = Signal(str, str, bool, str)
+    # What the tab's second view reads from (`TaskContext.attach`).
+    attached = Signal(object)
     finished_ok = Signal(bool)
 
     def __init__(
@@ -126,6 +128,7 @@ class TaskRunner(QThread):
             serve_sink=lambda url, label, web, state: self.serve_requested.emit(
                 url, label, web, state
             ),
+            attach_sink=lambda source: self.attached.emit(source),
         )
         self._ctx = ctx
         try:

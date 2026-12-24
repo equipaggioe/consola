@@ -137,7 +137,7 @@ class ConsoleView(QTextEdit):
         filter changes.
         """
         level = level.lower()
-        entry = (self._stamp(), level, text)
+        entry = (self._stamp(QDateTime.currentDateTime()), level, text)
         self._entries.append(entry)
         if self._shows(level):
             self._write(*entry)
@@ -159,16 +159,7 @@ class ConsoleView(QTextEdit):
         return self._levels is None or level in self._levels
 
     def _write(self, now: str, level: str, text: str) -> None:
-        """Write one line at the end of the view."""
-        fmt = QTextCharFormat()
-        color_map = {
-            "info": self.pal.accent,
-            "ok": Colors.SUCCESS,
-            "warn": Colors.WARNING,
-            "error": Colors.ERROR,
-        }
-        level_color = color_map.get(level, Colors.ON_SURFACE_VARIANT)
-
+        """Write one line at the end of the view, and go to it."""
         cursor = self.textCursor()
         cursor.movePosition(cursor.MoveOperation.End)
         cursor.select(cursor.SelectionType.LineUnderCursor)
@@ -177,7 +168,21 @@ class ConsoleView(QTextEdit):
 
         cursor = self.textCursor()
         cursor.movePosition(cursor.MoveOperation.End)
+        self._insert(cursor, now, level, text)
         self.setTextCursor(cursor)
+
+        self.verticalScrollBar().setValue(self.verticalScrollBar().maximum())
+
+    def _insert(self, cursor: QTextCursor, now: str, level: str, text: str) -> None:
+        """Insert one line, with its colors and margins."""
+        fmt = QTextCharFormat()
+        color_map = {
+            "info": self.pal.accent,
+            "ok": Colors.SUCCESS,
+            "warn": Colors.WARNING,
+            "error": Colors.ERROR,
+        }
+        level_color = color_map.get(level, Colors.ON_SURFACE_VARIANT)
 
         # The date, then the level and the text; what wraps starts at
         # the left margin, which is as wide as the date: a negative
@@ -199,21 +204,17 @@ class ConsoleView(QTextEdit):
         cursor.insertText(_LINE_BREAK.sub("\u2028", text), fmt)
         # The next line, or the cursor, starts with no margin.
         cursor.insertBlock(QTextBlockFormat(), fmt)
-        self.setTextCursor(cursor)
 
-        self.verticalScrollBar().setValue(self.verticalScrollBar().maximum())
-
-    def _stamp(self) -> str:
-        """Return the date and time of now, in the widget's locale.
+    def _stamp(self, when: QDateTime) -> str:
+        """Return a date and its time, in the widget's locale.
 
         The time takes the long format without its time zone: a log
         needs the seconds, which the short format leaves out.
         """
         locale = self.locale()
-        now = QDateTime.currentDateTime()
         clock = _ZONE.sub("", locale.timeFormat(QLocale.FormatType.LongFormat))
-        day = locale.toString(now.date(), QLocale.FormatType.ShortFormat)
-        return f"{day} {locale.toString(now.time(), clock)}"
+        day = locale.toString(when.date(), QLocale.FormatType.ShortFormat)
+        return f"{day} {locale.toString(when.time(), clock)}"
 
     @Slot()
     def clear_console(self) -> None:

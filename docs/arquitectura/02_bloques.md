@@ -43,6 +43,7 @@ La dirección es estricta: la interfaz (`windows/`, `dialogs/`, `widgets/` y `mo
 | `toolchain.py` | Ubicar `flutter`, `flet`, `pnpm`, `pyinstaller` y el Python de un venv; las plataformas de build |
 | `ssh.py` | `Remote`, ejecución remota con o sin stdin, `scp`, túneles, llaves |
 | `vps.py` | Rutas del repo desplegado, los servicios systemd y su journal |
+| `journal.py` | El journal del VPS para la sección «Registro»: qué se consulta, el programa que lo lee allí y `JournalFeed`, el puente entre la tarea y la sección |
 | `database.py` | Resolver la base local o la remota por túnel, y el canal de superusuario |
 | `runner.py` | Corre el código del repo con el venv de aquí, contra la base local |
 | `memory.py` | Un tope de memoria como lo escribe el desarrollador (`4G`, `50%`), en bytes, y la RAM de este equipo |
@@ -96,7 +97,7 @@ Cada módulo de `dialogs/`, `widgets/` y `models/` declara una sola clase públi
 |---|---|---|
 | Ventana | `windows/main_window.py`, `widgets/title_bar.py`, `widgets/project_tab_bar.py`, `widgets/project_tab.py`, `widgets/repo_logo_view.py`, y `services/repo_logo.py` | Ventana sin marco, repos como pestañas de nivel 1, acento y logo por repo |
 | Catálogo a la vista | `widgets/action_menu_bar.py`, `widgets/action_search.py`, `widgets/action_row.py`, y `services/favorites.py` | El catálogo entero en una barra de menú y un buscador con ▶ |
-| Espacio de trabajo | `widgets/tab_panel.py`, `widgets/workspace_status_bar.py`, `widgets/tab_view.py`, `widgets/console_view.py`, `widgets/browser_view.py` | Pestañas de ejecución de un repo, su barra de estado, consola, segunda vista |
+| Espacio de trabajo | `widgets/tab_panel.py`, `widgets/workspace_status_bar.py`, `widgets/tab_view.py`, `widgets/console_view.py`, `widgets/journal_view.py`, `widgets/browser_view.py` | Pestañas de ejecución de un repo, su barra de estado, consola, segunda vista |
 | Panel derecho | `widgets/params_panel.py`, `widgets/env_panel.py`, `widgets/env_row.py`, `widgets/security_panel.py`, `widgets/machine_panel.py`, `widgets/command_info_panel.py`, `widgets/accordion_section.py` y `services/axes_loader.py` | Parámetros, configuración, seguros y ficha, en un acordeón; los ejes que preguntan sus valores se llenan en un hilo |
 | Ejecución | `dialogs/guard_dialog.py`, `dialogs/blocked_dialog.py`, `dialogs/reminder_dialog.py`, y `services/task_runner.py` | Corre la capacidad en un hilo y puentea sus canales; los dos avisos del seguro y su base |
 | Explorador | `widgets/db_explorer_view.py`, `models/tables_model.py`, `models/rows_model.py`, `models/structure_model.py`, y `services/db_worker.py` | Árbol, datos y estructura, sobre su propio hilo: un `QTreeView` y dos `QTableView` con sus modelos |

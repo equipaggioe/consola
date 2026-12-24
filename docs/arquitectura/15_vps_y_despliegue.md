@@ -250,4 +250,18 @@ Borrar no es una casilla de «Preparar»: un destructivo va en su propio botón,
 
 Las dos consultas van por SSH a `127.0.0.1:8000`, con `python3`, que `install.py` asegura (`vps.server_get`). El token va por stdin.
 
-`view_logs` arma un `journalctl` con filtros. Es capacidad hermana de `systemd_action` y no un valor suyo: los filtros no tienen sentido para start/stop. Hoy el panel no ofrece esos filtros ([30](30_riesgos_y_pendientes.md)).
+«Ver logs del servicio» (`view_logs`) muestra el journal en la sección «REGISTRO», debajo de la consola, que queda para los comandos y sus errores ([ADR-0138](../adr/0138-el-journal-va-en-su-propia-seccion-con-sus-filtros.md)). Es capacidad hermana de `systemd_action` y no un valor suyo: los filtros no tienen sentido para start/stop. Es una tarea viva, como el explorador: «Servicio» y «Seguir en vivo» de Parámetros dicen cómo empieza, y después manda la cabecera de la sección.
+
+| En la cabecera | Qué hace |
+|---|---|
+| Servicio | Los del VPS, más «Todos», la máquina entera, y PostgreSQL (`vps.journal_services`). Vuelve a consultar |
+| Nivel | Todo, avisos y errores, o errores. Vuelve a consultar |
+| Período | Última hora, hoy (el día de este equipo), 7 días o desde el arranque. Vuelve a consultar |
+| Filtrar texto | Filtra al instante lo que ya está, en el texto y en el nombre del servicio |
+| Pausar, Seguir | Corta la lectura y la retoma desde la última línea leída |
+
+La sección le pide a la tarea por `JournalFeed` (`services/journal.py`), que la tarea le entrega con `ctx.attach`, y la tarea contesta con señales. Lo que corre en el VPS es un programa de Python con `sudo` (`journal._READER`), que lee `journalctl -o json`:
+
+- **El nivel es el más alto entre la prioridad y lo que declara el texto.** systemd da prioridad `info` a todo lo que la app escribe en stderr, también a sus errores, así que `journalctl -p err` no los muestra. El texto declara el nivel en el log del servidor de la plantilla, en el JSON de Caddy, en PostgreSQL y en la primera línea de un traceback.
+- **Trae a lo sumo las 2000 líneas más nuevas** de la consulta. Si había más, la cabecera lo dice: «Últimas 2.000», o «2.000 de 11.082» con un nivel elegido, que obliga a leer el período entero. La sección guarda 5000.
+- **Termina cuando se cierra su entrada**, y corta a su `journalctl`: el `journalctl -f` de un servicio callado quedaría vivo en el VPS después de cerrar la conexión.

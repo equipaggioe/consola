@@ -70,6 +70,10 @@ _APP_UNITS = {
     "backup": "{app}-backup",
 }
 PACKAGE_SERVICES = ("caddy", "coturn")
+# What only the journal offers: every unit of the machine, and
+# PostgreSQL, whose cluster runs in an instance of `postgresql@`.
+EVERY_SERVICE = "all"
+DATABASE_SERVICE = "postgresql"
 # The receiver asks for the backup through `backup-request`, which
 # checks its tunnel first. Started from here, restic would retry for
 # hours without it (ADR-0073).
@@ -84,6 +88,8 @@ SERVICE_LABELS = {
     "backup": QT_TRANSLATE_NOOP("vps", "Respaldo"),
     "caddy": "Caddy",
     "coturn": "Coturn",
+    EVERY_SERVICE: QT_TRANSLATE_NOOP("vps", "Todos"),
+    DATABASE_SERVICE: "PostgreSQL",
 }
 # The axis value of a piece in Java is `java:<piece>`, and the piece is
 # named as canone's `scripts/java.py` asks.
@@ -249,29 +255,31 @@ ALL_ACTIONS = BUTTON_ACTIONS + MENU_ACTIONS
 def journal_command(
     service: str,
     *,
-    lines: int = 200,
-    follow: bool = False,
-    since: str = "",
-    priority: str = "",
-    grep: str = "",
+    lines: int,
+    priority: str,
 ) -> str:
-    """Return the `journalctl` command for Ver logs, without `sudo`.
+    """Return the `journalctl` of the last lines, without `sudo`.
 
-    It is a sibling of `systemctl`, not a value of it: filters make no
-    sense for start or stop, and `logs` stopped being a systemd action
-    (ADR-0023).
+    «Ver logs del servicio» reads with `services/journal.py`.
     """
-    parts = [f"journalctl -u {quote(service)}", f"-n {lines}"]
-    if follow:
-        parts.append("-f")
-    if since:
-        parts.append(f"--since {quote(since)}")
-    if priority:
-        parts.append(f"-p {quote(priority)}")
-    if grep:
-        parts.append(f"--grep {quote(grep)}")
-    parts.append("--no-pager")
-    return " ".join(parts)
+    return f"journalctl -u {quote(service)} -n {lines} -p {quote(priority)} --no-pager"
+
+
+def journal_services(installed: Iterable[str]) -> list[str]:
+    """Return what the journal offers, given the units installed.
+
+    `install.py` always installs PostgreSQL.
+    """
+    return [EVERY_SERVICE, *installed, DATABASE_SERVICE]
+
+
+def journal_args(app: str, service: str) -> list[str]:
+    """Return the arguments that choose a service in `journalctl`."""
+    if service == EVERY_SERVICE:
+        return []
+    if service == DATABASE_SERVICE:
+        return ["-u", "postgresql@*"]
+    return ["-u", resolve_service(app, service)]
 
 
 # --- the VPS's postgres ---

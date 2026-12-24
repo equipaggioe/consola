@@ -124,6 +124,7 @@ Archivo INI: `%APPDATA%\Equipaggio\Consola.ini` en Windows y `~/.config/Equipagg
 | `projects/active` | Ruta normalizada (`project_store.identity`) del repo seleccionado, o vacío si era la pestaña de la marca |
 | `favorites/ids` | Ids de las acciones favoritas |
 | `favorites/only` | «Solo favoritos», del menú Ver |
+| `ui/console_share`, `ui/console_share_journal` | Parte del alto que toma la consola, de 0 a 1, junto al explorador y junto al registro |
 | `ui/hidden_sections` | Secciones ocultas de la columna derecha. Sin nada guardado, «Configuración del equipo» |
 | `params/machine/<capability_id>` | Parámetros de las acciones `scope='machine'` |
 | `params/tabs` | JSON con las pestañas abiertas de la marca, como `@tabs` de `params.json` |

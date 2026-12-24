@@ -13,6 +13,7 @@ from PySide6.QtCore import QCoreApplication
 from app.services import canone, vps
 from app.services.context import TaskContext
 from app.services.errors import TaskError
+from app.services.journal import JournalFeed, Query
 from app.services.registry import registry
 from app.services.tasks.vps_setup import access
 
@@ -48,27 +49,23 @@ def systemd_action(
     )
 
 
-def view_logs(
-    ctx: TaskContext,
-    lines: int = 200,
-    follow: bool = True,
-    since: str = "",
-    priority: str = "",
-    grep: str = "",
-    service: str = vps.MAIN_SERVICE,
-) -> int:
-    """Follow the service's journal with the requested filters.
+def view_logs(ctx: TaskContext, service: str = vps.MAIN_SERVICE, follow: bool = True) -> None:
+    """Read the journal for the section «Registro» until it is stopped.
 
-    It is a sibling capability of `systemd_action`, not a value of it:
-    filters make no sense for start or stop (ADR-0023). The `service`
-    axis is the same: when coturn, Caddy or a piece in Java do not
-    start, their journal is what has to be read.
+    A live task, like the explorer's: `service` and `follow` are how it
+    starts, and from then on the section asks (`JournalFeed`). It is a
+    sibling capability of `systemd_action`, not a value of it: filters
+    make no sense for start or stop (ADR-0023).
     """
-    unit = vps.resolve_service(canone.origin(ctx.root)[1], service)
-    command = vps.journal_command(
-        unit, lines=lines, follow=follow, since=since, priority=priority, grep=grep
-    )
-    return access(ctx).run(ctx, command, check=False)
+    entry = access(ctx)
+    app = canone.origin(ctx.root)[1]
+    # With its input closed, `sudo` says that the password is wrong; the
+    # reader keeps it open, and `sudo` would wait for another one.
+    entry.capture("true")
+    services = vps.journal_services(vps.installed_services(entry.remote, app))
+    feed = JournalFeed(Query(service), services, follow=follow)
+    ctx.attach(feed)
+    feed.run(ctx, entry, app)
 
 
 def bind_all() -> None:

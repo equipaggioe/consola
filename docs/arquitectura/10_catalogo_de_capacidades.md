@@ -25,7 +25,7 @@ Hoy están vinculadas todas. `dev_env` no se vincula: declara `stub=False` a man
 | `hidden` | Existe como paso o como acción de la interfaz, no como botón |
 | `requires_repo` | Sin esa característica del repo, el botón no existe |
 | `opens_repo` | Lo que entrega es una carpeta de repo: la ventana la abre como pestaña ([ADR-0035](../adr/0035-clonar-abre-el-repo.md)) |
-| `view` | Segunda vista de la pestaña: `web` (navegador) o `db` (explorador) |
+| `view` | Segunda vista de la pestaña: `web` (navegador), `db` (explorador) o `journal` (registro del VPS) |
 | `fanout` | Nombre del eje `many` que se reparte en pestañas en vez de recorrerse en bucle |
 | `concurrent` | Compuesta cuyos pasos se lanzan en paralelo, uno por pestaña |
 | `live_state` | Inventario que el panel muestra como cabecera de estado, con su ✕ por fila |

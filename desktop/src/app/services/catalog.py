@@ -124,14 +124,14 @@ def _box(
 # of canone's units exist (`VPS_SERVICES`). Always offering them all
 # offered restarting a coturn that is not installed, finding out only on
 # pressing.
-def _service_axis() -> AxisDef:
+def _service_axis(source: str) -> AxisDef:
     return AxisDef(
         "service",
         [],
         "scope",
         label=QT_TRANSLATE_NOOP("catalog", "Servicio"),
         default=vps.MAIN_SERVICE,
-        source=VPS_SERVICES,
+        source=source,
     )
 
 
@@ -247,6 +247,8 @@ ANDROID_AVDS = "android_avds"  # AVDs already created
 ANDROID_RUNNING = "android_running"  # emulators alive right now
 EMULATOR_LOGS = "emulator_logs"  # the emulators' logs, the latest first
 VPS_SERVICES = "vps_services"  # systemd services existing on the VPS
+# those, all together and PostgreSQL: what has a journal to read
+VPS_JOURNALS = "vps_journals"
 BACKUP_FILES = "backup_files"  # backups of this repo already saved
 RELEASES = "releases"  # the repo's signed releases on GitHub
 # the pieces the repo publishes, by its RELEASE_* variables on GitHub
@@ -407,6 +409,10 @@ def queried_values(
     """
     if source == VPS_SERVICES:
         return _vps_services(config, root)
+    if source == VPS_JOURNALS:
+        installed, _ = _vps_services(config, root)
+        values = vps.journal_services(installed) if installed else []
+        return values, vps.service_labels(values)
     if source == BACKUP_FILES:
         return _backup_files(config, root)
     if source == RELEASES:
@@ -2315,7 +2321,7 @@ def load_catalog() -> None:
                 "Manda una acción de systemd al servicio elegido del VPS.",
             ),
             axes=[
-                _service_axis(),
+                _service_axis(VPS_SERVICES),
                 AxisDef(
                     "action",
                     [
@@ -2349,10 +2355,12 @@ def load_catalog() -> None:
             icon="📋",
             description=QT_TRANSLATE_NOOP(
                 "catalog",
-                "Muestra el journal del servicio elegido, de una vez o siguiéndolo en vivo.",
+                "Muestra el journal del servicio elegido, o de todos, en la sección Registro, "
+                "con sus filtros.",
             ),
+            view="journal",
             axes=[
-                _service_axis(),
+                _service_axis(VPS_JOURNALS),
                 _box(
                     "follow",
                     QT_TRANSLATE_NOOP("catalog", "Seguir en vivo"),

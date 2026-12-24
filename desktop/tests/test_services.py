@@ -39,7 +39,7 @@ def test_no_value_is_the_server() -> None:
 def test_each_value_has_its_label() -> None:
     """Each value has its label."""
     values = [*vps._APP_UNITS, *vps.PACKAGE_SERVICES]
-    assert set(values) == set(vps.SERVICE_LABELS)
+    assert set(vps.journal_services(values)) == set(vps.SERVICE_LABELS)
 
 
 def test_unknown_service_on_the_axis() -> None:
@@ -119,7 +119,8 @@ def test_systemctl_without_sudo() -> None:
     """`vps_setup.Access` adds the `sudo` that asks for the password."""
     assert vps.systemctl_command("restart", "banditore") == "systemctl restart banditore"
     assert vps.systemctl_command("daemon-reload", "banditore") == "systemctl daemon-reload"
-    assert vps.journal_command("banditore", lines=5).startswith("journalctl -u banditore -n 5")
+    command = vps.journal_command("banditore", lines=5, priority="err")
+    assert command == "journalctl -u banditore -n 5 -p err --no-pager"
 
 
 def test_unknown_action() -> None:

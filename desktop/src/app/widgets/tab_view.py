@@ -7,7 +7,8 @@ came up (ADR-0008).
 The same box serves «Explorar base» (ADR-0015): a tree and a grid,
 sharing the parameters panel and the tab's footer. The explorer goes in
 a second section below the console, and both fold like the right
-column's (`widgets/accordion_section.py`).
+column's (`widgets/accordion_section.py`). «Ver logs del servicio» puts
+the journal there (ADR-0138).
 """
 
 from __future__ import annotations
@@ -32,6 +33,7 @@ from app import theme
 from app.services import db_explorer, layout_store, section_visibility, session
 from app.services.announce import announce
 from app.services.envfile import Config
+from app.services.journal import JournalFeed
 from app.services.language import QT_TRANSLATE_NOOP
 from app.services.palettes import NEUTRAL, Palette
 from app.services.projects import Project
@@ -41,6 +43,7 @@ from app.widgets.accordion_section import AccordionSection
 from app.widgets.browser_view import BrowserView, open_external
 from app.widgets.console_view import ConsoleView
 from app.widgets.elided_label import ElidedLabel
+from app.widgets.journal_view import JournalView
 from app.widgets.led_indicator import LedIndicator
 from app.widgets.splitter import Splitter
 
@@ -51,7 +54,11 @@ CONSOLA = QT_TRANSLATE_NOOP("tab_view", "Consola")
 VIEW_NAMES = {
     "web": QT_TRANSLATE_NOOP("tab_view", "Navegador"),
     "db": QT_TRANSLATE_NOOP("tab_view", "Explorador"),
+    "journal": QT_TRANSLATE_NOOP("tab_view", "Registro"),
 }
+# The console's part of the height beside the journal, until its bar
+# moves: only the commands and their errors go there.
+_CONSOLE_BESIDE_JOURNAL = 0.25
 
 if TYPE_CHECKING:
     from app.widgets.db_explorer_view import DbExplorerView
@@ -119,6 +126,10 @@ class TabView(QWidget):
         # «Explorar base»: the explorer's section, below the console,
         # while the connection lives.
         self.explorer_section: AccordionSection | None = None
+        # «Ver logs del servicio»: the journal's section, below the
+        # console, from its first run on.
+        self.journal: JournalView | None = None
+        self.journal_section: AccordionSection | None = None
         self.console.logged.connect(self._on_logged)
         self.console.emptied.connect(self._on_emptied)
 
@@ -250,6 +261,8 @@ class TabView(QWidget):
         every: list[tuple[str, AccordionSection, bool]] = [("consola", self.console_section, True)]
         if self.explorer_section is not None:
             every.append(("explorador", self.explorer_section, True))
+        if self.journal_section is not None:
+            every.append(("registro", self.journal_section, True))
         return every
 
     def _show_sections_menu(self, global_pos: QPoint) -> None:
@@ -259,7 +272,9 @@ class TabView(QWidget):
         hidden = section_visibility.hidden_sections()
         ids = ["consola"]
         if self.capability.has_db_view:
-            ids.insert(1, "explorador")
+            ids.append("explorador")
+        if self.capability.has_journal_view:
+            ids.append("registro")
         for sid in ids:
             item = menu.addAction(section_visibility.title(sid))
             item.setCheckable(True)
@@ -299,9 +314,12 @@ class TabView(QWidget):
         self._root.setStretch(0, 1 if anyone else 0)
         self._root.setStretch(1, 0 if anyone else 1)
         # Relative weights: the splitter spreads its height by them.
-        # With the console and the explorer open, the share the user
-        # left with the bar, if there is one.
-        share = layout_store.console_share() if self._both_open() else None
+        # With the console and the section below it open, the share the
+        # user left with the bar, if there is one.
+        below = self._open_below()
+        share = layout_store.console_share(below) if below else None
+        if share is None and below == "registro":
+            share = _CONSOLE_BESIDE_JOURNAL
         sizes = []
         for i in range(self._split.count()):
             widget = self._split.widget(i)
@@ -322,20 +340,26 @@ class TabView(QWidget):
         """Keep whether the user left the console open or folded."""
         layout_store.set_expanded("consola", value)
 
-    def _both_open(self) -> bool:
-        """Return whether the console and the explorer show open."""
-        sections = (self.console_section, self.explorer_section)
-        return all(s is not None and not s.isHidden() and s.is_expanded() for s in sections)
+    def _open_below(self) -> str:
+        """Return the id of the section open below the open console.
+
+        Empty if either is folded or hidden. A tab has the explorer or
+        the journal, never both.
+        """
+        shown = [sid for sid, s, _ in self._sections() if not s.isHidden() and s.is_expanded()]
+        return shown[1] if len(shown) == 2 else ""
 
     @Slot()
     def _save_share(self) -> None:
         """Keep the share of the height the bar gave the console."""
-        if not self._both_open() or self.explorer_section is None:
+        below = self._open_below()
+        section = self.explorer_section or self.journal_section
+        if not below or section is None:
             return
         console = self.console_section.height()
-        total = console + self.explorer_section.height()
+        total = console + section.height()
         if total > 0:
-            layout_store.set_console_share(console / total)
+            layout_store.set_console_share(below, console / total)
 
     @Slot(str, str)
     def _on_logged(self, _text: str, level: str) -> None:
@@ -412,6 +436,8 @@ class TabView(QWidget):
         self.console.append_log(f"─── {self.capability.name} ───", "info")
         if self.capability.description:
             self.console.append_log(self.capability.description, "info")
+        if self.journal is not None:
+            self.journal.clear_console()
         self.cleared.emit()
 
     def _chip(self, text: str, tip: str, slot: Callable[[], None]) -> QPushButton:
@@ -435,12 +461,16 @@ class TabView(QWidget):
             self._browser.set_palette(pal)
         if self._explorer is not None:
             self._explorer.set_palette(pal)
+        if self.journal is not None:
+            self.journal.set_palette(pal)
 
     def _restyle(self) -> None:
         theme.CONSOLE.on(self.pal).dress(self.stack)
         self.console_section.set_palette(self.pal)
         if self.explorer_section is not None:
             self.explorer_section.set_palette(self.pal)
+        if self.journal_section is not None:
+            self.journal_section.set_palette(self.pal)
         theme.HINT.on(self.pal).dress(self.state_label)
         for chip in self._chips:
             theme.CHIP.on(self.pal).dress(chip, fill=False)
@@ -603,6 +633,36 @@ class TabView(QWidget):
         self.explorer_section.deleteLater()
         self.explorer_section = None
         self._explorer = None
+        self.fit_sections()
+
+    # --- journal ---
+    @Slot(object)
+    def show_journal(self, feed: JournalFeed) -> None:
+        """Open the journal's section on the feed of `view_logs`.
+
+        The section stays when the task ends, with what it read: another
+        run fills it again.
+        """
+        if self.journal is None or self.journal_section is None:
+            self.journal = JournalView(self)
+            self.journal.set_palette(self.pal)
+            section = AccordionSection(
+                QCoreApplication.translate("tab_view", VIEW_NAMES["journal"]), self.journal
+            )
+            section.set_palette(self.pal)
+            self.journal.said.connect(section.set_summary)
+            section.header.summary.setMinimumWidth(1)
+            lay = section.header.layout()
+            assert isinstance(lay, QHBoxLayout)
+            lay.insertSpacing(2, 8)
+            for offset, field in enumerate(self.journal.queries):
+                lay.insertWidget(3 + offset, field)
+            for field in (self.journal.needle, self.journal.follow_btn):
+                lay.addWidget(field)
+            self.journal_section = section
+            self._add_section(section, 1)
+        self.journal.read_from(feed)
+        self.journal_section.set_expanded(True, announce=False)
         self.fit_sections()
 
     def on_shown(self) -> None:

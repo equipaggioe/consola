@@ -1880,6 +1880,7 @@ class TabPanel(ReorderableBar):
         view = self._views.get(tab)
         if view is not None:
             runner.serve_requested.connect(view.set_endpoint)
+            runner.attached.connect(view.show_journal)
 
         # The log book does not exist yet (`services/store.py`,
         # docs/arquitectura/30_riesgos_y_pendientes.md): until it does,

@@ -507,7 +507,8 @@ class Capability:
     # browser pointed at the endpoint the task publishes with
     # `ctx.serve()`. A launcher's log is the by-product; it delivers a
     # URL (ADR-0008). 'db' = database explorer on the connection
-    # `explore_db` publishes (ADR-0015).
+    # `explore_db` publishes (ADR-0015). 'journal' = the journal of the
+    # VPS, from the feed `view_logs` attaches (ADR-0138).
     view: str = ""
     # only kind='live': name of the `select='many'` axis whose values do
     # NOT run in a loop but in one tab each. Checking panel + backoffice
@@ -590,6 +591,11 @@ class Capability:
     def has_db_view(self) -> bool:
         """Return whether it has the explorer view."""
         return self.view == "db"
+
+    @property
+    def has_journal_view(self) -> bool:
+        """Return whether it has the journal's section."""
+        return self.view == "journal"
 
     @property
     def is_composite(self) -> bool:

@@ -34,6 +34,7 @@ SECTIONS = {
 CONSOLE_SECTIONS = {
     "consola": QT_TRANSLATE_NOOP("section_visibility", "Consola"),
     "explorador": QT_TRANSLATE_NOOP("section_visibility", "Explorador"),
+    "registro": QT_TRANSLATE_NOOP("section_visibility", "Registro"),
 }
 
 
