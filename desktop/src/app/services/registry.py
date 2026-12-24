@@ -43,13 +43,15 @@ class Marks:
     GitHub says, and not what was checked last time. A box in
     `disabled` cannot change; `reasons` says why a box cannot change or
     cannot be checked, in its tooltip. `labels` add to those of the
-    values what only the source knows, like the job's system.
+    values what only the source knows, like the job's system. `notice`
+    is what holds for all of them, said once above the parameters.
     """
 
     checked: frozenset[str] = frozenset()
     disabled: frozenset[str] = frozenset()
     reasons: dict[str, str] = field(default_factory=dict)
     labels: dict[str, str] = field(default_factory=dict)
+    notice: str = ""
 
 
 @dataclass

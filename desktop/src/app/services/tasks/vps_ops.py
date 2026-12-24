@@ -8,9 +8,9 @@ from __future__ import annotations
 
 import json
 
-from PySide6.QtCore import QCoreApplication
+from PySide6.QtCore import QCoreApplication, QLocale
 
-from app.services import canone, ssh, vps
+from app.services import canone, journal, ssh, vps
 from app.services.context import TaskContext
 from app.services.errors import TaskError
 from app.services.registry import registry
@@ -26,6 +26,8 @@ def _remote(ctx: TaskContext) -> ssh.Remote:
 # What a healthy server answers (fastapi.md of canone, «Salud»).
 HEALTHY = "204"
 HEALTH_TOKEN = "HEALTH_TOKEN"
+# How many of the last errors «Health check» shows.
+ERRORS = 10
 
 
 def health_check(ctx: TaskContext) -> dict[str, str]:
@@ -37,12 +39,13 @@ def health_check(ctx: TaskContext) -> dict[str, str]:
     to know why.
     """
     entry = access(ctx)
-    service = vps.resolve_service(canone.origin(ctx.root)[1])
+    app = canone.origin(ctx.root)[1]
+    service = vps.resolve_service(app)
     summary = vps.health(entry.remote, service)
     for key, value in summary.items():
         label = QCoreApplication.translate("vps", key)
         ctx.info(f"{label}: {value or QCoreApplication.translate('vps_ops', '(sin datos)')}")
-    entry.run(ctx, vps.journal_command(service, lines=10, priority="err"))
+    _show_errors(ctx, journal.last_errors(ctx, entry, app, limit=ERRORS))
     if summary["api"] != HEALTHY:
         raise TaskError(
             QCoreApplication.translate("vps_ops", "GET /api/health respondió {0}, no {1}.").format(
@@ -50,6 +53,25 @@ def health_check(ctx: TaskContext) -> dict[str, str]:
             )
         )
     return summary
+
+
+def _show_errors(ctx: TaskContext, errors: list[journal.Line]) -> None:
+    """Show each error with its own date, or say that there are none."""
+    if not errors:
+        ctx.ok(
+            QCoreApplication.translate(
+                "vps_ops", "Sin errores del servidor en los últimos 7 días."
+            )
+        )
+        return
+    ctx.info(
+        QCoreApplication.translate(
+            "vps_ops", "Últimos errores del servidor, de los últimos 7 días:"
+        )
+    )
+    for line in errors:
+        when = QLocale().toString(line.when, QLocale.FormatType.ShortFormat)
+        ctx.error(f"{when}  {line.text}")
 
 
 def view_events(ctx: TaskContext) -> dict[str, str]:

@@ -12,13 +12,14 @@ systemd sets to info for all it writes to stderr (ADR-0138).
 
 from __future__ import annotations
 
+import base64
 import json
 import queue
 import subprocess
 import threading
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
-from typing import Protocol
+from typing import Any, Protocol
 
 from PySide6.QtCore import QCoreApplication, QDateTime, QObject, QTime, Signal
 
@@ -46,7 +47,7 @@ PERIODS = {
 _STEPS = {"all": 0, "warn": 1, "error": 2}
 _NAMES = ("info", "warn", "error")
 
-# Read the journal as root on the VPS: `<limit> <step> <follow>` and the
+# Read the journal as root on the VPS: `<limit> <step> <mode>` and the
 # arguments of `journalctl` that go before and after the first line.
 # It prints one JSON per line, `[cursor, microseconds, unit, step,
 # text]`, and `[cursor, count]` once what was there is read. With no
@@ -58,10 +59,11 @@ _NAMES = ("info", "warn", "error")
 # the log of the app (`OneLineFormatter` of canone's template), the JSON
 # of Caddy, PostgreSQL, which sends an ERROR to syslog as a warning, and
 # a traceback. It ends when its input closes: without it, a
-# `journalctl -f` of a quiet service would outlive the connection.
+# `journalctl -f` of a quiet service would outlive the connection. Not
+# with `once`, whose input is closed from the start.
 _READER = r"""
 import collections, json, os, re, subprocess, sys, threading
-limit, least, follow = int(sys.argv[1]), int(sys.argv[2]), sys.argv[3] == "1"
+limit, least, follow = int(sys.argv[1]), int(sys.argv[2]), sys.argv[3] == "follow"
 split = sys.argv.index("--", 4)
 which, since = sys.argv[4:split], sys.argv[split + 1:]
 error = re.compile("(?:CRITICAL|ERROR|FATAL|Traceback)\\b"
@@ -76,7 +78,8 @@ def watch():
     if child:
         child.kill()
     os._exit(0)
-threading.Thread(target=watch, daemon=True).start()
+if sys.argv[3] != "once":
+    threading.Thread(target=watch, daemon=True).start()
 def read(args):
     global child
     child = subprocess.Popen(base + which + args, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE)
@@ -153,6 +156,10 @@ class Entry(Protocol):
         """Return its input: the password of `sudo` first."""
         ...
 
+    def capture(self, command: str) -> str:
+        """Return what a short query prints, run as root."""
+        ...
+
 
 def since_args(period: str, now: QDateTime) -> list[str]:
     """Return the arguments of `journalctl` of a period.
@@ -170,17 +177,42 @@ def since_args(period: str, now: QDateTime) -> list[str]:
     return ["--since", f"@{start.toSecsSinceEpoch()}"]
 
 
-def reader_command(query: Query, app: str, *, follow: bool, cursor: str, now: QDateTime) -> str:
+def reader_command(
+    query: Query, app: str, *, mode: str, now: QDateTime, cursor: str = "", limit: int = LIMIT
+) -> str:
     """Return the command that reads the query, without `sudo`.
 
+    The mode is `follow`; `read`, which ends with what there is, or
+    `once`, the same for a short query, whose input is already closed.
     With a cursor, only what comes after it.
+
+    The reader goes in base64: `ssh` of Windows halves the backslashes
+    of a command, and its expressions would match nothing.
     """
     since = ["--after-cursor", cursor] if cursor else since_args(query.period, now)
     args = [
-        *(str(LIMIT), str(_STEPS[query.level]), "1" if follow else "0"),
+        *(str(limit), str(_STEPS[query.level]), mode),
         *(*vps.journal_args(app, query.service), "--", *since),
     ]
-    return f"python3 -c {quote(_READER)} " + " ".join(quote(arg) for arg in args)
+    coded = base64.b64encode(_READER.encode()).decode()
+    program = quote(f"import base64; exec(base64.b64decode('{coded}'))")
+    return f"python3 -c {program} " + " ".join(quote(arg) for arg in args)
+
+
+def _line(values: Sequence[Any], ctx: TaskContext) -> Line:
+    """Return a line `_READER` printed, with its secrets masked."""
+    _, micros, service, step, text = values
+    when = QDateTime.fromMSecsSinceEpoch(micros // 1000)
+    return Line(when, service, _NAMES[step], ctx.mask(text))
+
+
+def last_errors(ctx: TaskContext, entry: Entry, app: str, *, limit: int) -> list[Line]:
+    """Return the last errors of the server in 7 days, oldest first."""
+    query = Query(vps.MAIN_SERVICE, "error", "week")
+    now = QDateTime.currentDateTime()
+    output = entry.capture(reader_command(query, app, mode="once", now=now, limit=limit))
+    # The last line says how many there were.
+    return [_line(json.loads(raw), ctx) for raw in output.splitlines()[:-1]]
 
 
 class JournalFeed(QObject):
@@ -249,7 +281,8 @@ class JournalFeed(QObject):
         shown += ["--after-cursor", "…"] if cursor else since_args(query.period, now)
         level = QCoreApplication.translate("journal", LEVELS[query.level])
         ctx.log(f"{process.format_argv([*shown, *(['-f'] if follow else [])])}  ({level})", "cmd")
-        command = reader_command(query, app, follow=follow, cursor=cursor, now=now)
+        mode = "follow" if follow else "read"
+        command = reader_command(query, app, mode=mode, now=now, cursor=cursor)
         self.started.emit(not cursor)
         self.following.emit(follow)
         proc = process.spawn(entry.remote.argv(entry.command(command), stdin=True), stdin=True)
@@ -329,9 +362,7 @@ class JournalFeed(QObject):
             if len(values) == 2:
                 count = values[1]
                 continue
-            _, micros, service, step, text = values
-            when = QDateTime.fromMSecsSinceEpoch(micros // 1000)
-            found.append(Line(when, service, _NAMES[step], ctx.mask(text)))
+            found.append(_line(values, ctx))
         if found:
             self.received.emit(found)
         if count is not None:

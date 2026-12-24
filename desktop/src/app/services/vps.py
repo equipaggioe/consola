@@ -252,19 +252,6 @@ MENU_ACTIONS = ("enable", "disable", "reload", "is-active", "is-enabled", "daemo
 ALL_ACTIONS = BUTTON_ACTIONS + MENU_ACTIONS
 
 
-def journal_command(
-    service: str,
-    *,
-    lines: int,
-    priority: str,
-) -> str:
-    """Return the `journalctl` of the last lines, without `sudo`.
-
-    «Ver logs del servicio» reads with `services/journal.py`.
-    """
-    return f"journalctl -u {quote(service)} -n {lines} -p {quote(priority)} --no-pager"
-
-
 def journal_services(installed: Iterable[str]) -> list[str]:
     """Return what the journal offers, given the units installed.
 

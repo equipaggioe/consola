@@ -17,10 +17,11 @@ from app.services import (
     sysinfo,
     toolchain,
 )
+from app.services.axes_loader import ERRORS, MARKS
 from app.services.catalog import load_catalog
 from app.services.host import HOST
 from app.services.projects import Project
-from app.services.registry import Capability, registry
+from app.services.registry import Capability, Marks, registry
 from app.services.settings import names
 from app.widgets.env_panel import EnvPanel
 from app.widgets.machine_panel import MachinePanel
@@ -735,4 +736,28 @@ def test_a_step_of_the_other_scope_goes_off(tmp_path: Path, qtbot: QtBot) -> Non
     assert empty.isChecked()
     assert not drop.isEnabled()
     assert "drop" in panel.state()["steps"]
+    params_store.flush()
+
+
+def test_a_notice_shows_once_above_the_boxes(tmp_path: Path, qtbot: QtBot) -> None:
+    """Both axes of «Jobs propios» bring it; without it, no gap."""
+    panel = opened("runner_jobs", tmp_path, qtbot)
+    assert panel._notice.isHidden()
+
+    def answer(notice: str) -> None:
+        marks = Marks(notice=notice)
+        panel._on_machine_ready(
+            {
+                "ci": (["RUNNER_WEB"], {"RUNNER_WEB": "Web"}),
+                "release": (["RUNNER_MOBILE"], {"RUNNER_MOBILE": "Móvil"}),
+                ERRORS: {},
+                MARKS: {"ci": marks, "release": marks},
+            }
+        )
+
+    answer("Faltan 2")
+    assert not panel._notice.isHidden()
+    assert panel._notice.text() == "Faltan 2"
+    answer("")
+    assert panel._notice.isHidden()
     params_store.flush()

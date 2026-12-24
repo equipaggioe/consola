@@ -720,7 +720,9 @@ DOCS: dict[str, CommandDoc] = {
                 "Corre uptime -p, uptime para la carga, df -h de la raíz y free -h.",
             ),
             QT_TRANSLATE_NOOP(
-                "command_docs", "Corre journalctl -u SERVICIO -p err -n 10 con sudo -S."
+                "command_docs",
+                "Lee con journalctl y sudo -S los 10 últimos errores del servidor en 7 días, por "
+                "su prioridad o por lo que dice su texto.",
             ),
             QT_TRANSLATE_NOOP("command_docs", "Vuelca cada dato en la consola con su nombre."),
         ],

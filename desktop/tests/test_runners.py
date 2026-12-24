@@ -188,7 +188,7 @@ def test_a_box_is_checked_on_a_runner_of_its_own_and_disabled_with_why() -> None
 
 
 def test_a_job_with_no_variable_can_be_checked(tmp_path: Path) -> None:
-    """Its box says the task creates it; an unpublished one, why not."""
+    """One notice for all; an unpublished one says why not."""
     root = _repo(tmp_path)
     found, systems = canone.runner_variables(root), canone.job_systems(root)
     values = {"RELEASE_DESKTOP_LINUX": "true"}
@@ -198,7 +198,18 @@ def test_a_job_with_no_variable_can_be_checked(tmp_path: Path) -> None:
     assert marks.checked == frozenset()
     assert marks.disabled == {"RUNNER_DESKTOP_WINDOWS", "RUNNER_DESKTOP_MACOS"}
     assert "RELEASE_DESKTOP_WINDOWS" in marks.reasons["RUNNER_DESKTOP_WINDOWS"]
-    assert "se crea al ejecutar" in marks.labels["RUNNER_CANONE"]
+    assert marks.labels["RUNNER_CANONE"] == "Comprobación de canone · Linux"
+    assert marks.notice == "Faltan 3 variables en GitHub: se crean al ejecutar."
+    one = {**values, **ON_GITHUB}
+    marks = canone.job_marks(
+        found, one, systems, private=True, machines=LINUX_ONLY, build_tools=None
+    )
+    assert marks.notice == "Falta 1 variable en GitHub: se crea al ejecutar."
+    every = {**one, "RUNNER_DESKTOP_LINUX": '"ubuntu-latest"'}
+    marks = canone.job_marks(
+        found, every, systems, private=True, machines=LINUX_ONLY, build_tools=None
+    )
+    assert marks.notice == ""
 
 
 def test_a_job_that_builds_for_ios_needs_macos(tmp_path: Path) -> None:

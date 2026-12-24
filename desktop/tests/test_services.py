@@ -119,8 +119,6 @@ def test_systemctl_without_sudo() -> None:
     """`vps_setup.Access` adds the `sudo` that asks for the password."""
     assert vps.systemctl_command("restart", "banditore") == "systemctl restart banditore"
     assert vps.systemctl_command("daemon-reload", "banditore") == "systemctl daemon-reload"
-    command = vps.journal_command("banditore", lines=5, priority="err")
-    assert command == "journalctl -u banditore -n 5 -p err --no-pager"
 
 
 def test_unknown_action() -> None:

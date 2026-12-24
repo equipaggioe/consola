@@ -12,7 +12,7 @@ from PySide6.QtCore import QDate, QDateTime, QSettings, QTime
 from PySide6.QtWidgets import QApplication
 from pytestqt.qtbot import QtBot
 
-from app.services import journal, vps
+from app.services import journal, process, vps
 from app.services.context import TaskContext
 from app.services.errors import Cancelled, TaskError
 from app.services.journal import JournalFeed, Line, Query
@@ -36,15 +36,19 @@ subprocess.Popen = fake
 """
 
 
-def _read(entries: list[dict[str, object]], limit: int, step: int) -> list[list[object]]:
-    """Return what `_READER` prints of these entries."""
+def _fake(entries: list[dict[str, object]]) -> str:
+    """Return the reader, over a `journalctl` with these entries."""
     lines = "\n".join(
         json.dumps({"__CURSOR": f"c{i}", "__REALTIME_TIMESTAMP": "1000000", **entry})
         for i, entry in enumerate(entries)
     )
-    code = f"ENTRIES = {lines!r}\n{FAKE}\n{journal._READER}"
+    return f"ENTRIES = {lines!r}\n{FAKE}\n{journal._READER}"
+
+
+def _read(entries: list[dict[str, object]], limit: int, step: int) -> list[list[object]]:
+    """Return what `_READER` prints of these entries."""
     proc = subprocess.Popen(
-        [sys.executable, "-c", code, str(limit), str(step), "0", "--"],
+        [sys.executable, "-c", _fake(entries), str(limit), str(step), "read", "--"],
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         text=True,
@@ -101,15 +105,21 @@ def test_each_query_is_its_journalctl() -> None:
     """«Todos» chooses no unit; a cursor replaces the period."""
 
     def command(query: Query, cursor: str = "") -> str:
-        text = journal.reader_command(query, "vettore", follow=True, cursor=cursor, now=NOW)
+        text = journal.reader_command(query, "vettore", mode="follow", now=NOW, cursor=cursor)
         return text[text.rindex("2000 ") :]
 
     midnight = QDateTime(NOW.date(), QTime(0, 0)).toSecsSinceEpoch()
-    assert command(Query(vps.EVERY_SERVICE)) == f"2000 0 1 -- --since @{midnight}"
-    assert command(Query("server", "error", "boot")) == "2000 2 1 -u vettore -- -b"
+    assert command(Query(vps.EVERY_SERVICE)) == f"2000 0 follow -- --since @{midnight}"
+    assert command(Query("server", "error", "boot")) == "2000 2 follow -u vettore -- -b"
     assert command(Query("postgresql", "warn"), "s=1;i=2") == (
-        "2000 1 1 -u 'postgresql@*' -- --after-cursor 's=1;i=2'"
+        "2000 1 follow -u 'postgresql@*' -- --after-cursor 's=1;i=2'"
     )
+
+
+def test_nothing_of_the_command_needs_a_backslash() -> None:
+    """`ssh` of Windows halves them, and no error would be found."""
+    command = journal.reader_command(Query("postgresql"), "vettore", mode="follow", now=NOW)
+    assert "\\" not in command
 
 
 # --- the feed ---
@@ -137,6 +147,9 @@ class _Entry:
 
     def stdin(self, text: str = "") -> str | None:
         return f"clave\n{text}"
+
+    def capture(self, command: str) -> str:
+        return process.capture(self.remote.argv(self.command(command)), stdin_text=self.stdin())
 
 
 def _script(*lines: Sequence[object], then: str = "") -> str:
@@ -197,7 +210,7 @@ def test_another_query_cuts_the_one_that_follows(qtbot: QtBot) -> None:
     run.stop()
     assert run.starts == [True, True]
     assert not run.entry.commands[1].endswith("--after-cursor c1")
-    assert " 2000 2 1 -u vettore " in run.entry.commands[1]
+    assert " 2000 2 follow -u vettore " in run.entry.commands[1]
     assert isinstance(run.error, Cancelled)
 
 
@@ -240,6 +253,22 @@ def test_a_reader_that_fails_ends_the_task(qtbot: QtBot) -> None:
     assert isinstance(run.error, TaskError)
     assert "Connection reset" in run.log
     assert run.lines == []
+
+
+def test_the_last_errors_include_those_the_app_writes() -> None:
+    """Its input is closed, and the reader still reads all."""
+    entries: list[dict[str, object]] = [
+        {"MESSAGE": "INFO app - bien", "PRIORITY": "6"},
+        {"MESSAGE": "ERROR app - mal", "PRIORITY": "6"},
+        {"MESSAGE": "Failed with result", "PRIORITY": "3"},
+    ]
+    argv = ["reader", "10", "2", "once", "--"]
+    script = f"import sys\nsys.argv = {argv!r}\n{_fake(entries)}"
+    entry = _Entry(_Remote(iter([script])))
+    ctx = TaskContext("health_check")
+    errors = journal.last_errors(ctx, entry, "vettore", limit=10)  # pyrefly: ignore[bad-argument-type]
+    assert [line.text for line in errors] == ["ERROR app - mal", "Failed with result"]
+    assert " 10 2 once -u vettore -- --since @" in entry.commands[0]
 
 
 # --- the section ---
