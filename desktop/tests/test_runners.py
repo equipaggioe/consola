@@ -162,25 +162,68 @@ VALUES = {
     "RUNNER_DESKTOP_WINDOWS": '"windows-latest"',
     "RUNNER_DESKTOP_MACOS": '"macos-latest"',
 }
+SYSTEMS = {
+    "RUNNER_CANONE": "linux",
+    "RUNNER_ANDROID": "linux",
+    "RUNNER_DESKTOP_WINDOWS": "windows",
+    "RUNNER_DESKTOP_MACOS": "macos",
+    "RUNNER_IOS": "macos",
+}
 LINUX = [_runner("offline", "self-hosted", "Linux", "X64")]
+ON_GITHUB = {"RUNNER_CANONE": '"ubuntu-latest"', "RUNNER_ANDROID": '"ubuntu-latest"'}
 LINUX_ONLY = {"linux": True, "windows": False}
 BOTH = {"linux": True, "windows": True}
 
 
 def test_a_box_is_checked_on_a_runner_of_its_own_and_disabled_with_why() -> None:
-    """Without a runner of its system, on macOS or with no variable."""
-    marks = canone.job_marks(FOUND, VALUES, private=True, machines=LINUX_ONLY, build_tools=None)
+    """Without a runner of its system, or on macOS."""
+    marks = canone.job_marks(
+        FOUND, VALUES, SYSTEMS, private=True, machines=LINUX_ONLY, build_tools=None
+    )
     assert marks.checked == {"RUNNER_ANDROID"}
     assert marks.disabled == {"RUNNER_DESKTOP_WINDOWS", "RUNNER_DESKTOP_MACOS", "RUNNER_IOS"}
     assert "Windows" in marks.reasons["RUNNER_DESKTOP_WINDOWS"]
     assert "macOS" in marks.reasons["RUNNER_DESKTOP_MACOS"]
-    assert "RUNNER_IOS" in marks.reasons["RUNNER_IOS"]
+    assert "macOS" in marks.reasons["RUNNER_IOS"]
+
+
+def test_a_job_with_no_variable_can_be_checked(tmp_path: Path) -> None:
+    """Its box says the task creates it; an unpublished one, why not."""
+    root = _repo(tmp_path)
+    found, systems = canone.runner_variables(root), canone.job_systems(root)
+    values = {"RELEASE_DESKTOP_LINUX": "true"}
+    marks = canone.job_marks(
+        found, values, systems, private=True, machines=LINUX_ONLY, build_tools=None
+    )
+    assert marks.checked == frozenset()
+    assert marks.disabled == {"RUNNER_DESKTOP_WINDOWS", "RUNNER_DESKTOP_MACOS"}
+    assert "RELEASE_DESKTOP_WINDOWS" in marks.reasons["RUNNER_DESKTOP_WINDOWS"]
+    assert "se crea al ejecutar" in marks.labels["RUNNER_CANONE"]
+
+
+def test_a_job_that_builds_for_ios_needs_macos(tmp_path: Path) -> None:
+    """The rest of the jobs with no variable are of Linux."""
+    workflows = tmp_path / ".github" / "workflows"
+    workflows.mkdir(parents=True)
+    (workflows / "ci.yml").write_text(
+        "jobs:\n"
+        "  ios:\n"
+        "    runs-on: ${{ fromJSON(vars.RUNNER_IOS) }}\n"
+        "    steps:\n"
+        "      - run: flutter build ios --no-codesign\n"
+        "  web:\n"
+        "    runs-on: ${{ fromJSON(vars.RUNNER_WEB) }}\n",
+        encoding="utf-8",
+    )
+    assert canone.job_systems(tmp_path) == {"RUNNER_IOS": "macos", "RUNNER_WEB": "linux"}
 
 
 def test_a_job_of_a_system_with_no_machine_is_unchecked_and_disabled() -> None:
     """Even asking for its runner: it runs on GitHub, or will."""
     values = {**VALUES, "RUNNER_DESKTOP_WINDOWS": '["self-hosted", "windows"]'}
-    marks = canone.job_marks(FOUND, values, private=True, machines=LINUX_ONLY, build_tools=None)
+    marks = canone.job_marks(
+        FOUND, values, SYSTEMS, private=True, machines=LINUX_ONLY, build_tools=None
+    )
     assert "RUNNER_DESKTOP_WINDOWS" not in marks.checked
     assert "RUNNER_DESKTOP_WINDOWS" in marks.disabled
     assert "Windows" in marks.reasons["RUNNER_DESKTOP_WINDOWS"]
@@ -188,8 +231,12 @@ def test_a_job_of_a_system_with_no_machine_is_unchecked_and_disabled() -> None:
 
 def test_the_windows_installers_need_the_build_tools() -> None:
     """Only them: the other Windows jobs do not build the .exe."""
-    without = canone.job_marks(FOUND, VALUES, private=True, machines=BOTH, build_tools=False)
-    unknown = canone.job_marks(FOUND, VALUES, private=True, machines=BOTH, build_tools=None)
+    without = canone.job_marks(
+        FOUND, VALUES, SYSTEMS, private=True, machines=BOTH, build_tools=False
+    )
+    unknown = canone.job_marks(
+        FOUND, VALUES, SYSTEMS, private=True, machines=BOTH, build_tools=None
+    )
     assert "Build Tools" in without.reasons["RUNNER_DESKTOP_WINDOWS"]
     assert "RUNNER_DESKTOP_WINDOWS" in without.disabled
     assert "RUNNER_DESKTOP_WINDOWS" not in unknown.disabled
@@ -197,7 +244,9 @@ def test_the_windows_installers_need_the_build_tools() -> None:
 
 def test_a_public_repo_only_lets_a_job_back_to_github() -> None:
     """In it, anyone's pull request would run on the machine."""
-    marks = canone.job_marks(FOUND, VALUES, private=False, machines=LINUX_ONLY, build_tools=None)
+    marks = canone.job_marks(
+        FOUND, VALUES, SYSTEMS, private=False, machines=LINUX_ONLY, build_tools=None
+    )
     assert set(marks.reasons) == set(FOUND)
     assert marks.disabled == set(FOUND) - {"RUNNER_ANDROID"}
 
@@ -269,11 +318,39 @@ def test_checked_goes_to_its_runner_unchecked_to_github_and_disabled_stays(
     assert any(m.startswith("Instaladores de escritorio · macOS: GitHub") for m in messages)
 
 
+def test_a_missing_variable_is_created_where_its_box_says(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Checked, on its runner; not, on GitHub; unpublished, nowhere."""
+    messages: list[str] = []
+    github = _GitHub({"RELEASE_DESKTOP_LINUX": "true"})
+    ctx = _context(_repo(tmp_path), messages, github, monkeypatch)
+    _follows(monkeypatch)
+    runners.runner_jobs(ctx, ["RUNNER_ANDROID"], ["RUNNER_DESKTOP_WINDOWS"])
+    assert github.set == [
+        _set("RUNNER_CANONE", '"ubuntu-latest"'),
+        _set("RUNNER_ANDROID", '["self-hosted", "linux"]'),
+        _set("RUNNER_DESKTOP_LINUX", '"ubuntu-latest"'),
+    ]
+    assert "Comprobación de canone · Linux: GitHub" in messages
+
+
+def test_a_missing_variable_with_no_machine_is_created_on_github(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Checked by hand, the job has no runner to go to."""
+    github = _GitHub({"RUNNER_CANONE": '"ubuntu-latest"'})
+    ctx = _context(_repo(tmp_path), [], github, monkeypatch)
+    _machines(monkeypatch)
+    runners.runner_jobs(ctx, ["RUNNER_ANDROID"])
+    assert github.set == [_set("RUNNER_ANDROID", '"ubuntu-latest"')]
+
+
 def test_a_job_does_not_go_to_a_system_with_no_machine(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Checked again by hand, the task leaves it on GitHub."""
-    values = {"RUNNER_DESKTOP_WINDOWS": '"windows-latest"'}
+    values = {**ON_GITHUB, "RUNNER_DESKTOP_WINDOWS": '"windows-latest"'}
     github = _GitHub(values)
     ctx = _context(_repo(tmp_path), [], github, monkeypatch)
     _machines(monkeypatch)
@@ -323,7 +400,7 @@ def test_the_runner_of_a_system_follows_its_jobs(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A job that asks registers it; with none left, it is removed."""
-    values = {"RUNNER_CANONE": '"ubuntu-latest"', "RUNNER_DESKTOP_WINDOWS": '"windows-latest"'}
+    values = {**ON_GITHUB, "RUNNER_DESKTOP_WINDOWS": '"windows-latest"'}
     github = _GitHub(values)
     ctx = _context(_repo(tmp_path), [], github, monkeypatch)
     _machines(monkeypatch, linux="ssh", windows="windows")
@@ -337,7 +414,7 @@ def test_a_public_repo_only_gives_its_runner_up(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Its checked job stays, but no job of it can keep the runner."""
-    values = {"RUNNER_ANDROID": '["self-hosted", "linux"]'}
+    values = {**ON_GITHUB, "RUNNER_ANDROID": '["self-hosted", "linux"]'}
     github = _GitHub(values, private=False)
     ctx = _context(_repo(tmp_path), [], github, monkeypatch)
     done = _follows(monkeypatch)

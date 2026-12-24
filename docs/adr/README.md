@@ -144,3 +144,4 @@ La serie se escribió de una vez, al reconstruir la documentación desde el cód
 | [0134](0134-lo-de-github-se-pregunta-cada-10-s-con-la-ventana-activa-sin-gastar-cuota.md) | Lo de GitHub se pregunta cada 10 s con la ventana activa, sin gastar cuota |
 | [0135](0135-la-memoria-de-wsl-se-fija-en-maquinas-de-runners.md) | La memoria de WSL se fija en «Máquinas de runners» |
 | [0136](0136-la-version-minima-se-elige-entre-los-releases-publicados.md) | La versión mínima se elige entre los releases publicados |
+| [0137](0137-jobs-propios-crea-la-variable-que-falta.md) | «Jobs propios» crea la variable que falta |

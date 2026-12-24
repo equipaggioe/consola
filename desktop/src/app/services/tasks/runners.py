@@ -1192,11 +1192,13 @@ def _windows_build_tools(config: Config) -> bool | None:
 class JobState:
     """What GitHub says of the open repo's jobs and runners.
 
-    `values` are all its GitHub variables; `registered`, its runners.
+    `values` are all its GitHub variables; `systems`, the system each
+    job needs; `registered`, its runners.
     """
 
     repo: str
     found: dict[str, list[str]]
+    systems: dict[str, str]
     values: dict[str, str]
     marks: Marks
     registered: list[dict[str, Any]]
@@ -1230,14 +1232,16 @@ def job_state(capture: Callable[..., str], root: Path, config: Config) -> JobSta
         system: own_runners.machine(system) != own_runners.NONE
         for system in own_runners.SYSTEM_MACHINES
     }
+    systems = canone.job_systems(root)
     marks = canone.job_marks(
         found,
         values,
+        systems,
         private=private.strip() == "true",
         machines=machines,
         build_tools=_windows_build_tools(config) if "RUNNER_DESKTOP_WINDOWS" in found else None,
     )
-    return JobState(repo, found, values, marks, registered, private.strip() == "true")
+    return JobState(repo, found, systems, values, marks, registered, private.strip() == "true")
 
 
 def runner_jobs(
@@ -1249,8 +1253,8 @@ def runner_jobs(
     machine and the runner of its own. A job of a system with no machine
     passes to GitHub, if it still asked for its runner, and waits for
     one (`own_runners.wish`). Another job that cannot move
-    (`canone.job_marks`) is left as it is. Then the repo's runners
-    follow its jobs (`_follow`).
+    (`canone.job_marks`) is left as it is. A variable GitHub lacks is
+    created. Then the repo's runners follow its jobs (`_follow`).
     """
     state = job_state(ctx.capture, ctx.root, ctx.config)
     found, values, marks = state.found, state.values, state.marks
@@ -1275,6 +1279,13 @@ def runner_jobs(
             ctx.run([*_gh(), "variable", "set", variable, "--repo", state.repo, "--body", github])
             values[variable] = github
     for variable in found:
+        if variable in values or not canone.published_job(variable, values):
+            continue
+        own = variable in chosen and variable not in marks.reasons
+        wanted = canone.RUNNERS[state.systems[variable]][1 if own else 0]
+        ctx.run([*_gh(), "variable", "set", variable, "--repo", state.repo, "--body", wanted])
+        values[variable] = wanted
+    for variable in found:
         # A job that cannot go to its runner stays where it is if
         # checked (`canone.job_marks`): only GitHub is always open.
         if variable in marks.disabled or (variable in chosen and variable in marks.reasons):
@@ -1293,7 +1304,9 @@ def runner_jobs(
             else QCoreApplication.translate("runners", "GitHub")
         )
         reason = marks.reasons.get(variable, "")
-        ctx.info(f"{marks.labels[variable]}: {where}" + (f"  ({reason})" if reason else ""))
+        system = canone.runner_system(value) if value else state.systems[variable]
+        label = canone.job_label(variable, found[variable], system)
+        ctx.info(f"{label}: {where}" + (f"  ({reason})" if reason else ""))
     for variable in sorted(set(values) - set(found)):
         if variable.startswith("RUNNER_"):
             ctx.warn(

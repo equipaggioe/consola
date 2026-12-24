@@ -325,6 +325,8 @@ _RUNS_ON = re.compile(r"^    runs-on:\s*(.+?)\s*$")
 _NAME = re.compile(r"^    name:\s*(.+?)\s*$")
 _FROM_VARIABLE = re.compile(r"^\$\{\{ fromJSON\(vars\.(RUNNER_\w+)\) \}\}$")
 MATRIX = "${{ matrix.os }}"
+# What only macOS builds, as `verificar.py` of canone finds it.
+_MACOS = re.compile(r"flutter build (?:ios|ipa)|flet build (?:ipa|macos)")
 SYSTEMS = ("LINUX", "WINDOWS", "MACOS")
 # The values canone accepts, as GitHub stores them: a machine of
 # GitHub, or a runner of its own.
@@ -381,7 +383,8 @@ def _workflow_jobs(root: Path) -> list[tuple[str, dict[str, str]]]:
     """Return each job of ci.yml and release.yml with its workflow.
 
     A job is its `key`, its `runs_on` and its `name`, if it has one with
-    no expression, in any order.
+    no expression, in any order, and its `system` if only macOS builds
+    it.
     """
     found: list[tuple[str, dict[str, str]]] = []
     for workflow in (CI, RELEASE):
@@ -396,6 +399,8 @@ def _workflow_jobs(root: Path) -> list[tuple[str, dict[str, str]]]:
                 jobs[-1]["runs_on"] = runs_on[1]
             elif jobs and (title := _NAME.match(line)) and "${{" not in title[1]:
                 jobs[-1]["name"] = title[1].strip("'\"")
+            elif jobs and _MACOS.search(line):
+                jobs[-1]["system"] = "macos"
         found += [(workflow.name, job) for job in jobs]
     return found
 
@@ -419,6 +424,26 @@ def runner_variables(root: Path) -> dict[str, list[str]]:
         elif variable := _FROM_VARIABLE.match(runs_on):
             name = job.get("name", job["key"])
             found.setdefault(variable[1], []).append(f"{name} ({workflow})")
+    return found
+
+
+def job_systems(root: Path) -> dict[str, str]:
+    """Return the system each RUNNER_ variable of the workflows needs.
+
+    It is that of a variable GitHub does not have yet: one that exists
+    says its own (`runner_system`). The desktop matrix names it, a job
+    that builds for iOS or macOS needs macOS, and the rest is Linux, as
+    in the workflows of canone.
+    """
+    found: dict[str, str] = {}
+    for _, job in _workflow_jobs(root):
+        runs_on = job.get("runs_on", "")
+        if runs_on == MATRIX:
+            found |= {f"RUNNER_DESKTOP_{system}": system.lower() for system in SYSTEMS}
+        elif variable := _FROM_VARIABLE.match(runs_on):
+            system = job.get("system", "linux")
+            if system == "macos" or variable[1] not in found:
+                found[variable[1]] = system
     return found
 
 
@@ -498,6 +523,7 @@ def own_systems(registered: Sequence[Mapping[str, Any]]) -> set[str]:
 def job_marks(
     found: Mapping[str, Sequence[str]],
     values: Mapping[str, str],
+    systems: Mapping[str, str],
     *,
     private: bool,
     machines: Mapping[str, bool],
@@ -513,8 +539,12 @@ def job_marks(
     disabled if on GitHub, and only unchecks if not, since GitHub is
     always a way back. With no machine it is disabled and unchecked:
     the job runs on GitHub, or passes to it on running the task. A job
-    whose variable is missing or is no runs-on of canone cannot change
-    at all. `build_tools` is None when it is not known.
+    whose variable is no runs-on of canone cannot change at all.
+
+    A missing variable is of the system of `systems` (`job_systems`),
+    unchecked, and the task creates it. Not one of the desktop matrix
+    whose system the repo does not publish: canone rejects it.
+    `build_tools` is None when it is not known.
     """
     checked: set[str] = set()
     disabled: set[str] = set()
@@ -522,21 +552,26 @@ def job_marks(
     labels: dict[str, str] = {}
     for variable, jobs in found.items():
         value = values.get(variable)
-        system = runner_system(value) if value else ""
+        system = systems[variable] if value is None else runner_system(value)
         labels[variable] = job_label(variable, jobs, system)
         if value is None:
-            disabled.add(variable)
-            reasons[variable] = QCoreApplication.translate(
-                "canone", "Falta la variable {0} en GitHub."
-            ).format(variable)
-            continue
+            if not published_job(variable, values):
+                disabled.add(variable)
+                reasons[variable] = QCoreApplication.translate(
+                    "canone", "El repo no publica este instalador: {0} no es true en GitHub."
+                ).format(variable.replace("RUNNER_", "RELEASE_", 1))
+                continue
+            missing = QCoreApplication.translate(
+                "canone", "falta su variable, se crea al ejecutar"
+            )
+            labels[variable] += f" · {missing}"
         if not system:
             disabled.add(variable)
             reasons[variable] = QCoreApplication.translate(
                 "canone", "{0} vale {1}, que no es un runs-on de canone."
             ).format(variable, value)
             continue
-        if runner_labels(value):
+        if value is not None and runner_labels(value):
             checked.add(variable)
         system_name = QCoreApplication.translate("canone", SYSTEM_NAMES[system])
         if not private:
@@ -565,6 +600,16 @@ def job_marks(
         if variable in reasons and variable not in checked:
             disabled.add(variable)
     return Marks(frozenset(checked), frozenset(disabled), reasons, labels)
+
+
+def published_job(variable: str, values: Mapping[str, str]) -> bool:
+    """Return whether canone wants the RUNNER_ variable to exist.
+
+    One of the desktop matrix, only if the repo publishes that system.
+    """
+    if not variable.startswith("RUNNER_DESKTOP_"):
+        return True
+    return values.get(variable.replace("RUNNER_", "RELEASE_", 1)) == "true"
 
 
 def waiting(values: Mapping[str, str], runners: Sequence[Mapping[str, Any]]) -> list[str]:

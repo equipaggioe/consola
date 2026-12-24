@@ -1934,7 +1934,8 @@ DOCS: dict[str, CommandDoc] = {
             QT_TRANSLATE_NOOP(
                 "command_docs",
                 "Pone cada variable con gh variable set: el runner propio si el job está "
-                "marcado, GitHub si no. Deja como está un job que no se puede mover.",
+                "marcado, GitHub si no. Crea la que falta, y deja como está un job que no se "
+                "puede mover.",
             ),
             QT_TRANSLATE_NOOP(
                 "command_docs",
