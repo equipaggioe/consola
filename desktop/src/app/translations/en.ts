@@ -2897,6 +2897,11 @@ shows here</translation>
         <translation>DATABASE_URL does not name its role: it is needed to log in as the owner.</translation>
     </message>
     <message>
+        <location filename="../services/canone.py" line="711"/>
+        <source>{0} de {1} no es un número entero.</source>
+        <translation>{0} in {1} is not a whole number.</translation>
+    </message>
+    <message>
         <location filename="../services/canone.py" line="1214"/>
         <location filename="../services/canone.py" line="1302"/>
         <source>Faltan en config.env: {0}.</source>

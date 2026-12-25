@@ -2890,6 +2890,11 @@ aparece aquí</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <location filename="../services/canone.py" line="711"/>
+        <source>{0} de {1} no es un número entero.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <location filename="../services/canone.py" line="1214"/>
         <location filename="../services/canone.py" line="1302"/>
         <source>Faltan en config.env: {0}.</source>

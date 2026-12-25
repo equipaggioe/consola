@@ -48,6 +48,9 @@ TASKS = Path("src") / "app" / "tasks.py"
 RELEASE = Path(".github") / "workflows" / "release.yml"
 # The browser features the app uses, one per line (ADR-0136 of canone).
 PERMISSIONS = Path("permissions")
+# The constant of the server's config.py with the megabytes of its
+# largest upload (despliegue.md of canone, «Caddy»).
+UPLOAD = "UPLOAD_MB"
 _DESKTOP = re.compile(r"^\s+archivo: desktop-(linux|windows|macos)\.", re.M)
 # Each app of mobile/ that the release brings as its universal APK
 # (despliegue.md of canone, «Versiones»).
@@ -684,6 +687,35 @@ def permissions(root: Path) -> list[str]:
     return path.read_text(encoding="utf-8").splitlines()
 
 
+def upload(server: Path) -> int | None:
+    """Return `UPLOAD_MB` of the server's `config.py`, for `--upload`.
+
+    The megabytes of its largest upload (ADR-0331 of canone). Without
+    the constant, Caddy keeps canone's limit.
+    """
+    path = server / fields.CONFIG
+    if not path.is_file():
+        return None
+    for node in ast.parse(path.read_text(encoding="utf-8"), filename=str(path)).body:
+        if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name):
+            name = node.targets[0].id
+        elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
+            name = node.target.id
+        else:
+            continue
+        if name != UPLOAD:
+            continue
+        value = node.value.value if isinstance(node.value, ast.Constant) else None
+        if type(value) is not int:
+            raise TaskError(
+                QCoreApplication.translate("canone", "{0} de {1} no es un número entero.").format(
+                    UPLOAD, path
+                )
+            )
+        return value
+    return None
+
+
 def valkey_memory(meminfo: str, percent: str) -> str:
     """Return that percent of `MemTotal`, as Valkey's `maxmemory` in MB.
 
@@ -960,6 +992,9 @@ def install_args(
         args += ["--without", piece]
     for function in permissions(root):
         args += ["--allow", function]
+    megabytes = upload(root / config.get("SERVER_DIR"))
+    if megabytes is not None:
+        args += ["--upload", str(megabytes)]
     for piece in java_pieces(root):
         args += ["--java", piece]
     for task, calendar in timers(root / config.get("SERVER_DIR")):

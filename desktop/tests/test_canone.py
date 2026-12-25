@@ -308,6 +308,21 @@ def test_without_permissions_nothing_is_allowed(tmp_path: Path) -> None:
     )
 
 
+def test_the_largest_upload_comes_from_the_server_config(tmp_path: Path) -> None:
+    """`UPLOAD_MB` goes as `--upload`; without it, nothing goes."""
+    root, config = repo(tmp_path)
+    path = root / "server" / "src" / "app" / "config.py"
+    args = canone.install_args(root, config, "demo", "equipaggio", KEYS, "1mb", {})
+    assert "--upload" not in args
+    code = path.read_text(encoding="utf-8")
+    path.write_text(f"UPLOAD_MB = 53\n{code}", encoding="utf-8")
+    args = canone.install_args(root, config, "demo", "equipaggio", KEYS, "1mb", {})
+    assert args[args.index("--upload") + 1] == "53"
+    path.write_text(f"UPLOAD_MB: int = 50 + 3\n{code}", encoding="utf-8")
+    with pytest.raises(TaskError, match="UPLOAD_MB"):
+        canone.install_args(root, config, "demo", "equipaggio", KEYS, "1mb", {})
+
+
 def test_valkey_memory_is_a_share_of_memtotal() -> None:
     """`VALKEY_PERCENT` of `MemTotal`, in whole MB."""
     meminfo = "MemTotal:        2014000 kB\nMemFree:          500000 kB\n"
