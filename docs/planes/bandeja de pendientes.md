@@ -3,30 +3,18 @@ Apuntes personales. Claude no lo lee salvo que se lo pidan.
 
 
 ## Preguntas para Sonet
-- en que se difercia la informacion en los tooltips de los menus con lo que aprece en accion
-- por que pusiste la puta  regla de no dejat  publicar si no estan todos los comits en push?
-- por que ya nose muestran el detalle de ejecucion de los jobs en la barra d estado?
-- podrimos anadir la fucnion de checar puertos abieros en los vps?  solo es pegunta, aun no lo hagas
-- revisa que toda la informacion en tooltips este completa y tenga una redacion homogenea
+- en cancelar runner deben aparece el numoero de corrida de los jobs como dato en los checkmarks de los runners
+
+
 
 ## Preguntas para Opus
-
+- cuando se contrae el panel dercho y por lo tanto se reduce lo ancho de los inpupts, el texto se borra del lado iquiedo cuando lo que deberia pasar es que el comienzo del contenido se vea y lo que se tape sea el final del texto
 
 ## Acciones para Sonet
-- (Major, Minor o Patch) y «Ignorar cambios sin commitear» deben deshabilitarse cuando no esta seleccionado crear tag
-- que runers de esta pc se llame runners locales, te parece coehrente?
-- que el padding del lado dercho de los imputs sea 8px, si el lado iaquierod tien un padding difernte a 8
-- cambia el orden de los items de la barra de estado: candados, herrmientas, github y ram/disco
 
-
-
-- el contador de que no muestra los que estan ejecutandos
-
-
-
+- cambiar el nombre recuperar conversacion a\ de claude
+- pensar si elimnar los botnes de recuperar conversaion de claude code de cada repo
 
 ## Acciones para Opus
-- el defalt para el input memoria de wsl deberia mostrar el valor que qedaria, no un mensaje que lo describa, solucionalo y escribe en dode corresponda de la documentacion pra que no vuelvas a cometer el mismo error
-- memoria de wsl debe estar en maquinas de runners en vez de tener su boton porpio
-- anadir la funcion de cancelar el job que esta corriendo
-- en runner de esta pc, si no hay un runner para linux o para windows no deberin estar invisible en vez de solo estar dehbilitados? verifica lo coherncia con otros  parametros del repo
+
+crea un plan, pra andir un boton en desktop/ que muestr un navegaador en una seccion que este debajo de consola, el boton debe abrir alguna de las web del repo y elgir si quier desde el vps o desde local, or ejemplo, si el botn abre el landig enotces en la seccion en el panel izquierdo deber abri el navegasdo con la landig de ese repo abierta
