@@ -16,25 +16,27 @@ provider's panel set or `install_key` added with root's password. After
 
 from __future__ import annotations
 
-import dataclasses
 import json
 import secrets
 from collections.abc import Sequence
 from dataclasses import dataclass
+from http import HTTPStatus
 from pathlib import Path
 
+from pydantic import ValidationError
 from PySide6.QtCore import QCoreApplication
 
-from app.services import canone, envfile, fields, session, ssh, vps
+from app.api import equipaggio
+from app.services import canone, envfile, fields, session, ssh
 from app.services.context import TaskContext
 from app.services.errors import TaskError
-from app.services.projects import Project
 from app.services.registry import registry
 from app.services.settings import names
 
 # Where canone's programs are uploaded. Deleted at the end.
 REMOTE_DIR = "/tmp/consola-canone"
 SUDO_KEY = "SUDO_PASSWORD"
+API_KEY = "EQUIPAGGIO_API_KEY"
 ROOT_PASSWORD_KEY = "ROOT_PASSWORD"
 AUTHORIZE = "authorize.py"
 # canone's programs run with it, and an image may come without it.
@@ -93,9 +95,7 @@ def _sudo_password(ctx: TaskContext) -> str:
     if not written:
         user = ctx.config.require("VPS_USER")
         written = ctx.ask(
-            QCoreApplication.translate(
-                "vps_setup", "Contraseña de {0} en {1} (la de sudo)"
-            ).format(user, ctx.project_name),
+            QCoreApplication.translate("vps_setup", "Contraseña de {0} (la de sudo)").format(user),
             secret=True,
         )
         if not written:
@@ -453,7 +453,7 @@ def load_credentials(
     time. The secrets named in `generate` get a value first: those with
     none, or all with `replace` (ADR-0098); `renew_all` is every one the
     repo has, with `replace`. Those Equipaggio also has to know come
-    from its server (ADR-0139). They are saved only once the rest is
+    from its API (ADR-0140). They are saved only once the rest is
     known to be right, and Equipaggio is asked last: the key it gives
     replaces the one in use at once.
     """
@@ -465,8 +465,8 @@ def load_credentials(
     wanted = wanted_secrets(ctx, entry, app, chosen, replace) if entry else []
     given = [f for f in canone.given_secrets(ctx.root, ctx.config) if f in wanted]
     if given:
+        ctx.guard(ctx.config.require(API_KEY))
         ctx.config.require("DOMAIN")
-    source = equipaggio_vps(ctx) if given else None
     new = {f.upper(): canone.GENERATED[f]() for f in wanted if f not in given}
     ctx.config.values.update(new)
     declared = fields.settings_fields(ctx.root / ctx.config.get("SERVER_DIR"))
@@ -483,8 +483,8 @@ def load_credentials(
     entry = entry or admin(ctx)
     destination = _upload(ctx, entry)
     try:
-        if source is not None:
-            new |= ask_equipaggio(ctx, source, app, given, replace)
+        if given:
+            new |= ask_equipaggio(ctx, app, given, replace)
             ctx.config.values.update(new)
             lines = canone.credential_lines(ctx.root, ctx.config)
         for line in lines.splitlines():
@@ -551,32 +551,45 @@ def wanted_secrets(
     return [f for f in chosen if f not in kept]
 
 
-def equipaggio_vps(ctx: TaskContext) -> Access:
-    """Enter the VPS of Equipaggio, with its repo's `config.env`."""
-    root = canone.equipaggio_root(ctx.config)
-    ctx.info(
-        QCoreApplication.translate(
-            "vps_setup", "Entra al VPS de Equipaggio con la configuración de {0}."
-        ).format(root)
-    )
-    project = Project(root.name, str(root), "")
-    config = envfile.Config.for_project(str(root))
-    return admin(dataclasses.replace(ctx, project=project, config=config))
-
-
 def ask_equipaggio(
-    ctx: TaskContext, source: Access, app: str, wanted: Sequence[str], renew: bool
+    ctx: TaskContext, app: str, wanted: Sequence[str], renew: bool
 ) -> dict[str, str]:
     """Return what Equipaggio gives, by `config.env` key.
 
-    Its command registers the client if there is none, with the name of
-    the repo. It leaves out a key it already gave, which it does not
-    keep, and the token of a product it does not watch.
+    It registers the client if there is none, with the name of the repo.
+    It leaves out a key it already gave, which it does not keep, and the
+    token of a product it does not watch.
     """
-    task = "renew-credentials" if renew else "give-credentials"
-    argument = f"{app}/{ctx.config.require('DOMAIN')}/{','.join(wanted)}"
-    written = source.capture(vps.command_task(canone.EQUIPAGGIO, task, argument))
-    values = dict(line.split("=", 1) for line in written.splitlines() if "=" in line)
+    order = equipaggio.Order(
+        app=app, domain=ctx.config.require("DOMAIN"), fields=wanted, renew=renew
+    )
+    try:
+        given = equipaggio.credentials(ctx.config.require(API_KEY), order)
+    except equipaggio.RejectedError as exc:
+        raise TaskError(
+            QCoreApplication.translate("vps_setup", "Equipaggio rechazó la petición: {0}").format(
+                exc
+            )
+            if exc.status != HTTPStatus.UNAUTHORIZED
+            else QCoreApplication.translate(
+                "vps_setup",
+                "Equipaggio no reconoce {0}: crea otra en Clientes, en su panel.",
+            ).format(names([API_KEY]))
+        ) from exc
+    except OSError as exc:
+        raise TaskError(
+            QCoreApplication.translate(
+                "vps_setup", "No se pudo hablar con Equipaggio: {0}"
+            ).format(exc)
+        ) from exc
+    except ValidationError as exc:
+        raise TaskError(
+            QCoreApplication.translate(
+                "vps_setup", "Equipaggio respondió algo que no se entiende: {0}"
+            ).format(exc)
+        ) from exc
+    values = {f: v for f, v in given.model_dump().items() if v is not None}
+    ctx.guard(*values.values())
     if canone.EQUIPAGGIO_KEY in wanted and canone.EQUIPAGGIO_KEY not in values:
         raise TaskError(
             QCoreApplication.translate(
@@ -593,7 +606,7 @@ def ask_equipaggio(
             ).format(app)
         )
         values[canone.HEALTH_TOKEN] = canone.GENERATED[canone.HEALTH_TOKEN]()
-    ctx.guard(*values.values())
+        ctx.guard(values[canone.HEALTH_TOKEN])
     return {f.upper(): values[f] for f in wanted}
 
 

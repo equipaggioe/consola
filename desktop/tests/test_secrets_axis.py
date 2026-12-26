@@ -116,20 +116,20 @@ def test_renewing_all_takes_the_place_of_choosing(project: Project, qtbot: QtBot
     assert {box.toolTip() for box in off} == {"No hace falta con «Renovar todos los secretos»."}
     chosen = panel.capability.kwargs_from(panel.payload())
     assert chosen == {"generate": [], "replace": False, "renew_all": True}
-    assert "EQUIPAGGIO_DIR" in panel.relevant_keys()
+    assert "EQUIPAGGIO_API_KEY" in panel.relevant_keys()
     renew.setChecked(False)
     assert panel.selection("generate") == ["vapid_key"]
-    assert "EQUIPAGGIO_DIR" not in panel.relevant_keys()
+    assert "EQUIPAGGIO_API_KEY" not in panel.relevant_keys()
 
 
-def test_the_key_of_equipaggio_needs_its_folder(project: Project, qtbot: QtBot) -> None:
-    """Without it Consola does not know which VPS to ask."""
+def test_the_key_of_equipaggio_needs_its_api_key(project: Project, qtbot: QtBot) -> None:
+    """Without it Equipaggio does not know who asks."""
     config_py = Path(project.path) / "server" / "src" / "app" / "config.py"
     config_py.write_text(CONFIG_PY + "    equipaggio_key: str\n", encoding="utf-8")
     panel = opened(project, qtbot)
     assert not any("Equipaggio" in reason for reason in panel.blockers())
     panel._checks["generate"]["equipaggio_key"].setChecked(True)
-    assert any("Carpeta de Equipaggio" in reason for reason in panel.blockers())
+    assert any("Clave de API de Equipaggio" in reason for reason in panel.blockers())
 
 
 def test_a_repo_without_them_does_not_block(project: Project, qtbot: QtBot) -> None:

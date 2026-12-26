@@ -3,7 +3,8 @@
 - **Estado:** Aceptada el 2026-12-25 por el desarrollador: Consola registra el repo activo como
   cliente de Equipaggio, con el nombre del repo si no lo es, y trae sus claves; y todos los
   secretos que se pueden renovar desde aquí se renuevan con una casilla. Los puntos marcados
-  *(propuesta)* se eligieron al construirlo, sin preguntar.
+  *(propuesta)* se eligieron al construirlo, sin preguntar. El punto 5 lo reemplaza el
+  [ADR-0140](0140-consola-pide-las-credenciales-a-la-api-de-equipaggio-con-una-clave-de-api.md).
 - **Fecha:** 2026-12-25
 - **Alcance:** `services/canone.py`, `services/tasks/vps_setup.py`, `services/catalog.py`,
   `services/settings.py`, `services/registry.py`, `widgets/params_panel.py`. Reemplaza el punto 2

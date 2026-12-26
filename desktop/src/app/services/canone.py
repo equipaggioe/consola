@@ -1276,12 +1276,13 @@ GENERATED: dict[str, Callable[[], str]] = {
     "equipaggio_webhook_key": _webhook_key,
     "health_token": _token,
     "refresh_key": _token,
+    "secret_key": _token,
     "vapid_key": _token,
 }
 
 
 # The fields Equipaggio gives a product, since it also has to know them
-# (ADR-0139): the key of its client, the public key of its webhooks,
+# (ADR-0140): the key of its client, the public key of its webhooks,
 # and the token its monitor sends.
 EQUIPAGGIO_KEY = "equipaggio_key"
 WEBHOOK_KEY = "equipaggio_webhook_key"
@@ -1289,10 +1290,20 @@ HEALTH_TOKEN = "health_token"
 GIVEN = (EQUIPAGGIO_KEY, WEBHOOK_KEY, HEALTH_TOKEN)
 
 
+# Not of canone's template: a repo declares it to sign access tokens.
+# Only where it does nothing else is it renewed: others also hash with
+# it what they keep, and a new one would no longer find it.
+SECRET_KEY = "secret_key"
+SIGNS_ONLY = frozenset({"vettore"})
+
+
 def renewable_secrets(root: Path, config: Config) -> list[str]:
     """Return the fields of the repo that Consola gets a value for."""
     declared = fields.settings_fields(root / config.get("SERVER_DIR"))
-    return [f for f in dict.fromkeys((*GIVEN, *GENERATED)) if f in declared]
+    offered = [f for f in dict.fromkeys((*GIVEN, *GENERATED)) if f in declared]
+    if SECRET_KEY in offered and origin(root)[1] not in SIGNS_ONLY:
+        offered.remove(SECRET_KEY)
+    return offered
 
 
 def given_secrets(root: Path, config: Config) -> list[str]:
@@ -1302,23 +1313,6 @@ def given_secrets(root: Path, config: Config) -> list[str]:
     """
     offered = renewable_secrets(root, config)
     return [f for f in GIVEN if f in offered] if EQUIPAGGIO_KEY in offered else []
-
-
-def equipaggio_root(config: Config) -> Path:
-    """Return the local copy of the repo of Equipaggio.
-
-    Its `config.env` says how to enter its VPS. See `EQUIPAGGIO_DIR`.
-    """
-    folder = Path(config.require("EQUIPAGGIO_DIR"))
-    if not folder.is_dir() or origin(folder)[1] != EQUIPAGGIO:
-        raise TaskError(
-            QCoreApplication.translate(
-                "canone",
-                "{0} no es el repo de Equipaggio: «Carpeta de Equipaggio» tiene que ser "
-                "su carpeta.",
-            ).format(folder)
-        )
-    return folder
 
 
 def stored_command(app: str, wanted: Sequence[str]) -> str:

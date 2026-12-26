@@ -640,13 +640,14 @@ SETTINGS: tuple[Setting, ...] = (
             "install_flutter_sdk",
         ),
     ),
-    # The local copy of the repo of Equipaggio: with its `config.env`,
-    # Consola enters its VPS to ask for the credentials of a product
-    # (ADR-0139). The secrets chosen in «Cargar credenciales» claim it.
+    # The API key of Equipaggio, made in its panel: Consola asks with it
+    # for the credentials of every product (ADR-0140). The secrets
+    # chosen in «Cargar credenciales» claim it.
     Setting(
-        "EQUIPAGGIO_DIR",
+        "EQUIPAGGIO_API_KEY",
         QT_TRANSLATE_NOOP("settings", "General"),
-        QT_TRANSLATE_NOOP("settings", "Carpeta de Equipaggio"),
+        QT_TRANSLATE_NOOP("settings", "Clave de API de Equipaggio"),
+        secret=True,
         scope="machine",
     ),
     # `--logs` and `--logs-key`: Equipaggio's WireGuard endpoint and its

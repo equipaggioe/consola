@@ -1050,23 +1050,23 @@ DOCS: dict[str, CommandDoc] = {
                 "command_docs",
                 "Consigue los secretos marcados que no tienen valor, de equipaggio_key, "
                 "equipaggio_webhook_key, health_token, refresh_key y vapid_key que declara "
-                "Settings. Corta si config.env tiene uno vacío y el VPS ya lo tiene.",
+                "Settings, y secret_key en Vettore. Corta si config.env tiene uno vacío y el VPS "
+                "ya lo tiene.",
             ),
             QT_TRANSLATE_NOOP(
                 "command_docs",
                 "Pide a Equipaggio los que también tiene que conocer: equipaggio_key, "
-                "equipaggio_webhook_key y health_token. Entra a su VPS con el config.env de "
-                "EQUIPAGGIO_DIR y corre give-credentials, que registra el producto con el nombre "
-                "del repo si no es cliente. La llave de webhooks se copia aunque ya haya una. Los "
-                "demás se generan aquí, y también health_token si Equipaggio no vigila los "
-                "eventos del producto.",
+                "equipaggio_webhook_key y health_token. Llama a su API con EQUIPAGGIO_API_KEY, y "
+                "Equipaggio registra el producto con el nombre del repo si no es cliente. La "
+                "llave de webhooks se copia aunque ya haya una. Los demás se generan aquí, y "
+                "también health_token si Equipaggio no vigila los eventos del producto.",
             ),
             QT_TRANSLATE_NOOP(
                 "command_docs",
                 "Con «Reemplazar los que ya tienen valor», renueva todos los marcados, aunque "
-                "tengan valor en config.env o en el VPS, y el anterior deja de servir; a "
-                "Equipaggio se los pide con renew-credentials. Con otra refresh_key las apps "
-                "vuelven a entrar, y con otra vapid_key la web se vuelve a suscribir al push.",
+                "tengan valor en config.env o en el VPS, y el anterior deja de "
+                "servir. Con otra refresh_key las apps vuelven a entrar, y con otra vapid_key la "
+                "web se vuelve a suscribir al push.",
             ),
             QT_TRANSLATE_NOOP(
                 "command_docs",

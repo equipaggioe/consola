@@ -59,6 +59,7 @@ LABELS = {
     "probe_token_key": QT_TRANSLATE_NOOP("settings", "Clave de sondas"),
     "refresh_key": QT_TRANSLATE_NOOP("settings", "Clave de sesión"),
     "review_codes": QT_TRANSLATE_NOOP("settings", "Códigos de revisión"),
+    "secret_key": QT_TRANSLATE_NOOP("settings", "Firma de tokens de acceso"),
     "sms_hashes": QT_TRANSLATE_NOOP("settings", "Hashes de SMS"),
     "vapid_key": QT_TRANSLATE_NOOP("settings", "Clave VAPID"),
     "webhook_key": QT_TRANSLATE_NOOP("settings", "Clave de webhooks"),

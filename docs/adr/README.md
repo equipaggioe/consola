@@ -147,3 +147,4 @@ La serie se escribió de una vez, al reconstruir la documentación desde el cód
 | [0137](0137-jobs-propios-crea-la-variable-que-falta.md) | «Jobs propios» crea la variable que falta |
 | [0138](0138-el-journal-va-en-su-propia-seccion-con-sus-filtros.md) | El journal va en su propia sección, con sus filtros |
 | [0139](0139-consola-pide-a-equipaggio-las-credenciales-que-el-da-y-renueva-todas-con-una-casilla.md) | Consola pide a Equipaggio las credenciales que él da, y las renueva todas con una casilla |
+| [0140](0140-consola-pide-las-credenciales-a-la-api-de-equipaggio-con-una-clave-de-api.md) | Consola pide las credenciales a la API de Equipaggio, con una clave de API |

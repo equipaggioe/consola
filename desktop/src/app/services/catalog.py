@@ -2548,13 +2548,13 @@ def load_catalog() -> None:
                     allow_empty=True,
                     remembered=False,
                     off_with="renew_all",
-                    # Equipaggio gives them, and its repo says how to
-                    # enter its VPS (ADR-0139). Its own server declares
-                    # the last two, and generates them here.
-                    requires_env={canone.EQUIPAGGIO_KEY: {"EQUIPAGGIO_DIR", "DOMAIN"}},
+                    # Equipaggio gives them by its API (ADR-0140). Its
+                    # own server declares the last two, and generates
+                    # them here.
+                    requires_env={canone.EQUIPAGGIO_KEY: {"EQUIPAGGIO_API_KEY", "DOMAIN"}},
                     uses_env={
-                        canone.WEBHOOK_KEY: {"EQUIPAGGIO_DIR"},
-                        canone.HEALTH_TOKEN: {"EQUIPAGGIO_DIR"},
+                        canone.WEBHOOK_KEY: {"EQUIPAGGIO_API_KEY"},
+                        canone.HEALTH_TOKEN: {"EQUIPAGGIO_API_KEY"},
                     },
                 ),
                 AxisDef(
@@ -2585,7 +2585,7 @@ def load_catalog() -> None:
                         "renew_all": QT_TRANSLATE_NOOP("catalog", "Renovar todos los secretos"),
                     },
                     remembered=False,
-                    uses_env={"renew_all": {"EQUIPAGGIO_DIR"}},
+                    uses_env={"renew_all": {"EQUIPAGGIO_API_KEY"}},
                 ),
             ],
             writes_config=True,
