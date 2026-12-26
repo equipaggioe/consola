@@ -275,9 +275,10 @@ def detect_public_ip(ctx: TaskContext) -> str:
     return address
 
 
-def _cloudflare[A: cloudflare.Answer](
+def ask_cloudflare[A: cloudflare.Answer](
     ctx: TaskContext, method: str, path: str, shape: type[A], body: dict[str, Any] | None = None
 ) -> A:
+    """Call Cloudflare with the repo's token, or stop saying why."""
     token = ctx.config.require("CF_API_TOKEN")
     ctx.guard(token)
     try:
@@ -330,7 +331,7 @@ def update_cloudflare(
 
     name = ctx.config.require("DOMAIN")
     domain = ctx.config.require("CF_DOMAIN_NAME")
-    zones = _cloudflare(ctx, "GET", f"/zones?name={domain}", cloudflare.Zones).result
+    zones = ask_cloudflare(ctx, "GET", f"/zones?name={domain}", cloudflare.Zones).result
     if not zones:
         raise TaskError(
             QCoreApplication.translate("utils", "Cloudflare no conoce el dominio {0}.").format(
@@ -344,11 +345,11 @@ def update_cloudflare(
 def _point(ctx: TaskContext, zone: str, name: str, ip: str, ttl: int) -> None:
     """Leave the A record of `name` on `ip`, without proxy."""
     body = {"type": "A", "name": name, "content": ip, "ttl": ttl, "proxied": False}
-    records = _cloudflare(
+    records = ask_cloudflare(
         ctx, "GET", f"/zones/{zone}/dns_records?type=A&name={name}", cloudflare.DnsRecords
     ).result
     if not records:
-        _cloudflare(ctx, "POST", f"/zones/{zone}/dns_records", cloudflare.Answer, body)
+        ask_cloudflare(ctx, "POST", f"/zones/{zone}/dns_records", cloudflare.Answer, body)
         ctx.ok(QCoreApplication.translate("utils", "{0}: creado -> {1}").format(name, ip))
         ctx.note(QCoreApplication.translate("utils", "DNS {0} apuntado a {1}.").format(name, ip))
         return
@@ -358,7 +359,7 @@ def _point(ctx: TaskContext, zone: str, name: str, ip: str, ttl: int) -> None:
             QCoreApplication.translate("utils", "{0} ya apunta a {1}, sin proxy.").format(name, ip)
         )
         return
-    _cloudflare(ctx, "PUT", f"/zones/{zone}/dns_records/{current.id}", cloudflare.Answer, body)
+    ask_cloudflare(ctx, "PUT", f"/zones/{zone}/dns_records/{current.id}", cloudflare.Answer, body)
     ctx.ok(
         QCoreApplication.translate("utils", "{0}: {1} -> {2}, sin proxy").format(
             name, current.content, ip

@@ -23,7 +23,7 @@ from urllib.parse import urlsplit, urlunsplit
 
 from PySide6.QtCore import QCoreApplication
 
-from app.services import envfile, fields, process, toolchain
+from app.services import envfile, fields, issued, process, toolchain
 from app.services.envfile import Config
 from app.services.errors import TaskError
 from app.services.language import QT_TRANSLATE_NOOP
@@ -1347,21 +1347,26 @@ def renewable_secrets(root: Path, config: Config) -> list[str]:
     declared = fields.settings_fields(root / config.get("SERVER_DIR"))
     if declared:
         declared.append(RESTIC_PASSWORD)
-    return [f for f in dict.fromkeys((*GIVEN, *GENERATED, *PAIRS)) if f in declared]
+    return [
+        f for f in dict.fromkeys((*GIVEN, *GENERATED, *PAIRS, *issued.FIELDS)) if f in declared
+    ]
 
 
-def replacing(root: Path, offered: Sequence[str]) -> dict[str, str]:
+def replacing(root: Path, config: Config, offered: Sequence[str]) -> dict[str, str]:
     """Return the delicate ones, with what replacing each one breaks.
 
-    Something saved is lost, or a step is left to do by hand.
+    Something saved is lost, or a step is left to do by hand: the DKIM
+    key is one only while Consola cannot publish it in the DNS.
     """
     broken = {f: text for f, text in REPLACING.items() if f in offered}
     if SECRET_KEY in broken and origin(root)[1] in SIGNS_ONLY:
         del broken[SECRET_KEY]
+    if issued.by_cloudflare(config):
+        broken.pop(issued.DKIM, None)
     return {f: QCoreApplication.translate("canone", text) for f, text in broken.items()}
 
 
-def pair_values(printed: str, wanted: Sequence[str]) -> tuple[dict[str, str], list[str]]:
+def pair_values(printed: str, wanted: Sequence[str]) -> tuple[dict[str, str], dict[str, str]]:
     """Return the private halves by field, and the lines of the public.
 
     From what `generate-credentials` of Equipaggio prints: one
@@ -1374,14 +1379,14 @@ def pair_values(printed: str, wanted: Sequence[str]) -> tuple[dict[str, str], li
         for line in lines
         if line.startswith(f"{f.upper()}=")
     }
-    public = [line for f in wanted for line in lines if line.startswith(PAIRS[f])]
+    public = {f: line for f in wanted for line in lines if line.startswith(PAIRS[f])}
     if len(values) != len(wanted) or len(public) != len(wanted):
         raise TaskError(
             QCoreApplication.translate(
                 "canone", "generate-credentials de Equipaggio no dio {0}."
             ).format(names([f.upper() for f in wanted]))
         )
-    return values, [line.removeprefix("# ") for line in public]
+    return values, {f: line.removeprefix("# ") for f, line in public.items()}
 
 
 def given_secrets(root: Path, config: Config) -> list[str]:

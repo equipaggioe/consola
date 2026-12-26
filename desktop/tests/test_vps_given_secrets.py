@@ -237,7 +237,7 @@ def test_secret_key_warns_where_it_does_more_than_sign(
     monkeypatch.setattr(canone, "origin", origin)
     secrets = canone.renewable_secrets(tmp_path, Config({"SERVER_DIR": "server"}))
     assert secrets == ["refresh_key", "secret_key", "restic_password"]
-    assert ("secret_key" in canone.replacing(tmp_path, secrets)) is breaks
+    assert ("secret_key" in canone.replacing(tmp_path, Config({}), secrets)) is breaks
 
 
 def test_the_keys_that_encrypt_have_their_format() -> None:

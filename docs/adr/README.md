@@ -150,3 +150,4 @@ La serie se escribió de una vez, al reconstruir la documentación desde el cód
 | [0140](0140-consola-pide-las-credenciales-a-la-api-de-equipaggio-con-una-clave-de-api.md) | Consola pide las credenciales a la API de Equipaggio, con una clave de API |
 | [0141](0141-renovar-todos-los-secretos-es-marcar-la-lista-y-reemplazar.md) | Renovar todos los secretos es marcar la lista y «Reemplazar» |
 | [0142](0142-todo-secreto-se-puede-renovar-y-dice-que-rompe.md) | Todo secreto se puede renovar, y dice qué rompe |
+| [0143](0143-consola-pide-a-stripe-google-y-cloudflare-los-secretos-que-dan.md) | Consola pide a Stripe, Google y Cloudflare los secretos que dan |

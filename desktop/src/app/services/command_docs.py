@@ -1048,8 +1048,8 @@ DOCS: dict[str, CommandDoc] = {
             ),
             QT_TRANSLATE_NOOP(
                 "command_docs",
-                "Consigue los secretos marcados que no tienen valor, de los que declara Settings "
-                "y no da otro proveedor, y RESTIC_PASSWORD. Corta si config.env tiene uno vacío "
+                "Consigue los secretos marcados que no tienen valor, de los que declara Settings, "
+                "y RESTIC_PASSWORD. Corta si config.env tiene uno vacío "
                 "y el VPS ya lo tiene.",
             ),
             QT_TRANSLATE_NOOP(
@@ -1075,14 +1075,22 @@ DOCS: dict[str, CommandDoc] = {
             ),
             QT_TRANSLATE_NOOP(
                 "command_docs",
-                "dkim_private_key y license_signing_key los genera el servidor de Equipaggio, "
-                "con generate-credentials, y el log muestra la mitad pública, que hay que "
-                "publicar en el DNS o en las apps.",
+                "Pide a Stripe otro webhook con los eventos del que hay, a Google otra clave de "
+                "la cuenta de Firebase y otra de Google Maps con sus restricciones, con gcloud y "
+                "tu sesión. La anterior se borra cuando el VPS ya tiene la nueva. Con las de "
+                "Google espera un minuto, que es lo que tardan en servir.",
             ),
             QT_TRANSLATE_NOOP(
                 "command_docs",
-                "No ofrece los que da otro proveedor, como Firebase o Stripe, ni TURN_SECRET y "
-                "MAIL_SECRET, que escribe install.py en el VPS.",
+                "dkim_private_key y license_signing_key los genera el servidor de Equipaggio, "
+                "con generate-credentials. Con CF_API_TOKEN publica la de DKIM en Cloudflare, "
+                "con otro selector, y espera a que el DNS la tenga. Sin él, y en la de licencias, "
+                "el log muestra la mitad pública, que hay que publicar a mano.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "No ofrece la clave de Stripe ni GITHUB_TOKEN, que se cambian en su panel, ni "
+                "TURN_SECRET y MAIL_SECRET, que escribe install.py en el VPS.",
             ),
             QT_TRANSLATE_NOOP(
                 "command_docs",

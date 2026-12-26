@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
@@ -17,6 +17,7 @@ from app.services import (
     fields,
     files,
     icons,
+    issued,
     own_runners,
     process,
     shots,
@@ -707,7 +708,13 @@ def queried_marks(
     if source in (SECRETS, DELICATE_SECRETS):
         if config is None or not root:
             return None
-        return Marks(reasons=_secret_tips(config, Path(root)), keeps=True)
+        offered = canone.renewable_secrets(Path(root), config)
+        why = {f: issued.unavailable(Path(root), config, f) for f in offered}
+        return Marks(
+            disabled=frozenset(f for f, text in why.items() if text),
+            reasons=_secret_tips(config, Path(root), offered, why),
+            keeps=True,
+        )
     if source in (PC_RUNNERS_WINDOWS, PC_RUNNERS_WSL):
         system = _pc_system(source)
         # Not asked if its axis hides: knowing it may start the distro.
@@ -827,25 +834,28 @@ def _secrets(
     if config is None or not root:
         return [], {}
     offered = canone.renewable_secrets(Path(root), config)
-    broken = canone.replacing(Path(root), offered)
+    broken = canone.replacing(Path(root), config, offered)
     names = [n for n in offered if (n in broken) is delicate]
     return names, {n: fields.label(n) for n in names}
 
 
-def _secret_tips(config: Config, root: Path) -> dict[str, str]:
+def _secret_tips(
+    config: Config, root: Path, offered: Sequence[str], why: Mapping[str, str]
+) -> dict[str, str]:
     """Return what the tooltip of each secret says.
 
-    Uncached: it is state, and a run changes it.
+    `why` is what each one lacks to be asked for. Uncached: it is state,
+    and a run changes it.
     """
-    offered = canone.renewable_secrets(root, config)
-    broken = canone.replacing(root, offered)
+    broken = canone.replacing(root, config, offered)
     filled = QCoreApplication.translate("catalog", "Con valor.")
     empty = QCoreApplication.translate("catalog", "Vacío.")
     said = QCoreApplication.translate("catalog", "Al reemplazarlo, {0}.")
     return {
         n: "\n".join(
             [
-                filled if config.get(n.upper()) else empty,
+                filled if issued.value(config, n) else empty,
+                *([why[n]] if why[n] else []),
                 *([said.format(broken[n])] if n in broken else []),
             ]
         )
@@ -2575,6 +2585,7 @@ def load_catalog() -> None:
                     # and two more. They do not ask for the key here:
                     # its own server declares them, and makes its own.
                     requires_env={canone.EQUIPAGGIO_KEY: {"EQUIPAGGIO_API_KEY", "DOMAIN"}},
+                    uses_env={issued.DKIM: {"CF_API_TOKEN"}},
                 ),
                 AxisDef(
                     "replace",
@@ -2604,6 +2615,9 @@ def load_catalog() -> None:
                     checked_by_default=False,
                     allow_empty=True,
                     remembered=False,
+                    # With it, Consola publishes the key in the DNS, and
+                    # it is no longer delicate.
+                    uses_env={issued.DKIM: {"CF_API_TOKEN"}},
                 ),
                 AxisDef(
                     "replace_delicate",

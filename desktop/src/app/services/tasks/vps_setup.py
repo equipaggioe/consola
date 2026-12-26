@@ -27,11 +27,12 @@ from pydantic import ValidationError
 from PySide6.QtCore import QCoreApplication
 
 from app.api import equipaggio
-from app.services import canone, envfile, fields, session, ssh
+from app.services import canone, envfile, fields, issued, session, ssh
 from app.services.context import TaskContext
 from app.services.errors import TaskError
 from app.services.registry import registry
 from app.services.settings import names
+from app.services.tasks import issue
 
 # Where canone's programs are uploaded. Deleted at the end.
 REMOTE_DIR = "/tmp/consola-canone"
@@ -457,7 +458,9 @@ def load_credentials(
     know come from its API (ADR-0140). They are saved only once the rest
     is known to be right, and Equipaggio is asked last: the key it gives
     replaces the one in use at once. Of those whose change breaks
-    something, the previous value is kept (ADR-0142).
+    something, the previous value is kept (ADR-0142). What another
+    provider gives is asked before Equipaggio, and its old one is
+    retired once the VPS has the new (ADR-0143).
     """
     _, app = canone.origin(ctx.root)
     offered = canone.renewable_secrets(ctx.root, ctx.config)
@@ -471,10 +474,15 @@ def load_credentials(
     if given:
         ctx.guard(ctx.config.require(API_KEY))
         ctx.config.require("DOMAIN")
+    asked = [f for f in wanted if f in issued.FIELDS]
+    issue.check(ctx, asked)
     pairs = [f for f in wanted if f in canone.PAIRS]
-    made = [f for f in wanted if f not in given and f not in pairs]
+    made = [f for f in wanted if f in canone.GENERATED and f not in given]
     new = {f.upper(): canone.GENERATED[f]() for f in made}
-    halves = _pairs(ctx, pairs, new) if pairs else []
+    halves = _pairs(ctx, pairs, new) if pairs else {}
+    dkim = ""
+    if issued.by_cloudflare(ctx.config):
+        dkim = halves.pop(issued.DKIM, "").removeprefix("DKIM TXT: ")
     previous = _previous(ctx, entry, app, replaced) if entry and replaced else {}
     ctx.config.values.update(new)
     declared = fields.settings_fields(ctx.root / ctx.config.get("SERVER_DIR"))
@@ -482,17 +490,22 @@ def load_credentials(
         setup_code(ctx)
     if canone.MIN_VERSIONS in declared:
         check_minimums(ctx, canone.min_versions(ctx.config.get("MIN_CLIENT_VERSIONS")))
-    # What Equipaggio gives comes after this check, which only has to
-    # know that it will have a value.
-    checked = {**ctx.config.values, **{f.upper(): f for f in given}}
+    # What Equipaggio and the others give comes after this check, which
+    # only has to know that it will have a value.
+    checked = {**ctx.config.values, **{f.upper(): f for f in (*given, *asked)}}
     lines = canone.credential_lines(
         ctx.root, envfile.Config(checked, repo_name=ctx.config.repo_name)
     )
     entry = entry or admin(ctx)
     destination = _upload(ctx, entry)
+    issues = issue.Issue()
+    saved = loaded = False
     try:
+        issue.ask(ctx, asked, dkim, issues)
+        new |= issues.values
         if given:
             new |= ask_equipaggio(ctx, app, given, replace)
+        if issues.values or given:
             ctx.config.values.update(new)
             lines = canone.credential_lines(ctx.root, ctx.config)
         for line in lines.splitlines():
@@ -510,15 +523,29 @@ def load_credentials(
             )
         if new:
             _keep(ctx, new)
+            saved = True
             ctx.warn(
                 QCoreApplication.translate(
                     "vps_setup", "Secretos nuevos, guardados en config.env: {0}."
                 ).format(names(list(new)))
             )
         entry.run(ctx, f"python3 {destination}/credentials.py {ssh.quote(app)}", text=lines)
+        loaded = True
     finally:
+        # Saved, it is loaded by running it again: nothing is undone.
+        if not saved:
+            issue.finish(ctx, issues.undo)
+        elif not loaded and issues.retire:
+            ctx.warn(
+                QCoreApplication.translate(
+                    "vps_setup",
+                    "El VPS sigue con la clave anterior de {0}, que no se borró: vuelve a "
+                    "correrlo, y después bórrala a mano.",
+                ).format(names(list(issues.values)))
+            )
         _cleanup(ctx, entry)
-    for half in halves:
+    issue.finish(ctx, issues.retire)
+    for half in halves.values():
         ctx.warn(
             QCoreApplication.translate("vps_setup", "Mitad pública, para publicar: {0}").format(
                 half
@@ -531,7 +558,7 @@ def load_credentials(
     )
 
 
-def _pairs(ctx: TaskContext, wanted: Sequence[str], new: dict[str, str]) -> list[str]:
+def _pairs(ctx: TaskContext, wanted: Sequence[str], new: dict[str, str]) -> dict[str, str]:
     """Add the private halves to `new`, and return the public ones.
 
     The server of Equipaggio makes them, in their format.
@@ -550,7 +577,7 @@ def _previous(ctx: TaskContext, entry: Access, app: str, wanted: Sequence[str]) 
 
     One that only the VPS has cannot be kept, and it says so.
     """
-    broken = list(canone.replacing(ctx.root, wanted))
+    broken = list(canone.replacing(ctx.root, ctx.config, wanted))
     kept = {f.upper(): ctx.config.get(f.upper()) for f in broken if ctx.config.get(f.upper())}
     ctx.guard(*kept.values())
     empty = [f for f in broken if f.upper() not in kept]
@@ -585,14 +612,15 @@ def wanted_secrets(
     """
     copied = [f for f in canone.given_secrets(ctx.root, ctx.config) if f == canone.WEBHOOK_KEY]
     asked = [f for f in chosen if f not in copied and f not in replaced]
-    kept = [f for f in asked if ctx.config.get(f.upper())]
+    kept = [f for f in asked if issued.value(ctx.config, f)]
     if kept:
         ctx.info(
             QCoreApplication.translate("vps_setup", "Ya tienen valor y se conservan: {0}.").format(
                 names([f.upper() for f in kept])
             )
         )
-    empty = [f for f in asked if f not in kept]
+    # `{}` is known: that provider was not used.
+    empty = [f for f in asked if not ctx.config.get(f.upper())]
     stored = entry.capture(canone.stored_command(app, empty)).split() if empty else []
     if stored:
         raise TaskError(

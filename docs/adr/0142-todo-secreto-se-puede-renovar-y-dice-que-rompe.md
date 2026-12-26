@@ -1,7 +1,8 @@
 # ADR-0142 · Todo secreto se puede renovar, y dice qué rompe
 
 - **Estado:** Aceptada el 2026-12-26 por el desarrollador, que pidió que fueran opcionales en vez de
-  prohibidos. Los puntos marcados *(propuesta)* se eligieron al construirlo
+  prohibidos. El punto 1 lo amplía el
+  [ADR-0143](0143-consola-pide-a-stripe-google-y-cloudflare-los-secretos-que-dan.md). Los puntos marcados *(propuesta)* se eligieron al construirlo
 - **Fecha:** 2026-12-26
 - **Alcance:** `services/canone.py`, `services/tasks/vps_setup.py`, `services/envfile.py`,
   `services/catalog.py`, `services/registry.py`, `widgets/params_panel.py`. Reemplaza el punto 2 del

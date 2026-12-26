@@ -1,4 +1,4 @@
-"""Cloudflare's API: the calls `update_cloudflare` makes."""
+"""Cloudflare's API: the zones and the DNS records."""
 
 import json
 from collections.abc import Mapping
@@ -42,6 +42,18 @@ class DnsRecords(Answer):
     """The records of a zone."""
 
     result: list[DnsRecord]
+
+
+class CreatedRecord(BaseModel):
+    """The record a creation answers with."""
+
+    id: str
+
+
+class Created(Answer):
+    """A record just created."""
+
+    result: CreatedRecord
 
 
 class RejectedError(Exception):
