@@ -51,7 +51,7 @@ def _read(entries: list[dict[str, object]], limit: int, step: int) -> list[list[
         [sys.executable, "-c", _fake(entries), str(limit), str(step), "read", "--"],
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
-        text=True,
+        encoding="utf-8",
     )
     # Its input stays open: closed, the reader ends.
     assert proc.stdout is not None
