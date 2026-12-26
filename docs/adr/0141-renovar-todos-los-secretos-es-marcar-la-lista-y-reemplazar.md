@@ -1,6 +1,7 @@
 # ADR-0141 · Renovar todos los secretos es marcar la lista y «Reemplazar»
 
-- **Estado:** Aceptada el 2026-12-26 por el desarrollador
+- **Estado:** Aceptada el 2026-12-26 por el desarrollador. El punto 2 lo reemplaza el
+  [ADR-0142](0142-todo-secreto-se-puede-renovar-y-dice-que-rompe.md)
 - **Fecha:** 2026-12-26
 - **Alcance:** `services/catalog.py`, `services/registry.py`, `services/settings.py`,
   `services/tasks/vps_setup.py`, `widgets/params_panel.py`. Reemplaza los puntos 3 y 4 del

@@ -44,7 +44,9 @@ class Marks:
     `disabled` cannot change; `reasons` says why a box cannot change or
     cannot be checked, in its tooltip. `labels` add to those of the
     values what only the source knows, like the job's system.
-    `warnings` go after a box's text, in the warning color.
+    `warnings` go after a box's text, in the warning color. With
+    `keeps`, the source says nothing of what is checked, and what the
+    user chose stays.
     """
 
     checked: frozenset[str] = frozenset()
@@ -52,6 +54,7 @@ class Marks:
     reasons: dict[str, str] = field(default_factory=dict)
     labels: dict[str, str] = field(default_factory=dict)
     warnings: dict[str, str] = field(default_factory=dict)
+    keeps: bool = False
 
 
 @dataclass
@@ -177,8 +180,8 @@ class AxisDef:
     # the distro exists and Linux is on another machine. Without it, the
     # box is disabled and unchecked.
     enabled_if: str = ""
-    # only a box: the option axis whose section it goes in, under its
-    # options, and not in «Opciones»: «Borrar distro» under «Linux».
+    # only a box: the axis whose section it goes in, under its options
+    # or its list, and not in «Opciones»: «Borrar distro» under «Linux».
     under: str = ""
     # only an option axis or a box: the step it is a parameter of. With
     # that step unchecked it is disabled, keeping what it has, and its
@@ -344,7 +347,7 @@ class AxisDef:
         What the source says (`marks`) wins; then `defaults`, then the
         flag.
         """
-        if self.marks is not None:
+        if self.marks is not None and not self.marks.keeps:
             return value in self.marks.checked
         if self.defaults:
             return value in self.defaults
@@ -380,7 +383,7 @@ class AxisDef:
         # app that is there.
         if self.source.startswith("icon"):
             return QCoreApplication.translate("AxisDef", "con ícono a cargo de Consola")
-        if self.source == "secrets":
+        if self.source.endswith("secrets"):
             return QCoreApplication.translate("AxisDef", "declarado en Settings")
         if self.source.startswith("claude_all"):
             return QCoreApplication.translate("AxisDef", "compactada en este equipo")

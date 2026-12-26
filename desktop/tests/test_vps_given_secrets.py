@@ -4,6 +4,7 @@ SSH and the API are replaced: these cover what each one receives, and
 what is kept in config.env.
 """
 
+import base64
 import types
 from collections.abc import Callable
 from pathlib import Path
@@ -221,11 +222,13 @@ def test_a_failed_request_changes_nothing(
     assert not envfile.has_config(str(tmp_path))
 
 
-@pytest.mark.parametrize(("app", "offered"), [("vettore", True), ("concordia", False)])
-def test_secret_key_is_renewed_only_where_it_just_signs(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, app: str, offered: bool
+@pytest.mark.parametrize(
+    ("app", "breaks"), [("vettore", False), ("navetta", False), ("concordia", True)]
+)
+def test_secret_key_warns_where_it_does_more_than_sign(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, app: str, breaks: bool
 ) -> None:
-    """Another repo also hashes with it what it keeps."""
+    """Every repo can renew it; one that hashes with it is warned."""
     _repo(tmp_path, ("contact", "refresh_key", "secret_key"))
 
     def origin(root: Path) -> tuple[str, str]:
@@ -233,7 +236,116 @@ def test_secret_key_is_renewed_only_where_it_just_signs(
 
     monkeypatch.setattr(canone, "origin", origin)
     secrets = canone.renewable_secrets(tmp_path, Config({"SERVER_DIR": "server"}))
-    assert secrets == ["refresh_key", *(["secret_key"] if offered else [])]
+    assert secrets == ["refresh_key", "secret_key", "restic_password"]
+    assert ("secret_key" in canone.replacing(tmp_path, secrets)) is breaks
+
+
+def test_the_keys_that_encrypt_have_their_format() -> None:
+    """32 bytes, as AES-256 and Fernet take them."""
+    assert len(base64.b64decode(canone.GENERATED["biometric_key"](), validate=True)) == 32
+    for field in ("webhook_key", "probe_token_key", "dkim_domains_key"):
+        key = canone.GENERATED[field]()
+        assert len(key) == 44
+        assert len(base64.urlsafe_b64decode(key)) == 32
+
+
+def test_what_encrypted_something_keeps_its_previous_value(
+    machines: Callable[..., Machines], tmp_path: Path
+) -> None:
+    """Putting it back reads again what it encrypted; out of git."""
+    _repo(tmp_path, ("contact", "biometric_key", "refresh_key"))
+    _, loaded = machines({})
+    old = {"BIOMETRIC_KEY": "image-old", "REFRESH_KEY": "refresh-old"}
+    vps_setup.load_credentials(
+        _context(tmp_path, **old),
+        ["refresh_key"],
+        replace=True,
+        delicate=["biometric_key", "restic_password"],
+        replace_delicate=True,
+    )
+    sent = _sent(loaded)
+    assert not {"image-old", "refresh-old", "restic"} & set(sent.values())
+    folder = tmp_path / ".consola"
+    kept = (folder / envfile.PREVIOUS_NAME).read_text(encoding="utf-8").splitlines()
+    assert kept[0].startswith("# ")
+    assert set(kept[1:]) == {"BIOMETRIC_KEY=image-old", "RESTIC_PASSWORD=restic"}
+    assert envfile.PREVIOUS_NAME in (folder / ".gitignore").read_text(encoding="utf-8")
+
+
+def test_replacing_the_others_keeps_the_delicate(
+    machines: Callable[..., Machines], tmp_path: Path
+) -> None:
+    """Each list has its own box; the empty one is generated."""
+    _repo(tmp_path, ("contact", "biometric_key", "jwt_key", "refresh_key"))
+    _, loaded = machines({})
+    old = {"BIOMETRIC_KEY": "image-old", "REFRESH_KEY": "refresh-old"}
+    vps_setup.load_credentials(
+        _context(tmp_path, **old),
+        ["refresh_key"],
+        replace=True,
+        delicate=["biometric_key", "jwt_key"],
+    )
+    sent = _sent(loaded)
+    assert sent["biometric_key"] == "image-old"
+    assert sent["refresh_key"] != "refresh-old"
+    assert len(sent["jwt_key"]) == 43
+
+
+def test_an_empty_one_is_generated_and_keeps_nothing(
+    machines: Callable[..., Machines], tmp_path: Path
+) -> None:
+    """The password of the backups too, which is no field."""
+    _repo(tmp_path, ("contact", "biometric_key"))
+    _, loaded = machines({})
+    ctx = _context(tmp_path, RESTIC_PASSWORD="")
+    vps_setup.load_credentials(ctx, delicate=["biometric_key", "restic_password"])
+    sent = _sent(loaded)
+    assert len(sent["restic_password"]) == 43
+    assert envfile.load_config(str(tmp_path))["RESTIC_PASSWORD"] == sent["restic_password"]
+    assert not (tmp_path / ".consola" / envfile.PREVIOUS_NAME).exists()
+
+
+def test_the_password_of_the_backups_on_the_vps_stops(
+    machines: Callable[..., Machines], tmp_path: Path
+) -> None:
+    """A new one would leave its repository closed."""
+    _repo(tmp_path, ("contact",))
+    _, loaded = machines({}, stored=("restic_password",))
+    with pytest.raises(TaskError, match="El VPS ya tiene"):
+        vps_setup.load_credentials(
+            _context(tmp_path, RESTIC_PASSWORD=""), delicate=["restic_password"]
+        )
+    assert loaded == []
+
+
+def test_the_pairs_come_from_the_server_and_say_their_public_half(
+    machines: Callable[..., Machines], monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Only of what was chosen, and the private one is not shown."""
+    _repo(tmp_path, ("contact", "dkim_private_key", "license_signing_key"))
+    _, loaded = machines({})
+    printed = (
+        "DKIM_PRIVATE_KEY=dkim-new\nLICENSE_SIGNING_KEY=license-new\n"
+        "# DKIM TXT: v=DKIM1; p=public\n# LICENSE_PUBLIC_KEY=other\n"
+    )
+
+    def capture(*_: object, **__: object) -> str:
+        return printed
+
+    monkeypatch.setattr(TaskContext, "capture", capture)
+    ctx = _context(tmp_path, LICENSE_SIGNING_KEY="license-old")
+    notes: list[str] = []
+
+    def warn(_: TaskContext, text: str) -> None:
+        notes.append(text)
+
+    monkeypatch.setattr(TaskContext, "warn", warn)
+    vps_setup.load_credentials(ctx, delicate=["dkim_private_key"])
+    sent = _sent(loaded)
+    assert (sent["dkim_private_key"], sent["license_signing_key"]) == ("dkim-new", "license-old")
+    assert "Mitad pública, para publicar: DKIM TXT: v=DKIM1; p=public" in notes
+    assert not any("LICENSE_PUBLIC_KEY" in note for note in notes)
+    assert "dkim-new" not in ctx.mask("dkim-new")
 
 
 def test_the_request_is_the_one_of_the_api(monkeypatch: pytest.MonkeyPatch) -> None:

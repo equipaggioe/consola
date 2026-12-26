@@ -393,8 +393,12 @@ class ParamsPanel(QWidget):
         if picks:
             lay.addWidget(self._build_picks(picks))
 
+        under = {a.under for a in self.capability.single_axes if a.is_box}
         for axis in self.capability.multi_axes:
-            lay.addWidget(self._build_multi_axis(axis))
+            section = self._build_multi_axis(axis)
+            if axis.name in under:
+                section = self._with_boxes(axis, section)
+            lay.addWidget(section)
 
         if len(self.steps) > 1:
             lay.addWidget(self._build_steps())
@@ -424,7 +428,7 @@ class ParamsPanel(QWidget):
             box = self._build_options(axes, title)
             self._options_boxes.append((box, [a.name for a in axes]))
             lay.addWidget(box)
-        if groups:
+        if groups or under:
             self._link_boxes()
             self._sync_fixed()
         if following:
@@ -648,7 +652,8 @@ class ParamsPanel(QWidget):
             lay.removeWidget(row)
             row.deleteLater()
         # What the source says is true now wins over both.
-        kept: list[str] = [] if axis.remembered or axis.marks is not None else kept_before
+        told = axis.marks is not None and not axis.marks.keeps
+        kept: list[str] = [] if axis.remembered or told else kept_before
         disabled = axis.marks.disabled if axis.marks is not None else frozenset()
         reasons = axis.marks.reasons if axis.marks is not None else {}
         self._checks[axis.name] = {}
@@ -1192,7 +1197,26 @@ class ParamsPanel(QWidget):
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setSpacing(9)
         lay.addWidget(_SectionLabel(title))
+        self._add_option_rows(axes, lay)
+        return box
 
+    def _with_boxes(self, axis: AxisDef, section: QWidget) -> QWidget:
+        """Return the section of a list with its boxes under it.
+
+        In a layout of their own: the list is filled again when its
+        source answers, and its boxes would go below them.
+        """
+        box = QWidget()
+        lay = QVBoxLayout(box)
+        lay.setContentsMargins(0, 0, 0, 0)
+        lay.setSpacing(16)
+        lay.addWidget(section)
+        boxes = [a for a in self.capability.single_axes if a.is_box and a.under == axis.name]
+        self._add_option_rows(boxes, lay)
+        return box
+
+    def _add_option_rows(self, axes: list[AxisDef], lay: QVBoxLayout) -> None:
+        """Add one row of options per axis."""
         for axis in axes:
             row_widget = QWidget()
             row = QVBoxLayout(row_widget)
@@ -1212,7 +1236,6 @@ class ParamsPanel(QWidget):
             self._fill_options(axis)
             row.addWidget(holder)
             lay.addWidget(row_widget)
-        return box
 
     def _fill_options(self, axis: AxisDef) -> None:
         """Recreate an axis's exclusive options.

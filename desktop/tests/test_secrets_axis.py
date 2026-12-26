@@ -1,4 +1,4 @@
-"""«Secretos a generar o renovar», with the real panel and form.
+"""«Secretos» and «Secretos delicados», with the real panel and form.
 
 One box per secret of the repo that Consola gets (ADR-0098).
 """
@@ -7,8 +7,8 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
-from PySide6.QtCore import QSettings
-from PySide6.QtWidgets import QLabel
+from PySide6.QtCore import QPoint, QSettings
+from PySide6.QtWidgets import QLabel, QWidget
 from pytestqt.qtbot import QtBot
 
 from app.services import envfile, fields, palettes, params_store
@@ -26,6 +26,14 @@ class Settings(BaseSettings):
     refresh_key: str
     vapid_key: str
 """
+
+
+NOTHING: dict[str, object] = {
+    "generate": [],
+    "replace": False,
+    "delicate": [],
+    "replace_delicate": False,
+}
 
 
 @pytest.fixture
@@ -70,19 +78,20 @@ def opened(project: Project, qtbot: QtBot) -> ParamsPanel:
 
 
 def test_each_random_secret_has_its_box_with_its_state(project: Project, qtbot: QtBot) -> None:
-    """All of them, unchecked; one that is not random has none."""
+    """All of them, unchecked; its state goes in the tooltip."""
     panel = opened(project, qtbot)
     boxes = panel._checks["generate"]
     assert list(boxes) == ["health_token", "refresh_key", "vapid_key"]
-    assert "con valor" in boxes["health_token"].text()
-    assert "vacío" in boxes["refresh_key"].text()
+    assert boxes["health_token"].text() == "Token de salud"
+    assert boxes["health_token"].toolTip() == "Con valor.\nhealth_token"
+    assert boxes["refresh_key"].toolTip() == "Vacío.\nrefresh_key"
     assert panel.selection("generate") == []
     (replace,) = panel._options["replace"].values()
     assert not replace.isChecked()
     # The box says it all: no label above.
     assert panel._option_rows["replace"].findChildren(QLabel) == []
     chosen = panel.capability.kwargs_from(panel.payload())
-    assert chosen == {"generate": [], "replace": False}
+    assert chosen == NOTHING
 
 
 def test_what_is_chosen_runs_and_is_not_remembered(project: Project, qtbot: QtBot) -> None:
@@ -90,7 +99,7 @@ def test_what_is_chosen_runs_and_is_not_remembered(project: Project, qtbot: QtBo
     panel = opened(project, qtbot)
     panel._checks["generate"]["vapid_key"].setChecked(True)
     panel._options["replace"]["replace"].setChecked(True)
-    chosen = {"generate": ["vapid_key"], "replace": True}
+    chosen = NOTHING | {"generate": ["vapid_key"], "replace": True}
     assert panel.capability.kwargs_from(panel.payload()) == chosen
     panel._options["replace"]["replace"].setChecked(False)
     assert panel.capability.kwargs_from(panel.payload())["replace"] is False
@@ -99,7 +108,7 @@ def test_what_is_chosen_runs_and_is_not_remembered(project: Project, qtbot: QtBo
     qtbot.waitUntil(lambda: not panel._loading, timeout=10000)
     assert panel.capability.kwargs_from(panel.payload()) == chosen
     again = opened(project, qtbot)
-    assert again.capability.kwargs_from(again.payload()) == {"generate": [], "replace": False}
+    assert again.capability.kwargs_from(again.payload()) == NOTHING
 
 
 def test_the_title_and_replacing_renew_all(project: Project, qtbot: QtBot) -> None:
@@ -107,9 +116,50 @@ def test_the_title_and_replacing_renew_all(project: Project, qtbot: QtBot) -> No
     panel = opened(project, qtbot)
     panel._group_titles["generate"].clicked.emit()
     panel._options["replace"]["replace"].setChecked(True)
-    assert panel.capability.kwargs_from(panel.payload()) == {
+    assert panel.capability.kwargs_from(panel.payload()) == NOTHING | {
         "generate": ["health_token", "refresh_key", "vapid_key"],
         "replace": True,
+    }
+
+
+def test_the_delicate_ones_have_their_list_and_their_box(project: Project, qtbot: QtBot) -> None:
+    """The tooltip says what breaks; each box goes under its list."""
+    config_py = Path(project.path) / "server" / "src" / "app" / "config.py"
+    config_py.write_text(CONFIG_PY + "    biometric_key: str\n", encoding="utf-8")
+    panel = opened(project, qtbot)
+    panel.resize(400, 800)
+    panel.show()
+    assert "biometric_key" not in panel._checks["generate"]
+    boxes = panel._checks["delicate"]
+    assert boxes["biometric_key"].text() == "Clave de imágenes biométricas"
+    assert (
+        "Al reemplazarlo, no se leen las imágenes guardadas." in boxes["biometric_key"].toolTip()
+    )
+    (replace,) = panel._options["replace"].values()
+    (delicate,) = panel._options["replace_delicate"].values()
+
+    def top(widget: QWidget) -> int:
+        return widget.mapTo(panel, QPoint(0, 0)).y()
+
+    tops = [
+        top(panel._group_titles["generate"]),
+        top(panel._checks["generate"]["vapid_key"]),
+        top(replace),
+        top(panel._group_titles["delicate"]),
+        top(boxes["restic_password"]),
+        top(delicate),
+    ]
+    assert tops == sorted(set(tops))
+    # Each follows its own list.
+    panel._group_titles["delicate"].clicked.emit()
+    assert not replace.isEnabled()
+    assert delicate.isEnabled()
+    delicate.setChecked(True)
+    panel.reload_catalogs()
+    qtbot.waitUntil(lambda: not panel._loading, timeout=10000)
+    assert panel.capability.kwargs_from(panel.payload()) == NOTHING | {
+        "delicate": ["biometric_key", "restic_password"],
+        "replace_delicate": True,
     }
 
 
@@ -135,9 +185,9 @@ def test_the_key_of_equipaggio_needs_its_api_key(project: Project, qtbot: QtBot)
 
 
 def test_a_repo_without_them_does_not_block(project: Project, qtbot: QtBot) -> None:
-    """The axis says there is none, and asks for nothing."""
+    """Without Settings the axis says so, and asks for nothing."""
     config_py = Path(project.path) / "server" / "src" / "app" / "config.py"
-    config_py.write_text("class Settings(BaseSettings):\n    contact: str\n", encoding="utf-8")
+    config_py.unlink()
     panel = opened(project, qtbot)
     assert "Settings" in panel._empty_notes["generate"].text()
     assert not any("secretos" in reason for reason in panel.blockers())
@@ -156,7 +206,7 @@ def test_fields_read_by_their_label(project: Project, qtbot: QtBot) -> None:
     panel, form = with_form(project, qtbot)
     assert form.rows["HEALTH_TOKEN"].label.text() == "Token de salud"
     assert form.rows["HEALTH_TOKEN"].label.toolTip() == "HEALTH_TOKEN"
-    assert panel._checks["generate"]["health_token"].text() == "Token de salud · con valor"
+    assert panel._checks["generate"]["health_token"].text() == "Token de salud"
 
 
 def test_the_form_takes_what_a_failed_task_wrote(project: Project, qtbot: QtBot) -> None:

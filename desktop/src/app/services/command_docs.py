@@ -1048,10 +1048,9 @@ DOCS: dict[str, CommandDoc] = {
             ),
             QT_TRANSLATE_NOOP(
                 "command_docs",
-                "Consigue los secretos marcados que no tienen valor, de equipaggio_key, "
-                "equipaggio_webhook_key, health_token, refresh_key y vapid_key que declara "
-                "Settings, y secret_key en Vettore. Corta si config.env tiene uno vacío y el VPS "
-                "ya lo tiene.",
+                "Consigue los secretos marcados que no tienen valor, de los que declara Settings "
+                "y no da otro proveedor, y RESTIC_PASSWORD. Corta si config.env tiene uno vacío "
+                "y el VPS ya lo tiene.",
             ),
             QT_TRANSLATE_NOOP(
                 "command_docs",
@@ -1063,15 +1062,27 @@ DOCS: dict[str, CommandDoc] = {
             ),
             QT_TRANSLATE_NOOP(
                 "command_docs",
-                "Con «Reemplazar los que ya tienen valor», renueva todos los marcados, aunque "
-                "tengan valor en config.env o en el VPS, y el anterior deja de "
+                "Con «Reemplazar los que ya tienen valor», renueva los marcados de su lista, "
+                "aunque tengan valor en config.env o en el VPS, y el anterior deja de "
                 "servir. Con otra refresh_key las apps vuelven a entrar, y con otra vapid_key la "
                 "web se vuelve a suscribir al push.",
             ),
             QT_TRANSLATE_NOOP(
                 "command_docs",
-                "No toca los que da otro proveedor, como Firebase o Stripe, ni los que cifran "
-                "datos guardados, como RESTIC_PASSWORD.",
+                "De un secreto delicado, reemplazarlo pierde algo guardado o deja un paso a mano, "
+                "que dice su tooltip. Su valor anterior queda en .consola/config.previous.env, y "
+                "con él se vuelve a leer lo que cifró.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "dkim_private_key y license_signing_key los genera el servidor de Equipaggio, "
+                "con generate-credentials, y el log muestra la mitad pública, que hay que "
+                "publicar en el DNS o en las apps.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "No ofrece los que da otro proveedor, como Firebase o Stripe, ni TURN_SECRET y "
+                "MAIL_SECRET, que escribe install.py en el VPS.",
             ),
             QT_TRANSLATE_NOOP(
                 "command_docs",

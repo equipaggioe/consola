@@ -1261,6 +1261,16 @@ def _token() -> str:
     return secrets.token_urlsafe(32)
 
 
+def _fernet() -> str:
+    """Return a Fernet key: 32 random bytes in base64url, padded."""
+    return base64.urlsafe_b64encode(secrets.token_bytes(32)).decode("ascii")
+
+
+def _aes() -> str:
+    """Return an AES-256 key: 32 random bytes in base64, padded."""
+    return base64.b64encode(secrets.token_bytes(32)).decode("ascii")
+
+
 def _webhook_key() -> str:
     """Return `whpk_` and 32 random bytes in base64, with padding.
 
@@ -1270,14 +1280,49 @@ def _webhook_key() -> str:
     return "whpk_" + base64.b64encode(secrets.token_bytes(32)).decode("ascii")
 
 
-# The secrets of canone's `Settings` that are only random, and their
-# format (autenticacion.md and fastapi.md of canone).
+# The secrets that are only random, and their format: those of canone's
+# `Settings` (its autenticacion.md and fastapi.md), those a repo adds,
+# and the password of the backups, which is no field.
+RESTIC_PASSWORD = "restic_password"
 GENERATED: dict[str, Callable[[], str]] = {
     "equipaggio_webhook_key": _webhook_key,
     "health_token": _token,
     "refresh_key": _token,
     "secret_key": _token,
     "vapid_key": _token,
+    "jwt_key": _token,
+    "biometric_key": _aes,
+    "webhook_key": _fernet,
+    "probe_token_key": _fernet,
+    "dkim_domains_key": _fernet,
+    RESTIC_PASSWORD: _token,
+}
+
+
+# The two of Equipaggio that are half of a pair, and how the comment
+# with the other half starts in what its `generate-credentials` prints.
+PAIRS = {"dkim_private_key": "# DKIM TXT: ", "license_signing_key": "# LICENSE_PUBLIC_KEY="}
+
+
+# What a new value of each one breaks, for whoever replaces it.
+REPLACING = {
+    "jwt_key": QT_TRANSLATE_NOOP("canone", "hay que volver a vincular las terminales"),
+    "secret_key": QT_TRANSLATE_NOOP("canone", "se pierden las huellas guardadas con la anterior"),
+    "biometric_key": QT_TRANSLATE_NOOP("canone", "no se leen las imágenes guardadas"),
+    "webhook_key": QT_TRANSLATE_NOOP(
+        "canone", "hay que renovar la llave de webhooks de cada cliente"
+    ),
+    "probe_token_key": QT_TRANSLATE_NOOP(
+        "canone", "hay que renovar el token de salud de cada producto"
+    ),
+    "dkim_domains_key": QT_TRANSLATE_NOOP(
+        "canone", "hay que registrar otra vez los dominios propios"
+    ),
+    "dkim_private_key": QT_TRANSLATE_NOOP("canone", "hay que publicar otro registro en el DNS"),
+    "license_signing_key": QT_TRANSLATE_NOOP("canone", "hay que publicar otra vez las apps"),
+    RESTIC_PASSWORD: QT_TRANSLATE_NOOP(
+        "canone", "los respaldos fallan hasta agregarla al repositorio de restic"
+    ),
 }
 
 
@@ -1290,20 +1335,53 @@ HEALTH_TOKEN = "health_token"
 GIVEN = (EQUIPAGGIO_KEY, WEBHOOK_KEY, HEALTH_TOKEN)
 
 
-# Not of canone's template: a repo declares it to sign access tokens.
-# Only where it does nothing else is it renewed: others also hash with
-# it what they keep, and a new one would no longer find it.
+# Not of canone's template: a repo declares it to sign its tokens. In
+# these a new one only closes sessions, as `refresh_key`. Others also
+# hash with it what they keep, and a new one no longer finds it.
 SECRET_KEY = "secret_key"
-SIGNS_ONLY = frozenset({"vettore"})
+SIGNS_ONLY = frozenset({"navetta", "vettore"})
 
 
 def renewable_secrets(root: Path, config: Config) -> list[str]:
     """Return the fields of the repo that Consola gets a value for."""
     declared = fields.settings_fields(root / config.get("SERVER_DIR"))
-    offered = [f for f in dict.fromkeys((*GIVEN, *GENERATED)) if f in declared]
-    if SECRET_KEY in offered and origin(root)[1] not in SIGNS_ONLY:
-        offered.remove(SECRET_KEY)
-    return offered
+    if declared:
+        declared.append(RESTIC_PASSWORD)
+    return [f for f in dict.fromkeys((*GIVEN, *GENERATED, *PAIRS)) if f in declared]
+
+
+def replacing(root: Path, offered: Sequence[str]) -> dict[str, str]:
+    """Return the delicate ones, with what replacing each one breaks.
+
+    Something saved is lost, or a step is left to do by hand.
+    """
+    broken = {f: text for f, text in REPLACING.items() if f in offered}
+    if SECRET_KEY in broken and origin(root)[1] in SIGNS_ONLY:
+        del broken[SECRET_KEY]
+    return {f: QCoreApplication.translate("canone", text) for f, text in broken.items()}
+
+
+def pair_values(printed: str, wanted: Sequence[str]) -> tuple[dict[str, str], list[str]]:
+    """Return the private halves by field, and the lines of the public.
+
+    From what `generate-credentials` of Equipaggio prints: one
+    `KEY=value` per line, and the public halves as comments.
+    """
+    lines = printed.splitlines()
+    values = {
+        f: line.partition("=")[2]
+        for f in wanted
+        for line in lines
+        if line.startswith(f"{f.upper()}=")
+    }
+    public = [line for f in wanted for line in lines if line.startswith(PAIRS[f])]
+    if len(values) != len(wanted) or len(public) != len(wanted):
+        raise TaskError(
+            QCoreApplication.translate(
+                "canone", "generate-credentials de Equipaggio no dio {0}."
+            ).format(names([f.upper() for f in wanted]))
+        )
+    return values, [line.removeprefix("# ") for line in public]
 
 
 def given_secrets(root: Path, config: Config) -> list[str]:
@@ -1318,10 +1396,14 @@ def given_secrets(root: Path, config: Config) -> list[str]:
 def stored_command(app: str, wanted: Sequence[str]) -> str:
     """Return the command that prints which fields the VPS already has.
 
-    `credentials.py` writes each one there, and only root reads it.
+    `credentials.py` writes each one there, and only root reads it; the
+    password of the backups, in the folder of their unit.
     """
-    folder = f"/etc/credstore.encrypted/{app}"
-    return f"for f in {' '.join(wanted)}; do if [ -e {folder}/$f ]; then echo $f; fi; done"
+    store = "/etc/credstore.encrypted"
+    return (
+        f"for f in {' '.join(wanted)}; do "
+        f"if [ -e {store}/{app}/$f ] || [ -e {store}/{app}-backup/$f ]; then echo $f; fi; done"
+    )
 
 
 def credential_lines(root: Path, config: Config) -> str:

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 from collections.abc import Iterable
+from datetime import datetime
 from pathlib import Path
 
 from PySide6.QtCore import QCoreApplication
@@ -20,6 +21,8 @@ from app.services.settings import (
 
 CONSOLA_DIR = ".consola"
 CONFIG_NAME = "config.env"
+# The replaced secrets that had encrypted or signed something.
+PREVIOUS_NAME = "config.previous.env"
 
 HEADER = "# .consola/config.env - generado/editado por Consola, no a mano\n"
 
@@ -187,17 +190,17 @@ def save_config(repo_path: str, values: dict[str, str], fields: tuple[Setting, .
 IGNORED = ("config.env", "params.json", "screenshots/", "publishable/")
 
 
-def ensure_ignored(repo_path: str) -> None:
+def ensure_ignored(repo_path: str, *others: str) -> None:
     """Keep the data of `.consola/` out of commits, with its .gitignore.
 
     ADR-0064 and ADR-0087.
 
     It goes inside the folder and not in the repo's `.gitignore`, which
     belongs to canone's template and not Consola. It adds the lines of
-    `IGNORED` that are missing and keeps the others; a `*` from before
-    ADR-0087 goes, because it also ignores the camera. If it cannot be
-    written the exception rises: saving without that file leaves
-    `config.env`, with its secrets, ready to be committed.
+    `IGNORED` and `others` that are missing and keeps the rest; a `*`
+    from before ADR-0087 goes, because it also ignores the camera. If it
+    cannot be written the exception rises: saving without that file
+    leaves `config.env`, with its secrets, ready to be committed.
 
     Public because `services/params_store.py` also writes `params.json`
     there and needs the same guarantee.
@@ -207,12 +210,29 @@ def ensure_ignored(repo_path: str) -> None:
     if path.is_file():
         current = path.read_text(encoding="utf-8")
     lines = [line for line in current.splitlines() if line.strip() != "*"]
-    lines += [entry for entry in IGNORED if entry not in lines]
+    lines += [entry for entry in (*IGNORED, *others) if entry not in lines]
     wanted = "".join(f"{line}\n" for line in lines)
     if current == wanted:
         return
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(wanted, encoding="utf-8", newline="\n")
+
+
+def keep_previous(repo_path: str, values: dict[str, str]) -> str:
+    """Add replaced values to `.consola/config.previous.env`.
+
+    What they encrypted is read again by putting one back. Under the
+    date, newest last. Returns the path.
+    """
+    path = Path(repo_path) / CONSOLA_DIR / PREVIOUS_NAME
+    ensure_ignored(repo_path, PREVIOUS_NAME)
+    lines = [
+        f"# {datetime.now().astimezone():%Y-%m-%d %H:%M:%S}",
+        *(f"{k}={v}" for k, v in values.items()),
+    ]
+    with path.open("a", encoding="utf-8", newline="\n") as file:
+        file.write("".join(f"{line}\n" for line in lines))
+    return str(path)
 
 
 def import_from(path: str) -> dict[str, str]:

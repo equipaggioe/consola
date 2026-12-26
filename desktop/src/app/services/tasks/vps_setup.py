@@ -442,6 +442,8 @@ def load_credentials(
     ctx: TaskContext,
     generate: Sequence[str] = (),
     replace: bool = False,
+    delicate: Sequence[str] = (),
+    replace_delicate: bool = False,
 ) -> None:
     """Pass the `config.env` credentials to `credentials.py`, by stdin.
 
@@ -450,21 +452,30 @@ def load_credentials(
     sending if one is missing or if `config.env` has a key in no source.
     `install.py` does not install `credentials.py`, so it uploads each
     time. The secrets named in `generate` get a value first: those with
-    none, or all with `replace` (ADR-0098). Those Equipaggio also has to
+    none, or all with `replace` (ADR-0098); so do those in `delicate`,
+    with `replace_delicate` (ADR-0142). Those Equipaggio also has to
     know come from its API (ADR-0140). They are saved only once the rest
     is known to be right, and Equipaggio is asked last: the key it gives
-    replaces the one in use at once.
+    replaces the one in use at once. Of those whose change breaks
+    something, the previous value is kept (ADR-0142).
     """
     _, app = canone.origin(ctx.root)
     offered = canone.renewable_secrets(ctx.root, ctx.config)
-    chosen = [f for f in offered if f in generate]
+    chosen = [f for f in offered if f in generate or f in delicate]
+    replaced = [
+        f for f in chosen if (f in generate and replace) or (f in delicate and replace_delicate)
+    ]
     entry = admin(ctx) if chosen else None
-    wanted = wanted_secrets(ctx, entry, app, chosen, replace) if entry else []
+    wanted = wanted_secrets(ctx, entry, app, chosen, replaced) if entry else []
     given = [f for f in canone.given_secrets(ctx.root, ctx.config) if f in wanted]
     if given:
         ctx.guard(ctx.config.require(API_KEY))
         ctx.config.require("DOMAIN")
-    new = {f.upper(): canone.GENERATED[f]() for f in wanted if f not in given}
+    pairs = [f for f in wanted if f in canone.PAIRS]
+    made = [f for f in wanted if f not in given and f not in pairs]
+    new = {f.upper(): canone.GENERATED[f]() for f in made}
+    halves = _pairs(ctx, pairs, new) if pairs else []
+    previous = _previous(ctx, entry, app, replaced) if entry and replaced else {}
     ctx.config.values.update(new)
     declared = fields.settings_fields(ctx.root / ctx.config.get("SERVER_DIR"))
     if fields.SETUP_CODE in declared:
@@ -490,6 +501,13 @@ def load_credentials(
             # log.
             if field != fields.DOMAIN:
                 ctx.guard(value)
+        if previous:
+            path = envfile.keep_previous(str(ctx.root), previous)
+            ctx.info(
+                QCoreApplication.translate(
+                    "vps_setup", "Los valores anteriores de {0} quedan en {1}."
+                ).format(names(list(previous)), path)
+            )
         if new:
             _keep(ctx, new)
             ctx.warn(
@@ -500,11 +518,50 @@ def load_credentials(
         entry.run(ctx, f"python3 {destination}/credentials.py {ssh.quote(app)}", text=lines)
     finally:
         _cleanup(ctx, entry)
+    for half in halves:
+        ctx.warn(
+            QCoreApplication.translate("vps_setup", "Mitad pública, para publicar: {0}").format(
+                half
+            )
+        )
     ctx.ok(
         QCoreApplication.translate("vps_setup", "{0} credenciales cargadas.").format(
             len(lines.splitlines())
         )
     )
+
+
+def _pairs(ctx: TaskContext, wanted: Sequence[str], new: dict[str, str]) -> list[str]:
+    """Add the private halves to `new`, and return the public ones.
+
+    The server of Equipaggio makes them, in their format.
+    """
+    printed = ctx.capture(
+        ["uv", "run", "python", "-m", "app.cli", "generate-credentials"],
+        cwd=ctx.root / ctx.config.get("SERVER_DIR"),
+    )
+    values, public = canone.pair_values(printed, wanted)
+    new |= {f.upper(): value for f, value in values.items()}
+    return public
+
+
+def _previous(ctx: TaskContext, entry: Access, app: str, wanted: Sequence[str]) -> dict[str, str]:
+    """Return the values to keep of those whose change breaks something.
+
+    One that only the VPS has cannot be kept, and it says so.
+    """
+    broken = list(canone.replacing(ctx.root, wanted))
+    kept = {f.upper(): ctx.config.get(f.upper()) for f in broken if ctx.config.get(f.upper())}
+    ctx.guard(*kept.values())
+    empty = [f for f in broken if f.upper() not in kept]
+    stored = entry.capture(canone.stored_command(app, empty)).split() if empty else []
+    if stored:
+        ctx.warn(
+            QCoreApplication.translate(
+                "vps_setup", "El valor anterior de {0} solo está en el VPS: no queda copia."
+            ).format(names([f.upper() for f in stored]))
+        )
+    return kept
 
 
 def _keep(ctx: TaskContext, new: dict[str, str]) -> None:
@@ -516,33 +573,33 @@ def _keep(ctx: TaskContext, new: dict[str, str]) -> None:
 
 
 def wanted_secrets(
-    ctx: TaskContext, entry: Access, app: str, chosen: Sequence[str], replace: bool
+    ctx: TaskContext, entry: Access, app: str, chosen: Sequence[str], replaced: Sequence[str]
 ) -> list[str]:
     """Return which of the chosen secrets get a value.
 
-    Without `replace`, only those with none. One that the VPS has and
-    `config.env` does not stops: its value is unknown here, and a new
-    one would replace it. The public key of Equipaggio's webhooks is
-    asked always: copying it changes nothing there.
+    Those in `replaced`, and of the others, those with none. One of
+    these that the VPS has and `config.env` does not stops: its value is
+    unknown here, and a new one would replace it. The public key of
+    Equipaggio's webhooks is asked always: copying it changes nothing
+    there.
     """
-    if replace:
-        return list(chosen)
     copied = [f for f in canone.given_secrets(ctx.root, ctx.config) if f == canone.WEBHOOK_KEY]
-    kept = [f for f in chosen if f not in copied and ctx.config.get(f.upper())]
+    asked = [f for f in chosen if f not in copied and f not in replaced]
+    kept = [f for f in asked if ctx.config.get(f.upper())]
     if kept:
         ctx.info(
             QCoreApplication.translate("vps_setup", "Ya tienen valor y se conservan: {0}.").format(
                 names([f.upper() for f in kept])
             )
         )
-    empty = [f for f in chosen if f not in copied and f not in kept]
+    empty = [f for f in asked if f not in kept]
     stored = entry.capture(canone.stored_command(app, empty)).split() if empty else []
     if stored:
         raise TaskError(
             QCoreApplication.translate(
                 "vps_setup",
-                "El VPS ya tiene {0}, y config.env no: escribe su valor o marca "
-                "«Reemplazar los que ya tienen valor».",
+                "El VPS ya tiene {0}, y config.env no: escribe su valor o marca, bajo su lista, "
+                "que se reemplace.",
             ).format(names([f.upper() for f in stored]))
         )
     return [f for f in chosen if f not in kept]

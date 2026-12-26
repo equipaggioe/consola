@@ -458,7 +458,9 @@ SETTINGS: tuple[Setting, ...] = (
         QT_TRANSLATE_NOOP("settings", "Credenciales"),
         QT_TRANSLATE_NOOP("settings", "Contraseña de restic"),
         secret=True,
-        required_by=("load_credentials",),
+        # Empty, it does not block: «Cargar credenciales» can generate
+        # it, and stops if it is not chosen.
+        used_by=("load_credentials",),
     ),
     # The read-only token the VPS downloads a private repo's release
     # with, and CI installs Equipaggio's packages with (ADR-0105).

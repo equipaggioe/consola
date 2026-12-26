@@ -42,7 +42,7 @@ Formatos, claves y archivos. Lo que **significa** cada uno está en el documento
 | `TURN_SECRET` | Credenciales | Secreto TURN de desarrollo | secreto | | usa |
 | `MAIL_SECRET` | Credenciales | Secreto de correo de desarrollo | secreto | | usa |
 | `SETUP_CODE` | Credenciales | Código de instalación | | si está vacío, Consola genera uno al cargarlo | usa |
-| `RESTIC_PASSWORD` | Credenciales | Contraseña de restic | secreto | | exige |
+| `RESTIC_PASSWORD` | Credenciales | Contraseña de restic | secreto. La exige el paso «Cargar credenciales» de «Configurar VPS»; el botón la puede generar | | usa |
 | `GITHUB_TOKEN` | Credenciales | Token de GitHub | secreto | | exige |
 | `BUILD_OUT_APK` | Builds | Carpeta del build APK | Relativa a la app. La marca de agua es la carpeta del framework de las apps del repo, como `build/app/outputs/flutter-apk`, y nada si no es una sola | donde lo deja el framework | usa |
 | `BUILD_OUT_AAB` | Builds | Carpeta del build AAB | ídem | ídem | usa |
@@ -145,6 +145,7 @@ Archivo INI: `%APPDATA%\Equipaggio\Consola.ini` en Windows y `~/.config/Equipagg
 |---|---|---|
 | `.consola/config.env` | `envfile.save_config` | Regenerado desde el esquema |
 | `.consola/params.json` | `services/params_store.py` | Parámetros, seguros y pestañas |
+| `.consola/config.previous.env` | `envfile.keep_previous` | Los valores anteriores de los secretos que rompen algo al reemplazarse, con su fecha, el más nuevo al final |
 | `.consola/.gitignore` | `envfile.ensure_ignored` | Ignora `config.env`, `params.json`, `screenshots/` y `publishable/`; `camera/` se versiona |
 | `releases/<app>/<plataforma>.json` | `build_binary` | Manifiesto de release |
 | `<app>/pyproject.toml` | `build_binary` | Solo si no había manifiesto: se crea en `0.0.0` |

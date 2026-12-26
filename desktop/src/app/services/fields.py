@@ -41,9 +41,13 @@ FROM_CONSOLA = (SETUP_CODE, DOMAIN)
 # their rows with that tab open, since the static schema lacks them.
 READ_BY = frozenset({"load_credentials"})
 # How each field of canone's template, and of Equipaggio's, reads in
-# the form and in «Secretos a generar o renovar», like the keys of the
-# schema (`Setting.display`). One a repo adds reads as its name.
+# the form and in «Secretos», like the keys of the schema
+# (`Setting.display`). One a repo adds reads as its name.
 LABELS = {
+    "biometric_key": QT_TRANSLATE_NOOP("settings", "Clave de imágenes biométricas"),
+    "dkim_domains_key": QT_TRANSLATE_NOOP("settings", "Clave de dominios propios"),
+    "jwt_key": QT_TRANSLATE_NOOP("settings", "Firma de las terminales"),
+    "restic_password": QT_TRANSLATE_NOOP("settings", "Contraseña de restic"),
     "app_origins": QT_TRANSLATE_NOOP("settings", "Orígenes de Android"),
     "contact": QT_TRANSLATE_NOOP("settings", "Contacto"),
     "dkim_private_key": QT_TRANSLATE_NOOP("settings", "Clave privada DKIM"),

@@ -277,6 +277,7 @@ ICON_APPS = "icon_apps"
 # the secrets of the repo that Consola gets a value for, and whether
 # config.env has them
 SECRETS = "secrets"
+DELICATE_SECRETS = "delicate_secrets"
 # the packages canone's `packages.py` installs for this repo
 PACKAGES = "packages"
 # the RUNNER_ variables of the repo's workflows, with their jobs: those
@@ -430,8 +431,8 @@ def queried_values(
         return _shots_axis(source, config, root)
     if source == ICON_APPS:
         return _icon_apps(root)
-    if source == SECRETS:
-        return _secrets(config, root)
+    if source in (SECRETS, DELICATE_SECRETS):
+        return _secrets(config, root, delicate=source == DELICATE_SECRETS)
     if source in (RUNNER_CI_JOBS, RUNNER_RELEASE_JOBS):
         return _runner_jobs(root, "ci" if source == RUNNER_CI_JOBS else "release")
     if source in (RUNNER_LINUX, RUNNER_WINDOWS):
@@ -700,8 +701,13 @@ def queried_marks(
     «Jobs propios»: each box shows where its job runs today, as GitHub
     says (`runners.job_state`). «Runners locales»: the mode each
     system is in, if its machine is this PC. «Máquinas de runners»: the
-    machine of each system.
+    machine of each system. «Secretos» and «Secretos delicados»: in the
+    tooltip, whether each has a value and what replacing it breaks.
     """
+    if source in (SECRETS, DELICATE_SECRETS):
+        if config is None or not root:
+            return None
+        return Marks(reasons=_secret_tips(config, Path(root)), keeps=True)
     if source in (PC_RUNNERS_WINDOWS, PC_RUNNERS_WSL):
         system = _pc_system(source)
         # Not asked if its axis hides: knowing it may start the distro.
@@ -814,18 +820,36 @@ def _runs(status: str) -> tuple[list[str], dict[str, str]]:
     return values, {value: run_label(run) for value, run in zip(values, runs, strict=True)}
 
 
-def _secrets(config: Config | None, root: Path | str | None) -> tuple[list[str], dict[str, str]]:
-    """Return the secrets it renews, labeled by whether they have one.
+def _secrets(
+    config: Config | None, root: Path | str | None, *, delicate: bool
+) -> tuple[list[str], dict[str, str]]:
+    """Return the secrets it renews, the delicate ones or the others."""
+    if config is None or not root:
+        return [], {}
+    offered = canone.renewable_secrets(Path(root), config)
+    broken = canone.replacing(Path(root), offered)
+    names = [n for n in offered if (n in broken) is delicate]
+    return names, {n: fields.label(n) for n in names}
+
+
+def _secret_tips(config: Config, root: Path) -> dict[str, str]:
+    """Return what the tooltip of each secret says.
 
     Uncached: it is state, and a run changes it.
     """
-    if config is None or not root:
-        return [], {}
-    names = canone.renewable_secrets(Path(root), config)
-    filled = QCoreApplication.translate("catalog", "{0} · con valor")
-    empty = QCoreApplication.translate("catalog", "{0} · vacío")
-    return names, {
-        n: (filled if config.get(n.upper()) else empty).format(fields.label(n)) for n in names
+    offered = canone.renewable_secrets(root, config)
+    broken = canone.replacing(root, offered)
+    filled = QCoreApplication.translate("catalog", "Con valor.")
+    empty = QCoreApplication.translate("catalog", "Vacío.")
+    said = QCoreApplication.translate("catalog", "Al reemplazarlo, {0}.")
+    return {
+        n: "\n".join(
+            [
+                filled if config.get(n.upper()) else empty,
+                *([said.format(broken[n])] if n in broken else []),
+            ]
+        )
+        for n in offered
     }
 
 
@@ -2542,7 +2566,7 @@ def load_catalog() -> None:
                     [],
                     "checks",
                     select="many",
-                    label=QT_TRANSLATE_NOOP("catalog", "Secretos a generar o renovar"),
+                    label=QT_TRANSLATE_NOOP("catalog", "Secretos"),
                     source=SECRETS,
                     checked_by_default=False,
                     allow_empty=True,
@@ -2565,8 +2589,37 @@ def load_catalog() -> None:
                         ),
                     },
                     remembered=False,
-                    # It is of the secrets checked to generate.
+                    # It is of the secrets checked in its list.
                     needs_option=("generate", ""),
+                    under="generate",
+                ),
+                # Those whose change breaks something (ADR-0142).
+                AxisDef(
+                    "delicate",
+                    [],
+                    "checks",
+                    select="many",
+                    label=QT_TRANSLATE_NOOP("catalog", "Secretos delicados"),
+                    source=DELICATE_SECRETS,
+                    checked_by_default=False,
+                    allow_empty=True,
+                    remembered=False,
+                ),
+                AxisDef(
+                    "replace_delicate",
+                    ["replace_delicate"],
+                    "scope",
+                    truthy="replace_delicate",
+                    combine={"replace_delicate"},
+                    danger={"replace_delicate"},
+                    labels={
+                        "replace_delicate": QT_TRANSLATE_NOOP(
+                            "catalog", "Reemplazar los delicados que ya tienen valor"
+                        ),
+                    },
+                    remembered=False,
+                    needs_option=("delicate", ""),
+                    under="delicate",
                 ),
             ],
             writes_config=True,
