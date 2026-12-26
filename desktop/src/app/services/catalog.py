@@ -2542,20 +2542,15 @@ def load_catalog() -> None:
                     [],
                     "checks",
                     select="many",
-                    label=QT_TRANSLATE_NOOP("catalog", "Secretos a generar"),
+                    label=QT_TRANSLATE_NOOP("catalog", "Secretos a generar o renovar"),
                     source=SECRETS,
                     checked_by_default=False,
                     allow_empty=True,
                     remembered=False,
-                    off_with="renew_all",
-                    # Equipaggio gives them by its API (ADR-0140). Its
-                    # own server declares the last two, and generates
-                    # them here.
+                    # Equipaggio gives this one by its API (ADR-0140),
+                    # and two more. They do not ask for the key here:
+                    # its own server declares them, and makes its own.
                     requires_env={canone.EQUIPAGGIO_KEY: {"EQUIPAGGIO_API_KEY", "DOMAIN"}},
-                    uses_env={
-                        canone.WEBHOOK_KEY: {"EQUIPAGGIO_API_KEY"},
-                        canone.HEALTH_TOKEN: {"EQUIPAGGIO_API_KEY"},
-                    },
                 ),
                 AxisDef(
                     "replace",
@@ -2572,20 +2567,6 @@ def load_catalog() -> None:
                     remembered=False,
                     # It is of the secrets checked to generate.
                     needs_option=("generate", ""),
-                    off_with="renew_all",
-                ),
-                AxisDef(
-                    "renew_all",
-                    ["renew_all"],
-                    "scope",
-                    truthy="renew_all",
-                    combine={"renew_all"},
-                    danger={"renew_all"},
-                    labels={
-                        "renew_all": QT_TRANSLATE_NOOP("catalog", "Renovar todos los secretos"),
-                    },
-                    remembered=False,
-                    uses_env={"renew_all": {"EQUIPAGGIO_API_KEY"}},
                 ),
             ],
             writes_config=True,

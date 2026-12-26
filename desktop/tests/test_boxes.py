@@ -676,7 +676,7 @@ def test_replacing_needs_a_secret_to_generate(tmp_path: Path, qtbot: QtBot) -> N
     panel = opened("load_credentials", tmp_path, qtbot)
     (replace,) = panel._options["replace"].values()
     assert not replace.isEnabled()
-    assert replace.toolTip() == "Solo con «Secretos a generar»."
+    assert replace.toolTip() == "Solo con «Secretos a generar o renovar»."
     params_store.flush()
 
 

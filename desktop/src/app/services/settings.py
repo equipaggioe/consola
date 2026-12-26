@@ -641,14 +641,15 @@ SETTINGS: tuple[Setting, ...] = (
         ),
     ),
     # The API key of Equipaggio, made in its panel: Consola asks with it
-    # for the credentials of every product (ADR-0140). The secrets
-    # chosen in «Cargar credenciales» claim it.
+    # for the credentials of every product (ADR-0140). It shows with
+    # «Cargar credenciales» open, whatever is checked (ADR-0141).
     Setting(
         "EQUIPAGGIO_API_KEY",
         QT_TRANSLATE_NOOP("settings", "General"),
         QT_TRANSLATE_NOOP("settings", "Clave de API de Equipaggio"),
         secret=True,
         scope="machine",
+        used_by=("load_credentials",),
     ),
     # `--logs` and `--logs-key`: Equipaggio's WireGuard endpoint and its
     # public key. They are the same for all VPSs sending it their

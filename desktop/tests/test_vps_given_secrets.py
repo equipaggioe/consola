@@ -120,7 +120,7 @@ def test_renewing_all_renews_each_one(machines: Callable[..., Machines], tmp_pat
     """Though they have a value here and on the VPS."""
     _repo(tmp_path)
     asked, loaded = machines(GIVEN, stored=FIELDS)
-    vps_setup.load_credentials(_context(tmp_path, **OLD), renew_all=True)
+    vps_setup.load_credentials(_context(tmp_path, **OLD), FIELDS, replace=True)
     assert [(list(order.fields), order.renew) for order in asked] == [(list(GIVEN), True)]
     sent = _sent(loaded)
     assert not set(sent.values()) & set(OLD.values())
@@ -168,7 +168,7 @@ def test_equipaggio_is_asked_only_once_the_rest_is_right(
     _repo(tmp_path)
     asked, loaded = machines(GIVEN)
     with pytest.raises(TaskError, match="CONTACT|Contacto"):
-        vps_setup.load_credentials(_context(tmp_path, **OLD, CONTACT=""), renew_all=True)
+        vps_setup.load_credentials(_context(tmp_path, **OLD, CONTACT=""), FIELDS, replace=True)
     assert asked == loaded == []
 
 
@@ -178,7 +178,7 @@ def test_the_server_of_equipaggio_makes_its_own(
     """It is no client of itself: nobody is asked."""
     _repo(tmp_path, ("contact", "equipaggio_webhook_key", "health_token"))
     asked, loaded = machines(GIVEN)
-    vps_setup.load_credentials(_context(tmp_path), renew_all=True)
+    vps_setup.load_credentials(_context(tmp_path), FIELDS, replace=True)
     assert asked == []
     assert _sent(loaded)["equipaggio_webhook_key"].startswith("whpk_")
 
@@ -216,7 +216,7 @@ def test_a_failed_request_changes_nothing(
 
     monkeypatch.setattr(http, "request", request)
     with pytest.raises(TaskError, match=reason):
-        vps_setup.load_credentials(_context(tmp_path, **OLD), renew_all=True)
+        vps_setup.load_credentials(_context(tmp_path, **OLD), FIELDS, replace=True)
     assert loaded == []
     assert not envfile.has_config(str(tmp_path))
 

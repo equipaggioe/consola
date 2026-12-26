@@ -442,7 +442,6 @@ def load_credentials(
     ctx: TaskContext,
     generate: Sequence[str] = (),
     replace: bool = False,
-    renew_all: bool = False,
 ) -> None:
     """Pass the `config.env` credentials to `credentials.py`, by stdin.
 
@@ -451,16 +450,14 @@ def load_credentials(
     sending if one is missing or if `config.env` has a key in no source.
     `install.py` does not install `credentials.py`, so it uploads each
     time. The secrets named in `generate` get a value first: those with
-    none, or all with `replace` (ADR-0098); `renew_all` is every one the
-    repo has, with `replace`. Those Equipaggio also has to know come
-    from its API (ADR-0140). They are saved only once the rest is
-    known to be right, and Equipaggio is asked last: the key it gives
+    none, or all with `replace` (ADR-0098). Those Equipaggio also has to
+    know come from its API (ADR-0140). They are saved only once the rest
+    is known to be right, and Equipaggio is asked last: the key it gives
     replaces the one in use at once.
     """
     _, app = canone.origin(ctx.root)
     offered = canone.renewable_secrets(ctx.root, ctx.config)
-    chosen = [f for f in offered if renew_all or f in generate]
-    replace = replace or renew_all
+    chosen = [f for f in offered if f in generate]
     entry = admin(ctx) if chosen else None
     wanted = wanted_secrets(ctx, entry, app, chosen, replace) if entry else []
     given = [f for f in canone.given_secrets(ctx.root, ctx.config) if f in wanted]

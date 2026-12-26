@@ -1070,9 +1070,8 @@ DOCS: dict[str, CommandDoc] = {
             ),
             QT_TRANSLATE_NOOP(
                 "command_docs",
-                "Con «Renovar todos los secretos», hace lo mismo con todos los de la lista. No "
-                "toca los que da otro proveedor, como Firebase o Stripe, ni los que cifran datos "
-                "guardados, como RESTIC_PASSWORD.",
+                "No toca los que da otro proveedor, como Firebase o Stripe, ni los que cifran "
+                "datos guardados, como RESTIC_PASSWORD.",
             ),
             QT_TRANSLATE_NOOP(
                 "command_docs",

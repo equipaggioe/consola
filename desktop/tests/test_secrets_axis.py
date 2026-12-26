@@ -1,4 +1,4 @@
-"""«Secretos a generar», with the real panel and form.
+"""«Secretos a generar o renovar», with the real panel and form.
 
 One box per secret of the repo that Consola gets (ADR-0098).
 """
@@ -16,6 +16,7 @@ from app.services.catalog import load_catalog
 from app.services.projects import Project
 from app.services.registry import registry
 from app.widgets.env_panel import EnvPanel
+from app.widgets.machine_panel import MachinePanel
 from app.widgets.params_panel import ParamsPanel
 
 CONFIG_PY = """
@@ -81,7 +82,7 @@ def test_each_random_secret_has_its_box_with_its_state(project: Project, qtbot: 
     # The box says it all: no label above.
     assert panel._option_rows["replace"].findChildren(QLabel) == []
     chosen = panel.capability.kwargs_from(panel.payload())
-    assert chosen == {"generate": [], "replace": False, "renew_all": False}
+    assert chosen == {"generate": [], "replace": False}
 
 
 def test_what_is_chosen_runs_and_is_not_remembered(project: Project, qtbot: QtBot) -> None:
@@ -89,7 +90,7 @@ def test_what_is_chosen_runs_and_is_not_remembered(project: Project, qtbot: QtBo
     panel = opened(project, qtbot)
     panel._checks["generate"]["vapid_key"].setChecked(True)
     panel._options["replace"]["replace"].setChecked(True)
-    chosen = {"generate": ["vapid_key"], "replace": True, "renew_all": False}
+    chosen = {"generate": ["vapid_key"], "replace": True}
     assert panel.capability.kwargs_from(panel.payload()) == chosen
     panel._options["replace"]["replace"].setChecked(False)
     assert panel.capability.kwargs_from(panel.payload())["replace"] is False
@@ -98,28 +99,29 @@ def test_what_is_chosen_runs_and_is_not_remembered(project: Project, qtbot: QtBo
     qtbot.waitUntil(lambda: not panel._loading, timeout=10000)
     assert panel.capability.kwargs_from(panel.payload()) == chosen
     again = opened(project, qtbot)
-    assert again.capability.kwargs_from(again.payload()) == {
-        "generate": [],
-        "replace": False,
-        "renew_all": False,
+    assert again.capability.kwargs_from(again.payload()) == {"generate": [], "replace": False}
+
+
+def test_the_title_and_replacing_renew_all(project: Project, qtbot: QtBot) -> None:
+    """The title checks every box: there is no third one for it."""
+    panel = opened(project, qtbot)
+    panel._group_titles["generate"].clicked.emit()
+    panel._options["replace"]["replace"].setChecked(True)
+    assert panel.capability.kwargs_from(panel.payload()) == {
+        "generate": ["health_token", "refresh_key", "vapid_key"],
+        "replace": True,
     }
 
 
-def test_renewing_all_takes_the_place_of_choosing(project: Project, qtbot: QtBot) -> None:
-    """One box: the list and «Reemplazar» turn off, and come back."""
+def test_the_api_key_shows_with_nothing_checked(project: Project, qtbot: QtBot) -> None:
+    """Whoever opens the action sees where to write it."""
     panel = opened(project, qtbot)
-    panel._checks["generate"]["vapid_key"].setChecked(True)
-    renew = panel._options["renew_all"]["renew_all"]
-    renew.setChecked(True)
-    off = [*panel._checks["generate"].values(), *panel._options["replace"].values()]
-    assert not any(box.isEnabled() for box in off)
-    assert {box.toolTip() for box in off} == {"No hace falta con «Renovar todos los secretos»."}
-    chosen = panel.capability.kwargs_from(panel.payload())
-    assert chosen == {"generate": [], "replace": False, "renew_all": True}
-    assert "EQUIPAGGIO_API_KEY" in panel.relevant_keys()
-    renew.setChecked(False)
-    assert panel.selection("generate") == ["vapid_key"]
-    assert "EQUIPAGGIO_API_KEY" not in panel.relevant_keys()
+    machine = MachinePanel(palettes.get(project.theme), panel.label_width)
+    qtbot.addWidget(machine)
+    machine.filter_for(panel.relevant_keys())
+    assert panel.selection("generate") == []
+    assert not machine.rows["EQUIPAGGIO_API_KEY"].isHidden()
+    assert not any("Equipaggio" in reason for reason in panel.blockers())
 
 
 def test_the_key_of_equipaggio_needs_its_api_key(project: Project, qtbot: QtBot) -> None:

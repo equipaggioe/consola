@@ -41,8 +41,8 @@ FROM_CONSOLA = (SETUP_CODE, DOMAIN)
 # their rows with that tab open, since the static schema lacks them.
 READ_BY = frozenset({"load_credentials"})
 # How each field of canone's template, and of Equipaggio's, reads in
-# the form and in «Secretos a generar», like the keys of the schema
-# (`Setting.display`). One a repo adds reads as its name.
+# the form and in «Secretos a generar o renovar», like the keys of the
+# schema (`Setting.display`). One a repo adds reads as its name.
 LABELS = {
     "app_origins": QT_TRANSLATE_NOOP("settings", "Orígenes de Android"),
     "contact": QT_TRANSLATE_NOOP("settings", "Contacto"),
