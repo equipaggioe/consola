@@ -274,8 +274,9 @@ SHOTS_LANGUAGES = "shots_languages"
 _SHOTS_AXES = {SHOTS_APPS: "apps", SHOTS_THEMES: "themes", SHOTS_LANGUAGES: "languages"}
 # the repo's apps that take their icon from the logo
 ICON_APPS = "icon_apps"
-# the random secrets the repo declares, and whether config.env has them
-RANDOM_SECRETS = "random_secrets"
+# the secrets of the repo that Consola gets a value for, and whether
+# config.env has them
+SECRETS = "secrets"
 # the packages canone's `packages.py` installs for this repo
 PACKAGES = "packages"
 # the RUNNER_ variables of the repo's workflows, with their jobs: those
@@ -429,8 +430,8 @@ def queried_values(
         return _shots_axis(source, config, root)
     if source == ICON_APPS:
         return _icon_apps(root)
-    if source == RANDOM_SECRETS:
-        return _random_secrets(config, root)
+    if source == SECRETS:
+        return _secrets(config, root)
     if source in (RUNNER_CI_JOBS, RUNNER_RELEASE_JOBS):
         return _runner_jobs(root, "ci" if source == RUNNER_CI_JOBS else "release")
     if source in (RUNNER_LINUX, RUNNER_WINDOWS):
@@ -813,16 +814,14 @@ def _runs(status: str) -> tuple[list[str], dict[str, str]]:
     return values, {value: run_label(run) for value, run in zip(values, runs, strict=True)}
 
 
-def _random_secrets(
-    config: Config | None, root: Path | str | None
-) -> tuple[list[str], dict[str, str]]:
-    """Return the random secrets, labeled by whether they have a value.
+def _secrets(config: Config | None, root: Path | str | None) -> tuple[list[str], dict[str, str]]:
+    """Return the secrets it renews, labeled by whether they have one.
 
     Uncached: it is state, and a run changes it.
     """
     if config is None or not root:
         return [], {}
-    names = canone.random_secrets(Path(root), config)
+    names = canone.renewable_secrets(Path(root), config)
     filled = QCoreApplication.translate("catalog", "{0} · con valor")
     empty = QCoreApplication.translate("catalog", "{0} · vacío")
     return names, {
@@ -2544,10 +2543,19 @@ def load_catalog() -> None:
                     "checks",
                     select="many",
                     label=QT_TRANSLATE_NOOP("catalog", "Secretos a generar"),
-                    source=RANDOM_SECRETS,
+                    source=SECRETS,
                     checked_by_default=False,
                     allow_empty=True,
                     remembered=False,
+                    off_with="renew_all",
+                    # Equipaggio gives them, and its repo says how to
+                    # enter its VPS (ADR-0139). Its own server declares
+                    # the last two, and generates them here.
+                    requires_env={canone.EQUIPAGGIO_KEY: {"EQUIPAGGIO_DIR", "DOMAIN"}},
+                    uses_env={
+                        canone.WEBHOOK_KEY: {"EQUIPAGGIO_DIR"},
+                        canone.HEALTH_TOKEN: {"EQUIPAGGIO_DIR"},
+                    },
                 ),
                 AxisDef(
                     "replace",
@@ -2564,6 +2572,20 @@ def load_catalog() -> None:
                     remembered=False,
                     # It is of the secrets checked to generate.
                     needs_option=("generate", ""),
+                    off_with="renew_all",
+                ),
+                AxisDef(
+                    "renew_all",
+                    ["renew_all"],
+                    "scope",
+                    truthy="renew_all",
+                    combine={"renew_all"},
+                    danger={"renew_all"},
+                    labels={
+                        "renew_all": QT_TRANSLATE_NOOP("catalog", "Renovar todos los secretos"),
+                    },
+                    remembered=False,
+                    uses_env={"renew_all": {"EQUIPAGGIO_DIR"}},
                 ),
             ],
             writes_config=True,

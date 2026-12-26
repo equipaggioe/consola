@@ -200,7 +200,7 @@ def test_replacing_changes_only_the_chosen(
         # One chosen: the others are.
         ([], ["refresh_key"], "VAPID_KEY"),
         # Its value is on the VPS and not here.
-        (["refresh_key"], list(SECRETS), "El VPS ya tiene refresh_key"),
+        (["refresh_key"], list(SECRETS), "El VPS ya tiene REFRESH_KEY"),
     ],
 )
 def test_what_stops_leaves_everything_as_it_was(

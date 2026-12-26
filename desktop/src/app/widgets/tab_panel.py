@@ -63,7 +63,7 @@ from app.services import (
     settings,
 )
 from app.services.announce import announce
-from app.services.catalog import RANDOM_SECRETS
+from app.services.catalog import SECRETS
 from app.services.palettes import Palette
 from app.services.projects import Project
 from app.services.registry import Capability, registry
@@ -1617,7 +1617,7 @@ class TabPanel(ReorderableBar):
         generate read it too.
         """
         for panel in self._params.values():
-            reads = any(a.source == RANDOM_SECRETS for a in panel.capability.axes)
+            reads = any(a.source == SECRETS for a in panel.capability.axes)
             if panel.capability.preview or reads:
                 panel.reload_catalogs()
 

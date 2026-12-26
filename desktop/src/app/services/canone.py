@@ -1264,15 +1264,14 @@ def _token() -> str:
 def _webhook_key() -> str:
     """Return `whpk_` and 32 random bytes in base64, with padding.
 
-    No private key signs with it: a server that receives Equipaggio's
-    webhooks writes the one the panel gives instead.
+    No private key signs with it: only the server of Equipaggio, which
+    sends itself no webhooks, takes one of these (`given_secrets`).
     """
     return "whpk_" + base64.b64encode(secrets.token_bytes(32)).decode("ascii")
 
 
 # The secrets of canone's `Settings` that are only random, and their
-# format (autenticacion.md and fastapi.md of canone). `equipaggio_key`
-# is not here: Equipaggio gives it.
+# format (autenticacion.md and fastapi.md of canone).
 GENERATED: dict[str, Callable[[], str]] = {
     "equipaggio_webhook_key": _webhook_key,
     "health_token": _token,
@@ -1281,10 +1280,45 @@ GENERATED: dict[str, Callable[[], str]] = {
 }
 
 
-def random_secrets(root: Path, config: Config) -> list[str]:
-    """Return the `GENERATED` fields the repo declares."""
+# The fields Equipaggio gives a product, since it also has to know them
+# (ADR-0139): the key of its client, the public key of its webhooks,
+# and the token its monitor sends.
+EQUIPAGGIO_KEY = "equipaggio_key"
+WEBHOOK_KEY = "equipaggio_webhook_key"
+HEALTH_TOKEN = "health_token"
+GIVEN = (EQUIPAGGIO_KEY, WEBHOOK_KEY, HEALTH_TOKEN)
+
+
+def renewable_secrets(root: Path, config: Config) -> list[str]:
+    """Return the fields of the repo that Consola gets a value for."""
     declared = fields.settings_fields(root / config.get("SERVER_DIR"))
-    return [f for f in GENERATED if f in declared]
+    return [f for f in dict.fromkeys((*GIVEN, *GENERATED)) if f in declared]
+
+
+def given_secrets(root: Path, config: Config) -> list[str]:
+    """Return those of them that Equipaggio gives.
+
+    None if the repo is no client of it, as its own server.
+    """
+    offered = renewable_secrets(root, config)
+    return [f for f in GIVEN if f in offered] if EQUIPAGGIO_KEY in offered else []
+
+
+def equipaggio_root(config: Config) -> Path:
+    """Return the local copy of the repo of Equipaggio.
+
+    Its `config.env` says how to enter its VPS. See `EQUIPAGGIO_DIR`.
+    """
+    folder = Path(config.require("EQUIPAGGIO_DIR"))
+    if not folder.is_dir() or origin(folder)[1] != EQUIPAGGIO:
+        raise TaskError(
+            QCoreApplication.translate(
+                "canone",
+                "{0} no es el repo de Equipaggio: «Carpeta de Equipaggio» tiene que ser "
+                "su carpeta.",
+            ).format(folder)
+        )
+    return folder
 
 
 def stored_command(app: str, wanted: Sequence[str]) -> str:

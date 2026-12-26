@@ -1032,8 +1032,14 @@ class ParamsPanel(QWidget):
         """Return why another control leaves an axis off, or empty.
 
         Its step unchecked (`AxisDef.needs_step`), or its option not
-        chosen (`AxisDef.needs_option`): «Solo con «…».».
+        chosen (`AxisDef.needs_option`): «Solo con «…».». Or the box
+        that takes its place checked (`AxisDef.off_with`).
         """
+        box = self._axis(axis.off_with) if axis.off_with else None
+        if box is not None and self._chosen(box.name):
+            return QCoreApplication.translate("ParamsPanel", "No hace falta con «{0}».").format(
+                box.text_of(box.truthy)
+            )
         step = self._step_checks.get(axis.needs_step) if axis.needs_step else None
         if step is not None and not self._runs(step):
             return _only_with(step.text())
@@ -1080,7 +1086,7 @@ class ParamsPanel(QWidget):
         long list keep what they have, also each list of one by feature.
         """
         for axis in self.capability.axes:
-            if not (axis.needs_step or axis.needs_option[0] or axis.value_needs):
+            if not (axis.needs_step or axis.needs_option[0] or axis.off_with or axis.value_needs):
                 continue
             why = self._need_reason(axis)
             if axis.is_box or axis.is_multi:

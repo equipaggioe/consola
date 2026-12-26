@@ -193,6 +193,11 @@ class AxisDef:
     # without «Otra». With no value, any checked on that axis:
     # «Reemplazar los que ya tienen valor» with no secret to generate.
     needs_option: tuple[str, str] = ("", "")
+    # The box of the panel that leaves it with nothing to say: with it
+    # checked, it is disabled as with `needs_step`, and its tooltip
+    # names the box: «Secretos a generar» with «Renovar todos los
+    # secretos».
+    off_with: str = ""
     # value -> repo feature without which that value does not exist
     # (`services/targets.py`), like `Step.requires_repo`: «Remoto» of
     # «Levantar backend» in a repo of canone, which runs only against
@@ -380,7 +385,7 @@ class AxisDef:
         # app that is there.
         if self.source.startswith("icon"):
             return QCoreApplication.translate("AxisDef", "con ícono a cargo de Consola")
-        if self.source.startswith("random"):
+        if self.source == "secrets":
             return QCoreApplication.translate("AxisDef", "declarado en Settings")
         if self.source.startswith("claude_all"):
             return QCoreApplication.translate("AxisDef", "compactada en este equipo")

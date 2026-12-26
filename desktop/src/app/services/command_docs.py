@@ -1048,20 +1048,35 @@ DOCS: dict[str, CommandDoc] = {
             ),
             QT_TRANSLATE_NOOP(
                 "command_docs",
-                "Crea los secretos marcados que no tienen valor, de health_token, "
-                "refresh_key y vapid_key que declara Settings. Corta si "
-                "config.env tiene uno vacío y el VPS ya lo tiene.",
+                "Consigue los secretos marcados que no tienen valor, de equipaggio_key, "
+                "equipaggio_webhook_key, health_token, refresh_key y vapid_key que declara "
+                "Settings. Corta si config.env tiene uno vacío y el VPS ya lo tiene.",
             ),
             QT_TRANSLATE_NOOP(
                 "command_docs",
-                "Con «Reemplazar los que ya tienen valor», crea todos los marcados, aunque tengan "
-                "valor en config.env o en el VPS, y el anterior se pierde. Con otra refresh_key "
-                "las apps vuelven a entrar; con otra vapid_key la web se vuelve a suscribir al "
-                "push, y con otro health_token hay que dárselo a quien vigila la salud.",
+                "Pide a Equipaggio los que también tiene que conocer: equipaggio_key, "
+                "equipaggio_webhook_key y health_token. Entra a su VPS con el config.env de "
+                "EQUIPAGGIO_DIR y corre give-credentials, que registra el producto con el nombre "
+                "del repo si no es cliente. La llave de webhooks se copia aunque ya haya una. Los "
+                "demás se generan aquí, y también health_token si Equipaggio no vigila los "
+                "eventos del producto.",
             ),
             QT_TRANSLATE_NOOP(
                 "command_docs",
-                "Guarda los generados en config.env justo antes de cargarlos, cuando ya se "
+                "Con «Reemplazar los que ya tienen valor», renueva todos los marcados, aunque "
+                "tengan valor en config.env o en el VPS, y el anterior deja de servir; a "
+                "Equipaggio se los pide con renew-credentials. Con otra refresh_key las apps "
+                "vuelven a entrar, y con otra vapid_key la web se vuelve a suscribir al push.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Con «Renovar todos los secretos», hace lo mismo con todos los de la lista. No "
+                "toca los que da otro proveedor, como Firebase o Stripe, ni los que cifran datos "
+                "guardados, como RESTIC_PASSWORD.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Guarda los nuevos en config.env justo antes de cargarlos, cuando ya se "
                 "comprobó todo lo demás.",
             ),
             QT_TRANSLATE_NOOP(

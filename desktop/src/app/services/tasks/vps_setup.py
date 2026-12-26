@@ -16,6 +16,7 @@ provider's panel set or `install_key` added with root's password. After
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import secrets
 from collections.abc import Sequence
@@ -24,9 +25,10 @@ from pathlib import Path
 
 from PySide6.QtCore import QCoreApplication
 
-from app.services import canone, envfile, fields, session, ssh
+from app.services import canone, envfile, fields, session, ssh, vps
 from app.services.context import TaskContext
 from app.services.errors import TaskError
+from app.services.projects import Project
 from app.services.registry import registry
 from app.services.settings import names
 
@@ -91,7 +93,9 @@ def _sudo_password(ctx: TaskContext) -> str:
     if not written:
         user = ctx.config.require("VPS_USER")
         written = ctx.ask(
-            QCoreApplication.translate("vps_setup", "Contraseña de {0} (la de sudo)").format(user),
+            QCoreApplication.translate(
+                "vps_setup", "Contraseña de {0} en {1} (la de sudo)"
+            ).format(user, ctx.project_name),
             secret=True,
         )
         if not written:
@@ -435,7 +439,10 @@ def install_infra(ctx: TaskContext) -> None:
 
 
 def load_credentials(
-    ctx: TaskContext, generate: Sequence[str] = (), replace: bool = False
+    ctx: TaskContext,
+    generate: Sequence[str] = (),
+    replace: bool = False,
+    renew_all: bool = False,
 ) -> None:
     """Pass the `config.env` credentials to `credentials.py`, by stdin.
 
@@ -444,32 +451,53 @@ def load_credentials(
     sending if one is missing or if `config.env` has a key in no source.
     `install.py` does not install `credentials.py`, so it uploads each
     time. The secrets named in `generate` get a value first: those with
-    none, or all with `replace` (ADR-0098). They are saved only once the
-    rest is known to be right.
+    none, or all with `replace` (ADR-0098); `renew_all` is every one the
+    repo has, with `replace`. Those Equipaggio also has to know come
+    from its server (ADR-0139). They are saved only once the rest is
+    known to be right, and Equipaggio is asked last: the key it gives
+    replaces the one in use at once.
     """
     _, app = canone.origin(ctx.root)
-    entry = admin(ctx) if generate else None
-    new = new_secrets(ctx, entry, app, generate, replace) if entry else {}
+    offered = canone.renewable_secrets(ctx.root, ctx.config)
+    chosen = [f for f in offered if renew_all or f in generate]
+    replace = replace or renew_all
+    entry = admin(ctx) if chosen else None
+    wanted = wanted_secrets(ctx, entry, app, chosen, replace) if entry else []
+    given = [f for f in canone.given_secrets(ctx.root, ctx.config) if f in wanted]
+    if given:
+        ctx.config.require("DOMAIN")
+    source = equipaggio_vps(ctx) if given else None
+    new = {f.upper(): canone.GENERATED[f]() for f in wanted if f not in given}
     ctx.config.values.update(new)
     declared = fields.settings_fields(ctx.root / ctx.config.get("SERVER_DIR"))
     if fields.SETUP_CODE in declared:
         setup_code(ctx)
     if canone.MIN_VERSIONS in declared:
         check_minimums(ctx, canone.min_versions(ctx.config.get("MIN_CLIENT_VERSIONS")))
-    lines = canone.credential_lines(ctx.root, ctx.config)
-    for line in lines.splitlines():
-        field, _, value = line.partition("=")
-        # The domain is public, and the next steps name it in the log.
-        if field != fields.DOMAIN:
-            ctx.guard(value)
+    # What Equipaggio gives comes after this check, which only has to
+    # know that it will have a value.
+    checked = {**ctx.config.values, **{f.upper(): f for f in given}}
+    lines = canone.credential_lines(
+        ctx.root, envfile.Config(checked, repo_name=ctx.config.repo_name)
+    )
     entry = entry or admin(ctx)
     destination = _upload(ctx, entry)
     try:
+        if source is not None:
+            new |= ask_equipaggio(ctx, source, app, given, replace)
+            ctx.config.values.update(new)
+            lines = canone.credential_lines(ctx.root, ctx.config)
+        for line in lines.splitlines():
+            field, _, value = line.partition("=")
+            # The domain is public, and the next steps name it in the
+            # log.
+            if field != fields.DOMAIN:
+                ctx.guard(value)
         if new:
             _keep(ctx, new)
             ctx.warn(
                 QCoreApplication.translate(
-                    "vps_setup", "Secretos generados y guardados en config.env: {0}."
+                    "vps_setup", "Secretos nuevos, guardados en config.env: {0}."
                 ).format(names(list(new)))
             )
         entry.run(ctx, f"python3 {destination}/credentials.py {ssh.quote(app)}", text=lines)
@@ -490,37 +518,83 @@ def _keep(ctx: TaskContext, new: dict[str, str]) -> None:
     ctx.config.values.update(new)
 
 
-def new_secrets(
+def wanted_secrets(
     ctx: TaskContext, entry: Access, app: str, chosen: Sequence[str], replace: bool
-) -> dict[str, str]:
-    """Return a new value for the chosen secrets, by `config.env` key.
+) -> list[str]:
+    """Return which of the chosen secrets get a value.
 
-    Without `replace`, only for those with no value. One that the VPS
-    has and `config.env` does not stops: its value is unknown here, and
-    a new one would replace it.
+    Without `replace`, only those with none. One that the VPS has and
+    `config.env` does not stops: its value is unknown here, and a new
+    one would replace it. The public key of Equipaggio's webhooks is
+    asked always: copying it changes nothing there.
     """
-    wanted = [f for f in canone.random_secrets(ctx.root, ctx.config) if f in chosen]
-    if not replace:
-        kept = [f for f in wanted if ctx.config.get(f.upper())]
-        if kept:
-            ctx.info(
-                QCoreApplication.translate(
-                    "vps_setup", "Ya tienen valor y se conservan: {0}."
-                ).format(", ".join(kept))
+    if replace:
+        return list(chosen)
+    copied = [f for f in canone.given_secrets(ctx.root, ctx.config) if f == canone.WEBHOOK_KEY]
+    kept = [f for f in chosen if f not in copied and ctx.config.get(f.upper())]
+    if kept:
+        ctx.info(
+            QCoreApplication.translate("vps_setup", "Ya tienen valor y se conservan: {0}.").format(
+                names([f.upper() for f in kept])
             )
-        wanted = [f for f in wanted if f not in kept]
-        stored = entry.capture(canone.stored_command(app, wanted)).split() if wanted else []
-        if stored:
-            raise TaskError(
-                QCoreApplication.translate(
-                    "vps_setup",
-                    "El VPS ya tiene {0}, y config.env no: escribe su valor o marca "
-                    "«Reemplazar los que ya tienen valor».",
-                ).format(", ".join(stored))
-            )
-    new = {field.upper(): canone.GENERATED[field]() for field in wanted}
-    ctx.guard(*new.values())
-    return new
+        )
+    empty = [f for f in chosen if f not in copied and f not in kept]
+    stored = entry.capture(canone.stored_command(app, empty)).split() if empty else []
+    if stored:
+        raise TaskError(
+            QCoreApplication.translate(
+                "vps_setup",
+                "El VPS ya tiene {0}, y config.env no: escribe su valor o marca "
+                "«Reemplazar los que ya tienen valor».",
+            ).format(names([f.upper() for f in stored]))
+        )
+    return [f for f in chosen if f not in kept]
+
+
+def equipaggio_vps(ctx: TaskContext) -> Access:
+    """Enter the VPS of Equipaggio, with its repo's `config.env`."""
+    root = canone.equipaggio_root(ctx.config)
+    ctx.info(
+        QCoreApplication.translate(
+            "vps_setup", "Entra al VPS de Equipaggio con la configuración de {0}."
+        ).format(root)
+    )
+    project = Project(root.name, str(root), "")
+    config = envfile.Config.for_project(str(root))
+    return admin(dataclasses.replace(ctx, project=project, config=config))
+
+
+def ask_equipaggio(
+    ctx: TaskContext, source: Access, app: str, wanted: Sequence[str], renew: bool
+) -> dict[str, str]:
+    """Return what Equipaggio gives, by `config.env` key.
+
+    Its command registers the client if there is none, with the name of
+    the repo. It leaves out a key it already gave, which it does not
+    keep, and the token of a product it does not watch.
+    """
+    task = "renew-credentials" if renew else "give-credentials"
+    argument = f"{app}/{ctx.config.require('DOMAIN')}/{','.join(wanted)}"
+    written = source.capture(vps.command_task(canone.EQUIPAGGIO, task, argument))
+    values = dict(line.split("=", 1) for line in written.splitlines() if "=" in line)
+    if canone.EQUIPAGGIO_KEY in wanted and canone.EQUIPAGGIO_KEY not in values:
+        raise TaskError(
+            QCoreApplication.translate(
+                "vps_setup",
+                "Equipaggio ya le dio una clave a {0} y no la puede volver a mostrar: escríbela "
+                "en config.env o marca «Reemplazar los que ya tienen valor».",
+            ).format(app)
+        )
+    if canone.HEALTH_TOKEN in wanted and canone.HEALTH_TOKEN not in values:
+        ctx.info(
+            QCoreApplication.translate(
+                "vps_setup",
+                "Equipaggio no vigila los eventos de {0}: el token de salud se genera aquí.",
+            ).format(app)
+        )
+        values[canone.HEALTH_TOKEN] = canone.GENERATED[canone.HEALTH_TOKEN]()
+    ctx.guard(*values.values())
+    return {f.upper(): values[f] for f in wanted}
 
 
 def setup_code(ctx: TaskContext) -> str:

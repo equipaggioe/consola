@@ -60,6 +60,7 @@ Formatos, claves y archivos. Lo que **significa** cada uno está en el documento
 | `SHOTS_DIST` | Capturas | Carpeta de los demás destinos | | `.consola/publishable` | usa |
 | `OFFLINE_KEY` | General | Llave externa | `scope='machine'`; ruta al `.pub`, que «Configurar VPS» lee al correr (`ssh.read_public_key`) | `~/.ssh/vps_offline.pub` | usa |
 | `CANONE_DIR` | General | Carpeta de canone | `scope='machine'` | | exige |
+| `EQUIPAGGIO_DIR` | General | Carpeta de Equipaggio | `scope='machine'`; «Cargar credenciales» entra a su VPS con el `config.env` de esa carpeta. La exige `equipaggio_key` marcada | | usa |
 | `LOGS` | General | Destino de logs | `scope='machine'` | | usa |
 | `LOGS_KEY` | General | Llave de logs | `scope='machine'` | | usa |
 | `LINUX_RUNNER_HOST` | Runner de Linux | Host SSH | `scope='machine'` | | exige |

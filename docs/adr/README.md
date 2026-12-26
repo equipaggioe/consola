@@ -146,3 +146,4 @@ La serie se escribió de una vez, al reconstruir la documentación desde el cód
 | [0136](0136-la-version-minima-se-elige-entre-los-releases-publicados.md) | La versión mínima se elige entre los releases publicados |
 | [0137](0137-jobs-propios-crea-la-variable-que-falta.md) | «Jobs propios» crea la variable que falta |
 | [0138](0138-el-journal-va-en-su-propia-seccion-con-sus-filtros.md) | El journal va en su propia sección, con sus filtros |
+| [0139](0139-consola-pide-a-equipaggio-las-credenciales-que-el-da-y-renueva-todas-con-una-casilla.md) | Consola pide a Equipaggio las credenciales que él da, y las renueva todas con una casilla |

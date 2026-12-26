@@ -1,7 +1,8 @@
 # ADR-0104 · Consola genera la llave de webhooks de Equipaggio
 
 - **Estado:** Aceptada el 2026-12-07 por el desarrollador, que pidió que Consola la genere. Los
-  puntos marcados *(propuesta)* se eligieron al construirlo, sin preguntar.
+  puntos marcados *(propuesta)* se eligieron al construirlo, sin preguntar. En un producto, el
+  punto 2 lo reemplaza el [ADR-0139](0139-consola-pide-a-equipaggio-las-credenciales-que-el-da-y-renueva-todas-con-una-casilla.md).
 - **Fecha:** 2026-12-07
 - **Alcance:** `services/canone.py` (`GENERATED`), `services/fields.py` (`LABELS`). Reemplaza el
   punto 2 del [ADR-0098](0098-cada-secreto-se-genera-si-se-elige-y-reemplazar-es-un-parametro.md)
