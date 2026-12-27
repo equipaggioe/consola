@@ -1,8 +1,8 @@
 # Plan — ver y editar las convenciones de canone
 
-> **Estado (verificado 2026-12-26).** Construidas las fases 1, leer, y 2, el mapa de repositorios. Están
-> descritas en [12](../arquitectura/12_interfaz.md) §10, [ADR-0144](../adr/0144-la-marca-leida-es-del-lector-y-se-guarda-fuera-de-canone.md) y
-> [ADR-0145](../adr/0145-el-mapa-de-repos-lo-da-verificar-y-se-pregunta-al-mostrarlo.md). Faltan las fases 2b a 4
+> **Estado (verificado 2026-12-27).** Construidas las fases 1, leer, y 2, el mapa de repositorios. Están
+> descritas en [12](../arquitectura/12_interfaz.md) §10, [ADR-0144](../adr/0144-la-marca-leida-es-del-lector-y-se-guarda-fuera-de-canone.md),
+> [ADR-0145](../adr/0145-el-mapa-de-repos-lo-da-verificar-y-se-pregunta-al-mostrarlo.md) y [ADR-0146](../adr/0146-el-mapa-abre-cada-seccion-en-sus-convenciones.md). Faltan las fases 2b a 4
 > (§6). Confirmado por el usuario: las funciones de §3, que no lleve historial y el orden de las fases,
 > con editar al final. Lo marcado *(propuesta)* no está confirmado; de §5 está confirmado el mecanismo,
 > no el detalle.
@@ -27,7 +27,7 @@ No es un historial: el porqué de un cambio está en los ADR de canone y el camb
 | Qué | Estado |
 | :--- | :--- |
 | Volumen | 2.258 convenciones en 19 páginas: 2.130 viñetas, 67 párrafos, 28 ítems numerados, 21 tablas y 12 estructuras |
-| Lo comprobado | 568 filas de «Cumplimiento», cada una con su sección. En posta, el repo con más comprobado, 90 secciones se siguen y 130 le aplican sin que nadie las compruebe |
+| Lo comprobado | 568 filas de «Cumplimiento», que citan 676 convenciones. En posta, el repo con más comprobado, 90 secciones se siguen y 130 le aplican sin que nadie las compruebe |
 
 ## 3. Lo que falta
 
@@ -95,5 +95,5 @@ gasta tokens ni envejece.
 
 ## 8. Por decidir
 
-1. Dónde guarda el script lo registrado: canone no guarda datos de las aplicaciones, y `.consola/` es de
-   Consola.
+1. Dónde guarda el script lo registrado. En canone no: el usuario lo descartó el 2026-12-26, y canone no
+   guarda datos de las aplicaciones. `.consola/` es de Consola.

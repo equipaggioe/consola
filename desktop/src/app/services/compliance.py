@@ -1,7 +1,9 @@
-"""Which sections of canone each repo follows.
+"""Which sections and conventions of canone each repo follows.
 
 `verificar.py --json` of canone says it, and this only reads its answer:
-nothing here decides a state. It is asked each time it shows and never
+nothing here checks a repo. It answers by section, and quotes the
+conventions each check is about: with the quotes, each convention gets
+the state of its own checks. It is asked each time it shows and never
 saved (ADR-0121): it takes seconds, and any edit of a repo changes it.
 """
 
@@ -9,15 +11,17 @@ from __future__ import annotations
 
 import json
 import threading
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
+from functools import lru_cache
 from pathlib import Path
 from typing import override
 
 from PySide6.QtCore import QCoreApplication, QThread, Signal
 
-from app.services import process, project_store, toolchain
+from app.services import conventions, process, project_store, toolchain
+from app.services.conventions import Convention, Section
 from app.services.errors import TaskError
 from app.services.language import QT_TRANSLATE_NOOP
 
@@ -41,6 +45,7 @@ _AT_ONCE = 4
 _TIMEOUT = 120
 
 type Place = tuple[str, str]  # the page and the section
+type Row = Place | Convention  # what the map has a row of
 
 
 @dataclass(frozen=True)
@@ -51,6 +56,17 @@ class Detail:
     text: str
     reason: str = ""
     adr: str = ""  # the file, in `docs/adr/` of the repo
+    # A piece of each convention it is about: none, of all the section.
+    quotes: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class Rule:
+    """The state of a convention in a repo, and what says it."""
+
+    convention: Convention
+    state: str
+    details: tuple[Detail, ...]
 
 
 @dataclass(frozen=True)
@@ -59,6 +75,11 @@ class Cell:
 
     state: str
     details: tuple[Detail, ...]
+    rules: tuple[Rule, ...] = ()
+
+    def count(self, state: str) -> int:
+        """Return how many of its conventions are in a state."""
+        return sum(rule.state == state for rule in self.rules)
 
 
 @dataclass(frozen=True)
@@ -78,34 +99,54 @@ class Report:
         """Return how many sections are in a state."""
         return sum(cell.state == state for cell in self.cells.values())
 
+    def at(self, row: Row) -> Cell | Rule | None:
+        """Return the state of a section or of a convention."""
+        if not isinstance(row, Convention):
+            return self.cells.get(row)
+        cell = self.cells.get((row.page, row.section))
+        rules = cell.rules if cell is not None else ()
+        return next((rule for rule in rules if rule.convention.key == row.key), None)
+
 
 def read(canone: Path, root: Path) -> Report:
     """Ask canone for the state of a repo, as its files are now."""
     program = canone / "scripts" / "verificar.py"
     argv = [*toolchain.python_cmd(), str(program), "--repo", str(root), "--json"]
     # In UTF-8 whatever the code page of the machine is.
-    return decode(process.capture(argv, env={"PYTHONUTF8": "1"}, timeout=_TIMEOUT), canone, root)
+    answer = process.capture(argv, env={"PYTHONUTF8": "1"}, timeout=_TIMEOUT)
+    return decode(answer, canone, root, _sections(canone, conventions.stamp(canone)))
 
 
-def decode(text: str, canone: Path, root: Path) -> Report:
+@lru_cache(maxsize=1)
+def _sections(canone: Path, stamp: object) -> dict[Place, Section]:
+    # Once for all the repos, until a page changes.
+    del stamp
+    return {
+        (section.page, section.title): section
+        for page in conventions.load(canone)
+        for section in page.sections
+    }
+
+
+def decode(text: str, canone: Path, root: Path, sections: Mapping[Place, Section]) -> Report:
     """Return the report that `verificar.py --json` wrote."""
     try:
         (repo,) = json.loads(text)
-        cells = {
-            (str(entry["pagina"]), str(entry["seccion"])): Cell(
-                _known(entry["estado"]),
-                tuple(
-                    Detail(
-                        _known(detail["estado"]),
-                        str(detail["texto"]),
-                        str(detail.get("motivo", "")),
-                        str(detail.get("adr", "")),
-                    )
-                    for detail in entry["detalles"]
-                ),
+        cells: dict[Place, Cell] = {}
+        for entry in repo["secciones"]:
+            place = (str(entry["pagina"]), str(entry["seccion"]))
+            state = _known(entry["estado"])
+            details = tuple(
+                Detail(
+                    _known(detail["estado"]),
+                    str(detail["texto"]),
+                    str(detail.get("motivo", "")),
+                    str(detail.get("adr", "")),
+                    tuple(map(str, detail["citas"])),
+                )
+                for detail in entry["detalles"]
             )
-            for entry in repo["secciones"]
-        }
+            cells[place] = Cell(state, details, _rules(sections.get(place), state, details))
     except (ValueError, TypeError, KeyError) as error:
         raise TaskError(
             QCoreApplication.translate(
@@ -113,6 +154,24 @@ def decode(text: str, canone: Path, root: Path) -> Report:
             ).format(root.name, error)
         ) from error
     return Report(canone, root, cells)
+
+
+def _rules(section: Section | None, state: str, details: tuple[Detail, ...]) -> tuple[Rule, ...]:
+    """Return the state of each convention of a section.
+
+    The worst of its checks. Without any it is unchecked, unless an ADR
+    departs from the whole section or the section does not apply.
+    """
+    whole = tuple(d for d in details if d.state == DEPARTS and not d.quotes)
+    found = []
+    for item in section.conventions if section is not None else ():
+        own = tuple(d for d in details if any(quote in item.text for quote in d.quotes))
+        if not own and state != NOT_APPLICABLE:
+            own = whole
+        states = {detail.state for detail in own}
+        missed = NOT_APPLICABLE if state == NOT_APPLICABLE else UNCHECKED
+        found.append(Rule(item, next((s for s in STATES if s in states), missed), own))
+    return tuple(found)
 
 
 def _known(state: str) -> str:
@@ -135,19 +194,24 @@ def applied(reports: Iterable[Report], place: Place) -> int:
     )
 
 
-def missing_markdown(report: Report, place: Place | None = None) -> str:
+def missing_markdown(report: Report, row: Row | None = None) -> str:
     """Return what a repo is missing, to give it to the assistant.
 
-    Of one section, or of all of them under their pages.
+    Of a convention, of a section, or of all of them under their pages.
     """
     lines = [
         QCoreApplication.translate("compliance", "Lo que le falta a {0} según canone:").format(
             report.name
         )
     ]
-    for where, cell in report.cells.items():
-        texts = [d.text for d in cell.details if d.state == MISSING]
-        if texts and place in (None, where):
+    if row is None:
+        shown: dict[Place, Cell | Rule | None] = {**report.cells}
+    else:
+        place = (row.page, row.section) if isinstance(row, Convention) else row
+        shown = {place: report.at(row)}
+    for where, cell in shown.items():
+        texts = [d.text for d in cell.details if d.state == MISSING] if cell is not None else []
+        if texts:
             lines += ["", f"## {where[0]}, «{where[1]}»", "", *(f"- {text}" for text in texts)]
     return "\n".join(lines) + "\n" if len(lines) > 1 else ""
 

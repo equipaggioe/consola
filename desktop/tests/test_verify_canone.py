@@ -15,6 +15,7 @@ from app.services.context import TaskContext
 from app.services.errors import TaskError
 from app.services.projects import Project
 from app.services.tasks import utils
+from tests.stubs import make_canone
 
 
 def _context(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, lines: list[str]) -> TaskContext:
@@ -38,7 +39,8 @@ def _context(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, lines: list[str]) 
 
 def _verifier(tmp_path: Path, code: int, name: str = "verificar.py") -> None:
     program = tmp_path / "canone" / "scripts" / name
-    program.parent.mkdir(parents=True)
+    make_canone(tmp_path / "canone")
+    program.parent.mkdir()
     answer = '[{"repo": "demo", "secciones": []}]'
     program.write_text(
         "import sys\n"

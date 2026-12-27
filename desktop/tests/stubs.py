@@ -4,7 +4,8 @@ from collections.abc import Callable
 from pathlib import Path
 
 from app.services import compliance
-from app.services.compliance import Cell, Detail, Report
+from app.services.compliance import Cell, Detail, Report, Rule
+from app.services.conventions import BULLET, Convention
 
 
 def returns[T](value: T) -> Callable[..., T]:
@@ -80,14 +81,19 @@ def make_report(root: Path, *, missing: bool = True) -> Report:
     lacks = Detail(compliance.MISSING, f"qt.md: {root.name}/x.ui es un <ui>")
     adr = Detail(compliance.DEPARTS, "", adr="0001-x.md")
     passes = Detail(compliance.FOLLOWS, "`@override`")
+    texts = ("- La interfaz se construye en `código`.", "- El que flota.")
+    items = [Convention(page, "Widgets", "Widgets", text, 1, BULLET) for text in texts]
+    states = (compliance.MISSING if missing else compliance.FOLLOWS, compliance.UNCHECKED)
+    details = ((lacks if missing else passes,), ())
+    rules = tuple(map(Rule, items, states, details))
     unseen = Detail(compliance.UNCHECKED, "Los hilos", "no tiene test_x")
     return Report(
         root.parent / "canone",
         root,
         {
-            (page, "Widgets"): Cell(compliance.MISSING, (lacks, passes))
+            (page, "Widgets"): Cell(compliance.MISSING, (lacks, passes), rules)
             if missing
-            else Cell(compliance.FOLLOWS, (passes,)),
+            else Cell(compliance.FOLLOWS, (passes,), rules),
             (page, "Red"): Cell(compliance.DEPARTS, (adr,)),
             (page, "Proyecto"): Cell(compliance.FOLLOWS, (passes, unseen)),
             (page, "Hilos"): Cell(compliance.UNCHECKED, (unseen,)),

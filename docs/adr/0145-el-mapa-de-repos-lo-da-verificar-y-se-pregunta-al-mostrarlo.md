@@ -1,6 +1,6 @@
 # ADR-0145 · El mapa de repos lo da `verificar.py`, y se pregunta al mostrarlo
 
-- **Estado:** Aceptada. El 2026-12-26 el desarrollador aceptó la vista de los repositorios y que se verifique al abrir el mapa. Se eligió al construirlo *(propuesta)*: que el mapa tome el lugar del lector en la misma sección, que los repos sean los abiertos en pestañas, y que «le faltan a varios» sea a tres o más.
+- **Estado:** Aceptada. El punto 2 lo reemplaza el [ADR-0146](0146-el-mapa-abre-cada-seccion-en-sus-convenciones.md). El 2026-12-26 el desarrollador aceptó la vista de los repositorios y que se verifique al abrir el mapa. Se eligió al construirlo *(propuesta)*: que el mapa tome el lugar del lector en la misma sección, que los repos sean los abiertos en pestañas, y que «le faltan a varios» sea a tres o más.
 - **Fecha:** 2026-12-26
 - **Alcance:** desktop: `services/compliance.py`, `widgets/compliance_view.py`, `models/compliance_model.py`, `widgets/conventions_view.py`, `widgets/tab_view.py`, `services/tasks/utils.py`
 

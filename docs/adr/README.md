@@ -153,3 +153,4 @@ La serie se escribió de una vez, al reconstruir la documentación desde el cód
 | [0143](0143-consola-pide-a-stripe-google-y-cloudflare-los-secretos-que-dan.md) | Consola pide a Stripe, Google y Cloudflare los secretos que dan |
 | [0144](0144-la-marca-leida-es-del-lector-y-se-guarda-fuera-de-canone.md) | La marca «Leída» es del lector y se guarda fuera de canone |
 | [0145](0145-el-mapa-de-repos-lo-da-verificar-y-se-pregunta-al-mostrarlo.md) | El mapa de repos lo da `verificar.py`, y se pregunta al mostrarlo |
+| [0146](0146-el-mapa-abre-cada-seccion-en-sus-convenciones.md) | El mapa abre cada sección en sus convenciones |

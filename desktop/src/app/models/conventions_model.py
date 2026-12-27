@@ -66,8 +66,8 @@ def section_name(title: str) -> str:
     return title or QCoreApplication.translate("ConventionsModel", "Al comienzo")
 
 
-def _summary(item: Convention) -> str:
-    # The first line of a convention, or what introduces its table.
+def summary(item: Convention) -> str:
+    """Return the first line of a convention, or what its table is."""
     first = item.body.split("\n", 1)[0]
     if first.startswith("|"):
         return QCoreApplication.translate("ConventionsModel", "Tabla: {0}").format(
@@ -118,7 +118,7 @@ class ConventionsModel(QAbstractItemModel):
                 if items:
                     node = top.add(section_name(title))
                     for item in items:
-                        self._by_key[item.key] = node.add(_summary(item), item)
+                        self._by_key[item.key] = node.add(summary(item), item)
         self.endResetModel()
 
     def convention(self, index: QModelIndex | QPersistentModelIndex) -> Convention | None:

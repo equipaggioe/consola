@@ -55,6 +55,7 @@ from app import theme
 from app.models.conventions_model import STATES, ConventionsModel, section_name
 from app.services import compliance, conventions, readings
 from app.services.announce import announce
+from app.services.compliance import Row
 from app.services.conventions import Convention, Library, Page, Section
 from app.services.errors import TaskError
 from app.services.palettes import NEUTRAL, Palette
@@ -130,7 +131,7 @@ class ConventionsView(QWidget):
         self.map = ComplianceView(reads=True)
         self.map.said.connect(self._on_map_said)
         self.map.done.connect(self._on_reports)
-        self.map.read_requested.connect(self._read_section)
+        self.map.read_requested.connect(self._read_row)
         self.stack = QStackedWidget()
         self.stack.addWidget(self._split)
         self.stack.addWidget(self.map)
@@ -419,7 +420,7 @@ class ConventionsView(QWidget):
             self.map_btn.setText(QCoreApplication.translate("ConventionsView", "Mapa de repos"))
             self.map_btn.setToolTip(
                 QCoreApplication.translate(
-                    "ConventionsView", "Verificar qué repos abiertos siguen cada sección"
+                    "ConventionsView", "Verificar qué repos abiertos siguen cada convención"
                 )
             )
 
@@ -441,10 +442,19 @@ class ConventionsView(QWidget):
         elif self.current is not None:
             self._write_context(self.current, self._marks[self.current.key])
 
-    @Slot(str, str)
-    def _read_section(self, page: str, section: str) -> None:
+    @Slot(object)
+    def _read_row(self, row: Row) -> None:
+        """Read what the map chose: a section, or one convention."""
+        assert self._library is not None
         self._toggle_map()
-        self.go_to(page, conventions.slug(section))
+        if not isinstance(row, Convention):
+            self.go_to(row[0], conventions.slug(row[1]))
+            return
+        self.go_to(row.page, conventions.slug(row.section))
+        # canone may have changed between the reading and the answer.
+        same = (item for item in self._library.conventions if item.key == row.key)
+        self.current = next(same, self.current)
+        self._apply_filter()
 
     def _fill_origins(self, library: Library) -> None:
         chosen = self.origin.currentData() or _ALL
@@ -756,14 +766,13 @@ class ConventionsView(QWidget):
             label = QCoreApplication.translate("ConventionsView", "ADR que nombran esta sección:")
             links = "\n".join(f"- [{title}]({_ROOT}{path})" for path, title in decisions)
             notes.append(f"{label}\n\n{links}")
-        repos = self.map.repos_text((item.page, item.section))
-        label = QCoreApplication.translate("ConventionsView", "Repos en esta sección:")
+        repos = self.map.repos_text(item)
         if not self.map.reports:
             ask = QCoreApplication.translate("ConventionsView", "ver el mapa")
             repos = f"[{ask}]({_MAP})"
         if repos:
             self._title(cursor, QCoreApplication.translate("ConventionsView", "Repositorios"))
-            cursor.insertMarkdown(f"{label}\n\n{repos}" if self.map.reports else repos)
+            cursor.insertMarkdown(repos)
         if notes:
             self._title(cursor, QCoreApplication.translate("ConventionsView", "Relaciones"))
             cursor.insertMarkdown("\n\n".join(notes))

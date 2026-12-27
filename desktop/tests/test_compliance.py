@@ -56,12 +56,46 @@ def view(
     QGuiApplication.clipboard().clear()
 
 
+def _answer(section: str, state: str, details: list[dict[str, object]]) -> str:
+    entry = {"pagina": QT, "seccion": section, "estado": state, "detalles": details}
+    return json.dumps([{"repo": "uno", "secciones": [entry]}])
+
+
+def _states(tmp_path: Path, state: str, details: list[dict[str, object]]) -> list[str]:
+    """Return the state of each convention of «Widgets»."""
+    pages = conventions.load(make_canone(tmp_path / "canone"))
+    sections = {(s.page, s.title): s for page in pages for s in page.sections}
+    text = _answer("Widgets", state, details)
+    report = compliance.decode(text, tmp_path, tmp_path / "uno", sections)
+    return [rule.state for rule in report.cells[QT, "Widgets"].rules]
+
+
+def test_each_convention_has_the_worst_of_its_checks(tmp_path: Path) -> None:
+    """A check reaches those it quotes; the rest, nobody checks."""
+    built, action = "La interfaz se construye", "Un atajo es"
+    details: list[dict[str, object]] = [
+        {"estado": "sigue", "texto": "a", "citas": [built, action]},
+        {"estado": "sin_comprobar", "texto": "b", "citas": [built]},
+        {"estado": "falta", "texto": "c", "citas": [action]},
+        {"estado": "falta", "texto": "d", "citas": []},
+    ]
+    states = _states(tmp_path, "falta", details)
+    assert states[:2] == ["sigue", "falta"]
+    assert set(states[2:]) == {"sin_comprobar"}
+
+
+def test_what_is_of_the_section_reaches_all_of_it(tmp_path: Path) -> None:
+    """An ADR departs from every one, and what does not apply, too."""
+    adr: list[dict[str, object]] = [{"estado": "aparta", "texto": "", "adr": "1.md", "citas": []}]
+    assert set(_states(tmp_path, "aparta", adr)) == {"aparta"}
+    assert set(_states(tmp_path, "no_aplica", [])) == {"no_aplica"}
+
+
 def test_the_answer_is_read_as_it_comes(tmp_path: Path) -> None:
     """Each section with its state and what says it."""
-    detail = {"estado": "falta", "texto": "qt.md: x", "adr": ""}
-    section = {"pagina": QT, "seccion": "Red", "estado": "falta", "detalles": [detail]}
-    text = json.dumps([{"repo": "uno", "secciones": [section]}])
-    report = compliance.decode(text, tmp_path, tmp_path / "uno")
+    details: list[dict[str, object]] = [{"estado": "falta", "texto": "qt.md: x", "citas": []}]
+    text = _answer("Red", "falta", details)
+    report = compliance.decode(text, tmp_path, tmp_path / "uno", {})
     assert report.cells[QT, "Red"].details[0].text == "qt.md: x"
     assert report.count(compliance.MISSING) == 1
 
@@ -78,7 +112,7 @@ def test_the_answer_is_read_as_it_comes(tmp_path: Path) -> None:
 def test_an_answer_it_does_not_know_stops(tmp_path: Path, text: str) -> None:
     """A state of another version is not shown as one of these."""
     with pytest.raises(TaskError, match="uno"):
-        compliance.decode(text, tmp_path, tmp_path / "uno")
+        compliance.decode(text, tmp_path, tmp_path / "uno", {})
 
 
 def test_canone_is_not_one_of_the_repos(tmp_path: Path) -> None:
@@ -88,13 +122,52 @@ def test_canone_is_not_one_of_the_repos(tmp_path: Path) -> None:
     assert [p.name for p in compliance.open_repos(tmp_path / "canone")] == ["b", "a"]
 
 
+def _sections(view: ComplianceView) -> list[str]:
+    return [row[1] for row in view.model.rows if isinstance(row, tuple)]
+
+
 def test_the_map_leaves_out_what_applies_to_none(view: ComplianceView) -> None:
     """A row for each section in force in some repo."""
-    assert [place[1] for place in view.model.places] == ["Widgets", "Red", "Proyecto", "Hilos"]
+    assert _sections(view) == ["Widgets", "Red", "Proyecto", "Hilos"]
     index = view.model.index(0, 0)
-    assert index.data() == "✕"
-    assert index.data(Qt.ItemDataRole.AccessibleTextRole) == "Le falta"
-    assert view.model.index(0, 2).data() == "✓"
+    assert index.data() == "✕ 1"
+    assert index.data(Qt.ItemDataRole.AccessibleTextRole) == "Le falta: 1 de 2"
+    assert view.model.index(0, 2).data() == "✓ 1"
+    assert view.model.headerData(0, Qt.Orientation.Vertical) == "qt › Widgets (2)"
+
+
+def test_a_section_opens_into_its_conventions(view: ComplianceView) -> None:
+    """Each with its mark in each repo, and back to where it was."""
+    view.table.setCurrentIndex(view.model.index(0, 2))
+    view.table.activated.emit(view.table.currentIndex())
+    names = [view.model.headerData(row, Qt.Orientation.Vertical) for row in range(2)]
+    assert names == ["La interfaz se construye en código.", "El que flota."]
+    assert [view.model.index(0, column).data() for column in range(3)] == ["✕", "✕", "✓"]
+    assert view.model.index(1, 0).data() == "?"
+    assert "@override" in view.detail.toPlainText()
+    view.table.setCurrentIndex(view.model.index(1, 0))
+    assert "Ninguna herramienta la comprueba" in view.detail.toPlainText()
+    assert not view.open_btn.isEnabled()
+
+    # The filters are of the conventions now.
+    view.shown.setCurrentIndex(view.shown.findData("missing"))
+    view._fill()
+    assert view.model.rowCount() == 1
+    view.table.setCurrentIndex(view.model.index(0, 1))
+    view.copy()
+    assert "dos/x.ui es un <ui>" in QGuiApplication.clipboard().text()
+
+    view.back_btn.click()
+    assert _sections(view) == ["Widgets"]
+    assert view.table.currentIndex().row() == 0
+
+
+def test_the_name_of_a_section_opens_it(view: ComplianceView) -> None:
+    """One whose conventions are not known stays closed."""
+    view.table.verticalHeader().sectionClicked.emit(1)
+    assert len(_sections(view)) == 4
+    view.table.verticalHeader().sectionClicked.emit(0)
+    assert view.model.rowCount() == 2
 
 
 @pytest.mark.parametrize(
@@ -106,7 +179,7 @@ def test_the_filter_says_which_sections(
     """Missing somewhere, in several repos, or checked by nobody."""
     view.shown.setCurrentIndex(view.shown.findData(kind))
     view._fill()
-    assert [place[1] for place in view.model.places] == sections
+    assert _sections(view) == sections
 
 
 def test_a_cell_says_why(view: ComplianceView) -> None:
@@ -182,6 +255,15 @@ def test_the_reader_uses_the_answers(
     assert reader.current is not None
     assert reader.current.section == "Widgets"
     assert "Le falta: uno, dos" in reader.context.toPlainText()
+
+    # A convention of the map, and not the first one of its section.
+    reader.map_btn.click()
+    qtbot.waitUntil(lambda: reader.map._probe is None, timeout=10000)
+    reader.map.table.activated.emit(reader.map.model.index(0, 0))
+    reader.map.table.setCurrentIndex(reader.map.model.index(1, 0))
+    reader.map.read_btn.click()
+    assert reader.current.text == "- El que flota."
+    assert "Ninguna herramienta la comprueba" in reader.context.toPlainText()
 
     # What is in force in more repos goes first.
     reader.state.setCurrentIndex(reader.state.findData("weighed"))

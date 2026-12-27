@@ -281,130 +281,165 @@ Instala «PySide6-Addons» para ver la página aquí dentro.</source>
 <context>
     <name>ComplianceModel</name>
     <message>
-        <location filename="../models/compliance_model.py" line="83"/>
+        <location filename="../models/compliance_model.py" line="107"/>
         <source>{0}: le faltan {1} secciones, sigue {2} y {3} están sin comprobar</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../models/compliance_model.py" line="138"/>
+        <source>{0}: {1} de {2}</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
     <name>ComplianceView</name>
     <message>
-        <location filename="../widgets/compliance_view.py" line="122"/>
+        <location filename="../widgets/compliance_view.py" line="130"/>
         <source>Alto del mapa</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/compliance_view.py" line="139"/>
-        <source>Qué secciones</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../widgets/compliance_view.py" line="141"/>
-        <source>Todas las secciones</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../widgets/compliance_view.py" line="142"/>
+        <location filename="../widgets/compliance_view.py" line="156"/>
         <source>Le faltan a algún repo</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/compliance_view.py" line="145"/>
+        <location filename="../widgets/compliance_view.py" line="159"/>
         <source>Le faltan a {0} repos o más</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/compliance_view.py" line="149"/>
+        <location filename="../widgets/compliance_view.py" line="163"/>
         <source>Nadie las comprueba</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/compliance_view.py" line="152"/>
+        <location filename="../widgets/compliance_view.py" line="166"/>
         <source>Página</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/compliance_view.py" line="155"/>
-        <source>✓ la sigue   ✕ le falta   ≠ se aparta   ? sin comprobar</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../widgets/compliance_view.py" line="170"/>
-        <source>Secciones por repositorio</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../widgets/compliance_view.py" line="206"/>
+        <location filename="../widgets/compliance_view.py" line="226"/>
         <source>Copiar lo que falta</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/compliance_view.py" line="207"/>
+        <location filename="../widgets/compliance_view.py" line="227"/>
         <source>Copiarlo como Markdown, para dárselo al asistente</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/compliance_view.py" line="213"/>
-        <source>Leer la sección</source>
+        <location filename="../widgets/compliance_view.py" line="148"/>
+        <source>← Secciones</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/compliance_view.py" line="214"/>
-        <source>Leer sus convenciones</source>
+        <location filename="../widgets/compliance_view.py" line="149"/>
+        <source>Volver a todas las secciones</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/compliance_view.py" line="222"/>
+        <location filename="../widgets/compliance_view.py" line="153"/>
+        <source>Cuáles se ven</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../widgets/compliance_view.py" line="155"/>
+        <source>Todas</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../widgets/compliance_view.py" line="169"/>
+        <source>✓ la sigue   ✕ le falta   ≠ se aparta   ? sin comprobar   El número: de cuántas convenciones</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../widgets/compliance_view.py" line="186"/>
+        <source>Convenciones por repositorio</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../widgets/compliance_view.py" line="233"/>
+        <source>Ver sus convenciones</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../widgets/compliance_view.py" line="234"/>
+        <source>Ver cada convención de la sección en cada repo (Enter)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../widgets/compliance_view.py" line="240"/>
+        <source>Leer</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../widgets/compliance_view.py" line="241"/>
+        <source>Leerla en el lector</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../widgets/compliance_view.py" line="250"/>
         <source>Detalle</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/compliance_view.py" line="342"/>
+        <location filename="../widgets/compliance_view.py" line="371"/>
         <source>Verificación terminada</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/compliance_view.py" line="350"/>
+        <location filename="../widgets/compliance_view.py" line="379"/>
         <source>Repos sin verificar: {0}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/compliance_view.py" line="358"/>
+        <location filename="../widgets/compliance_view.py" line="387"/>
         <source>Verificando: {0} de {1}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/compliance_view.py" line="366"/>
+        <location filename="../widgets/compliance_view.py" line="395"/>
         <source>No hay repos abiertos</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/compliance_view.py" line="371"/>
+        <location filename="../widgets/compliance_view.py" line="400"/>
         <source>Repos a los que les falta algo: {0} de {1}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/compliance_view.py" line="421"/>
+        <location filename="../widgets/compliance_view.py" line="462"/>
         <source>Todas las páginas</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/compliance_view.py" line="462"/>
-        <source>Elige una casilla para ver qué dice su estado, o el nombre de un repo para ver todo lo que le falta.</source>
+        <location filename="../widgets/compliance_view.py" line="546"/>
+        <source>Elige una casilla para ver qué dice su estado, el nombre de una sección para ver sus convenciones, o el de un repo para ver todo lo que le falta.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/compliance_view.py" line="488"/>
+        <location filename="../widgets/compliance_view.py" line="579"/>
+        <source>Toda la sección</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../widgets/compliance_view.py" line="596"/>
+        <source>Ninguna herramienta la comprueba.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../widgets/compliance_view.py" line="629"/>
+        <source>Repos donde rige: {0}. Ninguna herramienta la comprueba.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../widgets/compliance_view.py" line="573"/>
         <source>No le falta nada de lo que verificar.py comprueba.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/compliance_view.py" line="509"/>
-        <source>Ninguna herramienta comprueba esta sección: «Cumplimiento» de su página no la nombra.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../widgets/compliance_view.py" line="522"/>
+        <location filename="../widgets/compliance_view.py" line="609"/>
         <source>Copiado</source>
         <translation type="unfinished"></translation>
     </message>
@@ -501,307 +536,302 @@ Instala «PySide6-Addons» para ver la página aquí dentro.</source>
 <context>
     <name>ConventionsView</name>
     <message>
-        <location filename="../widgets/conventions_view.py" line="121"/>
+        <location filename="../widgets/conventions_view.py" line="122"/>
         <source>Ancho del árbol</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="154"/>
+        <location filename="../widgets/conventions_view.py" line="155"/>
         <source>Filtrar convenciones</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="163"/>
+        <location filename="../widgets/conventions_view.py" line="164"/>
         <source>Borrar el texto</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="167"/>
+        <location filename="../widgets/conventions_view.py" line="168"/>
         <source>Lectura</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="169"/>
+        <location filename="../widgets/conventions_view.py" line="170"/>
         <source>Todas</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="170"/>
+        <location filename="../widgets/conventions_view.py" line="171"/>
         <source>Por leer</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="173"/>
+        <location filename="../widgets/conventions_view.py" line="174"/>
         <source>Por leer, las más usadas primero</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="175"/>
+        <location filename="../widgets/conventions_view.py" line="176"/>
         <source>Sin leer</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="176"/>
+        <location filename="../widgets/conventions_view.py" line="177"/>
         <source>Releer</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="177"/>
+        <location filename="../widgets/conventions_view.py" line="178"/>
         <source>Leídas</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="178"/>
+        <location filename="../widgets/conventions_view.py" line="179"/>
         <source>Seleccionadas</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="183"/>
+        <location filename="../widgets/conventions_view.py" line="184"/>
         <source>Origen</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="190"/>
+        <location filename="../widgets/conventions_view.py" line="191"/>
         <source>Solo secciones con contrato</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="193"/>
+        <location filename="../widgets/conventions_view.py" line="194"/>
         <source>Las que cumplen una sección de transversal.md o de autenticacion.md</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="204"/>
+        <location filename="../widgets/conventions_view.py" line="205"/>
         <source>Convenciones</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="221"/>
+        <location filename="../widgets/conventions_view.py" line="222"/>
         <source>Desmarcar</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="222"/>
+        <location filename="../widgets/conventions_view.py" line="223"/>
         <source>Desmarcar todas las casillas</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="255"/>
+        <location filename="../widgets/conventions_view.py" line="256"/>
         <source>Convención</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="258"/>
+        <location filename="../widgets/conventions_view.py" line="259"/>
         <source>Fuente y relaciones</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="262"/>
+        <location filename="../widgets/conventions_view.py" line="263"/>
         <source>Alto de la convención</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="275"/>
+        <location filename="../widgets/conventions_view.py" line="276"/>
         <source>‹ Anterior</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="276"/>
+        <location filename="../widgets/conventions_view.py" line="277"/>
         <source>La convención anterior (Alt+←)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="282"/>
+        <location filename="../widgets/conventions_view.py" line="283"/>
         <source>Siguiente ›</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="283"/>
+        <location filename="../widgets/conventions_view.py" line="284"/>
         <source>La convención siguiente (Alt+→)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="287"/>
+        <location filename="../widgets/conventions_view.py" line="288"/>
         <source>Abrir ↗</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="288"/>
+        <location filename="../widgets/conventions_view.py" line="289"/>
         <source>Abrir la página en su línea, en VS Code</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="414"/>
+        <location filename="../widgets/conventions_view.py" line="415"/>
         <source>Leer</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="416"/>
+        <location filename="../widgets/conventions_view.py" line="417"/>
         <source>Volver a la convención</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="419"/>
+        <location filename="../widgets/conventions_view.py" line="420"/>
         <source>Mapa de repos</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="421"/>
-        <source>Verificar qué repos abiertos siguen cada sección</source>
+        <location filename="../widgets/conventions_view.py" line="422"/>
+        <source>Verificar qué repos abiertos siguen cada convención</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="453"/>
+        <location filename="../widgets/conventions_view.py" line="463"/>
         <source>Todo origen</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="454"/>
+        <location filename="../widgets/conventions_view.py" line="464"/>
         <source>Propias</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="455"/>
+        <location filename="../widgets/conventions_view.py" line="465"/>
         <source>Adoptadas</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="483"/>
+        <location filename="../widgets/conventions_view.py" line="493"/>
         <source>{0} sin leer</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="487"/>
+        <location filename="../widgets/conventions_view.py" line="497"/>
         <source>{0} por releer</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="640"/>
+        <location filename="../widgets/conventions_view.py" line="650"/>
         <source>{0} de {1}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="648"/>
+        <location filename="../widgets/conventions_view.py" line="658"/>
         <source>Ninguna convención con este filtro.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="673"/>
+        <location filename="../widgets/conventions_view.py" line="683"/>
         <source>Quitar marca</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="675"/>
+        <location filename="../widgets/conventions_view.py" line="685"/>
         <source>Leída ›</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="678"/>
+        <location filename="../widgets/conventions_view.py" line="688"/>
         <source>Volver a dejarla sin leer (Ctrl+M)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="680"/>
+        <location filename="../widgets/conventions_view.py" line="690"/>
         <source>Marcarla como leída y pasar a la siguiente (Ctrl+M)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="685"/>
+        <location filename="../widgets/conventions_view.py" line="695"/>
         <source>Sección leída</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="687"/>
+        <location filename="../widgets/conventions_view.py" line="697"/>
         <source>Quitar marca de la sección</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="690"/>
+        <location filename="../widgets/conventions_view.py" line="700"/>
         <source>Marcar como leídas todas las de esta sección</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="694"/>
+        <location filename="../widgets/conventions_view.py" line="704"/>
         <source>Volver a dejar sin leer todas las de esta sección</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="731"/>
+        <location filename="../widgets/conventions_view.py" line="741"/>
         <source>Ver las convenciones que nombran «{0}»</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="743"/>
+        <location filename="../widgets/conventions_view.py" line="753"/>
         <source>Lo que cambió</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="756"/>
+        <location filename="../widgets/conventions_view.py" line="766"/>
         <source>ADR que nombran esta sección:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="760"/>
-        <source>Repos en esta sección:</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../widgets/conventions_view.py" line="762"/>
+        <location filename="../widgets/conventions_view.py" line="771"/>
         <source>ver el mapa</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="765"/>
+        <location filename="../widgets/conventions_view.py" line="774"/>
         <source>Repositorios</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="768"/>
+        <location filename="../widgets/conventions_view.py" line="777"/>
         <source>Relaciones</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="778"/>
+        <location filename="../widgets/conventions_view.py" line="787"/>
         <source>No se encontró esa parte en el archivo.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="786"/>
+        <location filename="../widgets/conventions_view.py" line="795"/>
         <source>Convención propia, sin relaciones escritas.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="871"/>
+        <location filename="../widgets/conventions_view.py" line="880"/>
         <source>Marcada como leída</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="873"/>
+        <location filename="../widgets/conventions_view.py" line="882"/>
         <source>Marca quitada</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="882"/>
+        <location filename="../widgets/conventions_view.py" line="891"/>
         <source>Copiar {0}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="884"/>
+        <location filename="../widgets/conventions_view.py" line="893"/>
         <source>Copiar esta</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="887"/>
+        <location filename="../widgets/conventions_view.py" line="896"/>
         <source>Copiar como Markdown, con su página y su sección</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="906"/>
+        <location filename="../widgets/conventions_view.py" line="915"/>
         <source>Copiado</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="964"/>
+        <location filename="../widgets/conventions_view.py" line="973"/>
         <source>No se pudo abrir {0}</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7738,37 +7768,37 @@ aparece aquí</source>
 <context>
     <name>compliance</name>
     <message>
-        <location filename="../services/compliance.py" line="32"/>
+        <location filename="../services/compliance.py" line="36"/>
         <source>Le falta</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/compliance.py" line="33"/>
+        <location filename="../services/compliance.py" line="37"/>
         <source>Se aparta</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/compliance.py" line="34"/>
+        <location filename="../services/compliance.py" line="38"/>
         <source>La sigue, en lo comprobado</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/compliance.py" line="35"/>
+        <location filename="../services/compliance.py" line="39"/>
         <source>Sin comprobar</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/compliance.py" line="36"/>
+        <location filename="../services/compliance.py" line="40"/>
         <source>No aplica</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/compliance.py" line="111"/>
+        <location filename="../services/compliance.py" line="152"/>
         <source>verificar.py no contestó lo que se espera sobre {0}: {1}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/compliance.py" line="144"/>
+        <location filename="../services/compliance.py" line="203"/>
         <source>Lo que le falta a {0} según canone:</source>
         <translation type="unfinished"></translation>
     </message>

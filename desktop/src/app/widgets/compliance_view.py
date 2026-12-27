@@ -1,7 +1,8 @@
 """The map of which repos follow each section of canone.
 
 A table of sections by repo, and below it what says the state of the
-chosen cell. It shows in two places: every open repo, in the section of
+chosen cell. A section opens into its conventions, in the same table.
+It shows in two places: every open repo, in the section of
 the conventions, and one alone, after «Verificar con canone».
 
 It verifies when it shows, and keeps the last answer in view meanwhile.
@@ -30,9 +31,10 @@ from PySide6.QtWidgets import (
 
 from app import theme
 from app.models.compliance_model import ComplianceModel, place_name
-from app.services import compliance
+from app.services import compliance, conventions
 from app.services.announce import announce
-from app.services.compliance import ComplianceProbe, Place, Report
+from app.services.compliance import ComplianceProbe, Detail, Place, Report, Row
+from app.services.conventions import Convention
 from app.services.palettes import NEUTRAL, Palette
 from app.theme import Fonts, Metrics, Spacing
 from app.widgets.elided_label import ElidedLabel
@@ -46,6 +48,10 @@ _NOBODY = "nobody"
 
 # From how many repos a section that is missing is in doubt itself.
 SEVERAL = 3
+# Wide enough for a mark and a count of two digits.
+_COLUMN = 40
+# How wide the names of the rows get; the whole is in the tooltip.
+_NAMES = 380
 
 
 class _SideHeader(QHeaderView):
@@ -93,8 +99,8 @@ class ComplianceView(QWidget):
     said = Signal(str, str, bool)
     # All the repos answered: who shows them has more to show.
     done = Signal()
-    # To read a section: its page and its title.
-    read_requested = Signal(str, str)
+    # To read a section or a convention: its `Row`.
+    read_requested = Signal(object)
 
     def __init__(self, reads: bool, parent: QWidget | None = None) -> None:
         """Build the map. `reads`: there is a reader to go to."""
@@ -109,8 +115,10 @@ class ComplianceView(QWidget):
         self._pending = 0
         # While the map is filled, its current cell is not a choice.
         self._filling = False
-        # What the detail is about: a repo, and a section or all.
-        self._chosen: tuple[Path, Place | None] | None = None
+        # What the detail is about: a repo, and a row or all of them.
+        self._chosen: tuple[Path, Row | None] | None = None
+        # The section whose conventions show, or None with all of them.
+        self._opened: Place | None = None
         self._chips: list[QPushButton] = []
 
         column = QVBoxLayout(self)
@@ -136,9 +144,15 @@ class ComplianceView(QWidget):
         row = QHBoxLayout(self._bar)
         row.setContentsMargins(Spacing.MD, 6, Spacing.MD, 6)
         row.setSpacing(6)
-        self.shown = self._list(QCoreApplication.translate("ComplianceView", "Qué secciones"))
+        self.back_btn = self._chip(
+            QCoreApplication.translate("ComplianceView", "← Secciones"),
+            QCoreApplication.translate("ComplianceView", "Volver a todas las secciones"),
+            self._close_section,
+        )
+        self.back_btn.setVisible(False)
+        self.shown = self._list(QCoreApplication.translate("ComplianceView", "Cuáles se ven"))
         for value, text in (
-            (_ALL, QCoreApplication.translate("ComplianceView", "Todas las secciones")),
+            (_ALL, QCoreApplication.translate("ComplianceView", "Todas")),
             (_MISSING, QCoreApplication.translate("ComplianceView", "Le faltan a algún repo")),
             (
                 _SEVERAL,
@@ -154,10 +168,12 @@ class ComplianceView(QWidget):
         self.legend.set_full(
             QCoreApplication.translate(
                 "ComplianceView",
-                "✓ la sigue   ✕ le falta   ≠ se aparta   ? sin comprobar",
+                "✓ la sigue   ✕ le falta   ≠ se aparta   ? sin comprobar   "
+                "El número: de cuántas convenciones",
             )
         )
         self.legend.setFont(theme.font(Fonts.SIZE_XS))
+        row.addWidget(self.back_btn)
         row.addWidget(self.shown)
         row.addWidget(self.page)
         row.addWidget(self.legend, 1)
@@ -167,7 +183,7 @@ class ComplianceView(QWidget):
         self.model = ComplianceModel(self)
         self.table = QTableView()
         self.table.setAccessibleName(
-            QCoreApplication.translate("ComplianceView", "Secciones por repositorio")
+            QCoreApplication.translate("ComplianceView", "Convenciones por repositorio")
         )
         self.table.setModel(self.model)
         self.table.setHorizontalHeader(_SideHeader())
@@ -178,7 +194,7 @@ class ComplianceView(QWidget):
         # Tab leaves the table; the arrows move inside it.
         self.table.setTabKeyNavigation(False)
         self.table.horizontalHeader().setMinimumSectionSize(Metrics.TARGET)
-        self.table.horizontalHeader().setDefaultSectionSize(30)
+        self.table.horizontalHeader().setDefaultSectionSize(_COLUMN)
         self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Fixed)
         self.table.horizontalHeader().sectionClicked.connect(self._on_repo)
         self.table.verticalHeader().setDefaultSectionSize(Metrics.TARGET)
@@ -187,9 +203,13 @@ class ComplianceView(QWidget):
             Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
         )
         self.table.verticalHeader().setFont(theme.font(Fonts.SIZE_XS))
+        self.table.verticalHeader().setTextElideMode(Qt.TextElideMode.ElideRight)
         theme.focus_frame(self.table)
         self.table.selectionModel().currentChanged.connect(self._on_cell)
         self.table.clicked.connect(self._on_cell)
+        self.table.activated.connect(self._on_activated)
+        self.table.verticalHeader().setSectionsClickable(True)
+        self.table.verticalHeader().sectionClicked.connect(self._open_row)
         return self.table
 
     def _build_detail(self, reads: bool) -> QWidget:
@@ -209,13 +229,21 @@ class ComplianceView(QWidget):
             ),
             self.copy,
         )
+        self.open_btn = self._chip(
+            QCoreApplication.translate("ComplianceView", "Ver sus convenciones"),
+            QCoreApplication.translate(
+                "ComplianceView", "Ver cada convención de la sección en cada repo (Enter)"
+            ),
+            self._open_section,
+        )
         self.read_btn = self._chip(
-            QCoreApplication.translate("ComplianceView", "Leer la sección"),
-            QCoreApplication.translate("ComplianceView", "Leer sus convenciones"),
+            QCoreApplication.translate("ComplianceView", "Leer"),
+            QCoreApplication.translate("ComplianceView", "Leerla en el lector"),
             self._read,
         )
         self.read_btn.setVisible(reads)
         row.addWidget(self.title, 1)
+        row.addWidget(self.open_btn)
         row.addWidget(self.read_btn)
         row.addWidget(self.copy_btn)
         self.detail = LinkBrowser(
@@ -282,6 +310,7 @@ class ComplianceView(QWidget):
         """Show one repo, with the report a task already asked for."""
         self._canone = report.canone
         self._roots = [report.root]
+        self._opened = None
         self.reports = {report.root: report}
         self._chosen = (report.root, None)
         self._fill()
@@ -376,26 +405,33 @@ class ComplianceView(QWidget):
             )
 
     # --- the table ---
-    def _places(self) -> list[Place]:
-        """Return the sections the filters let through.
+    def _rows(self) -> list[Row]:
+        """Return the sections or conventions the filters let through.
 
         One that applies to no repo here says nothing.
         """
         kind, page = self.shown.currentData(), self.page.currentData()
         reports = list(self.reports.values())
-        found: list[Place] = []
-        for place in dict.fromkeys(place for report in reports for place in report.cells):
-            states = [r.cells[place].state for r in reports if place in r.cells]
+        every: list[Row] = []
+        if self._opened is None:
+            places = dict.fromkeys(place for report in reports for place in report.cells)
+            every += [place for place in places if page in (None, _ALL, place[0])]
+        else:
+            cells = [r.cells[self._opened] for r in reports if self._opened in r.cells]
+            rules = {rule.convention.key: rule.convention for c in cells for rule in c.rules}
+            every += rules.values()
+        found: list[Row] = []
+        for row in every:
+            states = [cell.state for r in reports if (cell := r.at(row)) is not None]
             states = [state for state in states if state != compliance.NOT_APPLICABLE]
             missing = states.count(compliance.MISSING)
             if (
                 states
-                and page in (None, _ALL, place[0])
                 and (kind != _MISSING or missing)
                 and (kind != _SEVERAL or missing >= SEVERAL)
                 and (kind != _NOBODY or set(states) == {compliance.UNCHECKED})
             ):
-                found.append(place)
+                found.append(row)
         return found
 
     @Slot()
@@ -403,12 +439,17 @@ class ComplianceView(QWidget):
         """Show the map again, on the same cell if it is still there."""
         self._fill_pages()
         self._filling = True
-        self.model.set_map(self._places(), self._roots, self.reports)
+        self.model.set_map(self._rows(), self._roots, self.reports)
         self._filling = False
-        rows = [place_name(place) for place in self.model.places]
+        self.back_btn.setVisible(self._opened is not None)
+        self.page.setVisible(self._opened is None)
+        names = [
+            str(self.model.headerData(row, Qt.Orientation.Vertical))
+            for row in range(self.model.rowCount())
+        ]
         metrics = self.table.verticalHeader().fontMetrics()
-        widest = max((metrics.horizontalAdvance(row) for row in rows), default=0)
-        self.table.verticalHeader().setFixedWidth(min(320, widest + 2 * Spacing.MD))
+        widest = max((metrics.horizontalAdvance(name) for name in names), default=0)
+        self.table.verticalHeader().setFixedWidth(min(_NAMES, widest + 2 * Spacing.MD))
         self._select()
         self._show_detail()
 
@@ -426,9 +467,9 @@ class ComplianceView(QWidget):
     def _select(self) -> None:
         if self._chosen is None:
             return
-        root, place = self._chosen
-        if place in self.model.places and root in self.model.roots:
-            index = self.model.index(self.model.places.index(place), self.model.roots.index(root))
+        root, row = self._chosen
+        if row in self.model.rows and root in self.model.roots:
+            index = self.model.index(self.model.rows.index(row), self.model.roots.index(root))
             self._filling = True
             self.table.setCurrentIndex(index)
             self._filling = False
@@ -436,7 +477,7 @@ class ComplianceView(QWidget):
     @Slot(QModelIndex)
     def _on_cell(self, index: QModelIndex) -> None:
         if index.isValid() and not self._filling:
-            self._chosen = (self.model.roots[index.column()], self.model.places[index.row()])
+            self._chosen = (self.model.roots[index.column()], self.model.rows[index.row()])
             self._show_detail()
 
     @Slot(int)
@@ -445,11 +486,54 @@ class ComplianceView(QWidget):
         self._chosen = (self.model.roots[column], None)
         self._show_detail()
 
+    # --- a section and its conventions ---
+    @Slot(QModelIndex)
+    def _on_activated(self, index: QModelIndex) -> None:
+        self._on_cell(index)
+        self._open_section()
+
+    @Slot(int)
+    def _open_row(self, row: int) -> None:
+        """Open a section by its name."""
+        root = self._chosen[0] if self._chosen is not None else self.model.roots[0]
+        self._chosen = (root, self.model.rows[row])
+        self._select()
+        self._show_detail()
+        self._open_section()
+
+    @Slot()
+    def _open_section(self) -> None:
+        """Show the conventions of the chosen section."""
+        if self._chosen is None or not self._can_open(self._chosen[1]):
+            return
+        root, row = self._chosen
+        assert isinstance(row, tuple)
+        self._opened = row
+        self._fill()
+        if self.model.rows and root in self.model.roots:
+            self.table.setCurrentIndex(self.model.index(0, self.model.roots.index(root)))
+        self.table.setFocus()
+
+    def _can_open(self, row: Row | None) -> bool:
+        return isinstance(row, tuple) and any(
+            row in report.cells and report.cells[row].rules for report in self.reports.values()
+        )
+
+    @Slot()
+    def _close_section(self) -> None:
+        """Go back to the sections, on the one that was open."""
+        opened, self._opened = self._opened, None
+        if self._chosen is not None:
+            self._chosen = (self._chosen[0], opened)
+        self._fill()
+        self.table.setFocus()
+
     # --- the detail ---
     def _show_detail(self) -> None:
-        root, place = self._chosen or (None, None)
+        root, row = self._chosen or (None, None)
         report = self.reports.get(root) if root is not None else None
-        self.read_btn.setEnabled(place is not None)
+        self.read_btn.setEnabled(row is not None)
+        self.open_btn.setEnabled(self._can_open(row))
         text = ""
         if root is not None and root in self._errors:
             self.title.set_full(root.name)
@@ -461,22 +545,23 @@ class ComplianceView(QWidget):
             self.detail.setPlainText(
                 QCoreApplication.translate(
                     "ComplianceView",
-                    "Elige una casilla para ver qué dice su estado, o el nombre de un repo para "
-                    "ver todo lo que le falta.",
+                    "Elige una casilla para ver qué dice su estado, el nombre de una sección para "
+                    "ver sus convenciones, o el de un repo para ver todo lo que le falta.",
                 )
             )
             self.copy_btn.setEnabled(False)
             return
-        if place is None:
+        if row is None:
             self.title.set_full(root.name)
             text = self._repo_text(report)
         else:
-            cell = report.cells.get(place)
+            cell = report.at(row)
             state = compliance.NOT_APPLICABLE if cell is None else cell.state
             said = QCoreApplication.translate("compliance", compliance.STATES[state])
+            place = (row.page, row.section) if isinstance(row, Convention) else row
             self.title.set_full(f"{root.name} · {place_name(place)} · {said}")
-            text = self._cell_text(report, place)
-        self.copy_btn.setEnabled(bool(compliance.missing_markdown(report, place)))
+            text = self._row_text(row, cell.details if cell is not None else ())
+        self.copy_btn.setEnabled(bool(compliance.missing_markdown(report, row)))
         self.detail.setMarkdown(text)
 
     def _repo_text(self, report: Report) -> str:
@@ -489,16 +574,16 @@ class ComplianceView(QWidget):
             "ComplianceView", "No le falta nada de lo que verificar.py comprueba."
         )
 
-    def _cell_text(self, report: Report, place: Place) -> str:
-        cell = report.cells.get(place)
+    def _row_text(self, row: Row, details: Sequence[Detail]) -> str:
         parts: list[str] = []
+        whole = QCoreApplication.translate("ComplianceView", "Toda la sección")
         for state, title in compliance.STATES.items():
-            details = [d for d in cell.details if d.state == state] if cell is not None else []
-            if not details:
+            here = [detail for detail in details if detail.state == state]
+            if not here:
                 continue
             lines = []
-            for detail in details:
-                line = _escaped(detail.text or place[1])
+            for detail in here:
+                line = _escaped(detail.text or whole)
                 if detail.adr:
                     line += f" · [{detail.adr}](docs/adr/{detail.adr})"
                 if detail.reason:
@@ -506,25 +591,27 @@ class ComplianceView(QWidget):
                 lines.append(f"- {line}")
             name = QCoreApplication.translate("compliance", title)
             parts.append(f"**{name}**\n\n" + "\n".join(lines))
-        return "\n\n".join(parts) or QCoreApplication.translate(
-            "ComplianceView",
-            "Ninguna herramienta comprueba esta sección: «Cumplimiento» de su página no la "
-            "nombra.",
-        )
+        if not parts:
+            parts.append(
+                QCoreApplication.translate("ComplianceView", "Ninguna herramienta la comprueba.")
+            )
+        if isinstance(row, Convention):
+            parts.insert(0, _escaped(conventions.plain(row.body)))
+        return "\n\n".join(parts)
 
     @Slot()
     def copy(self) -> None:
         """Copy what the chosen repo is missing, there or in all."""
         if self._chosen is None:
             return
-        root, place = self._chosen
-        QGuiApplication.clipboard().setText(compliance.missing_markdown(self.reports[root], place))
+        root, row = self._chosen
+        QGuiApplication.clipboard().setText(compliance.missing_markdown(self.reports[root], row))
         announce(self.window(), QCoreApplication.translate("ComplianceView", "Copiado"))
 
     @Slot()
     def _read(self) -> None:
         if self._chosen is not None and self._chosen[1] is not None:
-            self.read_requested.emit(*self._chosen[1])
+            self.read_requested.emit(self._chosen[1])
 
     @Slot(QUrl)
     def _open(self, url: QUrl) -> None:
@@ -533,21 +620,25 @@ class ComplianceView(QWidget):
         path = (self._chosen[0] / url.toString()).as_posix().lstrip("/")
         QDesktopServices.openUrl(QUrl(f"vscode://file/{path}"))
 
-    def repos_text(self, place: Place) -> str:
-        """Return a section's repos by state, as Markdown."""
+    def repos_text(self, item: Convention) -> str:
+        """Return the repos of a convention by state, as Markdown."""
+        found = [(report.name, report.at(item)) for report in self._answers()]
+        cells = [(name, cell) for name, cell in found if cell is not None]
+        applied = [cell for _, cell in cells if cell.state != compliance.NOT_APPLICABLE]
+        if applied and not any(cell.details for cell in applied):
+            return QCoreApplication.translate(
+                "ComplianceView", "Repos donde rige: {0}. Ninguna herramienta la comprueba."
+            ).format(len(applied))
         lines = []
         for state, title in compliance.STATES.items():
-            names = [
-                root.name
-                for root in self._roots
-                if (report := self.reports.get(root)) is not None
-                and place in report.cells
-                and report.cells[place].state == state
-            ]
+            names = [name for name, cell in cells if cell.state == state]
             if names and state != compliance.NOT_APPLICABLE:
                 name = QCoreApplication.translate("compliance", title)
                 lines.append(f"- **{name}:** {', '.join(names)}")
         return "\n".join(lines)
+
+    def _answers(self) -> list[Report]:
+        return [self.reports[root] for root in self._roots if root in self.reports]
 
 
 def _escaped(text: str) -> str:
