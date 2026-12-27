@@ -171,7 +171,8 @@ Archivo INI: `%APPDATA%\Equipaggio\Consola.ini` en Windows y `~/.config/Equipagg
 | `~/.ssh/<VPS_KEY_NAME>` y su `.pub` | `ensure_local_keypair` |
 | `~/.ssh/known_hosts` | `refresh_known_host` (solo borra la entrada vieja) |
 | `HKCU\Environment` o el perfil del shell | `services/userenv.py`, en un bloque delimitado |
-| `conventions_read.json`, junto a `Consola.ini` | `services/readings.py`: lista de `[página, sección, texto leído]` |
+| `conventions_read.json`, `conventions_doubtful.json` y `conventions_discuss.json`, junto a `Consola.ini` | `services/readings.py`: lista de `[página, sección, texto marcado]` |
+| Las páginas de «Carpeta de canone» | `services/editing.py`: la convención que el usuario edita o mueve |
 | `%LOCALAPPDATA%\Consola\cache` o `~/.cache/consola` | `services/cache.py` |
 | `%TEMP%/consola_ssh/` | Sockets de multiplexado y el helper de contraseña |
 

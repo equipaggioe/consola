@@ -108,6 +108,8 @@ class Section:
     title: str
     line: int = 1
     notes: list[str] = field(default_factory=list)
+    # The line of each note.
+    note_lines: list[int] = field(default_factory=list)
     conventions: list[Convention] = field(default_factory=list)
 
     @property
@@ -220,6 +222,7 @@ def parse(name: str, text: str) -> Page:
                 sections.append(section)
         elif kind == PARAGRAPH and _NOTE.match(block):
             section.notes.append(block)
+            section.note_lines.append(line)
         elif kind == PARAGRAPH and block.endswith(":"):
             pending = (line, block)
         else:
@@ -230,8 +233,8 @@ def parse(name: str, text: str) -> Page:
         if not part.conventions:
             # A section that is only its notes shows them as its text.
             part.conventions = [
-                Convention(name, part.title, part.title, note, part.line, PARAGRAPH)
-                for note in part.notes
+                Convention(name, part.title, part.title, note, line, PARAGRAPH)
+                for line, note in zip(part.note_lines, part.notes, strict=True)
             ]
     return Page(name, title, [s for s in sections if s.conventions and s.title != _COMPLIANCE])
 

@@ -21,7 +21,7 @@ Reemplaza a una carpeta `scripts/` que cada repositorio arrastraba copiada. La l
 
 - **No es un servidor ni un agente.** No corre nada propio en el VPS: lo que deja allá es lo que instalan `packages.py`, `swap.py`, `uv.py`, `install.py` y `credentials.py`, y el ejecutable que sube «Compilar ejecutable».
 - **No es multiusuario ni remoto.** Corre en la máquina de una persona, con sus llaves SSH (`~/.ssh`) y sus SDK.
-- **No edita el código de los repos que administra.** Los únicos archivos que escribe dentro de un repo son suyos: `.consola/`, `releases/<app>/<plataforma>.json` y el manifiesto de versión del ejecutable ([ADR-0059](../adr/0059-desplegar-con-los-programas-de-canone.md)). Aparte están las imágenes del grupo Imágenes: las capturas reveladas y los íconos de las apps ([19](19_imagenes.md)).
+- **No edita el código de los repos que administra.** La excepción son las páginas de canone, donde cambia la convención que el usuario edita o mueve ([ADR-0148](../adr/0148-una-convencion-se-cambia-desde-consola-y-el-commit-es-del-usuario.md)). En los demás, los únicos archivos que escribe son suyos: `.consola/`, `releases/<app>/<plataforma>.json` y el manifiesto de versión del ejecutable ([ADR-0059](../adr/0059-desplegar-con-los-programas-de-canone.md)). Aparte están las imágenes del grupo Imágenes: las capturas reveladas y los íconos de las apps ([19](19_imagenes.md)).
 
 ## 3. Restricciones
 
@@ -60,7 +60,7 @@ flowchart LR
 | Ejecutar | 5 | Levantar lo que corre en desarrollo: backend, SPA, app móvil, app de escritorio, y todo junto |
 | Compilar | 6 | Compilar: Flutter/Flet, Vite y el ejecutable, que además se publica; el esqueleto de una pieza y la limpieza de artefactos |
 | Imágenes | 4 | Los íconos de las apps a partir del logo, y las capturas publicables: sacarlas, revelarlas y las dos juntas |
-| Repositorio | 9 | Clonar, comparar el repo con canone y actualizar sus copias, leer las convenciones de canone ([12](12_interfaz.md) §10), los dos forzados contra origin desde este equipo ([ADR-0061](../adr/0061-los-forzados-corren-en-esta-maquina.md)), la sincronización de archivos entre repos y recuperar una conversación de Claude Code tal como estaba antes de compactarse |
+| Repositorio | 9 | Clonar, comparar el repo con canone y actualizar sus copias, leer y cambiar las convenciones de canone ([12](12_interfaz.md) §10), los dos forzados contra origin desde este equipo ([ADR-0061](../adr/0061-los-forzados-corren-en-esta-maquina.md)), la sincronización de archivos entre repos y recuperar una conversación de Claude Code tal como estaba antes de compactarse |
 | Base de datos | 12 | Ciclo de vida del esquema, migraciones, datos, respaldo, túnel y explorador |
 | Despliegue | 6 | Publicar, firmar y desplegar versiones con el `deploy.py` de canone, y los servicios systemd del VPS: acciones y logs |
 | VPS | 14 | Preparar el VPS con los programas de canone, diagnóstico: paquetes, credenciales, DNS, salud, eventos, comandos sueltos y revocación |

@@ -323,23 +323,36 @@ El LED verde **pulsa** solo cuando algo está vivo ahora mismo; un hecho estáti
 
 ## 10. Las convenciones de canone
 
-«Leer convenciones» es un botón de la máquina: está en la pestaña de la marca, y en el buscador de cualquier repo. Las convenciones rigen en todos los repos y las marcas son de este equipo, así que no depende de cuál está abierto. Lee canone de «Carpeta de canone» (`CANONE_DIR`), abre la sección «CONVENCIONES» debajo de la consola (`widgets/conventions_view.py`), y no cambia nada de canone. Al volver a la pestaña se releen las páginas si alguna cambió.
+«Leer convenciones» es un botón de la máquina: está en la pestaña de la marca, y en el buscador de cualquier repo. Las convenciones rigen en todos los repos y las marcas son de este equipo, así que no depende de cuál está abierto. Lee canone de «Carpeta de canone» (`CANONE_DIR`), abre la sección «CONVENCIONES» debajo de la consola (`widgets/conventions_view.py`). De canone cambia solo lo que se edita o se mueve. Al volver a la pestaña se releen las páginas si alguna cambió.
 
 | Parte | Qué hace |
 |---|---|
 | Árbol | Páginas, secciones y convenciones, con cuántas quedan por leer y cuántas hay. Abrir una sección pliega las demás. «●» es sin leer y «◆», releer |
-| Filtros | Texto, estado de lectura o seleccionadas, origen (propias, adoptadas o una fuente) y «Solo secciones con contrato». Se suman |
+| Filtros | Texto, objetivo, estado de lectura, dudosas, por discutir, parecidas a otra o seleccionadas, origen (propias, adoptadas o una fuente) y «Solo secciones con contrato». Se suman |
 | Lectura | Una convención sola, con su texto. Un nombre en código es un enlace que filtra las que lo nombran; un enlace a otra página lleva a su sección |
 | Fuente y relaciones | Debajo: lo que cambió desde que se leyó, el estándar, el contrato y la plantilla de la sección, los ADR que la nombran y el fragmento de la fuente que cita |
 | «Leída» (Ctrl+M) | La marca y pasa a la siguiente; en una leída, quita la marca. «Sección leída» hace lo mismo con toda la sección. Alt+← y Alt+→ pasan de una a otra sin marcar |
 | «Repositorios» | En lo que rodea a la convención: qué repos la siguen, a cuáles les falta y cuáles se apartan, con el último resultado del mapa |
 | «Por leer, las más usadas primero» | En los filtros: lo que falta leer, con las secciones que rigen en más repos primero. Sin resultado todavía, verifica |
+| Objetivo | Deja lo que canone manda leer para algo, como «FastAPI: Un servidor en FastAPI»: la página, las de su «Se lee con», las que toma toda pieza y su bloque de `stack.md`. Sale de las tablas «Aplicación» y «Páginas» de canone (`services/goals.py`) |
+| «¿?» y «¡!» | «Dudosa» y «Por discutir»: marcas del lector, aparte de «Leída». Siguen puestas si el texto cambia, y el árbol las muestra con el mismo signo |
+| «Parecidas, por sus palabras» | Debajo de la convención: hasta cinco de otras secciones que comparten sus palabras menos comunes, con un enlace a cada una y otro a verlas lado a lado. Compara palabras y se equivoca a veces. Dos que ya se enlazan no salen (`services/overlaps.py`) |
+| «Comparar» | Dos secciones lado a lado (`widgets/compare_view.py`). Abre con la que más se le parece o con la misma sección de otra página, y cada lado se cambia con sus listas. «≈» marca lo que se parece a algo del otro lado |
+| «Cambiar ▾» | «Editar…», «Mover…» y abrir la página en su línea, en VS Code, por su dirección `vscode://` |
 | «Copiar» | Las de las casillas marcadas, o la que se lee, como Markdown con su página y su sección, sin la marca |
-| «Abrir ↗» | La página en su línea, en VS Code, por su dirección `vscode://` |
 
 Se lee todo lo de una página menos «Cumplimiento»: cada viñeta, ítem numerado, tabla, estructura o párrafo es una convención, y los párrafos «Estándar:», «Contrato:», «Plantilla:» y «Página:» son notas de su sección (`services/conventions.py`).
 
 **«Leída» es del lector y no de la convención** ([ADR-0144](../adr/0144-la-marca-leida-es-del-lector-y-se-guarda-fuera-de-canone.md)): una sin leer rige igual. Dónde se guarda y cómo se reconoce está en [13](13_configuracion_y_persistencia.md) §10.
+
+### Cambiar una convención
+
+«Editar…» abre su texto en Markdown, y «Mover…», su página, su sección y su lugar en ella ([ADR-0148](../adr/0148-una-convencion-se-cambia-desde-consola-y-el-commit-es-del-usuario.md)). Los dos diálogos comparten `dialogs/change_dialog.py`, y escribe `services/editing.py`:
+
+- Cambia solo las líneas de esa convención. No escribe nada si el texto nuevo deja de ser una sola convención, si cambiaría otra, si es la única de su lista o si la página cambió desde que se leyó.
+- Solo se mueve una viñeta. En otra página, sus enlaces se escriben de nuevo.
+- Al guardar corre `verificar.py --canone`. Si pasa, el diálogo se cierra; si no, dice por qué y ofrece «Deshacer». El commit lo hace el usuario.
+- Sus marcas pasan al texto nuevo.
 
 ### El mapa de repos
 

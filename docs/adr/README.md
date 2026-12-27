@@ -155,3 +155,4 @@ La serie se escribió de una vez, al reconstruir la documentación desde el cód
 | [0145](0145-el-mapa-de-repos-lo-da-verificar-y-se-pregunta-al-mostrarlo.md) | El mapa de repos lo da `verificar.py`, y se pregunta al mostrarlo |
 | [0146](0146-el-mapa-abre-cada-seccion-en-sus-convenciones.md) | El mapa abre cada sección en sus convenciones |
 | [0147](0147-una-revision-se-registra-con-el-script-de-canone.md) | Una revisión se registra con el script de canone |
+| [0148](0148-una-convencion-se-cambia-desde-consola-y-el-commit-es-del-usuario.md) | Una convención se cambia desde Consola, y el commit es del usuario |

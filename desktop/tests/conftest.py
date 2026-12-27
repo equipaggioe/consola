@@ -84,7 +84,7 @@ class ConsolaScreen:
         self._qtbot.waitUntil(lambda: tab not in workspace._busy, timeout=10000)
 
 
-@pytest.fixture(params=[*language.offered(), "conventions", "map"])
+@pytest.fixture(params=[*language.offered(), "conventions", "map", "compare"])
 def screen(
     request: pytest.FixtureRequest, qtbot: QtBot, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> Iterator[ConsolaScreen]:
@@ -92,7 +92,7 @@ def screen(
 
     Once in each language: the texts of each measure differently. And
     once more with the conventions of canone in one of its tabs, and
-    with the map of the repos in its place.
+    with the map of the repos or two sections side by side in its place.
     """
     for variable in ("APPDATA", "LOCALAPPDATA", "XDG_CACHE_HOME", "XDG_CONFIG_HOME"):
         monkeypatch.setenv(variable, str(tmp_path / variable.lower()))
@@ -101,7 +101,7 @@ def screen(
     app = QApplication.instance()
     assert isinstance(app, QApplication)
     locale = QLocale()
-    reading = request.param in ("conventions", "map")
+    reading = request.param in ("conventions", "map", "compare")
     choose_language("es" if reading else request.param)
     language.install(app)
     monkeypatch.setattr(http, "_network", None)
@@ -139,6 +139,9 @@ def screen(
         view = workspace.current_view()
         assert view is not None
         view.show_conventions(conventions.read(tmp_path / "canone"))
+        if request.param == "compare":
+            assert view.conventions is not None
+            view.conventions.compare_btn.click()
         if request.param == "map":
             reports = {root: make_report(root) for root in (repo, tmp_path / "otro")}
             monkeypatch.setattr(compliance, "open_repos", returns(list(reports)))

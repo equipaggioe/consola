@@ -249,6 +249,45 @@ Install «PySide6-Addons» to see the page in here.</translation>
     </message>
 </context>
 <context>
+    <name>ChangeDialog</name>
+    <message>
+        <location filename="../dialogs/change_dialog.py" line="55"/>
+        <source>Deshacer</source>
+        <translation>Undo</translation>
+    </message>
+    <message>
+        <location filename="../dialogs/change_dialog.py" line="59"/>
+        <location filename="../dialogs/change_dialog.py" line="160"/>
+        <source>Cancelar</source>
+        <translation>Cancel</translation>
+    </message>
+    <message>
+        <location filename="../dialogs/change_dialog.py" line="62"/>
+        <source>Guardar</source>
+        <translation>Save</translation>
+    </message>
+    <message>
+        <location filename="../dialogs/change_dialog.py" line="122"/>
+        <source>Cerrar</source>
+        <translation>Close</translation>
+    </message>
+    <message>
+        <location filename="../dialogs/change_dialog.py" line="124"/>
+        <source>Guardada. Verificando canone…</source>
+        <translation>Saved. Verifying canone…</translation>
+    </message>
+    <message>
+        <location filename="../dialogs/change_dialog.py" line="137"/>
+        <source>Quedó guardada, y canone no pasa su verificación:</source>
+        <translation>It was saved, and canone does not pass its verification:</translation>
+    </message>
+    <message>
+        <location filename="../dialogs/change_dialog.py" line="163"/>
+        <source>Deshecho: la página está como antes.</source>
+        <translation>Undone: the page is as it was.</translation>
+    </message>
+</context>
+<context>
     <name>ColumnDiff</name>
     <message>
         <location filename="../services/db_models.py" line="194"/>
@@ -277,6 +316,49 @@ Install «PySide6-Addons» to see the page in here.</translation>
         <location filename="../widgets/command_info_panel.py" line="95"/>
         <source>Pasos</source>
         <translation>Steps</translation>
+    </message>
+</context>
+<context>
+    <name>CompareView</name>
+    <message>
+        <location filename="../widgets/compare_view.py" line="59"/>
+        <source>‹ Volver a leer</source>
+        <translation>‹ Back to reading</translation>
+    </message>
+    <message>
+        <location filename="../widgets/compare_view.py" line="74"/>
+        <source>Ancho de la primera sección</source>
+        <translation>Width of the first section</translation>
+    </message>
+    <message>
+        <location filename="../widgets/compare_view.py" line="82"/>
+        <source>Primera</source>
+        <translation>First</translation>
+    </message>
+    <message>
+        <location filename="../widgets/compare_view.py" line="83"/>
+        <source>Segunda</source>
+        <translation>Second</translation>
+    </message>
+    <message>
+        <location filename="../widgets/compare_view.py" line="99"/>
+        <source>{0}: página</source>
+        <translation>{0}: page</translation>
+    </message>
+    <message>
+        <location filename="../widgets/compare_view.py" line="103"/>
+        <source>{0}: sección</source>
+        <translation>{0}: section</translation>
+    </message>
+    <message>
+        <location filename="../widgets/compare_view.py" line="218"/>
+        <source>{0} de la primera se parecen a la segunda ({1})</source>
+        <translation>{0} of the first are like the second ({1})</translation>
+    </message>
+    <message>
+        <location filename="../widgets/compare_view.py" line="222"/>
+        <source>Nada parece repetido entre las dos</source>
+        <translation>Nothing looks repeated between the two</translation>
     </message>
 </context>
 <context>
@@ -539,22 +621,22 @@ Install «PySide6-Addons» to see the page in here.</translation>
 <context>
     <name>ConventionsModel</name>
     <message>
-        <location filename="../models/conventions_model.py" line="66"/>
+        <location filename="../models/conventions_model.py" line="72"/>
         <source>Al comienzo</source>
         <translation>At the beginning</translation>
     </message>
     <message>
-        <location filename="../models/conventions_model.py" line="73"/>
+        <location filename="../models/conventions_model.py" line="79"/>
         <source>Tabla: {0}</source>
         <translation>Table: {0}</translation>
     </message>
     <message>
-        <location filename="../models/conventions_model.py" line="77"/>
+        <location filename="../models/conventions_model.py" line="83"/>
         <source>Estructura</source>
         <translation>Structure</translation>
     </message>
     <message>
-        <location filename="../models/conventions_model.py" line="286"/>
+        <location filename="../models/conventions_model.py" line="300"/>
         <source>{0} por leer de {1}</source>
         <translation>{0} to read of {1}</translation>
     </message>
@@ -562,302 +644,368 @@ Install «PySide6-Addons» to see the page in here.</translation>
 <context>
     <name>ConventionsView</name>
     <message>
-        <location filename="../widgets/conventions_view.py" line="122"/>
+        <location filename="../widgets/conventions_view.py" line="139"/>
         <source>Ancho del árbol</source>
         <translation>Width of the tree</translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="155"/>
+        <location filename="../widgets/conventions_view.py" line="176"/>
         <source>Filtrar convenciones</source>
         <translation>Filter conventions</translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="164"/>
+        <location filename="../widgets/conventions_view.py" line="185"/>
         <source>Borrar el texto</source>
         <translation>Clear the text</translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="168"/>
+        <location filename="../widgets/conventions_view.py" line="189"/>
         <source>Lectura</source>
         <translation>Reading</translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="170"/>
+        <location filename="../widgets/conventions_view.py" line="191"/>
         <source>Todas</source>
         <translation>All</translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="171"/>
+        <location filename="../widgets/conventions_view.py" line="192"/>
         <source>Por leer</source>
         <translation>To read</translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="174"/>
+        <location filename="../widgets/conventions_view.py" line="195"/>
         <source>Por leer, las más usadas primero</source>
         <translation>To read, the most used first</translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="176"/>
+        <location filename="../widgets/conventions_view.py" line="197"/>
         <source>Sin leer</source>
         <translation>Unread</translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="177"/>
+        <location filename="../widgets/conventions_view.py" line="198"/>
         <source>Releer</source>
         <translation>Read again</translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="178"/>
+        <location filename="../widgets/conventions_view.py" line="199"/>
         <source>Leídas</source>
         <translation>Read</translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="179"/>
+        <location filename="../widgets/conventions_view.py" line="200"/>
+        <source>Dudosas</source>
+        <translation>Doubtful</translation>
+    </message>
+    <message>
+        <location filename="../widgets/conventions_view.py" line="201"/>
+        <source>Por discutir</source>
+        <translation>To discuss</translation>
+    </message>
+    <message>
+        <location filename="../widgets/conventions_view.py" line="202"/>
+        <source>Parecidas a otra</source>
+        <translation>Like another one</translation>
+    </message>
+    <message>
+        <location filename="../widgets/conventions_view.py" line="203"/>
         <source>Seleccionadas</source>
         <translation>Selected</translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="184"/>
+        <location filename="../widgets/conventions_view.py" line="208"/>
         <source>Origen</source>
         <translation>Origin</translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="191"/>
+        <location filename="../widgets/conventions_view.py" line="214"/>
+        <source>Objetivo</source>
+        <translation>Goal</translation>
+    </message>
+    <message>
+        <location filename="../widgets/conventions_view.py" line="216"/>
         <source>Solo secciones con contrato</source>
         <translation>Only sections with a contract</translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="194"/>
+        <location filename="../widgets/conventions_view.py" line="219"/>
         <source>Las que cumplen una sección de transversal.md o de autenticacion.md</source>
         <translation>Those that fulfill a section of transversal.md or autenticacion.md</translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="205"/>
+        <location filename="../widgets/conventions_view.py" line="230"/>
         <source>Convenciones</source>
         <translation>Conventions</translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="222"/>
+        <location filename="../widgets/conventions_view.py" line="247"/>
         <source>Desmarcar</source>
         <translation>Uncheck</translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="223"/>
+        <location filename="../widgets/conventions_view.py" line="248"/>
         <source>Desmarcar todas las casillas</source>
         <translation>Uncheck every box</translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="256"/>
+        <location filename="../widgets/conventions_view.py" line="282"/>
         <source>Convención</source>
         <translation>Convention</translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="259"/>
+        <location filename="../widgets/conventions_view.py" line="285"/>
         <source>Fuente y relaciones</source>
         <translation>Source and relations</translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="263"/>
+        <location filename="../widgets/conventions_view.py" line="289"/>
         <source>Alto de la convención</source>
         <translation>Height of the convention</translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="276"/>
-        <source>‹ Anterior</source>
-        <translation>‹ Previous</translation>
-    </message>
-    <message>
-        <location filename="../widgets/conventions_view.py" line="277"/>
+        <location filename="../widgets/conventions_view.py" line="303"/>
         <source>La convención anterior (Alt+←)</source>
         <translation>The previous convention (Alt+←)</translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="283"/>
-        <source>Siguiente ›</source>
-        <translation>Next ›</translation>
-    </message>
-    <message>
-        <location filename="../widgets/conventions_view.py" line="284"/>
+        <location filename="../widgets/conventions_view.py" line="310"/>
         <source>La convención siguiente (Alt+→)</source>
         <translation>The next convention (Alt+→)</translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="288"/>
-        <source>Abrir ↗</source>
-        <translation>Open ↗</translation>
+        <location filename="../widgets/conventions_view.py" line="314"/>
+        <source>Comparar</source>
+        <translation>Compare</translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="289"/>
-        <source>Abrir la página en su línea, en VS Code</source>
-        <translation>Open the page at its line, in VS Code</translation>
+        <location filename="../widgets/conventions_view.py" line="315"/>
+        <source>Ver su sección al lado de la de otra página</source>
+        <translation>See its section beside that of another page</translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="415"/>
+        <location filename="../widgets/conventions_view.py" line="322"/>
+        <source>Editar…</source>
+        <translation>Edit…</translation>
+    </message>
+    <message>
+        <location filename="../widgets/conventions_view.py" line="323"/>
+        <source>Mover…</source>
+        <translation>Move…</translation>
+    </message>
+    <message>
+        <location filename="../widgets/conventions_view.py" line="325"/>
+        <source>Abrir la página en VS Code</source>
+        <translation>Open the page in VS Code</translation>
+    </message>
+    <message>
+        <location filename="../widgets/conventions_view.py" line="332"/>
+        <source>Cambiar ▾</source>
+        <translation>Change ▾</translation>
+    </message>
+    <message>
+        <location filename="../widgets/conventions_view.py" line="333"/>
+        <source>Editarla, moverla o abrir su página en su línea</source>
+        <translation>Edit it, move it or open its page at its line</translation>
+    </message>
+    <message>
+        <location filename="../widgets/conventions_view.py" line="497"/>
         <source>Leer</source>
         <translation>Read</translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="417"/>
+        <location filename="../widgets/conventions_view.py" line="499"/>
         <source>Volver a la convención</source>
         <translation>Back to the convention</translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="420"/>
+        <location filename="../widgets/conventions_view.py" line="502"/>
         <source>Mapa de repos</source>
         <translation>Map of repos</translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="422"/>
+        <location filename="../widgets/conventions_view.py" line="504"/>
         <source>Verificar qué repos abiertos siguen cada convención</source>
         <translation>Check which open repos follow each convention</translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="463"/>
+        <location filename="../widgets/conventions_view.py" line="544"/>
+        <source>Para cualquier objetivo</source>
+        <translation>For any goal</translation>
+    </message>
+    <message>
+        <location filename="../widgets/conventions_view.py" line="555"/>
         <source>Todo origen</source>
         <translation>Any origin</translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="464"/>
+        <location filename="../widgets/conventions_view.py" line="556"/>
         <source>Propias</source>
         <translation>Own</translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="465"/>
+        <location filename="../widgets/conventions_view.py" line="557"/>
         <source>Adoptadas</source>
         <translation>Adopted</translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="493"/>
+        <location filename="../widgets/conventions_view.py" line="597"/>
         <source>{0} sin leer</source>
         <translation>{0} unread</translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="497"/>
+        <location filename="../widgets/conventions_view.py" line="601"/>
         <source>{0} por releer</source>
         <translation>{0} to read again</translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="650"/>
+        <location filename="../widgets/conventions_view.py" line="771"/>
         <source>{0} de {1}</source>
         <translation>{0} of {1}</translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="658"/>
+        <location filename="../widgets/conventions_view.py" line="779"/>
         <source>Ninguna convención con este filtro.</source>
         <translation>No convention with this filter.</translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="683"/>
+        <location filename="../widgets/conventions_view.py" line="822"/>
         <source>Quitar marca</source>
         <translation>Remove mark</translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="685"/>
+        <location filename="../widgets/conventions_view.py" line="824"/>
         <source>Leída ›</source>
         <translation>Read ›</translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="688"/>
+        <location filename="../widgets/conventions_view.py" line="827"/>
         <source>Volver a dejarla sin leer (Ctrl+M)</source>
         <translation>Leave it unread again (Ctrl+M)</translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="690"/>
+        <location filename="../widgets/conventions_view.py" line="829"/>
         <source>Marcarla como leída y pasar a la siguiente (Ctrl+M)</source>
         <translation>Mark it as read and go to the next one (Ctrl+M)</translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="695"/>
+        <location filename="../widgets/conventions_view.py" line="834"/>
         <source>Sección leída</source>
         <translation>Section read</translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="697"/>
+        <location filename="../widgets/conventions_view.py" line="836"/>
         <source>Quitar marca de la sección</source>
         <translation>Remove section marks</translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="700"/>
+        <location filename="../widgets/conventions_view.py" line="839"/>
         <source>Marcar como leídas todas las de esta sección</source>
         <translation>Mark all of this section as read</translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="704"/>
+        <location filename="../widgets/conventions_view.py" line="843"/>
         <source>Volver a dejar sin leer todas las de esta sección</source>
         <translation>Leave all of this section unread again</translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="741"/>
+        <location filename="../widgets/conventions_view.py" line="880"/>
         <source>Ver las convenciones que nombran «{0}»</source>
         <translation>See the conventions that name “{0}”</translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="753"/>
+        <location filename="../widgets/conventions_view.py" line="892"/>
         <source>Lo que cambió</source>
         <translation>What changed</translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="766"/>
+        <location filename="../widgets/conventions_view.py" line="905"/>
         <source>ADR que nombran esta sección:</source>
         <translation>ADRs that name this section:</translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="771"/>
+        <location filename="../widgets/conventions_view.py" line="910"/>
         <source>ver el mapa</source>
         <translation>see the map</translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="774"/>
+        <location filename="../widgets/conventions_view.py" line="913"/>
         <source>Repositorios</source>
         <translation>Repositories</translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="777"/>
+        <location filename="../widgets/conventions_view.py" line="918"/>
+        <source>Parecidas, por sus palabras</source>
+        <translation>Alike, by their words</translation>
+    </message>
+    <message>
+        <location filename="../widgets/conventions_view.py" line="922"/>
         <source>Relaciones</source>
         <translation>Relations</translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="787"/>
+        <location filename="../widgets/conventions_view.py" line="932"/>
         <source>No se encontró esa parte en el archivo.</source>
         <translation>That part was not found in the file.</translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="795"/>
+        <location filename="../widgets/conventions_view.py" line="940"/>
         <source>Convención propia, sin relaciones escritas.</source>
         <translation>Own convention, with no written relations.</translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="880"/>
+        <location filename="../widgets/conventions_view.py" line="950"/>
+        <source>lado a lado</source>
+        <translation>side by side</translation>
+    </message>
+    <message>
+        <location filename="../widgets/conventions_view.py" line="1051"/>
         <source>Marcada como leída</source>
         <translation>Marked as read</translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="882"/>
+        <location filename="../widgets/conventions_view.py" line="1022"/>
+        <location filename="../widgets/conventions_view.py" line="1053"/>
         <source>Marca quitada</source>
         <translation>Mark removed</translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="891"/>
+        <location filename="../widgets/conventions_view.py" line="810"/>
+        <source>{0}: quitarle esta marca</source>
+        <translation>{0}: take this mark off</translation>
+    </message>
+    <message>
+        <location filename="../widgets/conventions_view.py" line="812"/>
+        <source>{0}: marcarla, sin cambiar si está leída</source>
+        <translation>{0}: mark it, without changing whether it is read</translation>
+    </message>
+    <message>
+        <location filename="../widgets/conventions_view.py" line="1091"/>
+        <source>Canone cambió: falta el commit</source>
+        <translation>Canone changed: the commit is left to you</translation>
+    </message>
+    <message>
+        <location filename="../widgets/conventions_view.py" line="1099"/>
         <source>Copiar {0}</source>
         <translation>Copy {0}</translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="893"/>
+        <location filename="../widgets/conventions_view.py" line="1101"/>
         <source>Copiar esta</source>
         <translation>Copy this one</translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="896"/>
+        <location filename="../widgets/conventions_view.py" line="1104"/>
         <source>Copiar como Markdown, con su página y su sección</source>
         <translation>Copy as Markdown, with its page and its section</translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="915"/>
+        <location filename="../widgets/conventions_view.py" line="1123"/>
         <source>Copiado</source>
         <translation>Copied</translation>
     </message>
     <message>
-        <location filename="../widgets/conventions_view.py" line="973"/>
+        <location filename="../widgets/conventions_view.py" line="1203"/>
         <source>No se pudo abrir {0}</source>
         <translation>Could not open {0}</translation>
     </message>
@@ -1183,6 +1331,24 @@ Install «PySide6-Addons» to see the page in here.</translation>
     </message>
 </context>
 <context>
+    <name>EditDialog</name>
+    <message>
+        <location filename="../dialogs/edit_dialog.py" line="30"/>
+        <source>Editar la convención</source>
+        <translation>Edit the convention</translation>
+    </message>
+    <message>
+        <location filename="../dialogs/edit_dialog.py" line="39"/>
+        <source>Texto en Markdown</source>
+        <translation>Text in Markdown</translation>
+    </message>
+    <message>
+        <location filename="../dialogs/edit_dialog.py" line="43"/>
+        <source>Cambia solo estas líneas de {0} y verifica canone. El commit lo haces tú.</source>
+        <translation>It changes only these lines of {0} and verifies canone. You make the commit.</translation>
+    </message>
+</context>
+<context>
     <name>EnvPanel</name>
     <message>
         <location filename="../widgets/env_panel.py" line="161"/>
@@ -1487,6 +1653,44 @@ and queries the parameter catalogs again</translation>
         <location filename="../services/errors.py" line="37"/>
         <source>Falta configurar: {0}</source>
         <translation>Needs configuring: {0}</translation>
+    </message>
+</context>
+<context>
+    <name>MoveDialog</name>
+    <message>
+        <location filename="../dialogs/move_dialog.py" line="33"/>
+        <source>Mover la convención</source>
+        <translation>Move the convention</translation>
+    </message>
+    <message>
+        <location filename="../dialogs/move_dialog.py" line="50"/>
+        <source>Página</source>
+        <translation>Page</translation>
+    </message>
+    <message>
+        <location filename="../dialogs/move_dialog.py" line="53"/>
+        <source>Sección</source>
+        <translation>Section</translation>
+    </message>
+    <message>
+        <location filename="../dialogs/move_dialog.py" line="55"/>
+        <source>Lugar</source>
+        <translation>Place</translation>
+    </message>
+    <message>
+        <location filename="../dialogs/move_dialog.py" line="57"/>
+        <source>En otra página, sus enlaces se escriben de nuevo. Si una tabla de «Cumplimiento» la cita, canone lo dice al verificar.</source>
+        <translation>In another page, its links are written again. If a “Cumplimiento” table quotes it, canone says so when it verifies.</translation>
+    </message>
+    <message>
+        <location filename="../dialogs/move_dialog.py" line="105"/>
+        <source>Al comienzo</source>
+        <translation>At the start</translation>
+    </message>
+    <message>
+        <location filename="../dialogs/move_dialog.py" line="107"/>
+        <source>Después de: {0}</source>
+        <translation>After: {0}</translation>
     </message>
 </context>
 <context>
@@ -4199,7 +4403,7 @@ shows here</translation>
     <message>
         <location filename="../services/catalog.py" line="1901"/>
         <location filename="../services/catalog.py" line="3599"/>
-        <location filename="../services/tasks/consola.py" line="42"/>
+        <location filename="../services/tasks/consola.py" line="46"/>
         <source>Carpeta destino</source>
         <translation>Destination folder</translation>
     </message>
@@ -4392,7 +4596,7 @@ shows here</translation>
         <location filename="../services/catalog.py" line="1624"/>
         <location filename="../services/catalog.py" line="2076"/>
         <location filename="../services/catalog.py" line="3623"/>
-        <location filename="../services/tasks/consola.py" line="72"/>
+        <location filename="../services/tasks/consola.py" line="77"/>
         <source>Archivo</source>
         <translation>File</translation>
     </message>
@@ -7894,17 +8098,17 @@ shows here</translation>
         <translation>Not applicable</translation>
     </message>
     <message>
-        <location filename="../services/compliance.py" line="183"/>
+        <location filename="../services/compliance.py" line="185"/>
         <source>verificar.py no contestó lo que se espera sobre {0}: {1}</source>
         <translation>verificar.py did not answer what is expected about {0}: {1}</translation>
     </message>
     <message>
-        <location filename="../services/compliance.py" line="245"/>
+        <location filename="../services/compliance.py" line="247"/>
         <source>{0} (según {1})</source>
         <translation>{0} (according to {1})</translation>
     </message>
     <message>
-        <location filename="../services/compliance.py" line="260"/>
+        <location filename="../services/compliance.py" line="262"/>
         <source>Lo que le falta a {0} según canone:</source>
         <translation>What {0} is missing according to canone:</translation>
     </message>
@@ -7912,42 +8116,42 @@ shows here</translation>
 <context>
     <name>consola</name>
     <message>
-        <location filename="../services/tasks/consola.py" line="48"/>
+        <location filename="../services/tasks/consola.py" line="52"/>
         <source>Todavía no hay configuración guardada en {0}.</source>
         <translation>There are no saved settings in {0} yet.</translation>
     </message>
     <message>
-        <location filename="../services/tasks/consola.py" line="60"/>
+        <location filename="../services/tasks/consola.py" line="65"/>
         <source>Configuración exportada a {0}.</source>
         <translation>Settings exported to {0}.</translation>
     </message>
     <message>
-        <location filename="../services/tasks/consola.py" line="74"/>
+        <location filename="../services/tasks/consola.py" line="79"/>
         <source>No existe {0}.</source>
         <translation>{0} does not exist.</translation>
     </message>
     <message>
-        <location filename="../services/tasks/consola.py" line="79"/>
+        <location filename="../services/tasks/consola.py" line="84"/>
         <source>{0} no tiene configuración de Consola.</source>
         <translation>{0} has no Consola settings.</translation>
     </message>
     <message>
-        <location filename="../services/tasks/consola.py" line="84"/>
+        <location filename="../services/tasks/consola.py" line="89"/>
         <source>Escribe {0} para reemplazar la configuración de este equipo por la de {1}.</source>
         <translation>Type {0} to replace this computer&apos;s configuration with that of {1}.</translation>
     </message>
     <message>
-        <location filename="../services/tasks/consola.py" line="91"/>
+        <location filename="../services/tasks/consola.py" line="96"/>
         <source>Cancelado: no se importó nada.</source>
         <translation>Cancelled: nothing was imported.</translation>
     </message>
     <message>
-        <location filename="../services/tasks/consola.py" line="103"/>
+        <location filename="../services/tasks/consola.py" line="109"/>
         <source>Se importaron {0} claves. Cierra y abre Consola para verlas.</source>
         <translation>{0} keys were imported. Close and open Consola to see them.</translation>
     </message>
     <message>
-        <location filename="../services/tasks/consola.py" line="115"/>
+        <location filename="../services/tasks/consola.py" line="121"/>
         <source>«{0}» tiene que ser una ruta completa: {1}</source>
         <translation>«{0}» has to be a full path: {1}</translation>
     </message>
@@ -7955,7 +8159,7 @@ shows here</translation>
 <context>
     <name>conventions</name>
     <message>
-        <location filename="../services/conventions.py" line="173"/>
+        <location filename="../services/conventions.py" line="175"/>
         <source>{0} no es canone: «Carpeta de canone» tiene que ser la carpeta de canone.</source>
         <translation>{0} is not canone: “canone folder” has to be the folder of canone.</translation>
     </message>
@@ -7978,12 +8182,22 @@ shows here</translation>
         <translation>Read</translation>
     </message>
     <message>
-        <location filename="../models/conventions_model.py" line="34"/>
+        <location filename="../models/conventions_model.py" line="35"/>
+        <source>Dudosa</source>
+        <translation>Doubtful</translation>
+    </message>
+    <message>
+        <location filename="../models/conventions_model.py" line="36"/>
+        <source>Por discutir</source>
+        <translation>To discuss</translation>
+    </message>
+    <message>
+        <location filename="../models/conventions_model.py" line="40"/>
         <source>Convención</source>
         <translation>Convention</translation>
     </message>
     <message>
-        <location filename="../models/conventions_model.py" line="35"/>
+        <location filename="../models/conventions_model.py" line="41"/>
         <source>Por leer</source>
         <translation>To read</translation>
     </message>
@@ -8330,6 +8544,45 @@ shows here</translation>
         <location filename="../services/db_worker.py" line="161"/>
         <source>La consulta tardó más de {0} s y se canceló.</source>
         <translation>The query took more than {0} s and was canceled.</translation>
+    </message>
+</context>
+<context>
+    <name>editing</name>
+    <message>
+        <location filename="../services/editing.py" line="48"/>
+        <source>Una convención no puede quedar vacía.</source>
+        <translation>A convention cannot be left empty.</translation>
+    </message>
+    <message>
+        <location filename="../services/editing.py" line="60"/>
+        <source>Así escrita deja de ser una sola convención, o cambia otra de la página. Una viñeta empieza con «- », y lo que sigue dentro de ella lleva dos espacios.</source>
+        <translation>Written like this it is no longer a single convention, or it changes another one of the page. A bullet starts with “- ”, and what follows inside it takes two spaces.</translation>
+    </message>
+    <message>
+        <location filename="../services/editing.py" line="84"/>
+        <location filename="../services/editing.py" line="111"/>
+        <source>Ya está en ese lugar.</source>
+        <translation>It is already in that place.</translation>
+    </message>
+    <message>
+        <location filename="../services/editing.py" line="90"/>
+        <source>Es la única de su lista: moverla la dejaría vacía.</source>
+        <translation>It is the only one of its list: moving it would leave it empty.</translation>
+    </message>
+    <message>
+        <location filename="../services/editing.py" line="167"/>
+        <source>Moverla ahí cambiaría otra convención. No se cambió nada.</source>
+        <translation>Moving it there would change another convention. Nothing was changed.</translation>
+    </message>
+    <message>
+        <location filename="../services/editing.py" line="226"/>
+        <source>{0} cambió desde que se leyó. No se cambió nada: vuelve a intentarlo.</source>
+        <translation>{0} changed since it was read. Nothing was changed: try again.</translation>
+    </message>
+    <message>
+        <location filename="../services/editing.py" line="265"/>
+        <source>No está {0}: no se puede verificar.</source>
+        <translation>{0} is missing: it cannot be verified.</translation>
     </message>
 </context>
 <context>
@@ -9388,9 +9641,9 @@ Commit them, or check «Descartar cambios sin commitear».</translation>
 <context>
     <name>readings</name>
     <message>
-        <location filename="../services/readings.py" line="69"/>
-        <source>No se pueden leer las convenciones leídas de {0}: {1}</source>
-        <translation>Cannot read the conventions already read from {0}: {1}</translation>
+        <location filename="../services/readings.py" line="80"/>
+        <source>No se pueden leer las marcas de {0}: {1}</source>
+        <translation>The marks in {0} cannot be read: {1}</translation>
     </message>
 </context>
 <context>

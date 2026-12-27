@@ -30,6 +30,12 @@ STATES = {
     readings.CHANGED: QT_TRANSLATE_NOOP("conventions_model", "Releer: cambió desde que la leíste"),
     readings.READ: QT_TRANSLATE_NOOP("conventions_model", "Leída"),
 }
+# The marks apart from the reading, with their signs.
+FLAGS = {
+    readings.DOUBTFUL: QT_TRANSLATE_NOOP("conventions_model", "Dudosa"),
+    readings.DISCUSS: QT_TRANSLATE_NOOP("conventions_model", "Por discutir"),
+}
+SIGNS = {readings.DOUBTFUL: "¿?", readings.DISCUSS: "¡!"}
 _HEADERS = (
     QT_TRANSLATE_NOOP("conventions_model", "Convención"),
     QT_TRANSLATE_NOOP("conventions_model", "Por leer"),
@@ -94,6 +100,7 @@ class ConventionsModel(QAbstractItemModel):
         self._root = _Node(None, 0)
         self._by_key: dict[readings.Key, _Node] = {}
         self._marks: Mapping[readings.Key, readings.Mark] = {}
+        self._flags: Mapping[str, set[readings.Key]] = {}
         self.chosen: set[readings.Key] = set()
 
     def set_pages(
@@ -101,9 +108,14 @@ class ConventionsModel(QAbstractItemModel):
         pages: Iterable[Page],
         shown: set[readings.Key],
         marks: Mapping[readings.Key, readings.Mark],
+        flags: Mapping[str, set[readings.Key]],
     ) -> None:
-        """Rebuild the tree with the conventions that are shown."""
+        """Rebuild the tree with the conventions that are shown.
+
+        `flags`: those that have each of `FLAGS`.
+        """
         self.beginResetModel()
+        self._flags = flags
         self._root, self._marks = _Node(None, 0), marks
         self._by_key.clear()
         for page in pages:
@@ -250,11 +262,13 @@ class ConventionsModel(QAbstractItemModel):
             return node.label if named else None
         state = self._state(node.item)
         if role == Qt.ItemDataRole.DisplayRole:
-            return _DOTS[state] + node.label
+            signs = (f"{SIGNS[flag]} " for flag in FLAGS if node.item.key in self._flags[flag])
+            return "".join((_DOTS[state], *signs, node.label))
         if role == Qt.ItemDataRole.AccessibleTextRole:
             return node.label
         if role in (Qt.ItemDataRole.ToolTipRole, Qt.ItemDataRole.AccessibleDescriptionRole):
-            return QCoreApplication.translate("conventions_model", STATES[state])
+            said = [STATES[state], *(FLAGS[f] for f in FLAGS if node.item.key in self._flags[f])]
+            return ". ".join(QCoreApplication.translate("conventions_model", s) for s in said)
         if role == Qt.ItemDataRole.ForegroundRole:
             if state == readings.CHANGED:
                 return QBrush(Colors.WARNING)

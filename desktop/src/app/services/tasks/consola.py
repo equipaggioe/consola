@@ -29,8 +29,12 @@ from app.services.registry import registry
 
 # What `import_settings` asks to type to replace everything.
 _CONFIRM = "IMPORTAR"
-# The key of the copy, and only of it, that carries the marks.
-_READINGS = "conventions/read"
+# The keys of the copy, and only of it, that carry the marks.
+_READINGS = {
+    readings.SEEN: "conventions/read",
+    readings.DOUBTFUL: "conventions/doubtful",
+    readings.DISCUSS: "conventions/discuss",
+}
 
 
 def export_settings(ctx: TaskContext, folder: str = "") -> Path:
@@ -52,11 +56,12 @@ def export_settings(ctx: TaskContext, folder: str = "") -> Path:
     destination.mkdir(parents=True, exist_ok=True)
     target = destination / f"consola-{datetime.now().astimezone():%Y-%m-%d}.ini"
     shutil.copyfile(source, target)
-    marks = readings.path()
-    if marks.is_file():
-        copy = QSettings(str(target), QSettings.Format.IniFormat)
-        copy.setValue(_READINGS, marks.read_text(encoding="utf-8"))
-        copy.sync()
+    copy = QSettings(str(target), QSettings.Format.IniFormat)
+    for kind, key in _READINGS.items():
+        marks = readings.path(kind)
+        if marks.is_file():
+            copy.setValue(key, marks.read_text(encoding="utf-8"))
+    copy.sync()
     ctx.ok(QCoreApplication.translate("consola", "Configuración exportada a {0}.").format(target))
     return target
 
@@ -91,9 +96,10 @@ def import_settings(ctx: TaskContext, file: str = "") -> int:
         ctx.warn(QCoreApplication.translate("consola", "Cancelado: no se importó nada."))
         return 0
     # A copy without marks leaves those of this machine.
-    if _READINGS in keys:
-        keys.remove(_READINGS)
-        readings.save(readings.decode(str(imported.value(_READINGS)), source.name))
+    for kind, key in _READINGS.items():
+        if key in keys:
+            keys.remove(key)
+            readings.save(readings.decode(str(imported.value(key)), source.name), kind)
     settings = QSettings()
     settings.clear()
     for key in keys:

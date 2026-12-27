@@ -5,11 +5,13 @@ open at a time, with its filters. At right one convention alone, with
 what surrounds it below: what changed since it was read, its contract,
 the ADRs that name its section and the part of its source.
 
-It changes nothing of canone. What it writes is which ones were read,
-through `services/readings.py`.
+What it writes of the user is which ones were read, are doubtful or are
+to discuss, through `services/readings.py`. «Editar…» and «Mover…»
+change canone, each through its dialog (ADR-0148).
 
 «Mapa» changes it for the map of the open repos (`compliance_view.py`),
-whose answers the reader also shows, for the section one reads.
+whose answers the reader also shows, for the section one reads, and
+«Comparar», for two sections side by side (`compare_view.py`).
 """
 
 from __future__ import annotations
@@ -43,6 +45,7 @@ from PySide6.QtWidgets import (
     QHeaderView,
     QLabel,
     QLineEdit,
+    QMenu,
     QPushButton,
     QStackedWidget,
     QStyledItemDelegate,
@@ -52,15 +55,21 @@ from PySide6.QtWidgets import (
 )
 
 from app import theme
-from app.models.conventions_model import STATES, ConventionsModel, section_name
-from app.services import compliance, conventions, readings
+from app.dialogs.change_dialog import ChangeDialog
+from app.dialogs.edit_dialog import EditDialog
+from app.dialogs.move_dialog import MoveDialog
+from app.models.conventions_model import FLAGS, SIGNS, STATES, ConventionsModel, section_name
+from app.services import compliance, conventions, editing, goals, readings
 from app.services.announce import announce
 from app.services.compliance import Row
 from app.services.conventions import Convention, Library, Page, Section
 from app.services.errors import TaskError
+from app.services.goals import Goal
+from app.services.overlaps import Overlaps
 from app.services.palettes import NEUTRAL, Palette
 from app.theme import Colors, Fonts, Metrics, Spacing, mono
 from app.widgets.browser_view import open_external
+from app.widgets.compare_view import CompareView
 from app.widgets.compliance_view import ComplianceView
 from app.widgets.elided_label import ElidedLabel
 from app.widgets.link_browser import LinkBrowser
@@ -72,12 +81,17 @@ _LEFT = "left"  # unread or changed
 _CHOSEN = "chosen"
 # Unread or changed, those in force in more repos first.
 _WEIGHED = "weighed"
+# Like another one, of another section.
+_ALIKE = "alike"
 _OWN = "own"
 _ADOPTED = "adopted"
 
 # A link of the view itself: the conventions that name this.
 _TERM = "term:"
 _MAP = "map:"
+# One of `Library.conventions`, by its place, to read or to compare.
+_READ = "read:"
+_BESIDE = "beside:"
 # A path from the root of canone, in what the view writes.
 _ROOT = "/"
 # A name in code, or a link, whose text is left as it is.
@@ -111,6 +125,9 @@ class ConventionsView(QWidget):
         self._chips: list[QPushButton] = []
         self._library: Library | None = None
         self._marks: dict[readings.Key, readings.Mark] = {}
+        self._flags: dict[str, set[readings.Key]] = {flag: set() for flag in FLAGS}
+        self._overlaps = Overlaps(())
+        self._goals: list[Goal] = []
         self.current: Convention | None = None
         # While the tree is rebuilt, its current row is not a choice.
         self._filling = False
@@ -135,6 +152,10 @@ class ConventionsView(QWidget):
         self.stack = QStackedWidget()
         self.stack.addWidget(self._split)
         self.stack.addWidget(self.map)
+        self.compare = CompareView()
+        self.compare.closed.connect(self._show_reader)
+        self.compare.followed.connect(self._leave_compare)
+        self.stack.addWidget(self.compare)
         root.addWidget(self.stack)
         # It goes in the header of its section (`tab_view.py`).
         self.map_btn = self._chip("", "", self._toggle_map)
@@ -176,6 +197,9 @@ class ConventionsView(QWidget):
             (readings.UNREAD, QCoreApplication.translate("ConventionsView", "Sin leer")),
             (readings.CHANGED, QCoreApplication.translate("ConventionsView", "Releer")),
             (readings.READ, QCoreApplication.translate("ConventionsView", "Leídas")),
+            (readings.DOUBTFUL, QCoreApplication.translate("ConventionsView", "Dudosas")),
+            (readings.DISCUSS, QCoreApplication.translate("ConventionsView", "Por discutir")),
+            (_ALIKE, QCoreApplication.translate("ConventionsView", "Parecidas a otra")),
             (_CHOSEN, QCoreApplication.translate("ConventionsView", "Seleccionadas")),
         ):
             self.state.addItem(text, value)
@@ -187,6 +211,7 @@ class ConventionsView(QWidget):
         lists.addWidget(self.state, 1)
         lists.addWidget(self.origin, 1)
 
+        self.goal = self._list(QCoreApplication.translate("ConventionsView", "Objetivo"))
         self.contract = QCheckBox(
             QCoreApplication.translate("ConventionsView", "Solo secciones con contrato")
         )
@@ -230,6 +255,7 @@ class ConventionsView(QWidget):
         foot.addStretch(1)
 
         column.addWidget(self.needle)
+        column.addWidget(self.goal)
         column.addLayout(lists)
         column.addWidget(self.contract)
         column.addWidget(self.tree, 1)
@@ -247,7 +273,7 @@ class ConventionsView(QWidget):
         head.setContentsMargins(Spacing.MD, 6, Spacing.MD, 6)
         self.place = ElidedLabel(keep=0)
         self.place.setFont(theme.font(Fonts.SIZE_SM, QFont.Weight.DemiBold))
-        self.reading = QLabel()
+        self.reading = ElidedLabel()
         self.reading.setFont(theme.font(Fonts.SIZE_XS))
         head.addWidget(self.place, 1)
         head.addWidget(self.reading)
@@ -273,35 +299,64 @@ class ConventionsView(QWidget):
         foot.setContentsMargins(Spacing.MD, 6, Spacing.MD, 6)
         foot.setSpacing(6)
         self.back_btn = self._chip(
-            QCoreApplication.translate("ConventionsView", "‹ Anterior"),
+            "‹",
             QCoreApplication.translate("ConventionsView", "La convención anterior (Alt+←)"),
             self.go_back,
         )
         self.count = QLabel()
         self.count.setFont(theme.font(Fonts.SIZE_XS))
         self.next_btn = self._chip(
-            QCoreApplication.translate("ConventionsView", "Siguiente ›"),
+            "›",
             QCoreApplication.translate("ConventionsView", "La convención siguiente (Alt+→)"),
             self.go_next,
         )
-        self.edit_btn = self._chip(
-            QCoreApplication.translate("ConventionsView", "Abrir ↗"),
+        self.compare_btn = self._chip(
+            QCoreApplication.translate("ConventionsView", "Comparar"),
             QCoreApplication.translate(
-                "ConventionsView", "Abrir la página en su línea, en VS Code"
+                "ConventionsView", "Ver su sección al lado de la de otra página"
             ),
-            self._open_page,
+            self._compare,
+        )
+        self.change_menu = QMenu(self)
+        for text, slot in (
+            (QCoreApplication.translate("ConventionsView", "Editar…"), self._edit),
+            (QCoreApplication.translate("ConventionsView", "Mover…"), self._move),
+            (
+                QCoreApplication.translate("ConventionsView", "Abrir la página en VS Code"),
+                self._open_page,
+            ),
+        ):
+            self.change_menu.addAction(text, slot)
+        self.move_action = self.change_menu.actions()[1]
+        self.change_btn = self._chip(
+            QCoreApplication.translate("ConventionsView", "Cambiar ▾"),
+            QCoreApplication.translate(
+                "ConventionsView", "Editarla, moverla o abrir su página en su línea"
+            ),
+            self._show_changes,
         )
         self.section_btn = self._chip("", "", self._toggle_section)
+        self.flag_btns = {
+            flag: self._chip(sign, "", lambda _on=False, flag=flag: self._toggle_flag(flag))
+            for flag, sign in SIGNS.items()
+        }
         self.read_btn = QPushButton()
         self.read_btn.setFixedHeight(Metrics.TARGET)
         self.read_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self.read_btn.clicked.connect(self.toggle_read)
+        for pager in (self.back_btn, self.next_btn):
+            pager.setAccessibleName(pager.toolTip())
+            pager.setFixedWidth(Metrics.TARGET)
         for widget in (self.back_btn, self.count, self.next_btn):
             foot.addWidget(widget)
         foot.addStretch(1)
+        for flag_btn in self.flag_btns.values():
+            flag_btn.setCheckable(True)
+            flag_btn.setFixedWidth(Metrics.TARGET + Spacing.XS)
+            foot.addWidget(flag_btn)
         foot.addWidget(self.read_btn)
-        head.addWidget(self.section_btn)
-        head.addWidget(self.edit_btn)
+        for button in (self.section_btn, self.compare_btn, self.change_btn):
+            head.addWidget(button)
 
         column.addWidget(self._head)
         column.addWidget(self._pages, 1)
@@ -366,9 +421,10 @@ class ConventionsView(QWidget):
         theme.TOOL_BAR.on(self.pal).band(self._head, "bottom")
         theme.TOOL_BAR.on(self.pal).band(self._foot, "top")
         theme.HINT.on(self.pal).dress(self.count)
-        for field in (self.needle, self.state, self.origin):
+        for field in (self.needle, self.goal, self.state, self.origin):
             theme.FIELD.on(self.pal).dress(field, fill=False)
         self.map.set_palette(self.pal)
+        self.compare.set_palette(self.pal)
         for chip in self._chips:
             theme.CHIP.on(self.pal).dress(chip, fill=False)
         theme.ACCENT_BUTTON.on(self.pal).dress(self.read_btn, fill=False)
@@ -377,7 +433,11 @@ class ConventionsView(QWidget):
     def set_library(self, library: Library) -> None:
         """Show what a reading of canone found."""
         self._library = library
+        self._overlaps = Overlaps(library.conventions)
+        self._goals = goals.read(library.root, library.pages)
+        self._fill_goals()
         self._fill_origins(library)
+        self.compare.set_library(library, self._overlaps)
         self._read_marks()
         self._apply_filter()
 
@@ -409,6 +469,28 @@ class ConventionsView(QWidget):
             self._verify()
         else:
             self._say_marks()
+
+    # --- side by side ---
+    @Slot()
+    def _compare(self) -> None:
+        if self.current is not None:
+            self._open_compare(self.current)
+
+    def _open_compare(self, item: Convention, other: Convention | None = None) -> None:
+        self.compare.compare(item, other)
+        self.stack.setCurrentWidget(self.compare)
+        self.compare.texts[0].setFocus()
+
+    @Slot()
+    def _show_reader(self) -> None:
+        self.stack.setCurrentWidget(self._split)
+        self.compare_btn.setFocus()
+
+    @Slot(str, str)
+    def _leave_compare(self, page: str, target: str) -> None:
+        """Follow a link of a side, in the reader if it opens here."""
+        if self._open_link(page, unquote(target)):
+            self.stack.setCurrentWidget(self._split)
 
     def _name_map(self) -> None:
         if self.showing_map:
@@ -456,6 +538,16 @@ class ConventionsView(QWidget):
         self.current = next(same, self.current)
         self._apply_filter()
 
+    def _fill_goals(self) -> None:
+        chosen = self.goal.currentText()
+        self.goal.clear()
+        self.goal.addItem(QCoreApplication.translate("ConventionsView", "Para cualquier objetivo"))
+        self.goal.insertSeparator(1)
+        for goal in self._goals:
+            self.goal.addItem(goal.name, goal)
+        self.goal.setCurrentIndex(max(0, self.goal.findText(chosen)))
+        self.goal.view().setMinimumWidth(self.goal.view().sizeHintForColumn(0) + 24)
+
     def _fill_origins(self, library: Library) -> None:
         chosen = self.origin.currentData() or _ALL
         self.origin.clear()
@@ -475,14 +567,26 @@ class ConventionsView(QWidget):
 
     def _read_marks(self) -> None:
         assert self._library is not None
+        items = self._library.conventions
         try:
-            keys = readings.load()
+            self._marks = readings.compare(items, readings.load())
+            # One that was rewritten keeps them: the doubt may stay.
+            self._flags = {
+                flag: {
+                    key
+                    for key, mark in readings.compare(items, readings.load(flag)).items()
+                    if mark.state != readings.UNREAD
+                }
+                for flag in FLAGS
+            }
         except TaskError as error:
-            self.said.emit(str(error), "", True)
-            announce(self.window(), str(error), urgent=True)
+            self._fail(str(error))
             return
-        self._marks = readings.compare(self._library.conventions, keys)
         self._say_marks()
+
+    def _fail(self, text: str) -> None:
+        self.said.emit(text, "", True)
+        announce(self.window(), text, urgent=True)
 
     def _say_marks(self) -> None:
         """Sum up what is left to read, unless the map shows."""
@@ -503,8 +607,17 @@ class ConventionsView(QWidget):
     def _matches(self, item: Convention, needle: str) -> bool:
         state, origin = self.state.currentData(), self.origin.currentData()
         mark = self._marks[item.key].state
+        goal = self.goal.currentData()
+        if goal is not None and not goal.takes(item):
+            return False
         if state == _CHOSEN:
             if item.key not in self.model.chosen:
+                return False
+        elif state in FLAGS:
+            if item.key not in self._flags[state]:
+                return False
+        elif state == _ALIKE:
+            if not self._overlaps.of(item):
                 return False
         elif state in (_LEFT, _WEIGHED):
             if mark == readings.READ:
@@ -542,7 +655,7 @@ class ConventionsView(QWidget):
             if self._matches(item, needle)
         }
         self._filling = True
-        self.model.set_pages(self._ordered(library.pages), shown, self._marks)
+        self.model.set_pages(self._ordered(library.pages), shown, self._marks, self._flags)
         self._filling = False
         visible = self.model.visible()
         if self.current is None or self.current.key not in shown:
@@ -640,8 +753,16 @@ class ConventionsView(QWidget):
         item = self.current
         visible = self.model.visible()
         at = self._position(visible) if item is not None else None
-        for button in (self.edit_btn, self.section_btn, self.read_btn):
+        for button in (
+            self.compare_btn,
+            self.change_btn,
+            self.section_btn,
+            self.read_btn,
+        ):
             button.setEnabled(item is not None)
+        self._show_flags(item)
+        # The order of the rest is part of what they say.
+        self.move_action.setEnabled(item is not None and editing.can_move(item))
         self.back_btn.setEnabled(at is not None and at > 0)
         self.next_btn.setEnabled(at is not None and at + 1 < len(visible))
         self.count.setText(
@@ -653,7 +774,7 @@ class ConventionsView(QWidget):
         )
         if item is None:
             self.place.set_full("")
-            self.reading.clear()
+            self.reading.set_full("")
             self.context.clear()
             empty = QCoreApplication.translate(
                 "ConventionsView", "Ninguna convención con este filtro."
@@ -666,7 +787,7 @@ class ConventionsView(QWidget):
         if item.heading and item.heading != item.section:
             place += f" › {conventions.plain(item.heading)}"
         self.place.set_full(place)
-        self.reading.setText(QCoreApplication.translate("conventions_model", STATES[mark.state]))
+        self.reading.set_full(QCoreApplication.translate("conventions_model", STATES[mark.state]))
         theme.ink(
             self.reading,
             Colors.WARNING if mark.state == readings.CHANGED else Colors.ON_SURFACE_VARIANT,
@@ -675,6 +796,24 @@ class ConventionsView(QWidget):
         self._write(self.text, lead + _with_terms(item.body))
         self._write_context(item, mark)
         self._name_buttons(mark.state, self._section_left(item))
+
+    def _show_flags(self, item: Convention | None) -> None:
+        """Fill the chips of the marks that this one has."""
+        for flag, button in self.flag_btns.items():
+            on = item is not None and item.key in self._flags[flag]
+            button.setEnabled(item is not None)
+            button.setChecked(on)
+            (theme.CHIP_ON if on else theme.CHIP).on(self.pal).dress(button, fill=False)
+            name = QCoreApplication.translate("conventions_model", FLAGS[flag])
+            button.setAccessibleName(name)
+            does = (
+                QCoreApplication.translate("ConventionsView", "{0}: quitarle esta marca")
+                if on
+                else QCoreApplication.translate(
+                    "ConventionsView", "{0}: marcarla, sin cambiar si está leída"
+                )
+            )
+            button.setToolTip(does.format(name))
 
     def _name_buttons(self, state: str, left: bool) -> None:
         """Name the marking buttons by what a click does now."""
@@ -773,6 +912,12 @@ class ConventionsView(QWidget):
         if repos:
             self._title(cursor, QCoreApplication.translate("ConventionsView", "Repositorios"))
             cursor.insertMarkdown(repos)
+        if like := self._overlaps.of(item):
+            self._title(
+                cursor,
+                QCoreApplication.translate("ConventionsView", "Parecidas, por sus palabras"),
+            )
+            cursor.insertMarkdown("\n".join(map(self._like_text, like)))
         if notes:
             self._title(cursor, QCoreApplication.translate("ConventionsView", "Relaciones"))
             cursor.insertMarkdown("\n\n".join(notes))
@@ -796,6 +941,15 @@ class ConventionsView(QWidget):
                     "ConventionsView", "Convención propia, sin relaciones escritas."
                 )
             )
+
+    def _like_text(self, item: Convention) -> str:
+        """Name one that is alike, with a link to it and to both."""
+        assert self._library is not None
+        at = next(i for i, c in enumerate(self._library.conventions) if c.key == item.key)
+        place = f"{item.page} › {section_name(item.section)}"
+        beside = QCoreApplication.translate("ConventionsView", "lado a lado")
+        text = conventions.plain(item.body.split("\n", 1)[0])
+        return f"- [{place}]({_READ}{at}) · [{beside}]({_BESIDE}{at}): {text}"
 
     def _title(self, cursor: QTextCursor, text: str) -> None:
         """Start a part of the context, under its title."""
@@ -850,6 +1004,24 @@ class ConventionsView(QWidget):
             self.current = visible[at + 1]
         self._apply_filter()
 
+    def _toggle_flag(self, flag: str) -> None:
+        """Put or take off a mark; it stays on the same one."""
+        item = self.current
+        if item is None or self._library is None:
+            return
+        on = item.key not in self._flags[flag]
+        try:
+            readings.mark(self._library.conventions, [item], on, flag)
+        except (TaskError, OSError) as error:
+            self._show_flags(item)
+            self._fail(str(error))
+            return
+        self._read_marks()
+        self._apply_filter()
+        name = QCoreApplication.translate("conventions_model", FLAGS[flag])
+        gone = QCoreApplication.translate("ConventionsView", "Marca quitada")
+        announce(self.window(), name if on else gone)
+
     def _section_left(self, item: Convention) -> bool:
         return any(self._marks[c.key].state != readings.READ for c in self._section_of(item))
 
@@ -871,8 +1043,7 @@ class ConventionsView(QWidget):
         try:
             readings.mark(self._library.conventions, chosen, read)
         except (TaskError, OSError) as error:
-            self.said.emit(str(error), "", True)
-            announce(self.window(), str(error), urgent=True)
+            self._fail(str(error))
             return False
         self._read_marks()
         announce(
@@ -882,6 +1053,43 @@ class ConventionsView(QWidget):
             else QCoreApplication.translate("ConventionsView", "Marca quitada"),
         )
         return True
+
+    # --- changing canone ---
+    @Slot()
+    def _show_changes(self) -> None:
+        """Offer what to do with the text, under its button."""
+        self.change_menu.popup(self.change_btn.mapToGlobal(self.change_btn.rect().bottomLeft()))
+
+    @Slot()
+    def _edit(self) -> None:
+        if self.current is not None and self._library is not None:
+            self._change(EditDialog(self._library.root, self.current, self.pal, self))
+
+    @Slot()
+    def _move(self) -> None:
+        if self.current is not None and self._library is not None:
+            self._change(MoveDialog(self._library, self.current, self.pal, self))
+
+    def _change(self, dialog: ChangeDialog) -> None:
+        old = self.current
+        assert old is not None
+        dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        dialog.accepted.connect(lambda: self._on_changed(old, dialog.item))
+        dialog.open()
+
+    def _on_changed(self, old: Convention, new: Convention | None) -> None:
+        """Read canone again, and stay in the one that changed."""
+        assert self._library is not None
+        if new is None:
+            return
+        try:
+            readings.carry(old, new)
+        except (TaskError, OSError) as error:
+            self._fail(str(error))
+        self.current = new
+        self.set_library(conventions.read(self._library.root))
+        done = QCoreApplication.translate("ConventionsView", "Canone cambió: falta el commit")
+        announce(self.window(), done)
 
     # --- copying ---
     @Slot()
@@ -928,15 +1136,36 @@ class ConventionsView(QWidget):
             return
         assert self._library is not None
         assert self.current is not None
-        target = unquote(target)
+        if target.startswith((_READ, _BESIDE)):
+            kind, _, at = target.partition(":")
+            item = self._library.conventions[int(at)]
+            if f"{kind}:" == _BESIDE:
+                self._open_compare(self.current, item)
+            else:
+                self._read_one(item)
+            return
+        self._open_link(self.current.page, unquote(target))
+
+    def _open_link(self, page: str, target: str) -> bool:
+        """Open a link of a page; return whether the reader shows it."""
+        assert self._library is not None
         if target.startswith(_ROOT):
             path, anchor = target.removeprefix(_ROOT), ""
         else:
-            path, anchor = conventions.resolve(self.current.page, target)
+            path, anchor = conventions.resolve(page, target)
         if "://" in path:
             open_external(path)
-        elif not self.go_to(path, anchor):
+        elif self.go_to(path, anchor):
+            return True
+        else:
             self._open_file(self._library.root / path, 1)
+        return False
+
+    def _read_one(self, item: Convention) -> None:
+        """Read one, without the filters that would hide it."""
+        self.go_to(item.page, conventions.slug(item.section))
+        self.current = item
+        self._apply_filter()
 
     def go_to(self, page: str, anchor: str) -> bool:
         """Read the first convention of a section; False if not here.
@@ -954,6 +1183,7 @@ class ConventionsView(QWidget):
         if not here:
             return False
         self.state.setCurrentIndex(self.state.findData(_ALL))
+        self.goal.setCurrentIndex(0)
         self.origin.setCurrentIndex(self.origin.findData(_ALL))
         self.contract.setChecked(False)
         self.current = here[0]
@@ -973,5 +1203,4 @@ class ConventionsView(QWidget):
             text = QCoreApplication.translate("ConventionsView", "No se pudo abrir {0}").format(
                 path
             )
-            self.said.emit(text, "", True)
-            announce(self.window(), text, urgent=True)
+            self._fail(text)

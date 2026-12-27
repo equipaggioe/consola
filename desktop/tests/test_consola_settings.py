@@ -69,10 +69,12 @@ def test_the_conventions_read_go_in_the_copy(settings_dir: Path, tmp_path: Path)
     ]
     QSettings().setValue("favorites/ids", ["backend"])
     readings.save(keys)
+    readings.save(keys, readings.DISCUSS)
     copy = consola.export_settings(_context("", []), folder=str(tmp_path / "copias"))
     readings.save([])
+    readings.save([], readings.DISCUSS)
     consola.import_settings(_context("IMPORTAR", []), file=str(copy))
-    assert readings.load() == keys
+    assert readings.load() == readings.load(readings.DISCUSS) == keys
     assert QSettings().allKeys() == ["favorites/ids"]
 
 

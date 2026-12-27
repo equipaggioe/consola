@@ -1,8 +1,9 @@
 """Which conventions of canone the user has read (ADR-0144).
 
-It is a mark of the reader and not of the convention: one that was not
-read is in force the same. So it stays out of canone and of every repo,
-in a file beside Consola's INI, and no task reads it.
+And which ones the user doubts or wants to discuss, kept alike. They are
+marks of the reader and not of the convention: one that was not read is
+in force the same. So they stay out of canone and of every
+repo, in files beside Consola's INI, and no task reads them.
 
 A convention has no id, so what is kept is the text that was read. With
 it, a convention that changed since asks to be read again and shows what
@@ -30,6 +31,16 @@ READ = "read"
 # Read, and written again since.
 CHANGED = "changed"
 
+# The marks: read, and the two that are apart from it.
+SEEN = "seen"
+DOUBTFUL = "doubtful"
+DISCUSS = "discuss"
+FILES = {
+    SEEN: "conventions_read.json",
+    DOUBTFUL: "conventions_doubtful.json",
+    DISCUSS: "conventions_discuss.json",
+}
+
 # How alike two texts have to be to be the same convention, rewritten.
 _ALIKE = 0.5
 
@@ -44,18 +55,18 @@ class Mark:
     before: str = ""
 
 
-def path() -> Path:
-    """Return the file of the marks, beside Consola's INI."""
-    return Path(QSettings().fileName()).with_name("conventions_read.json")
+def path(kind: str = SEEN) -> Path:
+    """Return the file of a mark, beside Consola's INI."""
+    return Path(QSettings().fileName()).with_name(FILES[kind])
 
 
-def load() -> list[Key]:
-    """Return what was read. Nothing, if nothing was marked yet.
+def load(kind: str = SEEN) -> list[Key]:
+    """Return what has a mark. Nothing, if nothing was marked yet.
 
     A file that cannot be read stops: taking it as empty would lose
     every mark on the next one.
     """
-    file = path()
+    file = path(kind)
     return decode(file.read_text(encoding="utf-8"), str(file)) if file.is_file() else []
 
 
@@ -67,14 +78,14 @@ def decode(text: str, origin: str) -> list[Key]:
     except (ValueError, TypeError) as error:
         raise TaskError(
             QCoreApplication.translate(
-                "readings", "No se pueden leer las convenciones leídas de {0}: {1}"
+                "readings", "No se pueden leer las marcas de {0}: {1}"
             ).format(origin, error)
         ) from error
 
 
-def save(keys: Iterable[Key]) -> None:
+def save(keys: Iterable[Key], kind: str = SEEN) -> None:
     """Write the marks beside, and then over: never half written."""
-    file = path()
+    file = path(kind)
     file.parent.mkdir(parents=True, exist_ok=True)
     beside = file.with_suffix(".tmp")
     beside.write_text(
@@ -88,18 +99,31 @@ def compare(conventions: Iterable[Convention], keys: Iterable[Key]) -> dict[Key,
     return _match(conventions, keys)[0]
 
 
-def mark(conventions: list[Convention], chosen: Iterable[Convention], read: bool) -> None:
+def mark(
+    conventions: list[Convention], chosen: Iterable[Convention], read: bool, kind: str = SEEN
+) -> None:
     """Mark the chosen ones as read, or not, and save it.
 
     It reads the file again first: another tab may have written it. The
     text that a chosen one had before goes with its old mark.
     """
-    keys = load()
+    keys = load(kind)
     _, origin = _match(conventions, keys)
     wanted = {c.key for c in chosen}
     gone = {origin[key] for key in wanted if key in origin}
     kept = [key for key in keys if key not in gone]
-    save([*kept, *wanted] if read else kept)
+    save([*kept, *wanted] if read else kept, kind)
+
+
+def carry(old: Convention, new: Convention) -> None:
+    """Pass its marks on to a convention that the user changed here.
+
+    The user has just written it: it is not one to read again.
+    """
+    for kind in FILES:
+        keys = load(kind)
+        if old.key in keys:
+            save([new.key if key == old.key else key for key in keys], kind)
 
 
 def _match(

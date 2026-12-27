@@ -2,7 +2,7 @@
 
 ## 1. La regla de reparto
 
-Tres archivos, más el de lo leído en canone (§10), y de quién es la decisión decide en cuál cae ([ADR-0064](../adr/0064-consola-se-ignora-con-su-propio-gitignore.md), [ADR-0033](../adr/0033-que-es-de-la-app-y-que-del-repo.md)):
+Tres archivos, más los de las marcas de las convenciones de canone (§10), y de quién es la decisión decide en cuál cae ([ADR-0064](../adr/0064-consola-se-ignora-con-su-propio-gitignore.md), [ADR-0033](../adr/0033-que-es-de-la-app-y-que-del-repo.md)):
 
 | Dónde | Qué | Por qué ahí |
 |---|---|---|
@@ -12,7 +12,7 @@ Tres archivos, más el de lo leído en canone (§10), y de quién es la decisió
 
 `QSettings` es un archivo INI en los dos sistemas, `%APPDATA%\Equipaggio\Consola.ini` en Windows y `~/.config/Equipaggio/Consola.ini` en Linux, y no el registro de Windows: `main.py` fija el formato antes de crear la ventana. Las claves de máquina se editan solo en la sección «Configuración del equipo» (`widgets/machine_panel.py`): el formulario de Configuración del repo no las muestra, y no van a `config.env`. `EnvPanel.values` las suma desde `QSettings`, así que la validación de cada paso las ve. Al guardarlas, `MainWindow._on_machine_saved` vuelve a leerlas en cada repo abierto, sin tocar lo que el repo no guardó.
 
-El archivo se pierde al formatear la máquina, así que el menú «Configuración», en la pestaña de la marca, lo lleva y lo trae (`tasks/consola.py`). «Exportar configuración» lo copia a «Carpeta destino» como `consola-<fecha>.ini`. «Importar configuración» reemplaza todas las claves por las de un archivo exportado, clave por clave con `QSettings` y no copiando el archivo encima, porque la app lo tiene abierto; pide escribir IMPORTAR, y lo importado se ve al volver a abrir Consola. La copia lleva además las convenciones leídas (§10), en la clave `conventions/read`; al importar vuelven a su archivo, y una copia sin esa clave deja las de este equipo. Lo de cada repo no va: vive en el repo.
+El archivo se pierde al formatear la máquina, así que el menú «Configuración», en la pestaña de la marca, lo lleva y lo trae (`tasks/consola.py`). «Exportar configuración» lo copia a «Carpeta destino» como `consola-<fecha>.ini`. «Importar configuración» reemplaza todas las claves por las de un archivo exportado, clave por clave con `QSettings` y no copiando el archivo encima, porque la app lo tiene abierto; pide escribir IMPORTAR, y lo importado se ve al volver a abrir Consola. La copia lleva además las marcas de las convenciones (§10), en las claves `conventions/read`, `conventions/doubtful` y `conventions/discuss`; al importar vuelven a sus archivos, y una copia sin una de esas claves deja las de este equipo. Lo de cada repo no va: vive en el repo.
 
 `.consola/.gitignore` ignora `config.env`, `params.json`, `screenshots/` y `publishable/`; la cámara del repo, en `.consola/camera/`, se versiona ([19](19_imagenes.md) §1). Lo escribe `services/envfile.py::ensure_ignored` cada vez que se escribe en `.consola/`: agrega las líneas que falten, conserva las demás y quita un `*` de antes, que ignoraba también la cámara. Si no puede, el guardado falla: sin él, `config.env` queda listo para commitearse. Ignora también `config.previous.env` desde que se escribe: ahí quedan, con su fecha, los valores anteriores de los secretos reemplazados que habían cifrado o firmado algo (`envfile.keep_previous`, [15](15_vps_y_despliegue.md) §4). El `.gitignore` del repo no se toca ([ADR-0064](../adr/0064-consola-se-ignora-con-su-propio-gitignore.md), [ADR-0087](../adr/0087-la-camara-va-en-consola-camera-y-sus-capturas-en-consola.md)).
 
@@ -123,7 +123,7 @@ Consola **no escribe** el `.env` de la aplicación administrada. En un repo de c
 
 La otra lectura permitida es `database.server_url`, que lee `DATABASE_URL` de `server/.env` para precargar el explorador.
 
-## 10. Las convenciones leídas
+## 10. Las marcas de las convenciones
 
 `services/readings.py` guarda qué convenciones de canone ya leyó el usuario en `conventions_read.json`, junto a `Consola.ini` ([ADR-0144](../adr/0144-la-marca-leida-es-del-lector-y-se-guarda-fuera-de-canone.md)). Va fuera de canone y de todo repo, y ninguna tarea decide nada con él.
 
@@ -135,5 +135,7 @@ Una convención no tiene id: se guarda su página, su sección y el texto leído
 | El mismo texto, una sola vez en cada lado, está en otro lugar | Leída: se movió |
 | En su sección hay un texto leído que se le parece en la mitad de sus palabras o más | Releer, con el texto de antes |
 | Nada de lo anterior | Sin leer |
+
+«Dudosa» y «Por discutir» se guardan igual, en `conventions_doubtful.json` y `conventions_discuss.json`. Una que cambió conserva las dos. Al editar o mover una convención desde Consola, sus marcas pasan al texto y al lugar nuevos (`readings.carry`).
 
 Cada marca relee el archivo antes de escribirlo, y lo reemplaza entero de una vez. Uno que no se puede leer detiene la tarea y la marca, sin sobrescribirlo.
