@@ -125,7 +125,7 @@ Archivo INI: `%APPDATA%\Equipaggio\Consola.ini` en Windows y `~/.config/Equipagg
 | `projects/active` | Ruta normalizada (`project_store.identity`) del repo seleccionado, o vacío si era la pestaña de la marca |
 | `favorites/ids` | Ids de las acciones favoritas |
 | `favorites/only` | «Solo favoritos», del menú Ver |
-| `ui/console_share`, `ui/console_share_journal` | Parte del alto que toma la consola, de 0 a 1, junto al explorador y junto al registro |
+| `ui/console_share`, `ui/console_share_journal`, `ui/console_share_conventions`, `ui/console_share_compliance` | Parte del alto que toma la consola, de 0 a 1, junto al explorador, al registro, a las convenciones y al cumplimiento |
 | `ui/hidden_sections` | Secciones ocultas de la columna derecha. Sin nada guardado, «Configuración del equipo» |
 | `params/machine/<capability_id>` | Parámetros de las acciones `scope='machine'` |
 | `params/tabs` | JSON con las pestañas abiertas de la marca, como `@tabs` de `params.json` |
@@ -171,6 +171,7 @@ Archivo INI: `%APPDATA%\Equipaggio\Consola.ini` en Windows y `~/.config/Equipagg
 | `~/.ssh/<VPS_KEY_NAME>` y su `.pub` | `ensure_local_keypair` |
 | `~/.ssh/known_hosts` | `refresh_known_host` (solo borra la entrada vieja) |
 | `HKCU\Environment` o el perfil del shell | `services/userenv.py`, en un bloque delimitado |
+| `conventions_read.json`, junto a `Consola.ini` | `services/readings.py`: lista de `[página, sección, texto leído]` |
 | `%LOCALAPPDATA%\Consola\cache` o `~/.cache/consola` | `services/cache.py` |
 | `%TEMP%/consola_ssh/` | Sockets de multiplexado y el helper de contraseña |
 

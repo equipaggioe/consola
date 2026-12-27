@@ -1698,7 +1698,9 @@ DOCS: dict[str, CommandDoc] = {
     "verify_canone": CommandDoc(
         details=QT_TRANSLATE_NOOP(
             "command_docs",
-            "Corre verificar.py de canone sobre el repo y muestra cada incumplimiento.",
+            "Corre verificar.py de canone sobre el repo. La consola da cada incumplimiento, y la "
+            "sección Cumplimiento, el estado de cada sección de canone. Al volver a la pestaña "
+            "se verifica otra vez.",
         ),
         steps=[
             QT_TRANSLATE_NOOP(
@@ -1709,7 +1711,32 @@ DOCS: dict[str, CommandDoc] = {
                 "Lo corre con el Python de este equipo y --repo con la carpeta del repo, "
                 "sobre los archivos como están, también los que no tienen commit.",
             ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Lo corre primero con --json, y con eso abre la sección Cumplimiento.",
+            ),
             QT_TRANSLATE_NOOP("command_docs", "Falla si verificar.py encuentra algo."),
+        ],
+    ),
+    "read_conventions": CommandDoc(
+        details=QT_TRANSLATE_NOOP(
+            "command_docs",
+            "La marca «Leída» es solo tuya: se guarda en este equipo, fuera de canone, y una "
+            "convención sin leer rige igual. No cambia ningún archivo de canone.",
+        ),
+        steps=[
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Lee las páginas generales y las de plataformas/ de CANONE_DIR, sin "
+                "«Cumplimiento», y corta si esa carpeta no es canone.",
+            ),
+            QT_TRANSLATE_NOOP("command_docs", "Lee qué ADR nombran cada sección."),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Compara cada convención con el texto que se marcó como leído, y corta si el "
+                "archivo de las marcas no se puede leer.",
+            ),
+            QT_TRANSLATE_NOOP("command_docs", "Abre la sección Convenciones."),
         ],
     ),
     "update_copies": CommandDoc(

@@ -21,7 +21,7 @@ from pytestqt.qtbot import QtBot
 import app.rc_resources  # noqa: F401
 from app import theme
 from app.api import http
-from app.services import language, session
+from app.services import compliance, conventions, language, session
 from app.services.catalog import applicable_ids, load_catalog
 from app.services.context import TaskError
 from app.services.registry import Capability, registry
@@ -29,6 +29,7 @@ from app.services.tasks import bind_all
 from app.widgets.action_menu_bar import choose_language
 from app.widgets.tab_panel import TabPanel
 from app.windows.main_window import MainWindow
+from tests.stubs import make_canone, make_report, returns
 
 
 class ConsolaScreen:
@@ -83,13 +84,15 @@ class ConsolaScreen:
         self._qtbot.waitUntil(lambda: tab not in workspace._busy, timeout=10000)
 
 
-@pytest.fixture(params=language.offered())
+@pytest.fixture(params=[*language.offered(), "conventions", "map"])
 def screen(
     request: pytest.FixtureRequest, qtbot: QtBot, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> Iterator[ConsolaScreen]:
     """Open the window as `main.py` does, with nothing of the user.
 
-    Once in each language: the texts of each measure differently.
+    Once in each language: the texts of each measure differently. And
+    once more with the conventions of canone in one of its tabs, and
+    with the map of the repos in its place.
     """
     for variable in ("APPDATA", "LOCALAPPDATA", "XDG_CACHE_HOME", "XDG_CONFIG_HOME"):
         monkeypatch.setenv(variable, str(tmp_path / variable.lower()))
@@ -98,7 +101,8 @@ def screen(
     app = QApplication.instance()
     assert isinstance(app, QApplication)
     locale = QLocale()
-    choose_language(request.param)
+    reading = request.param in ("conventions", "map")
+    choose_language("es" if reading else request.param)
     language.install(app)
     monkeypatch.setattr(http, "_network", None)
     http.start()
@@ -111,6 +115,8 @@ def screen(
     window.show()
     repo = tmp_path / "repo"
     repo.mkdir()
+    if reading:
+        make_canone(tmp_path / "canone")
     window.project_tabs.open_path(str(repo))
     workspace = window.current_workspace
     opened = [
@@ -126,6 +132,25 @@ def screen(
         if not (view.capability.has_web_view or view.capability.has_db_view):
             view.set_endpoint("http://127.0.0.1:1", "Sonda", False, session.READY)
             break
+    if reading:
+        capability = registry.get_capability("read_conventions")
+        assert capability is not None
+        workspace.open_tab(capability)
+        view = workspace.current_view()
+        assert view is not None
+        view.show_conventions(conventions.read(tmp_path / "canone"))
+        if request.param == "map":
+            reports = {root: make_report(root) for root in (repo, tmp_path / "otro")}
+            monkeypatch.setattr(compliance, "open_repos", returns(list(reports)))
+
+            def answer(canone: Path, root: Path) -> compliance.Report:
+                del canone
+                return reports[root]
+
+            monkeypatch.setattr(compliance, "read", answer)
+            assert view.conventions is not None
+            with qtbot.waitSignal(view.conventions.map.done, timeout=10000):
+                view.conventions.map_btn.click()
     window.activateWindow()
     yield ConsolaScreen(window, qtbot)
     # The translators would pile up in the one QApplication of the run.

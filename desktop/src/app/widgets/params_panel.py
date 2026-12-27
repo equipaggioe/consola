@@ -2136,7 +2136,8 @@ class ParamsPanel(QWidget):
         # colors of Run off.
         enabled = self.run_btn.isEnabled()
         self.run_btn.setProperty(theme.VARIANT, "primary" if enabled else "")
-        theme.RUN_BUTTON_OFF.on(self.pal).dress(self.run_btn, fill=False)
+        look = theme.RUN_BUTTON if enabled else theme.RUN_BUTTON_OFF
+        look.on(self.pal).dress(self.run_btn, fill=False)
         self.run_btn.setFont(theme.font(Fonts.SIZE_SM, QFont.Weight.DemiBold))
         self.run_btn.update()
 

@@ -1918,6 +1918,25 @@ def load_catalog() -> None:
                 "catalog",
                 "Dice en qué se aparta el repo de canone, sin cambiar nada.",
             ),
+            view="compliance",
+            stub=True,
+        )
+    )
+    # Of the machine and not of canone's tab: the conventions are of
+    # every repo, and the marks, of whoever reads here (ADR-0144).
+    registry.register(
+        Capability(
+            id="read_conventions",
+            name=QT_TRANSLATE_NOOP("catalog", "Leer convenciones"),
+            group=QT_TRANSLATE_NOOP("catalog", "Repositorio"),
+            kind="once",
+            icon="📖",
+            scope="machine",
+            description=QT_TRANSLATE_NOOP(
+                "catalog",
+                "Muestra las convenciones de canone por sección y cuáles faltan por leer.",
+            ),
+            view="conventions",
             stub=True,
         )
     )

@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 
 from app.services import envfile, toolchain
+from app.services.compliance import Report
 from app.services.context import TaskContext
 from app.services.errors import TaskError
 from app.services.projects import Project
@@ -38,7 +39,13 @@ def _context(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, lines: list[str]) 
 def _verifier(tmp_path: Path, code: int, name: str = "verificar.py") -> None:
     program = tmp_path / "canone" / "scripts" / name
     program.parent.mkdir(parents=True)
-    program.write_text(f"import sys\nprint(*sys.argv[1:])\nsys.exit({code})\n", encoding="utf-8")
+    answer = '[{"repo": "demo", "secciones": []}]'
+    program.write_text(
+        "import sys\n"
+        f"if '--json' in sys.argv:\n    print('{answer}')\n    sys.exit(0)\n"
+        f"print(*sys.argv[1:])\nsys.exit({code})\n",
+        encoding="utf-8",
+    )
 
 
 def test_it_runs_on_the_repo(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
@@ -53,9 +60,14 @@ def test_what_it_finds_fails_the_task(monkeypatch: pytest.MonkeyPatch, tmp_path:
     """Its code fails the task, after its lines reach the log."""
     _verifier(tmp_path, 1)
     lines: list[str] = []
+    given: list[object] = []
+    context = _context(tmp_path, monkeypatch, lines)
+    context.attach_sink = given.append
     with pytest.raises(TaskError, match="codigo 1"):
-        utils.verify_canone(_context(tmp_path, monkeypatch, lines))
+        utils.verify_canone(context)
     assert f"--repo {tmp_path / 'demo'}" in lines
+    # Its section opens also when something is missing.
+    assert given == [Report(tmp_path / "canone", tmp_path / "demo", {})]
 
 
 def test_a_folder_that_is_not_canone_stops(

@@ -8,15 +8,16 @@ from pathlib import Path
 from typing import override
 
 import pytest
-from PySide6.QtCore import QRect, QSettings, Qt
+from PySide6.QtCore import QRect, QSettings, Qt, QUrl
 from PySide6.QtGui import QAccessible, QAccessibleAnnouncementEvent, QAccessibleEvent
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QHBoxLayout, QLabel, QWidget
+from PySide6.QtWidgets import QHBoxLayout, QLabel, QLineEdit, QWidget
 from pytestqt.qtbot import QtBot
 
 from app.services.announce import announce
 from app.theme import Metrics
 from app.widgets.accordion_section import AccordionSection
+from app.widgets.link_browser import LinkBrowser
 from app.widgets.reorderable_bar import ReorderableBar
 from app.widgets.reorderable_tab import ReorderableTab
 from app.widgets.window_menu import WindowMenu
@@ -172,3 +173,31 @@ def test_the_window_menu_sizes_with_the_arrows(qtbot: QtBot) -> None:
     assert window.height() == 300 + Metrics.KEY_STEP
     QTest.keyClick(window, Qt.Key.Key_Down)
     assert window.height() == 300 + Metrics.KEY_STEP
+
+
+def test_the_arrows_go_through_the_links(qtbot: QtBot) -> None:
+    """Right goes to the next link, Enter follows it and Tab leaves."""
+    parent = QWidget()
+    qtbot.addWidget(parent)
+    row = QHBoxLayout(parent)
+    page, after = LinkBrowser("Página", 13), QLineEdit()
+    row.addWidget(page)
+    row.addWidget(after)
+    page.setMarkdown("Uno [a](a.md) y [b](b.md).")
+    with qtbot.waitActive(parent):
+        parent.show()
+        parent.activateWindow()
+    page.setFocus(Qt.FocusReason.TabFocusReason)
+    followed: list[str] = []
+
+    def keep(url: QUrl) -> None:
+        followed.append(url.toString())
+
+    page.anchorClicked.connect(keep)
+    for key in (Qt.Key.Key_Right, Qt.Key.Key_Return, Qt.Key.Key_Right, Qt.Key.Key_Return):
+        QTest.keyClick(page, key)
+    assert followed == ["a.md", "b.md"]
+    QTest.keyClick(page, Qt.Key.Key_Right)
+    assert page.hasFocus()
+    QTest.keyClick(page, Qt.Key.Key_Tab)
+    assert after.hasFocus()

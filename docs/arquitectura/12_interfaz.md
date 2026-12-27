@@ -8,7 +8,7 @@ barra de menú     catálogo por grupo · Ver · buscador
 ─────────────────────────────────────────────┬──────────────────────────────
  pestañas de EJECUCIÓN del repo activo       │ Acción
  CONSOLA (nombre de la vista) · URL         │ Seguridad
- consola | navegador; EXPLORADOR o REGISTRO  │ Parámetros
+ consola | navegador; EXPLORADOR, REGISTRO… │ Parámetros
                                              │ Configuración del repo
                                              ├──────────────────────────────
                                              │ Limpiar · ⟳ · ☆ · Simulacro · Ejecutar
@@ -181,7 +181,7 @@ Abrir una pestaña no ejecuta nada. Ejecutar es apretar Ejecutar, o el ▶ del b
 
 El ▶ solo aparece en lo que puede correr ya: `services/readiness.py` mira exactamente lo que esos parámetros guardados van a correr, así que un paso apagado no reclama sus claves.
 
-El recuento se **pide**, no se hace en el acto: `windows/main_window.py::_refresh_readiness` arranca un temporizador de 200 ms y la pasada corre una sola vez cuando se detiene la ráfaga. Quien lo dispara es, entre otros, cada tecla de un campo de texto —del panel de parámetros y del de configuración—, y la pasada resuelve las 61 acciones contra el repo. Esa pasada comparte además un único recorrido del repo entre todas (`services/targets.py::one_scan`) en vez de recorrerlo una vez por acción; el recorrido se suelta al terminar, así que cada pasada sigue mirando el disco de nuevo.
+El recuento se **pide**, no se hace en el acto: `windows/main_window.py::_refresh_readiness` arranca un temporizador de 200 ms y la pasada corre una sola vez cuando se detiene la ráfaga. Quien lo dispara es, entre otros, cada tecla de un campo de texto —del panel de parámetros y del de configuración—, y la pasada resuelve las 77 acciones contra el repo. Esa pasada comparte además un único recorrido del repo entre todas (`services/targets.py::one_scan`) en vez de recorrerlo una vez por acción; el recorrido se suelta al terminar, así que cada pasada sigue mirando el disco de nuevo.
 
 ## 4. La pestaña de ejecución
 
@@ -189,7 +189,7 @@ Las pestañas de ejecución son de carpeta, como las de repo en la barra de tít
 
 Cada una tiene el ancho de su nombre. Si no caben todas, se ocultan las que no caben y al final aparece «N más» con ‹ y ›, que traen la anterior o la siguiente; la rueda del mouse sobre la barra hace lo mismo, y al ensanchar la ventana vuelven las que ya caben. Activar una pestaña oculta la trae a la vista (`TabPanel._fit_tabs`). Las pestañas van en una caja sin ancho mínimo, así que nunca impiden achicar la ventana.
 
-`TabView` tiene la consola y, si la capacidad lo declara, una segunda vista: el navegador embebido (`view='web'`), que ocupa el lugar de la consola, o el explorador de base (`view='db'`) o el registro del VPS (`view='journal'`), en su propia sección debajo. La del registro lleva sus filtros en la cabecera ([15 §8](15_vps_y_despliegue.md)); se crea con la primera corrida y al terminar la tarea queda con lo leído. Junto a él la consola toma un cuarto del alto, hasta que se mueve la barra. La cabecera de la vista muestra la URL que publicó la tarea con su estado ([ADR-0008](../adr/0008-un-launcher-entrega-un-endpoint.md)).
+`TabView` tiene la consola y, si la capacidad lo declara, una segunda vista: el navegador embebido (`view='web'`), que ocupa el lugar de la consola, o el explorador de base (`view='db'`) o el registro del VPS (`view='journal'`) o las convenciones de canone (`view='conventions'`, §10) o lo que el repo sigue de ellas (`view='compliance'`, §10), en su propia sección debajo. La del registro lleva sus filtros en la cabecera ([15 §8](15_vps_y_despliegue.md)); se crea con la primera corrida y al terminar la tarea queda con lo leído. Junto a él la consola toma un cuarto del alto, hasta que se mueve la barra. La cabecera de la vista muestra la URL que publicó la tarea con su estado ([ADR-0008](../adr/0008-un-launcher-entrega-un-endpoint.md)).
 
 La pestaña **«Configuración del repo»** no es del catálogo: la abren Guardar e importar en esa sección, sin traerla al frente (el formulario no se mueve), y guarda lo que hicieron. No tiene parámetros; mostrándola, la sección Configuración enseña el archivo entero, sin filtrar. No se reabre al arrancar (`TabPanel._open_config_tab`).
 
@@ -321,7 +321,47 @@ El LED verde **pulsa** solo cuando algo está vivo ahora mismo; un hecho estáti
 
 Árbol de esquemas y relaciones a la izquierda, y a la derecha Datos o Estructura. Corre sobre su propio `DbWorker`, así que una consulta lenta no congela el árbol; las páginas se piden al desplazar y entran cuando la respuesta llega. Detalle en [16](16_base_de_datos.md).
 
-## 10. Accesibilidad
+## 10. Las convenciones de canone
+
+«Leer convenciones» es un botón de la máquina: está en la pestaña de la marca, y en el buscador de cualquier repo. Las convenciones rigen en todos los repos y las marcas son de este equipo, así que no depende de cuál está abierto. Lee canone de «Carpeta de canone» (`CANONE_DIR`), abre la sección «CONVENCIONES» debajo de la consola (`widgets/conventions_view.py`), y no cambia nada de canone. Al volver a la pestaña se releen las páginas si alguna cambió.
+
+| Parte | Qué hace |
+|---|---|
+| Árbol | Páginas, secciones y convenciones, con cuántas quedan por leer y cuántas hay. Abrir una sección pliega las demás. «●» es sin leer y «◆», releer |
+| Filtros | Texto, estado de lectura o seleccionadas, origen (propias, adoptadas o una fuente) y «Solo secciones con contrato». Se suman |
+| Lectura | Una convención sola, con su texto. Un nombre en código es un enlace que filtra las que lo nombran; un enlace a otra página lleva a su sección |
+| Fuente y relaciones | Debajo: lo que cambió desde que se leyó, el estándar, el contrato y la plantilla de la sección, los ADR que la nombran y el fragmento de la fuente que cita |
+| «Leída» (Ctrl+M) | La marca y pasa a la siguiente; en una leída, quita la marca. «Sección leída» hace lo mismo con toda la sección. Alt+← y Alt+→ pasan de una a otra sin marcar |
+| «Repositorios» | En lo que rodea a la convención: qué repos siguen su sección, a cuáles les falta y cuáles se apartan, con el último resultado del mapa |
+| «Por leer, las más usadas primero» | En los filtros: lo que falta leer, con las secciones que rigen en más repos primero. Sin resultado todavía, verifica |
+| «Copiar» | Las de las casillas marcadas, o la que se lee, como Markdown con su página y su sección, sin la marca |
+| «Abrir ↗» | La página en su línea, en VS Code, por su dirección `vscode://` |
+
+Se lee todo lo de una página menos «Cumplimiento»: cada viñeta, ítem numerado, tabla, estructura o párrafo es una convención, y los párrafos «Estándar:», «Contrato:», «Plantilla:» y «Página:» son notas de su sección (`services/conventions.py`).
+
+**«Leída» es del lector y no de la convención** ([ADR-0144](../adr/0144-la-marca-leida-es-del-lector-y-se-guarda-fuera-de-canone.md)): una sin leer rige igual. Dónde se guarda y cómo se reconoce está en [13](13_configuracion_y_persistencia.md) §10.
+
+### El mapa de repos
+
+«Mapa de repos», en la cabecera de la sección, cambia el lector por una tabla con una fila por sección de canone y una columna por repo abierto, sin canone (`widgets/compliance_view.py`). El estado lo da `verificar.py --json` de canone (README de canone, «Verificación»); Consola no decide ninguno.
+
+| Marca | Estado |
+|---|---|
+| ✓ | La sigue, en lo que se comprueba |
+| ✕ | Le falta: hay un incumplimiento y ningún ADR lo explica |
+| ≠ | Se aparta: lo dice un ADR aceptado del repo |
+| ? | Le aplica y ninguna herramienta la mira |
+| Vacía | No aplica. Una sección que no aplica a ningún repo no tiene fila |
+
+- **Cuándo verifica:** al abrir el mapa y al volver a la pestaña con el mapa a la vista. Mientras corre queda el resultado anterior, y cada repo se actualiza al contestar. No corre por tiempo ni se guarda ([ADR-0145](../adr/0145-el-mapa-de-repos-lo-da-verificar-y-se-pregunta-al-mostrarlo.md)).
+- **Una casilla** dice debajo qué da su estado, con el ADR o el motivo de lo que quedó sin comprobar. «Leer la sección» lleva a sus convenciones.
+- **El nombre de un repo** muestra todo lo que le falta, y «Copiar lo que falta» lo copia como Markdown.
+- **Los filtros** dejan una página, o las secciones que le faltan a algún repo, a tres o más, o que nadie comprueba.
+- **Un repo que no se pudo verificar** se dice en la cabecera, con el motivo, y no muestra su resultado anterior.
+
+«Verificar con canone», en un repo, abre la misma tabla con ese repo solo, en la sección «CUMPLIMIENTO», y se verifica otra vez al volver a la pestaña.
+
+## 11. Accesibilidad
 
 Lo que recibe un lector de pantalla, comprobado con UI Automation en Windows el 2026-11-19:
 
@@ -331,8 +371,9 @@ Lo que recibe un lector de pantalla, comprobado con UI Automation en Windows el 
 | Widgets que se dibujan | Cada módulo trae su `QAccessibleWidget` y lo instala con `QAccessible.installFactory`: las pestañas de los dos niveles (`ReorderableTab`) son `PageTab`, seleccionadas si están activas y con la acción de pulsar; el «+» y cada fila del buscador (`ActionRow`) son `Button`; la cabecera de una sección es `Button`, con el nombre de la sección y el estado abierta o cerrada; la franja de un separador es `Grip`, con el nombre de lo que cambia («Ancho de la columna derecha»); el LED es `Indicator`, y el logo, `Graphic`. La pestaña de la marca (`BrandTab`) es `PageTab`, con las acciones de pulsar y de abrir su menú; su rombo queda invisible: `CONSOLA`, a su lado, ya la nombra |
 | Lo que solo se ve | El LED dice su estado en palabras («encendido», «activo», «con error»…) y quien lo pone le da el nombre; una fila del buscador dice en su descripción si es compuesta, de la máquina, destructiva o favorita; el logo que no se pudo leer se llama «Logo no válido» y describe el error |
 | Cambios | `setAccessibleName` y `setAccessibleDescription` avisan solos; una pestaña que se activa o se deja manda su `QAccessibleStateChangeEvent` |
-| Modelos | `RowsModel`, `TablesModel` y `StructureModel` responden `ToolTipRole`, `AccessibleTextRole` y `AccessibleDescriptionRole`. El texto accesible va sin las marcas `✕ ≠ +` ni los glifos, y la descripción dice en palabras el tipo, las particiones y el estado contra los modelos |
+| Modelos | `RowsModel`, `TablesModel`, `StructureModel`, `ConventionsModel` y `ComplianceModel` responden `ToolTipRole`, `AccessibleTextRole` y `AccessibleDescriptionRole`. El texto accesible va sin las marcas `✕ ≠ +` ni los glifos, y la descripción dice en palabras el tipo, las particiones y el estado contra los modelos |
 | Atajos | Ctrl+T añade un repo, Ctrl+L enfoca el buscador, Ctrl+Tab y Ctrl+Shift+Tab pasan de pestaña en la barra de título, la de la marca la primera, Ctrl+0 elige la de la marca y Ctrl+1 a Ctrl+9 un repo, Ctrl+PgDown y Ctrl+PgUp pasan de pestaña de acción, Ctrl+Enter pulsa Ejecutar y Ctrl+Shift+Enter, Simulacro, en la pestaña activa (con las dos teclas Enter; un botón desactivado no hace nada), y Ctrl+F abre y cierra la búsqueda de la consola. Todos son `QShortcut`. Con la lista del buscador abierta, Ctrl+Enter es de la lista: corre la fila marcada |
+| Páginas con enlaces | `LinkBrowser`: Tab sale de la página de una vez, izquierda y derecha pasan por sus enlaces y Enter abre el que tiene el foco. La de una convención puede tener decenas |
 | Teclado | Todo lo que responde al ratón recibe el foco de Tab, y un clic no se lo da (`Qt.FocusPolicy.TabFocus`): las pestañas de los dos niveles, el «+», los tres botones de ventana, la estrella, las cabeceras de sección, la barra entre secciones y los separadores de `widgets/splitter.py` (columna derecha y árbol del explorador). Space o Enter pulsan una pestaña, el «+» o una cabecera; Ctrl+Shift+PgUp y Ctrl+Shift+PgDown mueven un lugar la pestaña con el foco; la tecla de menú abre el menú de una pestaña o de una cabecera; las flechas mueven 16 px la barra o el separador (`Metrics.KEY_STEP`), y Enter devuelve la barra al reparto automático. El botón de borrar de un campo no recibe el foco: Ctrl+A y Supr hacen lo mismo. La pestaña de la marca («◇ CONSOLA») está donde Windows pone el icono de una ventana, y su menú es el de la ventana: la tecla de menú o el clic derecho abren `WindowMenu` (Restaurar, Mover, Tamaño, Minimizar, Maximizar, Cerrar), y en «Mover» o «Tamaño» las flechas mueven la ventana o su esquina de abajo a la derecha 16 px, Enter termina y Escape la devuelve. Space o Enter la seleccionan, como a cualquier pestaña; con el ratón, la selecciona el clic, y arrastrarla mueve la ventana y el doble clic la maximiza, como en el resto de la barra. Su anillo de foco sale solo con el foco del teclado: el que le da la ventana al abrirse no la enmarca. Alt+Espacio abre el menú del sistema que Qt muestra en Windows, cuyo «Mover» no mueve esta ventana sin marco. Comprobado con teclas reales enviadas desde otro proceso en Windows el 2026-11-21: la tecla de menú abre los colores de la pestaña de repo, y «Mover» y «Tamaño» mueven 48 px con tres flechas y agrandan 64 px con cuatro. Bajo Wayland el sistema no deja que una ventana se ubique sola: «Mover» no hace nada ([ADR-0095](../adr/0095-tab-sigue-el-orden-de-lectura-ver-detiene-lo-que-se-mueve-y-los-cambios-se-anuncian.md)) |
 | Foco visible | `Style` dibuja el foco del teclado en campos, listas, casillas y botones, y en la consola y las áreas con desplazamiento sin marco (`theme.focus_frame`); lo que se pinta solo lo dibuja con `theme.ring`, 2 px, y un botón de glifo, en el color de su glifo (`theme.glyph` lo pone en `Highlight`). La franja de un separador con el foco dibuja su contorno con `theme.ring` |
 | Orden del foco | `MainWindow.focusNextPrevChild` lleva Tab en orden de lectura: por bandas, de arriba abajo (barra de título, barra de menú, pestañas de acción, consola, columna derecha, pie, barra de estado), y en cada banda por líneas, de izquierda a derecha, cada widget antes que sus hijos. Un panel nuevo entra solo por su lugar en pantalla |

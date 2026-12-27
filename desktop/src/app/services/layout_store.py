@@ -18,11 +18,13 @@ from PySide6.QtCore import QSettings
 
 _EXPANDED_KEY = "ui/expanded_sections"
 _RIGHT_WIDTH_KEY = "ui/right_width"
-# Beside the explorer and beside the journal, one each: the console
-# holds little next to a journal, which is what one reads.
+# Beside each section that goes below the console: the
+# console holds little next to what one reads.
 _CONSOLE_SHARE_KEYS = {
     "explorador": "ui/console_share",
     "registro": "ui/console_share_journal",
+    "convenciones": "ui/console_share_conventions",
+    "cumplimiento": "ui/console_share_compliance",
 }
 
 

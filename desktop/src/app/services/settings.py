@@ -635,6 +635,7 @@ SETTINGS: tuple[Setting, ...] = (
             "create_skeleton",
             "verify_canone",
             "update_copies",
+            "read_conventions",
             "runner_machines",
             "runner_jobs",
             "runners_status",

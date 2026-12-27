@@ -1310,7 +1310,7 @@ COMBO_LIST = Look(
 # The fill of a marked check box.
 CHECK = Look(bg=Role.PRIMARY, border=Role.PRIMARY)
 # Ejecutar, when it can run.
-RUN_BUTTON = Look(bg=Role.PRIMARY, fg=Role.ON_PRIMARY)
+RUN_BUTTON = Look(bg=Role.PRIMARY, fg=Role.ON_PRIMARY, focus=Role.ON_PRIMARY)
 # Ejecutar, when it cannot: disabled text.
 RUN_BUTTON_OFF = Look(
     bg=Role.SURFACE_CONTAINER_HIGHEST,

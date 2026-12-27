@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 from PySide6.QtCore import QSettings
 
+from app.services import readings
 from app.services.context import TaskContext
 from app.services.errors import TaskError
 from app.services.tasks import consola
@@ -59,3 +60,26 @@ def test_a_relative_folder_stops(settings_dir: Path) -> None:
     """The folder has to be a full path."""
     with pytest.raises(TaskError, match="ruta completa"):
         consola.export_settings(_context("", []), folder="copias")
+
+
+def test_the_conventions_read_go_in_the_copy(settings_dir: Path, tmp_path: Path) -> None:
+    """The marks come back, and are no key of the INI."""
+    keys = [
+        ("plataformas/qt.md", "Widgets", '- Con «comillas», "comas", `código`;\n  y otra línea.')
+    ]
+    QSettings().setValue("favorites/ids", ["backend"])
+    readings.save(keys)
+    copy = consola.export_settings(_context("", []), folder=str(tmp_path / "copias"))
+    readings.save([])
+    consola.import_settings(_context("IMPORTAR", []), file=str(copy))
+    assert readings.load() == keys
+    assert QSettings().allKeys() == ["favorites/ids"]
+
+
+def test_a_copy_without_marks_leaves_those_here(settings_dir: Path, tmp_path: Path) -> None:
+    """A copy of before the marks does not lose them."""
+    QSettings().setValue("favorites/ids", ["backend"])
+    copy = consola.export_settings(_context("", []), folder=str(tmp_path / "copias"))
+    readings.save([("a.md", "", "- Una.")])
+    consola.import_settings(_context("IMPORTAR", []), file=str(copy))
+    assert readings.load() == [("a.md", "", "- Una.")]

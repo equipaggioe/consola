@@ -6,6 +6,10 @@ repos on the bar, the favorites and the preferences. Formatting the
 machine loses it. Exporting copies that file; importing puts a copy's
 keys in its place.
 
+The conventions of canone that were read are in a file of their own
+(`services/readings.py`), and go inside the copy: nothing else can bring
+them back.
+
 The repos' own data does not go: it lives in each repo
 (`.consola/params.json` and `config.env`), and travels with it.
 """
@@ -18,12 +22,15 @@ from pathlib import Path
 
 from PySide6.QtCore import QCoreApplication, QSettings
 
+from app.services import readings
 from app.services.context import TaskContext
 from app.services.errors import TaskError
 from app.services.registry import registry
 
 # What `import_settings` asks to type to replace everything.
 _CONFIRM = "IMPORTAR"
+# The key of the copy, and only of it, that carries the marks.
+_READINGS = "conventions/read"
 
 
 def export_settings(ctx: TaskContext, folder: str = "") -> Path:
@@ -45,6 +52,11 @@ def export_settings(ctx: TaskContext, folder: str = "") -> Path:
     destination.mkdir(parents=True, exist_ok=True)
     target = destination / f"consola-{datetime.now().astimezone():%Y-%m-%d}.ini"
     shutil.copyfile(source, target)
+    marks = readings.path()
+    if marks.is_file():
+        copy = QSettings(str(target), QSettings.Format.IniFormat)
+        copy.setValue(_READINGS, marks.read_text(encoding="utf-8"))
+        copy.sync()
     ctx.ok(QCoreApplication.translate("consola", "Configuración exportada a {0}.").format(target))
     return target
 
@@ -78,6 +90,10 @@ def import_settings(ctx: TaskContext, file: str = "") -> int:
     ):
         ctx.warn(QCoreApplication.translate("consola", "Cancelado: no se importó nada."))
         return 0
+    # A copy without marks leaves those of this machine.
+    if _READINGS in keys:
+        keys.remove(_READINGS)
+        readings.save(readings.decode(str(imported.value(_READINGS)), source.name))
     settings = QSettings()
     settings.clear()
     for key in keys:

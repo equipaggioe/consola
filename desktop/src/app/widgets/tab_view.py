@@ -8,7 +8,8 @@ The same box serves «Explorar base» (ADR-0015): a tree and a grid,
 sharing the parameters panel and the tab's footer. The explorer goes in
 a second section below the console, and both fold like the right
 column's (`widgets/accordion_section.py`). «Ver logs del servicio» puts
-the journal there (ADR-0138).
+the journal there (ADR-0138), and «Leer convenciones», those of canone
+(ADR-0144).
 """
 
 from __future__ import annotations
@@ -32,6 +33,8 @@ from PySide6.QtWidgets import (
 from app import theme
 from app.services import db_explorer, layout_store, section_visibility, session
 from app.services.announce import announce
+from app.services.compliance import Report
+from app.services.conventions import Library
 from app.services.envfile import Config
 from app.services.journal import JournalFeed
 from app.services.language import QT_TRANSLATE_NOOP
@@ -41,7 +44,9 @@ from app.services.registry import Capability
 from app.theme import Colors, Fonts, Metrics, mono
 from app.widgets.accordion_section import AccordionSection
 from app.widgets.browser_view import BrowserView, open_external
+from app.widgets.compliance_view import ComplianceView
 from app.widgets.console_view import ConsoleView
+from app.widgets.conventions_view import ConventionsView
 from app.widgets.elided_label import ElidedLabel
 from app.widgets.journal_view import JournalView
 from app.widgets.led_indicator import LedIndicator
@@ -55,10 +60,12 @@ VIEW_NAMES = {
     "web": QT_TRANSLATE_NOOP("tab_view", "Navegador"),
     "db": QT_TRANSLATE_NOOP("tab_view", "Explorador"),
     "journal": QT_TRANSLATE_NOOP("tab_view", "Registro"),
+    "conventions": QT_TRANSLATE_NOOP("tab_view", "Convenciones"),
+    "compliance": QT_TRANSLATE_NOOP("tab_view", "Cumplimiento"),
 }
-# The console's part of the height beside the journal, until its bar
+# The console's part of the height beside what one reads, until its bar
 # moves: only the commands and their errors go there.
-_CONSOLE_BESIDE_JOURNAL = 0.25
+_CONSOLE_BESIDE = {"registro": 0.25, "convenciones": 0.15, "cumplimiento": 0.25}
 
 if TYPE_CHECKING:
     from app.widgets.db_explorer_view import DbExplorerView
@@ -130,6 +137,12 @@ class TabView(QWidget):
         # console, from its first run on.
         self.journal: JournalView | None = None
         self.journal_section: AccordionSection | None = None
+        # «Leer convenciones»: from its first run on, as the journal's.
+        self.conventions: ConventionsView | None = None
+        self.conventions_section: AccordionSection | None = None
+        # «Verificar con canone»: what the repo follows.
+        self.compliance: ComplianceView | None = None
+        self.compliance_section: AccordionSection | None = None
         self.console.logged.connect(self._on_logged)
         self.console.emptied.connect(self._on_emptied)
 
@@ -263,6 +276,10 @@ class TabView(QWidget):
             every.append(("explorador", self.explorer_section, True))
         if self.journal_section is not None:
             every.append(("registro", self.journal_section, True))
+        if self.conventions_section is not None:
+            every.append(("convenciones", self.conventions_section, True))
+        if self.compliance_section is not None:
+            every.append(("cumplimiento", self.compliance_section, True))
         return every
 
     def _show_sections_menu(self, global_pos: QPoint) -> None:
@@ -275,6 +292,10 @@ class TabView(QWidget):
             ids.append("explorador")
         if self.capability.has_journal_view:
             ids.append("registro")
+        if self.capability.has_conventions_view:
+            ids.append("convenciones")
+        if self.capability.has_compliance_view:
+            ids.append("cumplimiento")
         for sid in ids:
             item = menu.addAction(section_visibility.title(sid))
             item.setCheckable(True)
@@ -318,8 +339,8 @@ class TabView(QWidget):
         # user left with the bar, if there is one.
         below = self._open_below()
         share = layout_store.console_share(below) if below else None
-        if share is None and below == "registro":
-            share = _CONSOLE_BESIDE_JOURNAL
+        if share is None:
+            share = _CONSOLE_BESIDE.get(below)
         sizes = []
         for i in range(self._split.count()):
             widget = self._split.widget(i)
@@ -343,8 +364,8 @@ class TabView(QWidget):
     def _open_below(self) -> str:
         """Return the id of the section open below the open console.
 
-        Empty if either is folded or hidden. A tab has the explorer or
-        the journal, never both.
+        Empty if either is folded or hidden. A tab has one section
+        below the console, never two.
         """
         shown = [sid for sid, s, _ in self._sections() if not s.isHidden() and s.is_expanded()]
         return shown[1] if len(shown) == 2 else ""
@@ -353,7 +374,12 @@ class TabView(QWidget):
     def _save_share(self) -> None:
         """Keep the share of the height the bar gave the console."""
         below = self._open_below()
-        section = self.explorer_section or self.journal_section
+        section = (
+            self.explorer_section
+            or self.journal_section
+            or self.conventions_section
+            or self.compliance_section
+        )
         if not below or section is None:
             return
         console = self.console_section.height()
@@ -463,6 +489,10 @@ class TabView(QWidget):
             self._explorer.set_palette(pal)
         if self.journal is not None:
             self.journal.set_palette(pal)
+        if self.conventions is not None:
+            self.conventions.set_palette(pal)
+        if self.compliance is not None:
+            self.compliance.set_palette(pal)
 
     def _restyle(self) -> None:
         theme.CONSOLE.on(self.pal).dress(self.stack)
@@ -471,6 +501,10 @@ class TabView(QWidget):
             self.explorer_section.set_palette(self.pal)
         if self.journal_section is not None:
             self.journal_section.set_palette(self.pal)
+        if self.conventions_section is not None:
+            self.conventions_section.set_palette(self.pal)
+        if self.compliance_section is not None:
+            self.compliance_section.set_palette(self.pal)
         theme.HINT.on(self.pal).dress(self.state_label)
         for chip in self._chips:
             theme.CHIP.on(self.pal).dress(chip, fill=False)
@@ -635,8 +669,57 @@ class TabView(QWidget):
         self._explorer = None
         self.fit_sections()
 
-    # --- journal ---
+    # --- what a task hands over ---
     @Slot(object)
+    def show_attached(self, source: object) -> None:
+        """Open the section of what the task gave with `ctx.attach`."""
+        if isinstance(source, JournalFeed):
+            self.show_journal(source)
+        elif isinstance(source, Library):
+            self.show_conventions(source)
+        elif isinstance(source, Report):
+            self.show_compliance(source)
+        else:
+            raise TypeError(f"no section shows a {type(source).__name__}")
+
+    def show_conventions(self, library: Library) -> None:
+        """Open the section of the conventions, or fill it again."""
+        if self.conventions is None or self.conventions_section is None:
+            self.conventions = ConventionsView(self)
+            self.conventions.set_palette(self.pal)
+            section = AccordionSection(
+                QCoreApplication.translate("tab_view", VIEW_NAMES["conventions"]),
+                self.conventions,
+            )
+            section.set_palette(self.pal)
+            self.conventions.said.connect(section.set_summary)
+            section.header.summary.setMinimumWidth(1)
+            lay = section.header.layout()
+            assert isinstance(lay, QHBoxLayout)
+            lay.addWidget(self.conventions.map_btn)
+            self.conventions_section = section
+            self._add_section(section, 1)
+        self.conventions.set_library(library)
+        self.conventions_section.set_expanded(True, announce=False)
+        self.fit_sections()
+
+    def show_compliance(self, report: Report) -> None:
+        """Open the section of what the repo follows, or fill it."""
+        if self.compliance is None or self.compliance_section is None:
+            self.compliance = ComplianceView(reads=False, parent=self)
+            self.compliance.set_palette(self.pal)
+            section = AccordionSection(
+                QCoreApplication.translate("tab_view", VIEW_NAMES["compliance"]), self.compliance
+            )
+            section.set_palette(self.pal)
+            self.compliance.said.connect(section.set_summary)
+            section.header.summary.setMinimumWidth(1)
+            self.compliance_section = section
+            self._add_section(section, 1)
+        self.compliance.set_report(report)
+        self.compliance_section.set_expanded(True, announce=False)
+        self.fit_sections()
+
     def show_journal(self, feed: JournalFeed) -> None:
         """Open the journal's section on the feed of `view_logs`.
 
@@ -675,10 +758,18 @@ class TabView(QWidget):
         self._show_all()
         if self._explorer is not None:
             self._explorer.refresh()
+        if self.conventions is not None:
+            self.conventions.refresh()
+        if self.compliance is not None:
+            self.compliance.verify_again()
 
     def shutdown(self) -> None:
         """Release whatever has its own threads, as the tab closes."""
         self._stop_explorer()
+        if self.conventions is not None:
+            self.conventions.map.shutdown()
+        if self.compliance is not None:
+            self.compliance.shutdown()
 
     # --- console (delegation) ---
     def append_log(self, text: str, level: str = "info") -> None:

@@ -127,6 +127,16 @@ def load() -> list[Project]:
     )
 
 
+def paths() -> list[Path]:
+    """Return the folders of the open repos, in the order of the bar."""
+    try:
+        data = json.loads(str(QSettings().value(_KEY, "") or "[]"))
+    except ValueError:
+        return []
+    found = [_from_dict(entry) for entry in data if isinstance(entry, dict)]
+    return [Path(p.path) for p in dedupe([p for p in found if p is not None])]
+
+
 def save(projects: list[Project]) -> None:
     """Save the list of open repos."""
     QSettings().setValue(

@@ -37,8 +37,11 @@ La dirección es estricta: la interfaz (`windows/`, `dialogs/`, `widgets/` y `mo
 | `settings.py` | El esquema de claves: quién las exige y quién solo las usa |
 | `fields.py` | Los campos de `Settings` del repo administrado, leídos con `ast` |
 | `canone.py` | Lo que se le pasa a los programas de canone: opciones de `packages.py` y la lista que devuelve con `--list`, argumentos de `install.py`, líneas de `credentials.py` |
+| `conventions.py` | Las convenciones de canone leídas de sus páginas: secciones, convenciones, sus fuentes con el fragmento que citan, y qué ADR nombran cada sección. Solo lee |
+| `compliance.py` | Qué secciones de canone sigue cada repo: corre `verificar.py --json` en un hilo, de a cuatro repos, y lee su respuesta |
+| `readings.py` | Qué convenciones ya leyó el usuario, en un archivo de este equipo ([13](13_configuracion_y_persistencia.md) §10) |
 | `registry.py` | `Registry`, `Capability`, `AxisDef`, `Facet`, `Step`, y el puente a los kwargs |
-| `catalog.py` | La declaración de las 62 capacidades y la resolución de ejes contra el repo o contra una fuente consultada |
+| `catalog.py` | La declaración de las 77 capacidades y la resolución de ejes contra el repo o contra una fuente consultada |
 | `targets.py` | Qué subproyectos y qué características tiene el repo abierto |
 | `toolchain.py` | Ubicar `flutter`, `flet`, `pnpm`, `pyinstaller` y el Python de un venv; las plataformas de build |
 | `ssh.py` | `Remote`, ejecución remota con o sin stdin, `scp`, túneles, llaves |
@@ -86,7 +89,7 @@ Un módulo por grupo del catálogo. `bind_all()` recorre los doce y reemplaza ca
 | `runners.py` | `runner_machines`, `runner_jobs`, `runners_power`, `runners_status`, `cancel_runs` |
 | `testing.py` | `prepare_test_distro`, `drop_test_distro` |
 | `database.py` | Los doce del grupo Base de datos |
-| `utils.py` | Limpieza, Cloudflare, `verify_canone`, `update_copies`, sincronización y los cinco de SDK |
+| `utils.py` | Limpieza, Cloudflare, `verify_canone`, `read_conventions`, `update_copies`, sincronización y los cinco de SDK |
 | `payloads.py` | La excepción deliberada: programas Python que viajan por `-c` al intérprete del proyecto |
 
 ## 4. La interfaz: `windows/`, `dialogs/`, `widgets/` y `models/`
@@ -101,6 +104,7 @@ Cada módulo de `dialogs/`, `widgets/` y `models/` declara una sola clase públi
 | Panel derecho | `widgets/params_panel.py`, `widgets/env_panel.py`, `widgets/env_row.py`, `widgets/security_panel.py`, `widgets/machine_panel.py`, `widgets/command_info_panel.py`, `widgets/accordion_section.py` y `services/axes_loader.py` | Parámetros, configuración, seguros y ficha, en un acordeón; los ejes que preguntan sus valores se llenan en un hilo |
 | Ejecución | `dialogs/guard_dialog.py`, `dialogs/blocked_dialog.py`, `dialogs/reminder_dialog.py`, y `services/task_runner.py` | Corre la capacidad en un hilo y puentea sus canales; los dos avisos del seguro y su base |
 | Explorador | `widgets/db_explorer_view.py`, `models/tables_model.py`, `models/rows_model.py`, `models/structure_model.py`, y `services/db_worker.py` | Árbol, datos y estructura, sobre su propio hilo: un `QTreeView` y dos `QTableView` con sus modelos |
+| Convenciones | `widgets/conventions_view.py`, `models/conventions_model.py`, `widgets/compliance_view.py`, `models/compliance_model.py` | El árbol de convenciones de canone y la que se lee, con su fuente, y el mapa de qué repos siguen cada sección ([12](12_interfaz.md) §10) |
 | Persistencia | `services/params_store.py`, `services/project_store.py`, `services/section_visibility.py` | `.consola/params.json` del repo y `QSettings` de la máquina |
 | Apoyo | `colors.py`, generado desde `brand/tokens/` por `scripts/tokens.py` de la raíz, `theme.py`, `widgets/reorderable_tab.py`, `widgets/reorderable_bar.py`, `widgets/led_indicator.py`, `widgets/favorite_star.py` y `services/readiness.py` | Colores, tipografía y partes de la ventana, pestañas que se arrastran, controles propios, qué puede correr ya |
 

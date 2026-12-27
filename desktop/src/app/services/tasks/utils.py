@@ -13,6 +13,7 @@ import json
 import os
 import re
 import tempfile
+from collections import Counter
 from pathlib import Path
 from typing import Any
 
@@ -20,7 +21,16 @@ from pydantic import ValidationError
 from PySide6.QtCore import QCoreApplication, QLocale
 
 from app.api import android_studio, cloudflare, flutter, http, ip
-from app.services import android, canone, files, toolchain, userenv
+from app.services import (
+    android,
+    canone,
+    compliance,
+    conventions,
+    files,
+    readings,
+    toolchain,
+    userenv,
+)
 from app.services.catalog import (
     ANDROID_DIR_DEFAULT,
     API_LEVEL_DEFAULT,
@@ -174,6 +184,7 @@ def verify_canone(ctx: TaskContext) -> None:
     look at the repo's variables on GitHub.
     """
     program = canone.script(ctx.config, "verificar.py")
+    ctx.attach(compliance.read(program.parent.parent, ctx.root))
     code = ctx.run([*toolchain.python_cmd(), str(program), "--repo", str(ctx.root)], check=False)
     if code != 0:
         raise TaskError(
@@ -182,6 +193,24 @@ def verify_canone(ctx: TaskContext) -> None:
             ).format(code)
         )
     ctx.ok(QCoreApplication.translate("utils", "El repo cumple con canone."))
+
+
+def read_conventions(ctx: TaskContext) -> None:
+    """Open the conventions of canone in their section (ADR-0144)."""
+    library = conventions.read(Path(ctx.config.require("CANONE_DIR")))
+    marks = readings.compare(library.conventions, readings.load())
+    states = Counter(mark.state for mark in marks.values())
+    ctx.attach(library)
+    ctx.ok(
+        QCoreApplication.translate(
+            "utils", "{0} convenciones en {1} páginas: {2} sin leer y {3} por releer."
+        ).format(
+            len(library.conventions),
+            len(library.pages),
+            states[readings.UNREAD],
+            states[readings.CHANGED],
+        )
+    )
 
 
 def update_copies(ctx: TaskContext, accounts: bool = False, dry_run: bool = False) -> None:
@@ -861,6 +890,7 @@ def bind_all() -> None:
     registry.bind("clean_artifacts", clean_artifacts)
     registry.bind("update_cloudflare", update_cloudflare)
     registry.bind("verify_canone", verify_canone)
+    registry.bind("read_conventions", read_conventions)
     registry.bind("update_copies", update_copies)
     registry.bind("sync_common_files", sync_common_files)
     registry.bind("install_android_tools", install_android_tools)

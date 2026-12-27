@@ -514,6 +514,9 @@ class Capability:
     # URL (ADR-0008). 'db' = database explorer on the connection
     # `explore_db` publishes (ADR-0015). 'journal' = the journal of the
     # VPS, from the feed `view_logs` attaches (ADR-0138).
+    # 'conventions' = those of canone, from what `read_conventions`
+    # attaches (ADR-0144). 'compliance' = which of them the repo
+    # follows, from the report `verify_canone` attaches.
     view: str = ""
     # only kind='live': name of the `select='many'` axis whose values do
     # NOT run in a loop but in one tab each. Checking panel + backoffice
@@ -601,6 +604,16 @@ class Capability:
     def has_journal_view(self) -> bool:
         """Return whether it has the journal's section."""
         return self.view == "journal"
+
+    @property
+    def has_conventions_view(self) -> bool:
+        """Return whether it has the section of the conventions."""
+        return self.view == "conventions"
+
+    @property
+    def has_compliance_view(self) -> bool:
+        """Return whether it has the section of what it follows."""
+        return self.view == "compliance"
 
     @property
     def is_composite(self) -> bool:
