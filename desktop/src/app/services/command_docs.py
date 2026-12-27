@@ -977,9 +977,8 @@ DOCS: dict[str, CommandDoc] = {
                 "command_docs",
                 "Arma los argumentos de install.py: DOMAIN, la memoria de Valkey, "
                 "--owner, --admin VPS_USER, las dos llaves (VPS_KEY_NAME y OFFLINE_KEY) "
-                "como --key y --signer, --private, --desktop y --mobile del release.yml, "
-                "--without por las piezas que faltan, --allow por cada línea de "
-                "permissions, --extension, --turn si Settings declara turn_secret, "
+                "como --key y --signer, --private, --without landing si el repo no la "
+                "tiene, --extension, --turn si Settings declara turn_secret, "
                 "--mail si declara mail_secret, con un --mail-domain por cada uno de "
                 "MAIL_DOMAINS, y --central si el repo es equipaggio, o si no --logs.",
             ),

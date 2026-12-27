@@ -286,35 +286,6 @@ def test_an_unexpected_cloudflare_answer_stops(
         utils.update_cloudflare(_cloudflare_ctx(tmp_path, "web"))
 
 
-def test_desktops_reads_the_matrix_of_the_template(tmp_path: Path) -> None:
-    """Each installer of `release.yml` counts, by its file name."""
-    workflows = tmp_path / ".github" / "workflows"
-    workflows.mkdir(parents=True)
-    (workflows / "release.yml").write_text(
-        "          - os: ubuntu-latest\n"
-        "            archivo: desktop-linux.bin\n"
-        "          - os: windows-latest\n"
-        "            archivo: desktop-windows.exe\n"
-        '        run: mv dist/*.bin "${{ matrix.archivo }}"\n',
-        encoding="utf-8",
-    )
-    assert canone.desktops(tmp_path) == ["linux", "windows"]
-
-
-def test_mobiles_reads_the_apks_the_release_uploads(tmp_path: Path) -> None:
-    """Each `<piece>.apk` that `release.yml` uploads counts once."""
-    workflows = tmp_path / ".github" / "workflows"
-    workflows.mkdir(parents=True)
-    (workflows / "release.yml").write_text(
-        '      - run: gh release upload "$GITHUB_REF_NAME" mobile-customer.apk\n'
-        '      - run: gh release upload "$GITHUB_REF_NAME" mobile-vendor.apk\n'
-        '      - run: gh release upload "$GITHUB_REF_NAME" mobile-customer.apk\n'
-        '      - run: gh release upload "$GITHUB_REF_NAME" "${{ matrix.archivo }}"\n',
-        encoding="utf-8",
-    )
-    assert canone.mobiles(tmp_path) == ["mobile-customer", "mobile-vendor"]
-
-
 def test_cloudflare_says_why_it_refused(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     """A bad token answers 400, and the task shows Cloudflare's reason.
 

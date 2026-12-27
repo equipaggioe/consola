@@ -97,7 +97,7 @@ JAVA = "java:"
 _PIECE = re.compile(r"[a-z][a-z0-9-]*")
 # The axis value of a task with its own timer is `task:<task>`, and its
 # unit is its instance of `<app>-task@` (ADR-0151 of canone), named as
-# `install.py --task` asks.
+# `deploy.py` asks.
 TASK = "task:"
 _TASK = re.compile(r"[a-z][a-z0-9_]{0,30}")
 # The axis value of a task that drives Chromium is `browser:<task>`, and

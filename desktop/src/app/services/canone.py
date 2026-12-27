@@ -30,38 +30,17 @@ from app.services.language import QT_TRANSLATE_NOOP
 from app.services.registry import Marks
 from app.services.settings import get_setting, names
 
-# The web pieces `install.py --without` leaves out, by their folder.
-SURFACES = ("web", "panel", "landing")
 # The path of each web piece on the app's domain, its `paths.base`; the
 # landing goes at the root, without one (ADR-0262 of canone).
 BASES = {"web": "/web", "panel": "/panel"}
 # The folder a piece's skeleton goes in when none is written: the first
 # place repositorio.md of canone gives its kind («Crear esqueleto»).
 SKELETON_FOLDERS = {"sveltekit": "web", "qt": "desktop", "flet": "mobile", "flutter": "mobile"}
-# The tasks of the server, `python -m app.tasks <task>`. A server
-# without `sweep` keeps no files of its users, and installs without
-# its timer; `TIMERS` gives the others their calendar,
-# `BROWSER_TIMERS` that of those that drive Chromium (ADR-0172 of
-# canone), and `WORKERS` names those that run without end (ADR-0251 of
-# canone).
+# The tasks of the server, `python -m app.tasks <task>`:
+# `BROWSER_TIMERS` names those that drive Chromium, which is a package
+# of the machine (ADR-0172 of canone).
 TASKS = Path("src") / "app" / "tasks.py"
 RELEASE = Path(".github") / "workflows" / "release.yml"
-# The browser features the app uses, one per line (ADR-0136 of canone).
-PERMISSIONS = Path("permissions")
-# The constant of the server's config.py with the megabytes of its
-# largest upload (despliegue.md of canone, «Caddy»).
-UPLOAD = "UPLOAD_MB"
-_DESKTOP = re.compile(r"^\s+archivo: desktop-(linux|windows|macos)\.", re.M)
-# Each app of mobile/ that the release brings as its universal APK
-# (despliegue.md of canone, «Versiones»).
-_MOBILE = re.compile(r'gh release upload "\$GITHUB_REF_NAME" (mobile(?:-[a-z]+)?)\.apk')
-# Each app of Flutter that the release builds for the web, as a PWA at
-# its route (despliegue.md of canone, «Caddy»): a step of release.yml
-# with `flutter build web --base-href /<name>/` and its working
-# directory.
-_STEP = re.compile(r"\n\s+- ")
-_BASE_HREF = re.compile(r"flutter build web\b[^\n]*?--base-href /([a-z][a-z0-9-]*)/")
-_WORKING_DIRECTORY = re.compile(r"^\s+working-directory: (mobile(?:-[a-z]+)?)\s*$", re.M)
 # Each piece in Java that release.yml builds with canone's
 # `scripts/java.py` (java.md of canone).
 _JAVA = re.compile(r"scripts/java\.py ([a-z][a-z0-9-]*) ")
@@ -254,7 +233,8 @@ def central(app: str) -> bool:
 def package_args(root: Path, config: Config, app: str) -> list[str]:
     """Return the options of `packages.py`.
 
-    Those of `install.py` that add a package, with the same names.
+    Those of `install.py` that add a package, with the same names, and
+    `--java` and `--browser` for what the code of the repo needs.
     `app` is canone's `<app>` (`origin`).
     """
     args: list[str] = []
@@ -273,7 +253,7 @@ def package_args(root: Path, config: Config, app: str) -> list[str]:
         args += ["--java", piece]
     server = root / config.get("SERVER_DIR")
     # A repo without the tasks of canone has no task that drives
-    # Chromium; `install_args` stops on it.
+    # Chromium.
     if (server / TASKS).is_file():
         for task, calendar in browsers(server):
             args += ["--browser", f"{task}={calendar}"]
@@ -306,17 +286,6 @@ def _listed(config: Config, options: list[str]) -> list[str]:
         )
     argv = [*toolchain.python_cmd(), str(program), "--list", *options]
     return process.capture(argv, timeout=30).split()
-
-
-def published(variables: Mapping[str, str], piece: str, platform: str) -> bool:
-    """Return whether the repo publishes `piece` on `platform`.
-
-    Its GitHub variable `RELEASE_<PIEZA>_<PLATAFORMA>` says `true`
-    (transversal.md of canone, «Distribución»): `release.yml` builds a
-    piece only then, and `deploy.py` would wait for an installable the
-    release does not bring.
-    """
-    return variables.get(f"RELEASE_{piece.upper().replace('-', '_')}_{platform}") == "true"
 
 
 # repositorio.md of canone, «CI»: each job reads its runs-on from
@@ -635,85 +604,12 @@ def waiting(values: Mapping[str, str], runners: Sequence[Mapping[str, Any]]) -> 
     return stuck
 
 
-def desktops(root: Path) -> list[str]:
-    """Return each `desktop-<system>` of the repo's `release.yml`."""
-    release = root / RELEASE
-    if not release.is_file():
-        return []
-    return _DESKTOP.findall(release.read_text(encoding="utf-8"))
-
-
-def mobiles(root: Path) -> list[str]:
-    """Return each app of mobile/ whose APK `release.yml` uploads."""
-    release = root / RELEASE
-    if not release.is_file():
-        return []
-    return list(dict.fromkeys(_MOBILE.findall(release.read_text(encoding="utf-8"))))
-
-
-def pwas(root: Path) -> list[tuple[str, str]]:
-    """Return each app of mobile/ that `release.yml` builds as a PWA.
-
-    Each one with its route.
-    """
-    release = root / RELEASE
-    if not release.is_file():
-        return []
-    found: dict[str, str] = {}
-    for step in _STEP.split(release.read_text(encoding="utf-8")):
-        route = _BASE_HREF.search(step)
-        piece = _WORKING_DIRECTORY.search(step)
-        if route and piece:
-            found[piece[1]] = route[1]
-    return list(found.items())
-
-
 def java_pieces(root: Path) -> list[str]:
     """Return each piece in Java that `release.yml` builds."""
     release = root / RELEASE
     if not release.is_file():
         return []
     return list(dict.fromkeys(_JAVA.findall(release.read_text(encoding="utf-8"))))
-
-
-def permissions(root: Path) -> list[str]:
-    """Return each line of the repo's `permissions`, for `--allow`.
-
-    Without the file, the app allows none.
-    """
-    path = root / PERMISSIONS
-    if not path.is_file():
-        return []
-    return path.read_text(encoding="utf-8").splitlines()
-
-
-def upload(server: Path) -> int | None:
-    """Return `UPLOAD_MB` of the server's `config.py`, for `--upload`.
-
-    The megabytes of its largest upload (ADR-0331 of canone). Without
-    the constant, Caddy keeps canone's limit.
-    """
-    path = server / fields.CONFIG
-    if not path.is_file():
-        return None
-    for node in ast.parse(path.read_text(encoding="utf-8"), filename=str(path)).body:
-        if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name):
-            name = node.targets[0].id
-        elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
-            name = node.target.id
-        else:
-            continue
-        if name != UPLOAD:
-            continue
-        value = node.value.value if isinstance(node.value, ast.Constant) else None
-        if type(value) is not int:
-            raise TaskError(
-                QCoreApplication.translate("canone", "{0} de {1} no es un número entero.").format(
-                    UPLOAD, path
-                )
-            )
-        return value
-    return None
 
 
 def valkey_memory(meminfo: str, percent: str) -> str:
@@ -808,72 +704,13 @@ def tasks(server: Path) -> list[str]:
     ]
 
 
-def timers(server: Path) -> list[tuple[str, str]]:
-    """Return each task of `TIMERS` with its `OnCalendar=`.
-
-    `TIMERS` names the tasks with a calendar of their own, which
-    `install.py --task` gives a timer (fastapi.md of canone, «Tareas»).
-    Without it there are none.
-    """
-    return _calendars(server, "TIMERS")
-
-
 def browsers(server: Path) -> list[tuple[str, str]]:
     """Return each task of `BROWSER_TIMERS` with its `OnCalendar=`.
 
-    `BROWSER_TIMERS` names the tasks that drive Chromium, which
-    `install.py --browser` runs in the unit that lets Chromium run
-    (ADR-0172 of canone). A task goes in only one of the two
-    dictionaries. Without it there are none.
+    They drive Chromium, which `packages.py --browser` installs
+    (ADR-0172 of canone). Without it there are none.
     """
-    found = _calendars(server, "BROWSER_TIMERS")
-    both = {task for task, _ in timers(server)} & {task for task, _ in found}
-    if both:
-        raise TaskError(
-            QCoreApplication.translate(
-                "canone", "{0}: {1} está en TIMERS y en BROWSER_TIMERS."
-            ).format(server / TASKS, ", ".join(sorted(both)))
-        )
-    return found
-
-
-def workers(server: Path) -> list[str]:
-    """Return each task of `WORKERS`.
-
-    `WORKERS` names the tasks that run without end, with the seconds
-    between their rounds, which `install.py --worker` runs in a unit of
-    their own (fastapi.md of canone, «Tareas»). The seconds stay in the
-    code: `install.py` does not take them. A task of `WORKERS` goes in
-    no other dictionary. Without it there are none.
-    """
-    path = _tasks_file(server)
-    found = _dictionary(path, "WORKERS")
-    if found is None:
-        return []
-    declared = tasks(server)
-    timed = {task for task, _ in timers(server)} | {task for task, _ in browsers(server)}
-    names = []
-    for key in found.keys:
-        if not (isinstance(key, ast.Constant) and isinstance(key.value, str)):
-            raise TaskError(
-                QCoreApplication.translate("canone", "{0}: cada tarea de {1} es un texto.").format(
-                    path, "WORKERS"
-                )
-            )
-        if key.value not in declared:
-            raise TaskError(
-                QCoreApplication.translate("canone", "{0}: {1} está en {2} y no en TASKS.").format(
-                    path, key.value, "WORKERS"
-                )
-            )
-        if key.value in timed:
-            raise TaskError(
-                QCoreApplication.translate(
-                    "canone", "{0}: {1} está en WORKERS y en TIMERS o BROWSER_TIMERS."
-                ).format(path, key.value)
-            )
-        names.append(key.value)
-    return names
+    return _calendars(server, "BROWSER_TIMERS")
 
 
 def _calendars(server: Path, name: str) -> list[tuple[str, str]]:
@@ -907,16 +744,13 @@ def _calendars(server: Path, name: str) -> list[tuple[str, str]]:
     return pairs
 
 
-def without(root: Path, config: Config) -> list[str]:
-    """Return the pieces the repo lacks.
+def has_landing(root: Path) -> bool:
+    """Return whether the repo has a landing, by its folder.
 
-    A web piece by its folder at the root, and `sweep` by the server's
-    tasks.
+    The machine keeps its statistics: `install.py --without landing`
+    leaves them out («Estadísticas» of canone's despliegue.md).
     """
-    missing = [piece for piece in SURFACES if not (root / piece).is_dir()]
-    if "sweep" not in tasks(root / config.get("SERVER_DIR")):
-        missing.append("sweep")
-    return missing
+    return (root / "landing").is_dir()
 
 
 def _logs(config: Config) -> tuple[str, str, str] | None:
@@ -943,7 +777,6 @@ def install_args(
     owner: str,
     keys: tuple[str, str],
     memory: str,
-    variables: Mapping[str, str],
 ) -> list[str]:
     """Return the arguments of `install.py`, without the program.
 
@@ -954,9 +787,9 @@ def install_args(
     elsewhere. They are the account's two `--key` and the releases' two
     `--signer`. On a machine that has them, `install.py` adds nothing.
 
-    `variables` are the repo's GitHub variables: a `desktop-<system>`
-    or an APK of `release.yml` goes as `--desktop` or `--mobile`, and a
-    PWA as `--pwa`, only if the repo publishes it (`published`).
+    Only what belongs to the machine: what each version declares, its
+    tasks, its pieces or its largest upload, comes in its `release.json`
+    and `deploy.py` applies it (ADR-0336 of canone).
 
     `--development` goes if the README says `Estado: en desarrollo`:
     `database.py` empties the database only on a machine with that mark,
@@ -979,30 +812,8 @@ def install_args(
         args.append("--private")
     if state(root) == DEVELOPMENT:
         args.append("--development")
-    for system in desktops(root):
-        if published(variables, "desktop", system.upper()):
-            args += ["--desktop", system]
-    for piece in mobiles(root):
-        if published(variables, piece, "ANDROID"):
-            args += ["--mobile", piece]
-    for piece, route in pwas(root):
-        if published(variables, piece, "WEB"):
-            args += ["--pwa", f"{piece}={route}"]
-    for piece in without(root, config):
-        args += ["--without", piece]
-    for function in permissions(root):
-        args += ["--allow", function]
-    megabytes = upload(root / config.get("SERVER_DIR"))
-    if megabytes is not None:
-        args += ["--upload", str(megabytes)]
-    for piece in java_pieces(root):
-        args += ["--java", piece]
-    for task, calendar in timers(root / config.get("SERVER_DIR")):
-        args += ["--task", f"{task}={calendar}"]
-    for task, calendar in browsers(root / config.get("SERVER_DIR")):
-        args += ["--browser", f"{task}={calendar}"]
-    for task in workers(root / config.get("SERVER_DIR")):
-        args += ["--worker", task]
+    if not has_landing(root):
+        args += ["--without", "landing"]
     for extension in envfile.split_list(config.get("DB_EXTENSIONS")):
         args += ["--extension", extension]
     if calls(root, config):
@@ -1096,8 +907,7 @@ def published_pieces(variables: Mapping[str, str]) -> list[str]:
     """Return each piece the repo publishes on some platform, sorted.
 
     The piece is the one of its `User-Agent`:
-    `RELEASE_MOBILE_CUSTOMER_IOS` is `mobile-customer`, as `published`
-    writes it the other way.
+    `RELEASE_MOBILE_CUSTOMER_IOS` is `mobile-customer`.
     """
     pieces = {
         match[1].lower().replace("_", "-")

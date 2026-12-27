@@ -283,7 +283,7 @@ def install_software(ctx: TaskContext) -> list[str]:
         _ensure_python(ctx, entry)
         entry.run(ctx, f"python3 {destination}/packages.py {options}".rstrip())
         entry.run(ctx, f"python3 {destination}/uv.py")
-        if "landing" not in canone.without(ctx.root, ctx.config):
+        if canone.has_landing(ctx.root):
             entry.run(ctx, f"python3 {destination}/goatcounter.py")
     finally:
         _cleanup(ctx, entry)
@@ -400,13 +400,7 @@ def install_infra(ctx: TaskContext) -> None:
         )
     entry = access(ctx)
     memory = _valkey_memory(ctx, entry)
-    # Circular: `vps_release` enters the VPS with `access`, from this
-    # module.
-    from app.services.tasks.vps_release import variables
-
-    arguments = canone.install_args(
-        ctx.root, ctx.config, app, owner, (key, outside), memory, variables(ctx)
-    )
+    arguments = canone.install_args(ctx.root, ctx.config, app, owner, (key, outside), memory)
     # `nat.md` of canone: behind a NAT, TURN has no way in. It warns and
     # goes on: whoever deploys decides.
     if "--proxy" in arguments and "--turn" in arguments:
