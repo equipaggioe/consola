@@ -30,13 +30,25 @@ from app.theme import Colors
 _LOOKS = {
     compliance.MISSING: ("✕", Colors.ERROR),
     compliance.DEPARTS: ("≠", Colors.WARNING),
+    compliance.SAID_MISSING: ("(✕)", Colors.ERROR),
     compliance.FOLLOWS: ("✓", Colors.SUCCESS),
+    compliance.SAID_FOLLOWS: ("(✓)", Colors.SUCCESS),
+    compliance.STALE: ("↻", Colors.WARNING),
     compliance.UNCHECKED: ("?", Colors.ON_SURFACE_VARIANT),
     compliance.NOT_APPLICABLE: ("", Colors.ON_SURFACE_VARIANT),
 }
 
-# The states whose cells say of how many conventions.
-_COUNTED = (compliance.MISSING, compliance.DEPARTS, compliance.FOLLOWS)
+# The states whose cells say of how many conventions, with those that
+# count together: what a tool says and what a review says.
+_FOLLOWED = (compliance.FOLLOWS, compliance.SAID_FOLLOWS)
+_COUNTED = {
+    compliance.MISSING: compliance.LACKS,
+    compliance.DEPARTS: (compliance.DEPARTS,),
+    compliance.SAID_MISSING: compliance.LACKS,
+    compliance.FOLLOWS: _FOLLOWED,
+    compliance.SAID_FOLLOWS: _FOLLOWED,
+    compliance.STALE: (compliance.STALE,),
+}
 
 
 def place_name(place: Place) -> str:
@@ -109,8 +121,8 @@ class ComplianceModel(QAbstractTableModel):
                 "{0}: le faltan {1} secciones, sigue {2} y {3} están sin comprobar",
             ).format(
                 root.name,
-                report.count(compliance.MISSING),
-                report.count(compliance.FOLLOWS),
+                sum(map(report.count, compliance.LACKS)),
+                sum(map(report.count, _FOLLOWED)),
                 report.count(compliance.UNCHECKED),
             )
         return None
@@ -128,15 +140,26 @@ class ComplianceModel(QAbstractTableModel):
             return "…" if role == Qt.ItemDataRole.DisplayRole else None
         glyph, color = _LOOKS[cell.state]
         # How many conventions its mark is of; of «?», the others.
-        count = cell.count(cell.state) if isinstance(cell, Cell) and cell.state in _COUNTED else 0
+        counts = (
+            {state: cell.count(state) for state in _COUNTED.get(cell.state, ())}
+            if isinstance(cell, Cell)
+            else {}
+        )
+        count = sum(counts.values())
         if role == Qt.ItemDataRole.DisplayRole:
             return f"{glyph} {count}" if count else glyph
         if role == Qt.ItemDataRole.ForegroundRole:
             return QBrush(color)
         state = QCoreApplication.translate("compliance", compliance.STATES[cell.state])
         if isinstance(cell, Cell) and count:
-            state = QCoreApplication.translate("ComplianceModel", "{0}: {1} de {2}").format(
-                state, count, len(cell.rules)
+            state = " · ".join(
+                QCoreApplication.translate("ComplianceModel", "{0}: {1} de {2}").format(
+                    QCoreApplication.translate("compliance", compliance.STATES[one]),
+                    many,
+                    len(cell.rules),
+                )
+                for one, many in counts.items()
+                if many
             )
         if role == Qt.ItemDataRole.AccessibleTextRole:
             return state

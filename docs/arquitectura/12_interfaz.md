@@ -350,15 +350,19 @@ Se lee todo lo de una página menos «Cumplimiento»: cada viñeta, ítem numera
 | ✓ | La sigue, en lo que se comprueba |
 | ✕ | Le falta: hay un incumplimiento y ningún ADR lo explica |
 | ≠ | Se aparta: lo dice un ADR aceptado del repo |
-| ? | Le aplica y ninguna herramienta la mira |
+| (✕) | Le falta, según una revisión |
+| (✓) | La sigue, según una revisión, y ninguna herramienta lo comprueba |
+| ↻ | Por revisar de nuevo: cambió la convención o un archivo que se miró |
+| ? | Le aplica y nadie la mira |
 | Vacía | No aplica. Una sección que no aplica a ningún repo no tiene fila |
 
 - **Cuándo verifica:** al abrir el mapa y al volver a la pestaña con el mapa a la vista. Mientras corre queda el resultado anterior, y cada repo se actualiza al contestar. No corre por tiempo ni se guarda ([ADR-0145](../adr/0145-el-mapa-de-repos-lo-da-verificar-y-se-pregunta-al-mostrarlo.md)).
-- **El número de una casilla** es de cuántas convenciones de la sección tienen esa marca, y el nombre de la sección dice cuántas hay: «✓ 12» en una de 54 son 12 comprobadas y 42 sin comprobar.
+- **El número de una casilla** es de cuántas convenciones de la sección tienen esa marca, comprobadas o revisadas, y el nombre de la sección dice cuántas hay: «✓ 12» en una de 54 son 12 que sigue; la descripción dice cuántas las comprueba una herramienta y cuántas una revisión.
 - **Una sección se abre** con un clic en su nombre, con Enter o con «Ver sus convenciones», y «← Secciones» vuelve.
 - **Una casilla** dice debajo qué da su estado, con el ADR o el motivo de lo que quedó sin comprobar. «Leer» lleva a la sección o a la convención en el lector.
 - **El nombre de un repo** muestra todo lo que le falta, y «Copiar lo que falta» lo copia como Markdown.
-- **Los filtros** dejan una página, o las secciones o convenciones que le faltan a algún repo, a tres o más, o que nadie comprueba.
+- **«Revisar…»**, con una convención elegida, abre `dialogs/review_dialog.py`: si el repo la sigue, el archivo donde se ve, el fragmento y la nota. Se lo pasa a `revisar.py` de canone (`services/reviews.py`), que lo valida y lo guarda en `.canone/revisiones.json` del repo; lo que rechaza se muestra en el diálogo. Una IA registra lo suyo con el mismo script ([ADR-0147](../adr/0147-una-revision-se-registra-con-el-script-de-canone.md)).
+- **Los filtros** dejan una página, o las secciones o convenciones que le faltan a algún repo, a tres o más, que nadie mira o que hay que revisar de nuevo.
 - **Un repo que no se pudo verificar** se dice en la cabecera, con el motivo, y no muestra su resultado anterior.
 
 «Verificar con canone», en un repo, abre la misma tabla con ese repo solo, en la sección «CUMPLIMIENTO», y se verifica otra vez al volver a la pestaña.

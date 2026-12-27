@@ -1,7 +1,8 @@
 """Which sections and conventions of canone each repo follows.
 
 `verificar.py --json` of canone says it, and this only reads its answer:
-nothing here checks a repo. It answers by section, and quotes the
+nothing here checks a repo. What someone reviewed comes in the same
+answer, with states of its own. It answers by section, and quotes the
 conventions each check is about: with the quotes, each convention gets
 the state of its own checks. It is asked each time it shows and never
 saved (ADR-0121): it takes seconds, and any edit of a repo changes it.
@@ -16,7 +17,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
-from typing import override
+from typing import Any, override
 
 from PySide6.QtCore import QCoreApplication, QThread, Signal
 
@@ -28,6 +29,11 @@ from app.services.language import QT_TRANSLATE_NOOP
 FOLLOWS = "sigue"
 MISSING = "falta"
 DEPARTS = "aparta"
+# What a review says, and no tool: of a person or an AI.
+SAID_FOLLOWS = "dice_que_sigue"
+SAID_MISSING = "dice_que_falta"
+# The review there was is of another text or of another file.
+STALE = "por_revisar"
 UNCHECKED = "sin_comprobar"
 NOT_APPLICABLE = "no_aplica"
 
@@ -35,10 +41,15 @@ NOT_APPLICABLE = "no_aplica"
 STATES = {
     MISSING: QT_TRANSLATE_NOOP("compliance", "Le falta"),
     DEPARTS: QT_TRANSLATE_NOOP("compliance", "Se aparta"),
+    SAID_MISSING: QT_TRANSLATE_NOOP("compliance", "Le falta, según una revisión"),
     FOLLOWS: QT_TRANSLATE_NOOP("compliance", "La sigue, en lo comprobado"),
+    SAID_FOLLOWS: QT_TRANSLATE_NOOP("compliance", "La sigue, según una revisión"),
+    STALE: QT_TRANSLATE_NOOP("compliance", "Por revisar de nuevo"),
     UNCHECKED: QT_TRANSLATE_NOOP("compliance", "Sin comprobar"),
     NOT_APPLICABLE: QT_TRANSLATE_NOOP("compliance", "No aplica"),
 }
+# Missing, whoever says it.
+LACKS = (MISSING, SAID_MISSING)
 # How many repos at a time: each is a Python that reads its whole tree.
 _AT_ONCE = 4
 # A repo takes 1 to 3 seconds; past this, something hangs.
@@ -46,6 +57,19 @@ _TIMEOUT = 120
 
 type Place = tuple[str, str]  # the page and the section
 type Row = Place | Convention  # what the map has a row of
+
+
+@dataclass(frozen=True)
+class Review:
+    """What someone said of a convention in a repo."""
+
+    verdict: str
+    author: str
+    ai: bool
+    date: str
+    note: str = ""
+    evidence: tuple[tuple[str, str], ...] = ()  # the file, and its piece
+    checkable: str = ""  # the tool that could check it
 
 
 @dataclass(frozen=True)
@@ -58,6 +82,7 @@ class Detail:
     adr: str = ""  # the file, in `docs/adr/` of the repo
     # A piece of each convention it is about: none, of all the section.
     quotes: tuple[str, ...] = ()
+    review: Review | None = None
 
 
 @dataclass(frozen=True)
@@ -67,6 +92,11 @@ class Rule:
     convention: Convention
     state: str
     details: tuple[Detail, ...]
+
+    @property
+    def review(self) -> Review | None:
+        """Return what someone said of it, in force or not."""
+        return next((d.review for d in self.details if d.review is not None), None)
 
 
 @dataclass(frozen=True)
@@ -143,6 +173,9 @@ def decode(text: str, canone: Path, root: Path, sections: Mapping[Place, Section
                     str(detail.get("motivo", "")),
                     str(detail.get("adr", "")),
                     tuple(map(str, detail["citas"])),
+                    _review(detail["revision"], str(detail["texto"]))
+                    if "revision" in detail
+                    else None,
                 )
                 for detail in entry["detalles"]
             )
@@ -156,11 +189,24 @@ def decode(text: str, canone: Path, root: Path, sections: Mapping[Place, Section
     return Report(canone, root, cells)
 
 
+def _review(found: Mapping[str, Any], note: str) -> Review:
+    return Review(
+        str(found["estado"]),
+        str(found["autor"]),
+        bool(found["ia"]),
+        str(found["fecha"]),
+        note,
+        tuple((str(e["archivo"]), str(e["texto"])) for e in found["evidencia"]),
+        str(found["comprobable"]),
+    )
+
+
 def _rules(section: Section | None, state: str, details: tuple[Detail, ...]) -> tuple[Rule, ...]:
     """Return the state of each convention of a section.
 
     The worst of its checks. Without any it is unchecked, unless an ADR
-    departs from the whole section or the section does not apply.
+    departs from the whole section or the section does not apply. A
+    review that says it does not apply weighs more than no check.
     """
     whole = tuple(d for d in details if d.state == DEPARTS and not d.quotes)
     found = []
@@ -169,6 +215,8 @@ def _rules(section: Section | None, state: str, details: tuple[Detail, ...]) -> 
         if not own and state != NOT_APPLICABLE:
             own = whole
         states = {detail.state for detail in own}
+        if any(d.review is not None and d.state == NOT_APPLICABLE for d in own):
+            states.discard(UNCHECKED)
         missed = NOT_APPLICABLE if state == NOT_APPLICABLE else UNCHECKED
         found.append(Rule(item, next((s for s in STATES if s in states), missed), own))
     return tuple(found)
@@ -194,6 +242,17 @@ def applied(reports: Iterable[Report], place: Place) -> int:
     )
 
 
+def missing_texts(details: Iterable[Detail]) -> list[str]:
+    """Return what is missing, saying who says it if it is no tool."""
+    said = QCoreApplication.translate("compliance", "{0} (según {1})")
+    return [
+        detail.text if detail.review is None else said.format(detail.text, detail.review.author)
+        for state in LACKS
+        for detail in details
+        if detail.state == state
+    ]
+
+
 def missing_markdown(report: Report, row: Row | None = None) -> str:
     """Return what a repo is missing, to give it to the assistant.
 
@@ -210,7 +269,7 @@ def missing_markdown(report: Report, row: Row | None = None) -> str:
         place = (row.page, row.section) if isinstance(row, Convention) else row
         shown = {place: report.at(row)}
     for where, cell in shown.items():
-        texts = [d.text for d in cell.details if d.state == MISSING] if cell is not None else []
+        texts = missing_texts(cell.details) if cell is not None else []
         if texts:
             lines += ["", f"## {where[0]}, «{where[1]}»", "", *(f"- {text}" for text in texts)]
     return "\n".join(lines) + "\n" if len(lines) > 1 else ""

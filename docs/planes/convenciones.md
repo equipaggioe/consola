@@ -1,11 +1,10 @@
 # Plan — ver y editar las convenciones de canone
 
-> **Estado (verificado 2026-12-27).** Construidas las fases 1, leer, y 2, el mapa de repositorios. Están
+> **Estado (verificado 2026-12-27).** Construidas las fases 1, leer, 2, el mapa de repositorios, y 2b, registrar lo revisado. Están
 > descritas en [12](../arquitectura/12_interfaz.md) §10, [ADR-0144](../adr/0144-la-marca-leida-es-del-lector-y-se-guarda-fuera-de-canone.md),
-> [ADR-0145](../adr/0145-el-mapa-de-repos-lo-da-verificar-y-se-pregunta-al-mostrarlo.md) y [ADR-0146](../adr/0146-el-mapa-abre-cada-seccion-en-sus-convenciones.md). Faltan las fases 2b a 4
+> [ADR-0145](../adr/0145-el-mapa-de-repos-lo-da-verificar-y-se-pregunta-al-mostrarlo.md) y [ADR-0146](../adr/0146-el-mapa-abre-cada-seccion-en-sus-convenciones.md). Faltan las fases 3 y 4
 > (§6). Confirmado por el usuario: las funciones de §3, que no lleve historial y el orden de las fases,
-> con editar al final. Lo marcado *(propuesta)* no está confirmado; de §5 está confirmado el mecanismo,
-> no el detalle.
+> con editar al final. Lo marcado *(propuesta)* no está confirmado.
 >
 > Donde este plan y el código no coincidan, manda [`docs/arquitectura/`](../arquitectura/README.md).
 
@@ -48,42 +47,17 @@ No es un historial: el porqué de un cambio está en los ADR de canone y el camb
 
 ## 5. Lo que ninguna herramienta comprueba
 
-Una IA revisa el código del repo desde una conversación cualquiera, y anota lo que encuentra con un
-script de canone. El script no revisa nada: valida y guarda. El usuario también puede marcar a mano, con
-un clic en Consola. Confirmado por el usuario el 2026-12-26, y que quede solo en este equipo; el detalle
-es *(propuesta)*. Es una opinión con fecha: puede estar mal, y envejece con cada commit.
+Construido: [ADR-0147](../adr/0147-una-revision-se-registra-con-el-script-de-canone.md) y README de canone, «Revisión de un
+repositorio». Falta *(propuesta)*:
 
-| Regla | Qué evita |
-| :--- | :--- |
-| Se muestra aparte: «Según la IA, la sigue», con otra marca que la de una herramienta | Tomarlo por comprobado |
-| Cada dictamen lleva su evidencia: archivo, línea y el texto citado. El script busca esa cita en el archivo, y si no está rechaza el registro | Una evidencia inventada |
-| Guarda el texto de la convención, el commit del repo y los archivos que miró. Si cambian la convención o esos archivos, pasa a «Por revisar de nuevo»; otro commit no la vence | Un dictamen viejo que parece actual |
-| La IA no puede decir «Se aparta»: eso lo dice un ADR | Que una falta quede justificada sola |
-| `verificar.py` le gana siempre | Dos respuestas para lo mismo |
-| Una convención que no se pudo determinar se anota así | Que parezca que nadie la revisó |
-
-### Cómo se implementa
-
-Lo normal es pedir la revisión de un repo entero, que no cabe en una sola pasada:
-
-1. **El script da la lista de lo que falta**: las convenciones que le aplican al repo, que
-   `verificar.py` no comprueba y que no tienen un registro vigente, por página. Así la IA no repite lo
-   automático, y otra conversación sigue donde quedó la anterior.
-2. **La IA revisa una página y registra todos sus hallazgos juntos**, en un JSON: la convención, el
-   estado, la evidencia, los archivos que miró y si se podría comprobar con una herramienta.
-3. **El script valida y guarda** en una carpeta del repo que git ignora.
-4. **`verificar.py --json` entrega los dos tipos juntos**, y Consola lee solo eso. Lo registrado nunca
-   hace fallar el CI.
-5. **Canone dice en una línea** que la revisión de un repo contra sus convenciones se registra así.
-
-Lo que la IA marca como comprobable es la lista de candidatas para `verificar.py`: una comprobación no
-gasta tokens ni envejece.
+- **Lo que hacen los programas de canone sin prueba:** las que canone prueba ya no se listan en cada
+  repo. Quedan las demás de `despliegue.md`, y muchas tampoco son del repo.
+- **Las candidatas a comprobarse:** juntar lo que las revisiones dicen en `comprobable`.
 
 ## 6. Fases
 
 | Fase | Qué trae | Qué necesita |
 | :--- | :--- | :--- |
-| 2b. Registrar hallazgos | Lo de §5 | El script de canone |
 | 3. Comparar | Lado a lado, por objetivo, solapamientos, dudosa y por discutir | Nada |
 | 4. Editar y ordenar | Lo de §3 | Cambiar el [01](../arquitectura/01_contexto.md) §2, que dice que Consola no edita el código de los repos que administra: canone pasa a ser la excepción |
 
@@ -92,8 +66,3 @@ gasta tokens ni envejece.
 - Que reescribir una viñeta o moverla deje el resto del archivo igual, byte por byte.
 - Cuánto acierta la IA y cuántos tokens gasta por página: se prueba primero con convenciones que
   `verificar.py` ya comprueba, para comparar.
-
-## 8. Por decidir
-
-1. Dónde guarda el script lo registrado. En canone no: el usuario lo descartó el 2026-12-26, y canone no
-   guarda datos de las aplicaciones. `.consola/` es de Consola.

@@ -13,6 +13,7 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import override
+from urllib.parse import quote
 
 from PySide6.QtCore import QCoreApplication, QModelIndex, QRect, QSize, Qt, QUrl, Signal, Slot
 from PySide6.QtGui import QDesktopServices, QGuiApplication, QPainter, QPalette
@@ -30,10 +31,11 @@ from PySide6.QtWidgets import (
 )
 
 from app import theme
+from app.dialogs.review_dialog import ReviewDialog
 from app.models.compliance_model import ComplianceModel, place_name
-from app.services import compliance, conventions
+from app.services import compliance, conventions, reviews
 from app.services.announce import announce
-from app.services.compliance import ComplianceProbe, Detail, Place, Report, Row
+from app.services.compliance import ComplianceProbe, Detail, Place, Report, Review, Row, Rule
 from app.services.conventions import Convention
 from app.services.palettes import NEUTRAL, Palette
 from app.theme import Fonts, Metrics, Spacing
@@ -45,11 +47,12 @@ _ALL = "all"
 _MISSING = "missing"
 _SEVERAL = "several"
 _NOBODY = "nobody"
+_STALE = "stale"
 
 # From how many repos a section that is missing is in doubt itself.
 SEVERAL = 3
 # Wide enough for a mark and a count of two digits.
-_COLUMN = 40
+_COLUMN = 46
 # How wide the names of the rows get; the whole is in the tooltip.
 _NAMES = 380
 
@@ -113,6 +116,8 @@ class ComplianceView(QWidget):
         self._canone: Path | None = None
         self._probe: ComplianceProbe | None = None
         self._pending = 0
+        # Those reviewed while it verified, to ask for them again.
+        self._late: set[Path] = set()
         # While the map is filled, its current cell is not a choice.
         self._filling = False
         # What the detail is about: a repo, and a row or all of them.
@@ -160,7 +165,8 @@ class ComplianceView(QWidget):
                     SEVERAL
                 ),
             ),
-            (_NOBODY, QCoreApplication.translate("ComplianceView", "Nadie las comprueba")),
+            (_NOBODY, QCoreApplication.translate("ComplianceView", "Nadie las mira")),
+            (_STALE, QCoreApplication.translate("ComplianceView", "Por revisar de nuevo")),
         ):
             self.shown.addItem(text, value)
         self.page = self._list(QCoreApplication.translate("ComplianceView", "Página"))
@@ -169,6 +175,7 @@ class ComplianceView(QWidget):
             QCoreApplication.translate(
                 "ComplianceView",
                 "✓ la sigue   ✕ le falta   ≠ se aparta   ? sin comprobar   "
+                "(✓) (✕) según una revisión   ↻ por revisar de nuevo   "
                 "El número: de cuántas convenciones",
             )
         )
@@ -242,9 +249,17 @@ class ComplianceView(QWidget):
             self._read,
         )
         self.read_btn.setVisible(reads)
+        self.review_btn = self._chip(
+            QCoreApplication.translate("ComplianceView", "Revisar…"),
+            QCoreApplication.translate(
+                "ComplianceView", "Decir si el repo sigue la convención, y dónde se ve"
+            ),
+            self._review,
+        )
         row.addWidget(self.title, 1)
         row.addWidget(self.open_btn)
         row.addWidget(self.read_btn)
+        row.addWidget(self.review_btn)
         row.addWidget(self.copy_btn)
         self.detail = LinkBrowser(
             QCoreApplication.translate("ComplianceView", "Detalle"), Fonts.SIZE_SM
@@ -328,7 +343,11 @@ class ComplianceView(QWidget):
         if not self._roots:
             self._say()
             return
-        self._probe = ComplianceProbe(canone, self._roots)
+        self._launch(self._roots)
+
+    def _launch(self, roots: Sequence[Path]) -> None:
+        assert self._canone is not None
+        self._probe = ComplianceProbe(self._canone, roots)
         self._probe.answered.connect(self._on_report)
         self._probe.failed.connect(self._on_error)
         self._probe.finished.connect(self._on_done)
@@ -349,6 +368,7 @@ class ComplianceView(QWidget):
     @Slot(object)
     def _on_report(self, report: Report) -> None:
         self.reports[report.root] = report
+        self._errors.pop(report.root, None)
         self._pending -= 1
         self._fill()
         self._say()
@@ -365,6 +385,9 @@ class ComplianceView(QWidget):
     def _on_done(self) -> None:
         self._probe = None
         self._pending = 0
+        if self._late:
+            self._ask_again(self._late.pop())
+            return
         self._say()
         announce(
             self.window(),
@@ -424,15 +447,21 @@ class ComplianceView(QWidget):
         for row in every:
             states = [cell.state for r in reports if (cell := r.at(row)) is not None]
             states = [state for state in states if state != compliance.NOT_APPLICABLE]
-            missing = states.count(compliance.MISSING)
+            missing = sum(map(states.count, compliance.LACKS))
             if (
                 states
                 and (kind != _MISSING or missing)
                 and (kind != _SEVERAL or missing >= SEVERAL)
                 and (kind != _NOBODY or set(states) == {compliance.UNCHECKED})
+                and (kind != _STALE or self._stale(row, reports))
             ):
                 found.append(row)
         return found
+
+    def _stale(self, row: Row, reports: Sequence[Report]) -> bool:
+        """Return whether some review of it is out of date."""
+        cells = [cell for report in reports if (cell := report.at(row)) is not None]
+        return any(d.state == compliance.STALE for cell in cells for d in cell.details)
 
     @Slot()
     def _fill(self) -> None:
@@ -534,6 +563,7 @@ class ComplianceView(QWidget):
         report = self.reports.get(root) if root is not None else None
         self.read_btn.setEnabled(row is not None)
         self.open_btn.setEnabled(self._can_open(row))
+        self.review_btn.setEnabled(isinstance(row, Convention) and report is not None)
         text = ""
         if root is not None and root in self._errors:
             self.title.set_full(root.name)
@@ -567,7 +597,7 @@ class ComplianceView(QWidget):
     def _repo_text(self, report: Report) -> str:
         parts: list[str] = []
         for place, cell in report.cells.items():
-            texts = [d.text for d in cell.details if d.state == compliance.MISSING]
+            texts = compliance.missing_texts(cell.details)
             if texts:
                 parts.append(f"**{place_name(place)}**\n\n" + _bullets(texts))
         return "\n\n".join(parts) or QCoreApplication.translate(
@@ -584,6 +614,8 @@ class ComplianceView(QWidget):
             lines = []
             for detail in here:
                 line = _escaped(detail.text or whole)
+                if detail.review is not None:
+                    line = self._review_text(detail.review)
                 if detail.adr:
                     line += f" · [{detail.adr}](docs/adr/{detail.adr})"
                 if detail.reason:
@@ -598,6 +630,58 @@ class ComplianceView(QWidget):
         if isinstance(row, Convention):
             parts.insert(0, _escaped(conventions.plain(row.body)))
         return "\n\n".join(parts)
+
+    def _review_text(self, review: Review) -> str:
+        """Return who said it, when, why and where they saw it."""
+        who = review.author
+        if review.ai:
+            who = QCoreApplication.translate("ComplianceView", "{0}, una IA").format(who)
+        parts = [f"**{_escaped(who)}**, {review.date}"]
+        verdict = QCoreApplication.translate("reviews", reviews.VERDICTS[review.verdict])
+        parts.append(f"{verdict}. {_escaped(review.note)}".strip())
+        for file, piece in review.evidence:
+            shown = f"[{_escaped(file)}]({quote(file)})"
+            first = piece.strip().split("\n", 1)[0].replace("`", "'")
+            parts.append(f"{shown}: `{first}`" if first else shown)
+        if review.checkable:
+            parts.append(
+                QCoreApplication.translate("ComplianceView", "Lo comprobaría: {0}").format(
+                    _escaped(review.checkable)
+                )
+            )
+        return " · ".join(parts)
+
+    # --- reviewing ---
+    @Slot()
+    def _review(self) -> None:
+        """Ask what the chosen repo does with the chosen convention."""
+        assert self._chosen is not None
+        assert self._canone is not None
+        root, item = self._chosen
+        assert isinstance(item, Convention)
+        report = self.reports[root]
+        cell, rule = report.cells[item.page, item.section], report.at(item)
+        dialog = ReviewDialog(
+            self._canone,
+            root,
+            item,
+            reviews.quote(item, [other.convention for other in cell.rules]),
+            rule.review if isinstance(rule, Rule) else None,
+            self.pal,
+            self,
+        )
+        dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        dialog.accepted.connect(lambda: self._ask_again(root))
+        dialog.open()
+
+    def _ask_again(self, root: Path) -> None:
+        """Verify one repo, without asking for the others."""
+        if self._probe is not None:
+            # The one that runs may have read it before the change.
+            self._late.add(root)
+            return
+        self._pending = 1
+        self._launch([root])
 
     @Slot()
     def copy(self) -> None:
@@ -615,9 +699,10 @@ class ComplianceView(QWidget):
 
     @Slot(QUrl)
     def _open(self, url: QUrl) -> None:
-        """Open an ADR of the repo in VS Code."""
+        """Open a file of the repo in VS Code."""
         assert self._chosen is not None
-        path = (self._chosen[0] / url.toString()).as_posix().lstrip("/")
+        file = url.toString(QUrl.ComponentFormattingOption.FullyDecoded)
+        path = (self._chosen[0] / file).as_posix().lstrip("/")
         QDesktopServices.openUrl(QUrl(f"vscode://file/{path}"))
 
     def repos_text(self, item: Convention) -> str:

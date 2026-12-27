@@ -282,12 +282,12 @@ Install «PySide6-Addons» to see the page in here.</translation>
 <context>
     <name>ComplianceModel</name>
     <message>
-        <location filename="../models/compliance_model.py" line="107"/>
+        <location filename="../models/compliance_model.py" line="119"/>
         <source>{0}: le faltan {1} secciones, sigue {2} y {3} están sin comprobar</source>
         <translation>{0}: {1} sections missing, {2} followed and {3} unchecked</translation>
     </message>
     <message>
-        <location filename="../models/compliance_model.py" line="138"/>
+        <location filename="../models/compliance_model.py" line="156"/>
         <source>{0}: {1} de {2}</source>
         <translation>{0}: {1} of {2}</translation>
     </message>
@@ -295,152 +295,177 @@ Install «PySide6-Addons» to see the page in here.</translation>
 <context>
     <name>ComplianceView</name>
     <message>
-        <location filename="../widgets/compliance_view.py" line="130"/>
+        <location filename="../widgets/compliance_view.py" line="135"/>
         <source>Alto del mapa</source>
         <translation>Height of the map</translation>
     </message>
     <message>
-        <location filename="../widgets/compliance_view.py" line="156"/>
+        <location filename="../widgets/compliance_view.py" line="161"/>
         <source>Le faltan a algún repo</source>
         <translation>Missing in some repo</translation>
     </message>
     <message>
-        <location filename="../widgets/compliance_view.py" line="159"/>
+        <location filename="../widgets/compliance_view.py" line="164"/>
         <source>Le faltan a {0} repos o más</source>
         <translation>Missing in {0} repos or more</translation>
     </message>
     <message>
-        <location filename="../widgets/compliance_view.py" line="163"/>
-        <source>Nadie las comprueba</source>
-        <translation>Checked by nothing</translation>
-    </message>
-    <message>
-        <location filename="../widgets/compliance_view.py" line="166"/>
+        <location filename="../widgets/compliance_view.py" line="172"/>
         <source>Página</source>
         <translation>Page</translation>
     </message>
     <message>
-        <location filename="../widgets/compliance_view.py" line="226"/>
+        <location filename="../widgets/compliance_view.py" line="233"/>
         <source>Copiar lo que falta</source>
         <translation>Copy what is missing</translation>
     </message>
     <message>
-        <location filename="../widgets/compliance_view.py" line="227"/>
+        <location filename="../widgets/compliance_view.py" line="234"/>
         <source>Copiarlo como Markdown, para dárselo al asistente</source>
         <translation>Copy it as Markdown, to give it to the assistant</translation>
     </message>
     <message>
-        <location filename="../widgets/compliance_view.py" line="148"/>
+        <location filename="../widgets/compliance_view.py" line="153"/>
         <source>← Secciones</source>
         <translation>← Sections</translation>
     </message>
     <message>
-        <location filename="../widgets/compliance_view.py" line="149"/>
+        <location filename="../widgets/compliance_view.py" line="154"/>
         <source>Volver a todas las secciones</source>
         <translation>Back to all the sections</translation>
     </message>
     <message>
-        <location filename="../widgets/compliance_view.py" line="153"/>
+        <location filename="../widgets/compliance_view.py" line="158"/>
         <source>Cuáles se ven</source>
         <translation>Which ones show</translation>
     </message>
     <message>
-        <location filename="../widgets/compliance_view.py" line="155"/>
+        <location filename="../widgets/compliance_view.py" line="160"/>
         <source>Todas</source>
         <translation>All</translation>
     </message>
     <message>
-        <location filename="../widgets/compliance_view.py" line="169"/>
-        <source>✓ la sigue   ✕ le falta   ≠ se aparta   ? sin comprobar   El número: de cuántas convenciones</source>
-        <translation>✓ follows it   ✕ missing   ≠ departs   ? unchecked   The number: of how many conventions</translation>
-    </message>
-    <message>
-        <location filename="../widgets/compliance_view.py" line="186"/>
+        <location filename="../widgets/compliance_view.py" line="193"/>
         <source>Convenciones por repositorio</source>
         <translation>Conventions by repository</translation>
     </message>
     <message>
-        <location filename="../widgets/compliance_view.py" line="233"/>
+        <location filename="../widgets/compliance_view.py" line="240"/>
         <source>Ver sus convenciones</source>
         <translation>See its conventions</translation>
     </message>
     <message>
-        <location filename="../widgets/compliance_view.py" line="234"/>
+        <location filename="../widgets/compliance_view.py" line="241"/>
         <source>Ver cada convención de la sección en cada repo (Enter)</source>
         <translation>See each convention of the section in each repo (Enter)</translation>
     </message>
     <message>
-        <location filename="../widgets/compliance_view.py" line="240"/>
+        <location filename="../widgets/compliance_view.py" line="247"/>
         <source>Leer</source>
         <translation>Read</translation>
     </message>
     <message>
-        <location filename="../widgets/compliance_view.py" line="241"/>
+        <location filename="../widgets/compliance_view.py" line="248"/>
         <source>Leerla en el lector</source>
         <translation>Read it in the reader</translation>
     </message>
     <message>
-        <location filename="../widgets/compliance_view.py" line="250"/>
+        <location filename="../widgets/compliance_view.py" line="253"/>
+        <source>Revisar…</source>
+        <translation>Review…</translation>
+    </message>
+    <message>
+        <location filename="../widgets/compliance_view.py" line="254"/>
+        <source>Decir si el repo sigue la convención, y dónde se ve</source>
+        <translation>Say whether the repo follows the convention, and where it shows</translation>
+    </message>
+    <message>
+        <location filename="../widgets/compliance_view.py" line="265"/>
         <source>Detalle</source>
         <translation>Detail</translation>
     </message>
     <message>
-        <location filename="../widgets/compliance_view.py" line="371"/>
+        <location filename="../widgets/compliance_view.py" line="394"/>
         <source>Verificación terminada</source>
         <translation>Verification finished</translation>
     </message>
     <message>
-        <location filename="../widgets/compliance_view.py" line="379"/>
+        <location filename="../widgets/compliance_view.py" line="402"/>
         <source>Repos sin verificar: {0}</source>
         <translation>Repos not verified: {0}</translation>
     </message>
     <message>
-        <location filename="../widgets/compliance_view.py" line="387"/>
+        <location filename="../widgets/compliance_view.py" line="410"/>
         <source>Verificando: {0} de {1}</source>
         <translation>Verifying: {0} of {1}</translation>
     </message>
     <message>
-        <location filename="../widgets/compliance_view.py" line="395"/>
+        <location filename="../widgets/compliance_view.py" line="418"/>
         <source>No hay repos abiertos</source>
         <translation>No open repos</translation>
     </message>
     <message>
-        <location filename="../widgets/compliance_view.py" line="400"/>
+        <location filename="../widgets/compliance_view.py" line="423"/>
         <source>Repos a los que les falta algo: {0} de {1}</source>
         <translation>Repos missing something: {0} of {1}</translation>
     </message>
     <message>
-        <location filename="../widgets/compliance_view.py" line="462"/>
+        <location filename="../widgets/compliance_view.py" line="491"/>
         <source>Todas las páginas</source>
         <translation>All pages</translation>
     </message>
     <message>
-        <location filename="../widgets/compliance_view.py" line="546"/>
+        <location filename="../widgets/compliance_view.py" line="576"/>
         <source>Elige una casilla para ver qué dice su estado, el nombre de una sección para ver sus convenciones, o el de un repo para ver todo lo que le falta.</source>
         <translation>Choose a cell to see what says its state, the name of a section to see its conventions, or that of a repo to see everything it is missing.</translation>
     </message>
     <message>
-        <location filename="../widgets/compliance_view.py" line="579"/>
+        <location filename="../widgets/compliance_view.py" line="609"/>
         <source>Toda la sección</source>
         <translation>The whole section</translation>
     </message>
     <message>
-        <location filename="../widgets/compliance_view.py" line="596"/>
+        <location filename="../widgets/compliance_view.py" line="628"/>
         <source>Ninguna herramienta la comprueba.</source>
         <translation>No tool checks it.</translation>
     </message>
     <message>
-        <location filename="../widgets/compliance_view.py" line="629"/>
+        <location filename="../widgets/compliance_view.py" line="638"/>
+        <source>{0}, una IA</source>
+        <translation>{0}, an AI</translation>
+    </message>
+    <message>
+        <location filename="../widgets/compliance_view.py" line="648"/>
+        <source>Lo comprobaría: {0}</source>
+        <translation>What would check it: {0}</translation>
+    </message>
+    <message>
+        <location filename="../widgets/compliance_view.py" line="714"/>
         <source>Repos donde rige: {0}. Ninguna herramienta la comprueba.</source>
         <translation>Repos where it is in force: {0}. No tool checks it.</translation>
     </message>
     <message>
-        <location filename="../widgets/compliance_view.py" line="573"/>
+        <location filename="../widgets/compliance_view.py" line="603"/>
         <source>No le falta nada de lo que verificar.py comprueba.</source>
         <translation>It is missing nothing of what verificar.py checks.</translation>
     </message>
     <message>
-        <location filename="../widgets/compliance_view.py" line="609"/>
+        <location filename="../widgets/compliance_view.py" line="168"/>
+        <source>Nadie las mira</source>
+        <translation>Nobody looks at them</translation>
+    </message>
+    <message>
+        <location filename="../widgets/compliance_view.py" line="169"/>
+        <source>Por revisar de nuevo</source>
+        <translation>To review again</translation>
+    </message>
+    <message>
+        <location filename="../widgets/compliance_view.py" line="175"/>
+        <source>✓ la sigue   ✕ le falta   ≠ se aparta   ? sin comprobar   (✓) (✕) según una revisión   ↻ por revisar de nuevo   El número: de cuántas convenciones</source>
+        <translation>✓ follows it   ✕ missing   ≠ departs   ? unchecked   (✓) (✕) by a review   ↻ to review again   The number: of how many conventions</translation>
+    </message>
+    <message>
+        <location filename="../widgets/compliance_view.py" line="693"/>
         <source>Copiado</source>
         <translation>Copied</translation>
     </message>
@@ -1704,6 +1729,60 @@ and queries the parameter catalogs again</translation>
         <location filename="../widgets/repo_logo_view.py" line="47"/>
         <source>Logo del repositorio</source>
         <translation>Repository logo</translation>
+    </message>
+</context>
+<context>
+    <name>ReviewDialog</name>
+    <message>
+        <location filename="../dialogs/review_dialog.py" line="56"/>
+        <source>Revisar en {0}</source>
+        <translation>Review in {0}</translation>
+    </message>
+    <message>
+        <location filename="../dialogs/review_dialog.py" line="74"/>
+        <source>En este repo</source>
+        <translation>In this repo</translation>
+    </message>
+    <message>
+        <location filename="../dialogs/review_dialog.py" line="79"/>
+        <source>Elegir…</source>
+        <translation>Choose…</translation>
+    </message>
+    <message>
+        <location filename="../dialogs/review_dialog.py" line="80"/>
+        <source>Elegir un archivo del repo</source>
+        <translation>Choose a file of the repo</translation>
+    </message>
+    <message>
+        <location filename="../dialogs/review_dialog.py" line="83"/>
+        <location filename="../dialogs/review_dialog.py" line="166"/>
+        <source>Archivo donde se ve</source>
+        <translation>File where it shows</translation>
+    </message>
+    <message>
+        <location filename="../dialogs/review_dialog.py" line="87"/>
+        <source>Fragmento de ese archivo (opcional)</source>
+        <translation>Piece of that file (optional)</translation>
+    </message>
+    <message>
+        <location filename="../dialogs/review_dialog.py" line="91"/>
+        <source>Por qué, si no la sigue</source>
+        <translation>Why, if it does not follow it</translation>
+    </message>
+    <message>
+        <location filename="../dialogs/review_dialog.py" line="112"/>
+        <source>Quitar la revisión</source>
+        <translation>Remove the review</translation>
+    </message>
+    <message>
+        <location filename="../dialogs/review_dialog.py" line="117"/>
+        <source>Cancelar</source>
+        <translation>Cancel</translation>
+    </message>
+    <message>
+        <location filename="../dialogs/review_dialog.py" line="120"/>
+        <source>Guardar</source>
+        <translation>Save</translation>
     </message>
 </context>
 <context>
@@ -7775,37 +7854,57 @@ shows here</translation>
 <context>
     <name>compliance</name>
     <message>
-        <location filename="../services/compliance.py" line="36"/>
+        <location filename="../services/compliance.py" line="42"/>
         <source>Le falta</source>
         <translation>Missing</translation>
     </message>
     <message>
-        <location filename="../services/compliance.py" line="37"/>
+        <location filename="../services/compliance.py" line="43"/>
         <source>Se aparta</source>
         <translation>Departs</translation>
     </message>
     <message>
-        <location filename="../services/compliance.py" line="38"/>
+        <location filename="../services/compliance.py" line="44"/>
+        <source>Le falta, según una revisión</source>
+        <translation>Missing, by a review</translation>
+    </message>
+    <message>
+        <location filename="../services/compliance.py" line="45"/>
         <source>La sigue, en lo comprobado</source>
         <translation>Followed, in what is checked</translation>
     </message>
     <message>
-        <location filename="../services/compliance.py" line="39"/>
+        <location filename="../services/compliance.py" line="46"/>
+        <source>La sigue, según una revisión</source>
+        <translation>Follows it, by a review</translation>
+    </message>
+    <message>
+        <location filename="../services/compliance.py" line="47"/>
+        <source>Por revisar de nuevo</source>
+        <translation>To review again</translation>
+    </message>
+    <message>
+        <location filename="../services/compliance.py" line="48"/>
         <source>Sin comprobar</source>
         <translation>Unchecked</translation>
     </message>
     <message>
-        <location filename="../services/compliance.py" line="40"/>
+        <location filename="../services/compliance.py" line="49"/>
         <source>No aplica</source>
         <translation>Not applicable</translation>
     </message>
     <message>
-        <location filename="../services/compliance.py" line="152"/>
+        <location filename="../services/compliance.py" line="183"/>
         <source>verificar.py no contestó lo que se espera sobre {0}: {1}</source>
         <translation>verificar.py did not answer what is expected about {0}: {1}</translation>
     </message>
     <message>
-        <location filename="../services/compliance.py" line="203"/>
+        <location filename="../services/compliance.py" line="245"/>
+        <source>{0} (según {1})</source>
+        <translation>{0} (according to {1})</translation>
+    </message>
+    <message>
+        <location filename="../services/compliance.py" line="260"/>
         <source>Lo que le falta a {0} según canone:</source>
         <translation>What {0} is missing according to canone:</translation>
     </message>
@@ -9300,6 +9399,34 @@ Commit them, or check «Descartar cambios sin commitear».</translation>
         <location filename="../services/repo_logo.py" line="53"/>
         <source>Qt no pudo leer {0} como SVG.</source>
         <translation>Qt could not read {0} as SVG.</translation>
+    </message>
+</context>
+<context>
+    <name>reviews</name>
+    <message>
+        <location filename="../services/reviews.py" line="31"/>
+        <source>La sigue</source>
+        <translation>Follows it</translation>
+    </message>
+    <message>
+        <location filename="../services/reviews.py" line="32"/>
+        <source>Le falta</source>
+        <translation>Missing</translation>
+    </message>
+    <message>
+        <location filename="../services/reviews.py" line="33"/>
+        <source>No aplica</source>
+        <translation>Does not apply</translation>
+    </message>
+    <message>
+        <location filename="../services/reviews.py" line="34"/>
+        <source>No se pudo determinar</source>
+        <translation>Could not be determined</translation>
+    </message>
+    <message>
+        <location filename="../services/reviews.py" line="67"/>
+        <source>No está {0}: falta actualizar canone.</source>
+        <translation>{0} is not there: canone needs updating.</translation>
     </message>
 </context>
 <context>

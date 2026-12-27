@@ -154,3 +154,4 @@ La serie se escribió de una vez, al reconstruir la documentación desde el cód
 | [0144](0144-la-marca-leida-es-del-lector-y-se-guarda-fuera-de-canone.md) | La marca «Leída» es del lector y se guarda fuera de canone |
 | [0145](0145-el-mapa-de-repos-lo-da-verificar-y-se-pregunta-al-mostrarlo.md) | El mapa de repos lo da `verificar.py`, y se pregunta al mostrarlo |
 | [0146](0146-el-mapa-abre-cada-seccion-en-sus-convenciones.md) | El mapa abre cada sección en sus convenciones |
+| [0147](0147-una-revision-se-registra-con-el-script-de-canone.md) | Una revisión se registra con el script de canone |
