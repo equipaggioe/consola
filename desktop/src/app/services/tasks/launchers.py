@@ -249,6 +249,16 @@ def run_mobile(ctx: TaskContext, target: str = "", device: str = "") -> None:
             )
         )
 
+    # A second copy on the same emulator would replace the first app.
+    running = f"mobile:{app.name}:{serial}"
+    if session.read(ctx.project_name, running):
+        raise TaskError(
+            QCoreApplication.translate(
+                "launchers", "{0} ya corre en {1} desde otra pestaña: elige otro emulador."
+            ).format(app.name, serial)
+        )
+    ctx.publish(running, True)
+
     api = ctx.config.get("API_URL") or backend_url(ctx, wait=BACKEND_WAIT)
     ctx.info(
         QCoreApplication.translate("launchers", "{0} en {1} contra {2}").format(kind, serial, api)

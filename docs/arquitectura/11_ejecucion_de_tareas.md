@@ -99,7 +99,11 @@ No hay botón «Detener». Se detiene **cerrando la pestaña**, y hay dos gestos
 
 ## 8. Pestañas y concurrencia
 
-Una pestaña es una instancia de la acción, con sus parámetros y su consola. Abrir la misma acción dos veces la reusa, **salvo** que sea `live` y esté ocupada: ahí se abre otra numerada (`Emulador 2`), que es lo que permite dos emuladores o tres dev servers a la vez.
+Una pestaña es una instancia de la acción, con sus parámetros y su consola. Abrir la misma acción dos veces la reusa, **salvo** que sea `live` y esté ocupada: ahí se abre otra numerada (`Emulador 2`), que es lo que permite dos emuladores a la vez.
+
+Con `Capability.alone`, una acción `live` ocupada no abre otra: va a la pestaña que corre ([ADR-0158](../adr/0158-el-backend-y-las-spa-corren-una-sola-vez.md)). La llevan «Levantar backend» y «Levantar SPA con Vite»; en la segunda vale por SPA: con `web` corriendo se puede levantar `panel`, y si se marcan las dos, solo arranca `panel`. «Levantar todo el entorno» salta los pasos que ya corren. «Levantar app móvil» abre otra pestaña, pero la tarea corta si esa app ya corre en el mismo emulador.
+
+El ▶ del buscador no corre una acción cuya pestaña está ocupada: lleva a ella y dice que ya está corriendo.
 
 ## 9. La línea de comandos
 

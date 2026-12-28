@@ -14,7 +14,7 @@ from app.api import http
 from app.services import axes_loader
 from app.services.catalog import applicable_ids, load_catalog
 from app.services.errors import TaskError
-from app.services.registry import Capability, registry
+from app.services.registry import AxisDef, Capability, registry
 from app.services.tasks import bind_all
 from app.widgets import params_panel
 from app.widgets.tab_panel import TabPanel
@@ -204,3 +204,70 @@ def test_a_task_that_pushed_asks_the_runners_again(workspace: TabPanel, qtbot: Q
         qtbot.wait(100)
         # only the one that ended well pushed
         assert asked == ([True] if func is task else [])
+
+
+def _live(alone: bool, release: threading.Event, ran: list[str]) -> Capability:
+    """Return a live button of two targets, whose task waits."""
+
+    def task(ctx: object, target: str = "") -> None:
+        del ctx
+        ran.append(target)
+        release.wait(10)
+
+    return Capability(
+        id="sonda",
+        name="Sonda",
+        group="",
+        kind="live",
+        func=task,
+        alone=alone,
+        fanout="target",
+        axes=[AxisDef("target", ["web", "panel"], "checks", select="many")],
+    )
+
+
+def test_what_is_alone_runs_each_value_once(workspace: TabPanel, qtbot: QtBot) -> None:
+    """Its running tab comes to the front; without it, another runs."""
+    for alone in (True, False):
+        release = threading.Event()
+        ran: list[str] = []
+        capability = _live(alone, release, ran)
+        for values in (["web"], ["web", "panel"], ["web"]):
+            tab, _view = workspace._open(capability)
+            workspace._dispatch(tab, capability, {"variants": {"target": values}})
+        qtbot.waitUntil(lambda: len(ran) == len(workspace._busy), timeout=5000)
+        assert sorted(ran) == (["panel", "web"] if alone else ["panel", "web", "web", "web"])
+        if alone:
+            active = next(t for t in workspace.tabs if t.is_active)
+            assert active.title == "Sonda web"
+        release.set()
+        qtbot.waitUntil(lambda: not workspace._busy, timeout=5000)
+        for tab in [t for t in workspace.tabs if t.title.startswith("Sonda")]:
+            workspace.close_tab(tab)
+
+
+def test_the_search_does_not_run_twice_in_a_tab(workspace: TabPanel, qtbot: QtBot) -> None:
+    """What runs in its tab, once or alone, is not run on top."""
+    release = threading.Event()
+    ran: list[str] = []
+    for kind, alone in (("once", False), ("live", True)):
+        release.clear()
+        ran.clear()
+
+        def task(ctx: object) -> None:
+            del ctx
+            ran.append("sonda")
+            release.wait(10)
+
+        capability = Capability(
+            id=f"sonda_{kind}", name=f"Sonda {kind}", group="", kind=kind, func=task, alone=alone
+        )
+        tab, view = workspace._open(capability)
+        workspace._dispatch(tab, capability, {})
+        qtbot.waitUntil(lambda: bool(ran), timeout=5000)
+        workspace.quick_run(capability)
+        qtbot.wait(100)
+        assert ran == ["sonda"]
+        assert "Ya está corriendo." in view.console.toPlainText()
+        release.set()
+        qtbot.waitUntil(lambda: not workspace._busy, timeout=5000)

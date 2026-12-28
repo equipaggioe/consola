@@ -1253,6 +1253,7 @@ def load_catalog() -> None:
             name=QT_TRANSLATE_NOOP("catalog", "Levantar backend"),
             group=QT_TRANSLATE_NOOP("catalog", "Ejecutar"),
             kind="live",
+            alone=True,
             icon="▶",
             view="web",
             description=QT_TRANSLATE_NOOP(
@@ -1307,6 +1308,7 @@ def load_catalog() -> None:
             name=QT_TRANSLATE_NOOP("catalog", "Levantar SPA con Vite"),
             group=QT_TRANSLATE_NOOP("catalog", "Ejecutar"),
             kind="live",
+            alone=True,
             icon="🌐",
             view="web",
             fanout="target",

@@ -1107,9 +1107,17 @@ class TabPanel(ReorderableBar):
         this button in this repo (`services/params_store`), and the
         defaults only if never touched.
         """
-        console = self.open_tab(capability)
-        panel = self.current_params()
+        tab, view = self._open(capability)
+        console = view.console
+        panel = self._params.get(tab)
         if panel is None:
+            return
+        if tab in self._busy:
+            # What ends reuses its tab, and what is `alone` goes to the
+            # one that runs: neither runs twice at once.
+            console.append_log(
+                QCoreApplication.translate("TabPanel", "Ya está corriendo."), "warn"
+            )
             return
         if not panel.try_run():
             # The search thought it could run: say why not, in the same
@@ -1143,8 +1151,9 @@ class TabPanel(ReorderableBar):
                 continue
             # A tab busy with something running live is not reused:
             # another opens. That allows two emulators at once without
-            # waiting for the first to close.
-            if capability.kind == "live" and tab in self._busy:
+            # waiting for the first to close. Not one that is `alone`:
+            # its tab comes to the front (ADR-0158).
+            if capability.kind == "live" and not capability.alone and tab in self._busy:
                 title = self._next_title(title)
                 break
             self._activate(tab)
@@ -1810,6 +1819,24 @@ class TabPanel(ReorderableBar):
             variants[capability.fanout] = [value]
             return {**payload, "variants": variants}
 
+        if capability.alone:
+            running = {
+                value: other
+                for value in values
+                for other in self._busy
+                if other.title == f"{capability.name} {value}"
+            }
+            for value in running:
+                self._consoles[tab].append_log(
+                    QCoreApplication.translate(
+                        "TabPanel", "{0} ya está corriendo en su pestaña."
+                    ).format(value),
+                    "warn",
+                )
+            values = [value for value in values if value not in running]
+            if not values:
+                self._activate(next(iter(running.values())))
+                return
         first, rest = values[0], values[1:]
         self._retitle(tab, f"{capability.name} {first}")
         if rest:
@@ -1863,6 +1890,17 @@ class TabPanel(ReorderableBar):
                     "warn",
                 )
                 continue
+            # Of one shared into tabs, `alone`, only the values that run
+            # are left out (`_run_fanout`).
+            shared = sub_cap.alone and sub_cap.fanout
+            if not shared and any(self._views[t].capability.id == step_id for t in self._busy):
+                console.append_log(
+                    QCoreApplication.translate("TabPanel", "{0} ya está corriendo.").format(
+                        sub_cap.name
+                    ),
+                    "info",
+                )
+                continue
             console.append_log(f"→ {sub_cap.name}", "info")
             self.quick_run(sub_cap)
             launched.append(sub_cap.name)
@@ -1874,7 +1912,7 @@ class TabPanel(ReorderableBar):
                 ),
                 "ok",
             )
-        else:
+        elif not payload.get("steps"):
             console.append_log(
                 QCoreApplication.translate("TabPanel", "Ningún paso marcado."), "warn"
             )

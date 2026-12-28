@@ -521,6 +521,11 @@ class Capability:
     # is two live dev servers at once, not two steps in a row
     fanout: str = ""
     # (ADR-0010).
+    # only kind='live': a second copy is of no use, and hides the first
+    # from those that look for it (the backend's address). Its button
+    # goes to the tab that runs, and with `fanout`, each value has one
+    # (ADR-0158).
+    alone: bool = False
     # concurrent composite: its steps are capabilities launched in
     # parallel, one tab each, and none ends. It has no `func`: its body
     # is the interface's dispatcher, because «N tabs» means nothing in

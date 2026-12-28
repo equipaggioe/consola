@@ -27,6 +27,7 @@ Hoy están vinculadas todas. `dev_env` no se vincula: declara `stub=False` a man
 | `opens_repo` | Lo que entrega es una carpeta de repo: la ventana la abre como pestaña ([ADR-0035](../adr/0035-clonar-abre-el-repo.md)) |
 | `view` | Segunda vista de la pestaña: `web` (navegador), `db` (explorador), `journal` (registro del VPS), `conventions` (convenciones de canone) o `compliance` (qué secciones de canone sigue el repo) |
 | `fanout` | Nombre del eje `many` que se reparte en pestañas en vez de recorrerse en bucle |
+| `alone` | Solo `live`: una segunda copia no sirve. Su botón va a la pestaña que corre ([11](11_ejecucion_de_tareas.md) §8) |
 | `concurrent` | Compuesta cuyos pasos se lanzan en paralelo, uno por pestaña |
 | `live_state` | Inventario que el panel muestra como cabecera de estado, con su ✕ por fila |
 | `preview` | Lo que va a hacer correrla, que el panel muestra arriba de los parámetros como casillas deshabilitadas: hoy, los paquetes de canone, marcados los que se instalan (`catalog.preview_checks`) |

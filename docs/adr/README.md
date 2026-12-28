@@ -165,3 +165,4 @@ La serie se escribió de una vez, al reconstruir la documentación desde el cód
 | [0155](0155-el-sdk-de-android-se-instala-con-un-boton.md) | El SDK de Android se instala con un botón |
 | [0156](0156-gestionar-jobs-vuelve-a-correr-y-muestra-lo-que-fallo.md) | «Gestionar jobs» vuelve a correr y muestra lo que falló |
 | [0157](0157-los-logs-del-emulador-van-por-avd.md) | Los logs del emulador van por AVD |
+| [0158](0158-el-backend-y-las-spa-corren-una-sola-vez.md) | El backend y las SPA corren una sola vez |
