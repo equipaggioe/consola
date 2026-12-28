@@ -32,8 +32,7 @@ from app.services.axes_loader import ERRORS, LIVE, MARKS, NEEDS, PREVIEW, AxesLo
 from app.services.catalog import (
     PREVIEW_HINTS,
     PREVIEW_TITLES,
-    QUEUED_RUNS,
-    RUNNING_RUNS,
+    RUN_LISTS,
     for_project,
     plan_lines,
 )
@@ -707,7 +706,7 @@ class ParamsPanel(QWidget):
             # change before it (12_interfaz.md, §5).
             hint = [reasons[value]] if value in reasons else []
             # A run's value is its repo and id, which its text says.
-            if axis.text_of(value) != value and axis.source not in (RUNNING_RUNS, QUEUED_RUNS):
+            if axis.text_of(value) != value and axis.source not in RUN_LISTS:
                 hint.append(value)
             check.setToolTip("\n".join(hint))
             check.setEnabled(value not in disabled)
@@ -994,7 +993,7 @@ class ParamsPanel(QWidget):
 
         # A run may end at any moment: the list says when it is being
         # asked, also over the last answer.
-        if axis.source in (RUNNING_RUNS, QUEUED_RUNS):
+        if axis.source in RUN_LISTS:
             waiting = QLabel(QCoreApplication.translate("ParamsPanel", "consultando GitHub…"))
             waiting.setFont(theme.font(Fonts.SIZE_XS))
             theme.ink(waiting, Colors.ON_SURFACE_VARIANT)

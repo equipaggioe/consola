@@ -25,7 +25,9 @@ import socket
 import subprocess
 import time
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 from pathlib import Path, PurePosixPath
 from typing import Any
 
@@ -1484,33 +1486,64 @@ def registered_runners(
 
 # The fields of a run that the state and the cancel show. `startedAt`
 # is when its attempt started, running or waiting.
-_RUN_FIELDS = "databaseId,workflowName,headBranch,startedAt,url"
+_RUN_FIELDS = "databaseId,workflowName,headBranch,startedAt,url,status,conclusion"
+# How far back the runs are read. GitHub ends before that a run that
+# waits or runs.
+_RUN_DAYS = 14
+# How many repos are asked at a time.
+_AT_ONCE = 8
+# A run of a tag of version: each one is of the same line as the others.
+_VERSION_TAG = re.compile(r"^v\d")
 
 
 def account_runs(
-    capture: Callable[..., str], login: str, repositories: list[str], status: str
+    capture: Callable[..., str], login: str, repositories: list[str]
 ) -> list[dict[str, Any]]:
-    """Return the runs of those repos in that status of GitHub.
+    """Return the runs of those repos of the last days, oldest first.
 
-    `queued` waits for a runner: one of its own that is off, busy or
-    missing, or GitHub's; `in_progress` runs, on either. Each with its
-    repo, the oldest first. A repo whose runs cannot be read has none.
+    Each with its repo. A repo whose runs cannot be read has none.
     """
-    # Out of the loop: without `gh` it stops, and does not read as no
+    # Out of the pool: without `gh` it stops, and does not read as no
     # runs.
     gh = _gh()
-    runs: list[dict[str, Any]] = []
-    for repository in repositories:
+    since = (datetime.now(UTC) - timedelta(days=_RUN_DAYS)).date().isoformat()
+
+    def read(repository: str) -> list[dict[str, Any]]:
         try:
             answer = capture(
-                [*gh, "run", "list", "--repo", f"{login}/{repository}"]
-                + ["--status", status, "--json", _RUN_FIELDS],
+                [*gh, "run", "list", "--repo", f"{login}/{repository}", "--limit", "100"]
+                + ["--created", f">={since}", "--json", _RUN_FIELDS],
                 timeout=30.0,
             )
         except TaskError:
-            continue
-        runs += [{**run, "repository": repository} for run in json.loads(answer or "[]")]
+            return []
+        return [{**run, "repository": repository} for run in json.loads(answer or "[]")]
+
+    with ThreadPoolExecutor(_AT_ONCE) as pool:
+        runs = [run for found in pool.map(read, repositories) for run in found]
     return sorted(runs, key=lambda run: str(run.get("startedAt", "")))
+
+
+def runs_in(runs: list[dict[str, Any]], status: str) -> list[dict[str, Any]]:
+    """Return the runs in that status, of those of `account_runs`.
+
+    `queued` waits for a runner: one of its own that is off, busy or
+    missing, or GitHub's; `in_progress` runs, on either. `failed`, the
+    latest first, has no later run of its workflow on its branch, or on
+    another tag of version: that one says how it is now. One cancelled
+    says nothing.
+    """
+    if status != "failed":
+        return [run for run in runs if run.get("status") == status]
+    latest: dict[tuple[str, str, str], dict[str, Any]] = {}
+    for run in runs:
+        if run.get("conclusion") == "cancelled":
+            continue
+        branch = str(run.get("headBranch", ""))
+        line = "v" if _VERSION_TAG.match(branch) else branch
+        latest[run["repository"], str(run.get("workflowName", "")), line] = run
+    failed = [r for r in latest.values() if r.get("conclusion") in ("failure", "timed_out")]
+    return sorted(failed, key=lambda run: str(run.get("startedAt", "")), reverse=True)
 
 
 def run_label(run: dict[str, Any]) -> str:
@@ -1557,7 +1590,7 @@ def runners_status(ctx: TaskContext) -> None:
         )
     for machine in machines:
         _say_machine(ctx, machine, registered)
-    runs = account_runs(ctx.capture, login, repositories, "queued")
+    runs = runs_in(account_runs(ctx.capture, login, repositories), "queued")
     if not runs:
         ctx.ok(QCoreApplication.translate("runners", "Ningún job espera en la cola de GitHub."))
         return
@@ -1629,27 +1662,122 @@ def manage_runs(
     action: str = "first",
     running: list[str] | None = None,
     queued: list[str] | None = None,
+    failed: list[str] | None = None,
 ) -> None:
-    """Put the checked runs ahead, or cancel them.
+    """Put the checked runs ahead, cancel them, rerun or show them.
 
     Each value is `<repo>#<run id>` (`catalog.RUNNING_RUNS`,
-    `catalog.QUEUED_RUNS`). A queued run that started meanwhile is
-    cancelled all the same, and one that ended is skipped: the list is
-    of when the panel asked.
+    `catalog.QUEUED_RUNS`, `catalog.FAILED_RUNS`).
     """
-    chosen = [*(running or []), *(queued or [])]
+    chosen = [*(running or []), *(queued or []), *(failed or [])]
     if not chosen:
         ctx.ok(QCoreApplication.translate("runners", "No se marcó ningún job."))
         return
     if action == "first":
         _put_first(ctx, chosen)
-        return
+    elif action == "rerun":
+        _rerun(ctx, chosen)
+    elif action == "log":
+        _show_failed(ctx, chosen)
+    else:
+        _cancel(ctx, chosen)
+
+
+def _where(login: str, value: str) -> list[str]:
+    """Return the arguments that name a run to `gh run`."""
+    repository, _, run_id = value.partition("#")
+    return [run_id, "--repo", f"{login}/{repository}"]
+
+
+def _rerun(ctx: TaskContext, chosen: list[str]) -> None:
+    """Run again the failed jobs of each run, and those they need."""
+    login = owner(ctx)
+    refused = [
+        value
+        for value in chosen
+        if ctx.run([*_gh(), "run", "rerun", *_where(login, value), "--failed"], check=False) != 0
+    ]
+    if refused:
+        raise TaskError(
+            QCoreApplication.translate("runners", "GitHub no volvió a correr: {0}.").format(
+                ", ".join(refused)
+            )
+        )
+    ctx.ok(
+        QCoreApplication.translate("runners", "Vuelve a correr lo que falló en {0}.").format(
+            ", ".join(chosen)
+        )
+    )
+
+
+def _show_failed(ctx: TaskContext, chosen: list[str]) -> None:
+    """Log the step that failed of each failed job of each run."""
+    login = owner(ctx)
+    unread: list[str] = []
+    for value in chosen:
+        where = _where(login, value)
+        ctx.info(f"{value}  https://github.com/{where[2]}/actions/runs/{where[0]}")
+        try:
+            printed = ctx.capture([*_gh(), "run", "view", *where, "--log-failed"], timeout=120.0)
+        except TaskError as exc:
+            ctx.warn(str(exc))
+            unread.append(value)
+            continue
+        steps = failed_steps(printed)
+        if not steps:
+            ctx.warn(QCoreApplication.translate("runners", "GitHub no tiene log de lo que falló."))
+        for job, lines in steps.items():
+            ctx.warn(f"─── {job} ───")
+            for line in lines:
+                if line.startswith(_ERROR_MARK):
+                    ctx.error(line.removeprefix(_ERROR_MARK))
+                else:
+                    ctx.info(line)
+    if unread:
+        raise TaskError(
+            QCoreApplication.translate("runners", "Sin log: {0}.").format(", ".join(unread))
+        )
+
+
+# What GitHub's log marks: an error, and where the log of a step starts.
+_ERROR_MARK = "##[error]"
+_STEP_MARK = "##[group]Run "
+# The time each line starts with, and the colors of a terminal.
+_LOG_NOISE = re.compile(r"^\ufeff?\d{4}-\d\d-\d\dT[\d:.]+Z ?|\x1b\[[\d;]*m")
+
+
+def failed_steps(printed: str) -> dict[str, list[str]]:
+    """Return, by job, the lines of the step that failed.
+
+    From `gh run view --log-failed`: job, step, and time with the line,
+    separated by tabs. When it does not know the step, `UNKNOWN STEP`,
+    it prints the whole job: the step goes from its mark to the last
+    error. A job with no error goes whole.
+    """
+    jobs: dict[str, list[str]] = {}
+    for raw in printed.splitlines():
+        parts = raw.split("\t", 2)
+        if len(parts) == 3:
+            jobs.setdefault(parts[0], []).append(_LOG_NOISE.sub("", parts[2]))
+    for job, lines in jobs.items():
+        errors = [i for i, line in enumerate(lines) if line.startswith(_ERROR_MARK)]
+        if errors:
+            starts = [i for i in range(errors[0]) if lines[i].startswith(_STEP_MARK)]
+            jobs[job] = lines[starts[-1] if starts else 0 : errors[-1] + 1]
+    return jobs
+
+
+def _cancel(ctx: TaskContext, chosen: list[str]) -> None:
+    """Cancel each run, whole.
+
+    A queued run that started meanwhile is cancelled all the same, and
+    one that ended is skipped: the list is of when the panel asked.
+    """
     login = owner(ctx)
     cancelled = 0
     failed: list[str] = []
     for value in chosen:
-        repository, _, run_id = value.partition("#")
-        where = [run_id, "--repo", f"{login}/{repository}"]
+        where = _where(login, value)
         if ctx.run([*_gh(), "run", "cancel", *where], check=False) == 0:
             cancelled += 1
         elif _ended(ctx, where):

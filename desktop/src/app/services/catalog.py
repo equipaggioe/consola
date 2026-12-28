@@ -274,10 +274,18 @@ PACKAGES = "packages"
 # of the CI, and those only of the release
 RUNNER_CI_JOBS = "runner_ci_jobs"
 RUNNER_RELEASE_JOBS = "runner_release_jobs"
-# the runs of the account that run, and those that wait in GitHub's
-# queue
+# the runs of the account that run, those that wait in GitHub's queue,
+# and those that failed
 RUNNING_RUNS = "running_runs"
 QUEUED_RUNS = "queued_runs"
+FAILED_RUNS = "failed_runs"
+# their status (`runners.runs_in`), and the actions of «Gestionar jobs»
+# they go with
+RUN_LISTS = {
+    RUNNING_RUNS: ("in_progress", frozenset({"first", "cancel"})),
+    QUEUED_RUNS: ("queued", frozenset({"first", "cancel"})),
+    FAILED_RUNS: ("failed", frozenset({"rerun", "log"})),
+}
 # the machines of the runners of each system, marked in the chosen one
 RUNNER_LINUX = "runner_linux"
 RUNNER_WINDOWS = "runner_windows"
@@ -423,8 +431,8 @@ def queried_values(
         return _runner_jobs(root, "ci" if source == RUNNER_CI_JOBS else "release")
     if source in (RUNNER_LINUX, RUNNER_WINDOWS):
         return _runner_machines(source)
-    if source in (RUNNING_RUNS, QUEUED_RUNS):
-        return _runs("in_progress" if source == RUNNING_RUNS else "queued")
+    if source in RUN_LISTS:
+        return _runs(RUN_LISTS[source][0])
     if source in (PC_RUNNERS_WINDOWS, PC_RUNNERS_WSL):
         # Also with no runner: the first one takes the mode. None when
         # its runners are on another machine, or on none: the axis
@@ -692,11 +700,11 @@ def queried_marks(
     tooltip, whether each has a value and what replacing it breaks.
     «Gestionar jobs»: in the tooltip, since when each run is.
     """
-    if source in (RUNNING_RUNS, QUEUED_RUNS):
+    if source in RUN_LISTS:
         # circular: tasks imports the registry
         from app.services.tasks.runners import run_since
 
-        found = _found_runs("in_progress" if source == RUNNING_RUNS else "queued")
+        found = _found_runs(RUN_LISTS[source][0])
         return Marks(reasons={v: run_since(run) for v, run in found.items()}, keeps=True)
     if source in (SECRETS, MASTER_SECRETS):
         if config is None or not root:
@@ -737,11 +745,14 @@ def queried_needs(
     `AxisDef.value_needs`: each function of «Construir ejecutable a
     medida», with the systems it is offered on; with another, the panel
     turns it off. And each secret with a value, with replacing it: it
-    does nothing without. Each log of an emulator, with its AVD.
-    Empty for every other source.
+    does nothing without. Each log of an emulator, with its AVD. Each
+    run, with the actions of its list. Empty for every other source.
     """
     if source == EMULATOR_LOGS:
         return {v: ("avd", frozenset({p.parent.name})) for v, p in _emulator_logs().items()}
+    if source in RUN_LISTS:
+        status, actions = RUN_LISTS[source]
+        return {value: ("action", actions) for value in _found_runs(status)}
     if source in (SECRETS, MASTER_SECRETS):
         if config is None or not root:
             return {}
@@ -769,8 +780,9 @@ def queried_needs(
 def _runs(status: str) -> tuple[list[str], dict[str, str]]:
     """Return the runs of the account in that status: `<repo>#<id>`.
 
-    `in_progress`, those that run; `queued`, those in GitHub's queue.
-    Its label says the repo, the workflow, the branch and its id.
+    `in_progress`, those that run; `queued`, those in GitHub's queue;
+    `failed`, those that failed and have none later. Its label says the
+    repo, the workflow, the branch and its id.
     """
     # circular: tasks imports the registry
     from app.services.tasks.runners import run_label
@@ -782,23 +794,20 @@ def _runs(status: str) -> tuple[list[str], dict[str, str]]:
 def _found_runs(status: str) -> dict[str, dict[str, Any]]:
     """Return the runs of the account in that status, by their value.
 
-    Never cached: it is state, as the emulators that run. The values
-    and the tooltips of its button read it once (`_once`).
+    Never cached: it is state, as the emulators that run. The three
+    lists of its button read GitHub once (`_once`).
     """
     # circular: tasks imports the registry
-    from app.services.tasks.runners import account_repositories, account_runs
+    from app.services.tasks.runners import account_repositories, account_runs, runs_in
     from app.services.tasks.vps_release import _gh
 
-    def account() -> tuple[str, list[str]]:
+    def runs() -> list[dict[str, Any]]:
         login = process.capture([*_gh(), "api", "user", "--jq", ".login"], timeout=30.0)
-        return login, account_repositories(process.capture, login)
+        repositories = account_repositories(process.capture, login)
+        return account_runs(process.capture, login, repositories)
 
-    def runs() -> dict[str, dict[str, Any]]:
-        login, repositories = _once("account", account)
-        found = account_runs(process.capture, login, repositories, status)
-        return {f"{run['repository']}#{run['databaseId']}": run for run in found}
-
-    return _once(f"runs:{status}", runs)
+    found = runs_in(_once("runs", runs), status)
+    return {f"{run['repository']}#{run['databaseId']}": run for run in found}
 
 
 def _secrets(
@@ -2964,14 +2973,15 @@ def load_catalog() -> None:
             stub=True,
         )
     )
-    # The runs of the account that run, on any runner, and those that
-    # wait for one: either list may be empty. A job that waits for a
-    # slot of its machine already runs for GitHub, so both lists are
-    # ordered. It starts on what breaks nothing.
+    # The runs of the account that run, on any runner, those that wait
+    # for one, and those that failed: any list may be empty. A job that
+    # waits for a slot of its machine already runs for GitHub, so the
+    # first two are ordered. Each list is on with the actions it admits
+    # (`RUN_LISTS`). It starts on what breaks nothing.
     registry.register(
         Capability(
             id="manage_runs",
-            any_of=("running", "queued"),
+            any_of=("running", "queued", "failed"),
             tools=("gh",),
             name=QT_TRANSLATE_NOOP("catalog", "Gestionar jobs"),
             group=QT_TRANSLATE_NOOP("catalog", "Runners"),
@@ -2980,13 +2990,13 @@ def load_catalog() -> None:
             scope="machine",
             description=QT_TRANSLATE_NOOP(
                 "catalog",
-                "Hace que los jobs marcados corran antes que los demás en los runners propios, "
-                "o los cancela.",
+                "Ordena o cancela los jobs que corren o esperan, y vuelve a correr los que "
+                "fallaron o muestra su log.",
             ),
             axes=[
                 AxisDef(
                     "action",
-                    ["first", "cancel"],
+                    ["first", "cancel", "rerun", "log"],
                     "buttons",
                     label=QT_TRANSLATE_NOOP("catalog", "Acción"),
                     default="first",
@@ -2994,6 +3004,8 @@ def load_catalog() -> None:
                     labels={
                         "first": QT_TRANSLATE_NOOP("catalog", "Correr antes que los demás"),
                         "cancel": QT_TRANSLATE_NOOP("catalog", "Cancelar"),
+                        "rerun": QT_TRANSLATE_NOOP("catalog", "Volver a correr lo que falló"),
+                        "log": QT_TRANSLATE_NOOP("catalog", "Ver el log de lo que falló"),
                     },
                     remembered=False,
                 ),
@@ -3008,10 +3020,12 @@ def load_catalog() -> None:
                         checked_by_default=False,
                         allow_empty=True,
                         remembered=False,
+                        needs_option=("action", ""),
                     )
                     for name, label, source in (
                         ("running", QT_TRANSLATE_NOOP("catalog", "Corriendo"), RUNNING_RUNS),
                         ("queued", QT_TRANSLATE_NOOP("catalog", "En espera"), QUEUED_RUNS),
+                        ("failed", QT_TRANSLATE_NOOP("catalog", "Con fallas"), FAILED_RUNS),
                     )
                 ),
             ],

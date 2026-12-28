@@ -2004,7 +2004,8 @@ DOCS: dict[str, CommandDoc] = {
             "Ofrece los de todos los repos de la cuenta, en un runner propio o de GitHub. El "
             "orden solo cambia en los runners propios, y entre jobs de repos distintos: los de "
             "un mismo repo los reparte GitHub, por llegada. Cancelar es del run entero: todos "
-            "sus jobs.",
+            "sus jobs. «Con fallas» lista los de los últimos 14 días cuya última corrida, en ese "
+            "workflow y esa rama, falló.",
         ),
         steps=[
             QT_TRANSLATE_NOOP("command_docs", "Termina si no se marcó ningún job."),
@@ -2021,6 +2022,16 @@ DOCS: dict[str, CommandDoc] = {
                 "command_docs",
                 "Con «Cancelar», corre gh run cancel por cada run marcado, primero los que "
                 "corren, en su repo, y dice cuántos canceló. El que ya terminó se salta.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Con «Volver a correr lo que falló», corre gh run rerun --failed por cada run "
+                "marcado: solo sus jobs fallidos y los que dependen de ellos.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Con «Ver el log de lo que falló», baja con gh run view --log-failed el log de "
+                "cada job fallido y muestra solo el paso que falló.",
             ),
         ],
     ),

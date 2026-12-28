@@ -1375,23 +1375,112 @@ def test_the_runs_of_every_repo_in_a_status_go_oldest_first(
 ) -> None:
     """A repo that cannot be read is skipped; each reads since when."""
     answers = {
-        "dueno/a": [{"databaseId": 2, "workflowName": "CI", "startedAt": "2026-12-16T10:05:00Z"}],
-        "dueno/b": [{"databaseId": 1, "workflowName": "CI", "startedAt": "2026-12-16T10:00:00Z"}],
+        "dueno/a": [
+            {"databaseId": 2, "status": "in_progress", "startedAt": "2026-12-16T10:05:00Z"},
+            {"databaseId": 3, "status": "queued", "startedAt": "2026-12-16T10:06:00Z"},
+        ],
+        "dueno/b": [
+            {"databaseId": 1, "status": "in_progress", "startedAt": "2026-12-16T10:00:00Z"}
+        ],
     }
-    asked: list[str] = []
 
     def capture(argv: Sequence[str], **_: object) -> str:
         repo = argv[argv.index("--repo") + 1]
-        asked.append(argv[argv.index("--status") + 1])
         if repo not in answers:
             raise TaskError("sin acceso")
         return json.dumps(answers[repo])
 
     monkeypatch.setattr(runners, "_gh", returns(["gh"]))
-    runs = runners.account_runs(capture, "dueno", ["a", "b", "c"], "in_progress")
+    found = runners.account_runs(capture, "dueno", ["a", "b", "c"])
+    runs = runners.runs_in(found, "in_progress")
     assert [(run["repository"], run["databaseId"]) for run in runs] == [("b", 1), ("a", 2)]
-    assert asked == ["in_progress"] * 3
+    assert [run["databaseId"] for run in runners.runs_in(found, "queued")] == [3]
     assert runners.run_since(runs[0]) == "desde 2026-12-16 10:00:00"
+
+
+def test_a_run_failed_only_while_no_later_one_says_otherwise() -> None:
+    """By workflow and branch; the tags of version are one line."""
+
+    def run(number: int, workflow: str, branch: str, conclusion: str) -> dict[str, object]:
+        return {
+            "repository": "a",
+            "databaseId": number,
+            "workflowName": workflow,
+            "headBranch": branch,
+            "conclusion": conclusion,
+            "startedAt": f"2026-12-16T10:{number:02}:00Z",
+        }
+
+    runs = [
+        run(1, "CI", "main", "failure"),
+        run(2, "CI", "main", "success"),
+        run(3, "CI", "otra", "failure"),
+        run(4, "CI", "otra", "cancelled"),
+        run(5, "Release", "v0.1.0", "failure"),
+        run(6, "Release", "v0.1.1", "success"),
+        run(7, "Infra", "main", "timed_out"),
+        run(8, "Fuentes", "main", "failure"),
+        run(9, "Fuentes", "main", ""),
+    ]
+    assert [r["databaseId"] for r in runners.runs_in(runs, "failed")] == [7, 3]
+
+
+def test_the_log_of_a_failed_job_is_only_of_the_step_that_failed() -> None:
+    """GitHub prints the whole job when it does not know the step."""
+    time = "2026-12-27T10:51:42.4496751Z"
+    lines = [
+        f"web\tUNKNOWN STEP\t\ufeff{time} ##[group]Run pnpm build",
+        f"web\tUNKNOWN STEP\t{time} listo",
+        f"web\tUNKNOWN STEP\t{time} ##[group]Run pnpm test",
+        f"web\tUNKNOWN STEP\t{time} \x1b[36;1m1 failed\x1b[0m",
+        f"web\tUNKNOWN STEP\t{time} ##[error]Process completed with exit code 1.",
+        f"web\tUNKNOWN STEP\t{time} Cleaning up orphan processes",
+        f"app\tCompila\t{time} sin marca",
+    ]
+    assert runners.failed_steps("\n".join(lines)) == {
+        "web": [
+            "##[group]Run pnpm test",
+            "1 failed",
+            "##[error]Process completed with exit code 1.",
+        ],
+        "app": ["sin marca"],
+    }
+
+
+def test_what_failed_runs_again_or_shows_its_log(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Only the failed jobs; the rest go on after one GitHub refuses."""
+    ran: list[list[str]] = []
+    said: list[tuple[str, str]] = []
+
+    def owner(ctx: TaskContext) -> str:
+        del ctx
+        return "dueno"
+
+    def run(argv: Sequence[str], **_: object) -> int:
+        ran.append(list(argv))
+        return 1 if argv[3] == "3" else 0
+
+    def capture(argv: Sequence[str], **_: object) -> str:
+        assert argv[-1] == "--log-failed"
+        return "web\tprueba\t2026-12-27T10:51:42.4Z ##[error]se rompió"
+
+    monkeypatch.setattr(runners, "_gh", lambda: ["gh"])
+    monkeypatch.setattr(runners, "owner", owner)
+    ctx = TaskContext("manage_runs", log_sink=lambda text, level: said.append((level, text)))
+    monkeypatch.setattr(ctx, "run", run)
+    monkeypatch.setattr(ctx, "capture", capture)
+    with pytest.raises(TaskError, match=r"GitHub no volvió a correr: c#3\."):
+        runners.manage_runs(ctx, "rerun", failed=["c#3", "a#12"])
+    assert ran == [
+        ["gh", "run", "rerun", "3", "--repo", "dueno/c", "--failed"],
+        ["gh", "run", "rerun", "12", "--repo", "dueno/a", "--failed"],
+    ]
+    runners.manage_runs(ctx, "log", failed=["a#12"])
+    assert said == [
+        ("info", "a#12  https://github.com/dueno/a/actions/runs/12"),
+        ("warn", "─── web ───"),
+        ("error", "se rompió"),
+    ]
 
 
 def test_cancelling_stops_each_checked_run(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -1526,9 +1615,8 @@ def test_the_status_says_each_runner_of_a_machine(monkeypatch: pytest.MonkeyPatc
         del capture, login, repos
         return registered
 
-    def queued(capture: object, login: str, repos: list[str], status: str) -> list[dict[str, Any]]:
+    def queued(capture: object, login: str, repos: list[str]) -> list[dict[str, Any]]:
         del capture, login, repos
-        assert status == "queued"
         return []
 
     def name(config: Config, machine: str) -> str:

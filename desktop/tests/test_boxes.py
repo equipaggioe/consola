@@ -683,16 +683,34 @@ def test_cancelling_needs_a_job_checked_on_either_list(
         "databaseId": 1,
         "startedAt": "2026-12-16T10:00:00Z",
     }
-    runs: dict[str, dict[str, dict[str, object]]] = {"in_progress": {"a#1": run}, "queued": {}}
+    broken = {**run, "databaseId": 2}
+    runs: dict[str, dict[str, dict[str, object]]] = {
+        "in_progress": {"a#1": run},
+        "queued": {},
+        "failed": {"a#2": broken},
+    }
     monkeypatch.setattr(catalog_module, "_found_runs", runs.__getitem__)
     panel = opened("manage_runs", tmp_path, qtbot)
     box = panel._checks["running"]["a#1"]
     assert (box.text(), box.toolTip()) == ("a · CI · main · 1", "desde 2026-12-16 10:00:00")
     assert panel._options["action"]["first"].isChecked()
-    assert panel.blockers() == ["selecciona al menos un valor en corriendo o en espera"]
+    assert panel.blockers() == [
+        "selecciona al menos un valor en corriendo o en espera o con fallas"
+    ]
     panel._checks["running"]["a#1"].setChecked(True)
     assert panel.blockers() == []
-    runs["in_progress"] = runs["queued"]
+    # Each action takes the runs of its lists.
+    failed = panel._checks["failed"]["a#2"]
+    assert not failed.isEnabled()
+    panel._options["action"]["log"].setChecked(True)
+    assert failed.isEnabled()
+    assert not panel._checks["running"]["a#1"].isEnabled()
+    assert panel.blockers() != []
+    failed.setChecked(True)
+    assert panel.payload()["variants"] == {"running": [], "queued": [], "failed": ["a#2"]}
+    panel._options["action"]["cancel"].setChecked(True)
+    assert panel.payload()["variants"] == {"running": ["a#1"], "queued": [], "failed": []}
+    runs["in_progress"] = runs["failed"] = runs["queued"]
     panel.refresh_btn.click()
     assert panel.refresh_btn.graphicsEffect() is not None
     assert panel._checks["running"]["a#1"].graphicsEffect() is not None
