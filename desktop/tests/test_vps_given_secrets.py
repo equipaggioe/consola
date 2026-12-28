@@ -260,8 +260,7 @@ def test_what_encrypted_something_keeps_its_previous_value(
         _context(tmp_path, **old),
         ["refresh_key"],
         replace=True,
-        delicate=["biometric_key", "restic_password"],
-        replace_delicate=True,
+        master=["biometric_key", "restic_password"],
     )
     sent = _sent(loaded)
     assert not {"image-old", "refresh-old", "restic"} & set(sent.values())
@@ -272,10 +271,10 @@ def test_what_encrypted_something_keeps_its_previous_value(
     assert envfile.PREVIOUS_NAME in (folder / ".gitignore").read_text(encoding="utf-8")
 
 
-def test_replacing_the_others_keeps_the_delicate(
+def test_replacing_keeps_the_master_ones_not_checked(
     machines: Callable[..., Machines], tmp_path: Path
 ) -> None:
-    """Each list has its own box; the empty one is generated."""
+    """One box for both lists: it renews only what is checked."""
     _repo(tmp_path, ("contact", "biometric_key", "jwt_key", "refresh_key"))
     _, loaded = machines({})
     old = {"BIOMETRIC_KEY": "image-old", "REFRESH_KEY": "refresh-old"}
@@ -283,7 +282,7 @@ def test_replacing_the_others_keeps_the_delicate(
         _context(tmp_path, **old),
         ["refresh_key"],
         replace=True,
-        delicate=["biometric_key", "jwt_key"],
+        master=["jwt_key"],
     )
     sent = _sent(loaded)
     assert sent["biometric_key"] == "image-old"
@@ -298,7 +297,7 @@ def test_an_empty_one_is_generated_and_keeps_nothing(
     _repo(tmp_path, ("contact", "biometric_key"))
     _, loaded = machines({})
     ctx = _context(tmp_path, RESTIC_PASSWORD="")
-    vps_setup.load_credentials(ctx, delicate=["biometric_key", "restic_password"])
+    vps_setup.load_credentials(ctx, master=["biometric_key", "restic_password"])
     sent = _sent(loaded)
     assert len(sent["restic_password"]) == 43
     assert envfile.load_config(str(tmp_path))["RESTIC_PASSWORD"] == sent["restic_password"]
@@ -313,7 +312,7 @@ def test_the_password_of_the_backups_on_the_vps_stops(
     _, loaded = machines({}, stored=("restic_password",))
     with pytest.raises(TaskError, match="El VPS ya tiene"):
         vps_setup.load_credentials(
-            _context(tmp_path, RESTIC_PASSWORD=""), delicate=["restic_password"]
+            _context(tmp_path, RESTIC_PASSWORD=""), master=["restic_password"]
         )
     assert loaded == []
 
@@ -340,7 +339,7 @@ def test_the_pairs_come_from_the_server_and_say_their_public_half(
         notes.append(text)
 
     monkeypatch.setattr(TaskContext, "warn", warn)
-    vps_setup.load_credentials(ctx, delicate=["dkim_private_key"])
+    vps_setup.load_credentials(ctx, master=["dkim_private_key"])
     sent = _sent(loaded)
     assert (sent["dkim_private_key"], sent["license_signing_key"]) == ("dkim-new", "license-old")
     assert "Mitad pública, para publicar: DKIM TXT: v=DKIM1; p=public" in notes

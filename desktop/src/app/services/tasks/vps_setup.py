@@ -437,8 +437,7 @@ def load_credentials(
     ctx: TaskContext,
     generate: Sequence[str] = (),
     replace: bool = False,
-    delicate: Sequence[str] = (),
-    replace_delicate: bool = False,
+    master: Sequence[str] = (),
 ) -> None:
     """Pass the `config.env` credentials to `credentials.py`, by stdin.
 
@@ -446,9 +445,9 @@ def load_credentials(
     and, in a private repo, `github_token` (ADR-0063). It stops before
     sending if one is missing or if `config.env` has a key in no source.
     `install.py` does not install `credentials.py`, so it uploads each
-    time. The secrets named in `generate` get a value first: those with
-    none, or all with `replace` (ADR-0098); so do those in `delicate`,
-    with `replace_delicate` (ADR-0142). Those Equipaggio also has to
+    time. The secrets named in `generate` and `master` get a value
+    first: those with none, or all with `replace` (ADR-0098, ADR-0150).
+    Those Equipaggio also has to
     know come from its API (ADR-0140). They are saved only once the rest
     is known to be right, and Equipaggio is asked last: the key it gives
     replaces the one in use at once. Of those whose change breaks
@@ -458,10 +457,8 @@ def load_credentials(
     """
     _, app = canone.origin(ctx.root)
     offered = canone.renewable_secrets(ctx.root, ctx.config)
-    chosen = [f for f in offered if f in generate or f in delicate]
-    replaced = [
-        f for f in chosen if (f in generate and replace) or (f in delicate and replace_delicate)
-    ]
+    chosen = [f for f in offered if f in generate or f in master]
+    replaced = chosen if replace else []
     entry = admin(ctx) if chosen else None
     wanted = wanted_secrets(ctx, entry, app, chosen, replaced) if entry else []
     given = [f for f in canone.given_secrets(ctx.root, ctx.config) if f in wanted]
@@ -620,8 +617,8 @@ def wanted_secrets(
         raise TaskError(
             QCoreApplication.translate(
                 "vps_setup",
-                "El VPS ya tiene {0}, y config.env no: escribe su valor o marca, bajo su lista, "
-                "que se reemplace.",
+                "El VPS ya tiene {0}, y config.env no: escribe su valor o marca «Reemplazar los "
+                "que ya tienen valor».",
             ).format(names([f.upper() for f in stored]))
         )
     return [f for f in chosen if f not in kept]

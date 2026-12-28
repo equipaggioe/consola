@@ -2,7 +2,8 @@
 
 - **Estado:** Aceptada el 2026-12-26 por el desarrollador, que pidió que fueran opcionales en vez de
   prohibidos. El punto 1 lo amplía el
-  [ADR-0143](0143-consola-pide-a-stripe-google-y-cloudflare-los-secretos-que-dan.md). Los puntos marcados *(propuesta)* se eligieron al construirlo
+  [ADR-0143](0143-consola-pide-a-stripe-google-y-cloudflare-los-secretos-que-dan.md). El nombre del punto 2 y el punto 3 los reemplaza el
+  [ADR-0150](0150-los-secretos-maestros-comparten-la-casilla-de-reemplazar.md). Los puntos marcados *(propuesta)* se eligieron al construirlo
 - **Fecha:** 2026-12-26
 - **Alcance:** `services/canone.py`, `services/tasks/vps_setup.py`, `services/envfile.py`,
   `services/catalog.py`, `services/registry.py`, `widgets/params_panel.py`. Reemplaza el punto 2 del

@@ -671,15 +671,6 @@ def test_a_field_follows_the_option_that_reads_it(tmp_path: Path, qtbot: QtBot) 
     params_store.flush()
 
 
-def test_replacing_needs_a_secret_to_generate(tmp_path: Path, qtbot: QtBot) -> None:
-    """With none checked, there is nothing to replace."""
-    panel = opened("load_credentials", tmp_path, qtbot)
-    (replace,) = panel._options["replace"].values()
-    assert not replace.isEnabled()
-    assert replace.toolTip() == "Solo con «Secretos»."
-    params_store.flush()
-
-
 def test_cancelling_needs_a_job_checked_on_either_list(
     tmp_path: Path, qtbot: QtBot, monkeypatch: pytest.MonkeyPatch
 ) -> None:

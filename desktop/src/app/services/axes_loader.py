@@ -71,7 +71,7 @@ class AxesLoader(QThread):
                 marks = queried_marks(axis.source, root=self._root, config=self._config)
                 if marks is not None:
                     marked[axis.name] = marks
-                needs[axis.name] = queried_needs(axis.source, root=self._root)
+                needs[axis.name] = queried_needs(axis.source, root=self._root, config=self._config)
             except TaskError as exc:
                 # The axis stays empty and the panel says why
                 # (ADR-0076).

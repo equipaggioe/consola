@@ -366,7 +366,7 @@ def test_a_record_the_dns_does_not_publish_is_deleted(providers: Providers, load
     assert "load" not in providers.calls
 
 
-def test_dkim_is_delicate_only_without_cloudflare(tmp_path: Path) -> None:
+def test_dkim_is_master_only_without_cloudflare(tmp_path: Path) -> None:
     """Without it, publishing the other half is left by hand."""
     offered = ["dkim_private_key"]
     assert "dkim_private_key" in canone.replacing(tmp_path, Config({}), offered)

@@ -1,4 +1,4 @@
-"""«Secretos» and «Secretos delicados», with the real panel and form.
+"""«Secretos» and «Secretos maestros», with the real panel and form.
 
 One box per secret of the repo that Consola gets (ADR-0098).
 """
@@ -31,8 +31,7 @@ class Settings(BaseSettings):
 NOTHING: dict[str, object] = {
     "generate": [],
     "replace": False,
-    "delicate": [],
-    "replace_delicate": False,
+    "master": [],
 }
 
 
@@ -83,7 +82,12 @@ def test_each_random_secret_has_its_box_with_its_state(project: Project, qtbot: 
     boxes = panel._checks["generate"]
     assert list(boxes) == ["health_token", "refresh_key", "vapid_key"]
     assert boxes["health_token"].text() == "Token de salud"
-    assert boxes["health_token"].toolTip() == "Con valor.\nhealth_token"
+    # It has a value: with nothing to do, it is off until replacing.
+    assert not boxes["health_token"].isEnabled()
+    assert boxes["health_token"].toolTip() == (
+        "Solo con «Reemplazar los que ya tienen valor».\nCon valor.\nhealth_token"
+    )
+    assert boxes["refresh_key"].isEnabled()
     assert boxes["refresh_key"].toolTip() == "Vacío.\nrefresh_key"
     assert panel.selection("generate") == []
     (replace,) = panel._options["replace"].values()
@@ -111,32 +115,41 @@ def test_what_is_chosen_runs_and_is_not_remembered(project: Project, qtbot: QtBo
     assert again.capability.kwargs_from(again.payload()) == NOTHING
 
 
-def test_the_title_and_replacing_renew_all(project: Project, qtbot: QtBot) -> None:
-    """The title checks every box: there is no third one for it."""
+def test_the_title_checks_what_lacks_or_all(project: Project, qtbot: QtBot) -> None:
+    """With replacing, all of them: there is no third box for it."""
     panel = opened(project, qtbot)
-    panel._group_titles["generate"].clicked.emit()
-    panel._options["replace"]["replace"].setChecked(True)
+    replace = panel._options["replace"]["replace"]
+    title = panel._group_titles["generate"]
+    title.clicked.emit()
+    assert panel.selection("generate") == ["refresh_key", "vapid_key"]
+    replace.setChecked(True)
+    assert panel._checks["generate"]["health_token"].toolTip() == "Con valor.\nhealth_token"
+    title.clicked.emit()
+    assert panel.selection("generate") == ["health_token", "refresh_key", "vapid_key"]
+    # Off again, what has a value is left out of the run.
+    replace.setChecked(False)
+    assert panel.selection("generate") == ["refresh_key", "vapid_key"]
+    replace.setChecked(True)
     assert panel.capability.kwargs_from(panel.payload()) == NOTHING | {
         "generate": ["health_token", "refresh_key", "vapid_key"],
         "replace": True,
     }
 
 
-def test_the_delicate_ones_have_their_list_and_their_box(project: Project, qtbot: QtBot) -> None:
-    """The tooltip says what breaks; each box goes under its list."""
+def test_the_master_ones_have_their_list_and_share_the_box(project: Project, qtbot: QtBot) -> None:
+    """The tooltip says what breaks; the box goes last, for both."""
     config_py = Path(project.path) / "server" / "src" / "app" / "config.py"
     config_py.write_text(CONFIG_PY + "    biometric_key: str\n", encoding="utf-8")
     panel = opened(project, qtbot)
     panel.resize(400, 800)
     panel.show()
     assert "biometric_key" not in panel._checks["generate"]
-    boxes = panel._checks["delicate"]
+    boxes = panel._checks["master"]
     assert boxes["biometric_key"].text() == "Clave de imágenes biométricas"
     assert (
         "Al reemplazarlo, no se leen las imágenes guardadas." in boxes["biometric_key"].toolTip()
     )
     (replace,) = panel._options["replace"].values()
-    (delicate,) = panel._options["replace_delicate"].values()
 
     def top(widget: QWidget) -> int:
         return widget.mapTo(panel, QPoint(0, 0)).y()
@@ -144,23 +157,47 @@ def test_the_delicate_ones_have_their_list_and_their_box(project: Project, qtbot
     tops = [
         top(panel._group_titles["generate"]),
         top(panel._checks["generate"]["vapid_key"]),
-        top(replace),
-        top(panel._group_titles["delicate"]),
+        top(panel._group_titles["master"]),
         top(boxes["restic_password"]),
-        top(delicate),
+        top(replace),
     ]
     assert tops == sorted(set(tops))
-    # Each follows its own list.
-    panel._group_titles["delicate"].clicked.emit()
-    assert not replace.isEnabled()
-    assert delicate.isEnabled()
-    delicate.setChecked(True)
+    # Never off: with a value in all of them, nothing could be checked.
+    assert replace.isEnabled()
+    replace.setChecked(True)
+    panel._group_titles["master"].clicked.emit()
     panel.reload_catalogs()
     qtbot.waitUntil(lambda: not panel._loading, timeout=10000)
     assert panel.capability.kwargs_from(panel.payload()) == NOTHING | {
-        "delicate": ["biometric_key", "restic_password"],
-        "replace_delicate": True,
+        "master": ["biometric_key", "restic_password"],
+        "replace": True,
     }
+
+
+def test_what_cannot_be_asked_or_is_copied(project: Project, qtbot: QtBot) -> None:
+    """Replacing does not turn on the first; the second is never off."""
+    config_py = Path(project.path) / "server" / "src" / "app" / "config.py"
+    config_py.write_text(
+        CONFIG_PY + "    equipaggio_key: str\n    equipaggio_webhook_key: str\n"
+        "    stripe_webhook_secret: str\n    biometric_key: str\n",
+        encoding="utf-8",
+    )
+    write(
+        Path(project.path),
+        EQUIPAGGIO_WEBHOOK_KEY="whpk",
+        STRIPE_WEBHOOK_SECRET="whsec",
+        BIOMETRIC_KEY="old",
+    )
+    panel = opened(project, qtbot)
+    boxes = panel._checks["generate"]
+    assert boxes["equipaggio_webhook_key"].isEnabled()
+    master = panel._checks["master"]["biometric_key"]
+    assert not master.isEnabled()
+    # What it breaks is read before turning it on.
+    assert "no se leen las imágenes guardadas" in master.toolTip()
+    panel._options["replace"]["replace"].setChecked(True)
+    assert master.isEnabled()
+    assert not boxes["stripe_webhook_secret"].isEnabled()
 
 
 def test_the_api_key_shows_with_nothing_checked(project: Project, qtbot: QtBot) -> None:

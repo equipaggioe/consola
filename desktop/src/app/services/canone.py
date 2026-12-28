@@ -1163,7 +1163,7 @@ def renewable_secrets(root: Path, config: Config) -> list[str]:
 
 
 def replacing(root: Path, config: Config, offered: Sequence[str]) -> dict[str, str]:
-    """Return the delicate ones, with what replacing each one breaks.
+    """Return the master ones, with what replacing each one breaks.
 
     Something saved is lost, or a step is left to do by hand: the DKIM
     key is one only while Consola cannot publish it in the DNS.

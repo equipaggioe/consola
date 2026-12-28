@@ -178,7 +178,7 @@ def test_a_function_of_another_system_goes_off(tmp_path: Path, qtbot: QtBot) -> 
     panel._options["system"]["windows"].setChecked(True)
     assert boxes["license"].isEnabled()
     assert not boxes["tray"].isEnabled()
-    assert boxes["tray"].toolTip() == "Solo con «Linux»."
+    assert boxes["tray"].toolTip() == "Solo con «Linux».\ntray"
     assert site.isEnabled()
     assert name.placeholderText() == "percorso.exe"
     panel._options["system"]["linux"].setChecked(True)

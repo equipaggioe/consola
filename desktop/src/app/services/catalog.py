@@ -278,7 +278,7 @@ ICON_APPS = "icon_apps"
 # the secrets of the repo that Consola gets a value for, and whether
 # config.env has them
 SECRETS = "secrets"
-DELICATE_SECRETS = "delicate_secrets"
+MASTER_SECRETS = "master_secrets"
 # the packages canone's `packages.py` installs for this repo
 PACKAGES = "packages"
 # the RUNNER_ variables of the repo's workflows, with their jobs: those
@@ -432,8 +432,8 @@ def queried_values(
         return _shots_axis(source, config, root)
     if source == ICON_APPS:
         return _icon_apps(root)
-    if source in (SECRETS, DELICATE_SECRETS):
-        return _secrets(config, root, delicate=source == DELICATE_SECRETS)
+    if source in (SECRETS, MASTER_SECRETS):
+        return _secrets(config, root, master=source == MASTER_SECRETS)
     if source in (RUNNER_CI_JOBS, RUNNER_RELEASE_JOBS):
         return _runner_jobs(root, "ci" if source == RUNNER_CI_JOBS else "release")
     if source in (RUNNER_LINUX, RUNNER_WINDOWS):
@@ -702,7 +702,7 @@ def queried_marks(
     «Jobs propios»: each box shows where its job runs today, as GitHub
     says (`runners.job_state`). «Runners locales»: the mode each
     system is in, if its machine is this PC. «Máquinas de runners»: the
-    machine of each system. «Secretos» and «Secretos delicados»: in the
+    machine of each system. «Secretos» and «Secretos maestros»: in the
     tooltip, whether each has a value and what replacing it breaks.
     «Ordenar o cancelar jobs»: in the tooltip, since when each run is.
     """
@@ -712,7 +712,7 @@ def queried_marks(
 
         found = _found_runs("in_progress" if source == RUNNING_RUNS else "queued")
         return Marks(reasons={v: run_since(run) for v, run in found.items()}, keeps=True)
-    if source in (SECRETS, DELICATE_SECRETS):
+    if source in (SECRETS, MASTER_SECRETS):
         if config is None or not root:
             return None
         offered = canone.renewable_secrets(Path(root), config)
@@ -744,14 +744,29 @@ def queried_marks(
 
 
 def queried_needs(
-    source: str, *, root: Path | str | None = None
+    source: str, *, root: Path | str | None = None, config: Config | None = None
 ) -> dict[str, tuple[str, frozenset[str]]]:
     """Return what each value goes with, as the source says.
 
     `AxisDef.value_needs`: each function of «Construir ejecutable a
     medida», with the systems it is offered on; with another, the panel
-    turns it off. Empty for every other source.
+    turns it off. And each secret with a value, with replacing it: it
+    does nothing without. Empty for every other source.
     """
+    if source in (SECRETS, MASTER_SECRETS):
+        if config is None or not root:
+            return {}
+        given = canone.given_secrets(Path(root), config)
+        return {
+            field: ("replace", frozenset({"replace"}))
+            for field in canone.renewable_secrets(Path(root), config)
+            if issued.value(config, field)
+            # Copied from Equipaggio also over a value
+            # (`vps_setup.wanted_secrets`).
+            and not (field == canone.WEBHOOK_KEY and field in given)
+            # Off for good: turning it back on would offer it.
+            and not issued.unavailable(Path(root), config, field)
+        }
     if source not in (TAILOR_BOXES, TAILOR_TEXTS) or not root:
         return {}
     kind = tailor.CHECKBOX if source == TAILOR_BOXES else tailor.TEXT
@@ -848,14 +863,14 @@ def _found_runs(status: str) -> dict[str, dict[str, Any]]:
 
 
 def _secrets(
-    config: Config | None, root: Path | str | None, *, delicate: bool
+    config: Config | None, root: Path | str | None, *, master: bool
 ) -> tuple[list[str], dict[str, str]]:
-    """Return the secrets it renews, the delicate ones or the others."""
+    """Return the secrets it renews, the master ones or the others."""
     if config is None or not root:
         return [], {}
     offered = canone.renewable_secrets(Path(root), config)
     broken = canone.replacing(Path(root), config, offered)
-    names = [n for n in offered if (n in broken) is delicate]
+    names = [n for n in offered if (n in broken) is master]
     return names, {n: fields.label(n) for n in names}
 
 
@@ -2626,6 +2641,21 @@ def load_catalog() -> None:
                     requires_env={canone.EQUIPAGGIO_KEY: {"EQUIPAGGIO_API_KEY", "DOMAIN"}},
                     uses_env={issued.DKIM: {"CF_API_TOKEN"}},
                 ),
+                # Those whose change breaks something (ADR-0142).
+                AxisDef(
+                    "master",
+                    [],
+                    "checks",
+                    select="many",
+                    label=QT_TRANSLATE_NOOP("catalog", "Secretos maestros"),
+                    source=MASTER_SECRETS,
+                    checked_by_default=False,
+                    allow_empty=True,
+                    remembered=False,
+                    # With it, Consola publishes the key in the DNS, and
+                    # it is no longer a master one.
+                    uses_env={issued.DKIM: {"CF_API_TOKEN"}},
+                ),
                 AxisDef(
                     "replace",
                     ["replace"],
@@ -2639,40 +2669,9 @@ def load_catalog() -> None:
                         ),
                     },
                     remembered=False,
-                    # It is of the secrets checked in its list.
-                    needs_option=("generate", ""),
-                    under="generate",
-                ),
-                # Those whose change breaks something (ADR-0142).
-                AxisDef(
-                    "delicate",
-                    [],
-                    "checks",
-                    select="many",
-                    label=QT_TRANSLATE_NOOP("catalog", "Secretos delicados"),
-                    source=DELICATE_SECRETS,
-                    checked_by_default=False,
-                    allow_empty=True,
-                    remembered=False,
-                    # With it, Consola publishes the key in the DNS, and
-                    # it is no longer delicate.
-                    uses_env={issued.DKIM: {"CF_API_TOKEN"}},
-                ),
-                AxisDef(
-                    "replace_delicate",
-                    ["replace_delicate"],
-                    "scope",
-                    truthy="replace_delicate",
-                    combine={"replace_delicate"},
-                    danger={"replace_delicate"},
-                    labels={
-                        "replace_delicate": QT_TRANSLATE_NOOP(
-                            "catalog", "Reemplazar los delicados que ya tienen valor"
-                        ),
-                    },
-                    remembered=False,
-                    needs_option=("delicate", ""),
-                    under="delicate",
+                    # One for both lists, so it goes in «Opciones». It
+                    # needs none checked: it turns on those with a value
+                    # (ADR-0150).
                 ),
             ],
             writes_config=True,

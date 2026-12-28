@@ -1139,7 +1139,11 @@ class ParamsPanel(QWidget):
             if axis.is_box or axis.is_multi:
                 checks = (self._options if axis.is_box else self._checks).get(axis.name, {})
                 for value, check in checks.items():
-                    self._hold(check, why or self._value_reason(axis, value))
+                    off = why or self._value_reason(axis, value)
+                    # What it says of itself still holds: what replacing
+                    # a secret breaks is read before turning it on.
+                    own = self._tips.get(check, check.toolTip()) if off and not why else ""
+                    self._hold(check, "\n".join(t for t in (off, own) if t))
                 self._sync_all(axis.name)
                 continue
             if axis.expand == "fields":

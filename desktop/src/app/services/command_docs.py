@@ -1061,14 +1061,14 @@ DOCS: dict[str, CommandDoc] = {
             ),
             QT_TRANSLATE_NOOP(
                 "command_docs",
-                "Con «Reemplazar los que ya tienen valor», renueva los marcados de su lista, "
-                "aunque tengan valor en config.env o en el VPS, y el anterior deja de "
+                "Con «Reemplazar los que ya tienen valor», renueva los marcados de las dos "
+                "listas, aunque tengan valor en config.env o en el VPS, y el anterior deja de "
                 "servir. Con otra refresh_key las apps vuelven a entrar, y con otra vapid_key la "
                 "web se vuelve a suscribir al push.",
             ),
             QT_TRANSLATE_NOOP(
                 "command_docs",
-                "De un secreto delicado, reemplazarlo pierde algo guardado o deja un paso a mano, "
+                "De un secreto maestro, reemplazarlo pierde algo guardado o deja un paso a mano, "
                 "que dice su tooltip. Su valor anterior queda en .consola/config.previous.env, y "
                 "con él se vuelve a leer lo que cifró.",
             ),

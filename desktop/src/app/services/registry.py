@@ -193,8 +193,7 @@ class AxisDef:
     # (axis, value): the option of the panel it is a parameter of. With
     # that value not chosen, it is disabled as with `needs_step`, and
     # its tooltip names the value: «Otra IP» of «Actualizar Cloudflare»
-    # without «Otra». With no value, any checked on that axis:
-    # «Reemplazar los que ya tienen valor» with no secret to generate.
+    # without «Otra». With no value, any checked on that axis.
     needs_option: tuple[str, str] = ("", "")
     # value -> repo feature without which that value does not exist
     # (`services/targets.py`), like `Step.requires_repo`: «Remoto» of
