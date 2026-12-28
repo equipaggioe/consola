@@ -162,3 +162,4 @@ La serie se escribió de una vez, al reconstruir la documentación desde el cód
 | [0152](0152-un-job-se-muestra-por-su-clave.md) | Un job se muestra por su clave |
 | [0153](0153-gestionar-jobs-y-un-solo-boton-para-recuperar-conversaciones.md) | «Gestionar jobs», y un solo botón para recuperar conversaciones |
 | [0154](0154-sale-recuperar-conversacion.md) | Sale «Recuperar conversación de Claude Code» |
+| [0155](0155-el-sdk-de-android-se-instala-con-un-boton.md) | El SDK de Android se instala con un botón |

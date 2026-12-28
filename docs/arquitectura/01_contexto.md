@@ -53,7 +53,7 @@ flowchart LR
 
 ## 5. Alcance del catálogo
 
-75 capacidades registradas: 72 con botón y 3 ocultas (`stop_emulator`, `bump_version`, `upload_to_vps`), que existen como paso de otras o como acción de la interfaz. 64 atómicas y 13 compuestas (`Capability.is_composite`). Todas tienen cuerpo salvo `dev_env`, que por diseño no lo tiene: su cuerpo es el despachador de la interfaz ([ADR-0011](../adr/0011-compuesta-concurrente-sin-cuerpo.md)).
+73 capacidades registradas: 70 con botón y 3 ocultas (`stop_emulator`, `bump_version`, `upload_to_vps`), que existen como paso de otras o como acción de la interfaz. 60 atómicas y 13 compuestas (`Capability.is_composite`). Todas tienen cuerpo salvo `dev_env`, que por diseño no lo tiene: su cuerpo es el despachador de la interfaz ([ADR-0011](../adr/0011-compuesta-concurrente-sin-cuerpo.md)).
 
 | Grupo | Botones | Qué resuelve |
 |---|---|---|
@@ -65,7 +65,7 @@ flowchart LR
 | Despliegue | 6 | Publicar, firmar y desplegar versiones con el `deploy.py` de canone, y los servicios systemd del VPS: acciones y logs |
 | VPS | 14 | Preparar el VPS con los programas de canone, diagnóstico: paquetes, credenciales, DNS, salud, eventos, comandos sueltos y revocación |
 | Emuladores | 5 | Imágenes de sistema, dispositivos virtuales, arranque y limpieza de disco |
-| SDKs | 4 | Dejar este equipo listo para compilar: Android y Flutter |
+| SDKs | 2 | Dejar este equipo listo para compilar: Android y Flutter |
 | Runners | 5 | Las máquinas que corren los jobs de GitHub Actions |
 | Pruebas | 2 | La distro de pruebas en Linux |
 | Configuración | 2 | Exportar e importar lo que Consola guarda en este equipo |

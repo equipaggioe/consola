@@ -145,7 +145,7 @@ Los menús de acciones son los grupos del catálogo, en el orden en que `service
 | Caso | Artículo | Ejemplos |
 |---|---|---|
 | Al principio | Nunca | «Estado de runners», no «El estado de runners» |
-| Lo que sigue al verbo | No | «Borrar distro», «Subir artefacto al VPS», «Instalar paquetes del SDK» |
+| Lo que sigue al verbo | No | «Borrar distro», «Subir artefacto al VPS» |
 | Tras una preposición, un tipo de cosa | No | «Máquinas de runners», «Estado de runners», «Preparar distro de pruebas» |
 | Tras una preposición, una cosa única | Sí: «del», «al», «de la», «a la», «desde la» | «Ver log del emulador», «Control del servicio», «Otorgar permisos al rol», «Restaurar desde la copia» |
 | Con «todo», «cada» o «ambos» | Como suena natural | «Levantar todo el entorno», «Toda la red» |

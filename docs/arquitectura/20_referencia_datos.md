@@ -194,7 +194,7 @@ Archivo INI: `%APPDATA%\Equipaggio\Consola.ini` en Windows y `~/.config/Equipagg
 
 ## 7. El catálogo, de un vistazo
 
-74 capacidades. `C` = compuesta, `A` = atómica; `⌂` = `scope='machine'`.
+72 capacidades. `C` = compuesta, `A` = atómica; `⌂` = `scope='machine'`.
 
 | Grupo | Id | Botón | Tipo | |
 |---|---|---|---|---|
@@ -267,8 +267,6 @@ Archivo INI: `%APPDATA%\Equipaggio\Consola.ini` en Windows y `~/.config/Equipagg
 |  | `stop_emulator` | Apagar emulador | A | oculta, ⌂ |
 |  | `purge_emulators` | Borrar AVDs e imágenes | A | destructiva, ⌂ |
 | SDKs | `install_android_sdk` | Instalar SDK de Android | C | ⌂ |
-|  | `install_android_tools` | Instalar command-line tools | A | ⌂ |
-|  | `install_android_packages` | Instalar paquetes del SDK | A | ⌂ |
 |  | `install_flutter_sdk` | Instalar SDK de Flutter | A | ⌂ |
 | Configuración | `export_settings` | Exportar configuración | A | ⌂ |
 |  | `import_settings` | Importar configuración | A | destructiva, ⌂ |

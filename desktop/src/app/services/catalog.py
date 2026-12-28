@@ -901,25 +901,6 @@ FLUTTER_DIR_DEFAULT = HOST.flutter_dir_default
 API_LEVEL_DEFAULT = "36"
 BUILD_TOOLS_DEFAULT = "36.0.0"
 
-ANDROID_PACKAGE_AXES = [
-    AxisDef(
-        "components",
-        ["platform-tools", "emulator", "build-tools", "platform"],
-        "checks",
-        select="many",
-        label=QT_TRANSLATE_NOOP("catalog", "Componentes"),
-    ),
-    AxisDef(
-        "api_level", [API_LEVEL_DEFAULT], "field", label=QT_TRANSLATE_NOOP("catalog", "API level")
-    ),
-    AxisDef(
-        "build_tools",
-        [BUILD_TOOLS_DEFAULT],
-        "field",
-        label=QT_TRANSLATE_NOOP("catalog", "Build-tools"),
-    ),
-]
-
 # The axes of 'clean_artifacts'. Values are the keys
 # `services/tasks/utils.py::find_artifacts` understands and labels go
 # apart, in `labels`: that is the naming contract (ADR-0003).
@@ -3360,6 +3341,11 @@ def load_catalog() -> None:
     )
 
     # --- SDKs ---
+    #
+    # The SDKs belong to the machine, not the open repo:
+    # `scope='machine'`. Android is one button with two steps: adding
+    # packages is what repeats (a new API, another build-tools), and
+    # unchecking the tools does only that.
     registry.register(
         Capability(
             id="install_android_sdk",
@@ -3373,7 +3359,6 @@ def load_catalog() -> None:
                 "catalog",
                 "Deja este equipo listo para compilar y emular Android.",
             ),
-            composed_of=["install_android_tools", "install_android_packages"],
             # The packages go to the SDK the tools left: the folder is
             # only of installing them.
             axes=[
@@ -3384,56 +3369,30 @@ def load_catalog() -> None:
                     label=QT_TRANSLATE_NOOP("catalog", "Directorio"),
                     needs_step="tools",
                 ),
-                *(replace(axis, needs_step="packages") for axis in ANDROID_PACKAGE_AXES),
+                AxisDef(
+                    "components",
+                    ["platform-tools", "emulator", "build-tools", "platform"],
+                    "checks",
+                    select="many",
+                    label=QT_TRANSLATE_NOOP("catalog", "Componentes"),
+                    needs_step="packages",
+                ),
+                AxisDef(
+                    "api_level",
+                    [API_LEVEL_DEFAULT],
+                    "field",
+                    label=QT_TRANSLATE_NOOP("catalog", "API level"),
+                    needs_step="packages",
+                ),
+                AxisDef(
+                    "build_tools",
+                    [BUILD_TOOLS_DEFAULT],
+                    "field",
+                    label=QT_TRANSLATE_NOOP("catalog", "Build-tools"),
+                    needs_step="packages",
+                ),
             ],
             steps=INSTALL_ANDROID_SDK_STEPS,
-            stub=True,
-        )
-    )
-    # The SDKs belong to the machine, not the open repo:
-    # `scope='machine'`. The install splits in two atomic capabilities
-    # because adding packages is what repeats (a new API, another
-    # build-tools), and it need not drag the SDK's download or touch the
-    # PATH.
-    registry.register(
-        Capability(
-            id="install_android_tools",
-            tools=("java", "android"),
-            name=QT_TRANSLATE_NOOP("catalog", "Instalar command-line tools"),
-            cut=True,
-            group=QT_TRANSLATE_NOOP("catalog", "SDKs"),
-            kind="once",
-            icon="🧰",
-            scope="machine",
-            description=QT_TRANSLATE_NOOP(
-                "catalog",
-                "Instala las command-line tools del SDK de Android en el entorno del usuario.",
-            ),
-            axes=[
-                AxisDef(
-                    "install_dir",
-                    [ANDROID_DIR_DEFAULT],
-                    "field",
-                    label=QT_TRANSLATE_NOOP("catalog", "Directorio"),
-                )
-            ],
-            stub=True,
-        )
-    )
-    registry.register(
-        Capability(
-            id="install_android_packages",
-            tools=("java", "android"),
-            name=QT_TRANSLATE_NOOP("catalog", "Instalar paquetes del SDK"),
-            group=QT_TRANSLATE_NOOP("catalog", "SDKs"),
-            kind="once",
-            icon="📦",
-            scope="machine",
-            description=QT_TRANSLATE_NOOP(
-                "catalog",
-                "Acepta las licencias e instala los paquetes marcados del SDK que falten.",
-            ),
-            axes=list(ANDROID_PACKAGE_AXES),
             stub=True,
         )
     )

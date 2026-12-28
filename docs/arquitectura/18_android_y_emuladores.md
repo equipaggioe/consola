@@ -81,12 +81,12 @@ Es el único destructivo que no entra en el seguro por repo, porque no es de nin
 
 ## 7. Instalar el SDK
 
-La instalación se parte en dos atómicas, y cada una tiene su botón además del compuesto:
+«Instalar SDK de Android» tiene dos pasos, y cada uno corre solo si se desmarca el otro ([ADR-0155](../adr/0155-el-sdk-de-android-se-instala-con-un-boton.md)):
 
-| Atómica | Por qué va aparte |
+| Paso | Qué hace |
 |---|---|
-| `install_android_tools` | Baja las command-line tools y escribe el entorno. Pasa una vez |
-| `install_android_packages` | Es lo que se repite: una API nueva, otro build-tools. No tiene por qué arrastrar la descarga del SDK ni tocar el PATH |
+| Instalar herramientas de línea de comandos | Baja las command-line tools y escribe el entorno. Pasa una vez |
+| Instalar paquetes del SDK | Es lo que se repite: una API nueva, otro build-tools. No descarga las herramientas ni toca el PATH |
 
 La URL y el hash de las cmdline-tools **no** son constantes: se leen de la página oficial, porque Google le cambia el número de build a cada versión y una constante vieja falla con un 404 que no explica nada. Flutter instala la versión de `stack.md` de canone (`canone.flutter_version`), del canal stable de su índice de releases, siempre en la misma carpeta: si tiene otra versión, la reemplaza. Así cambiar de versión no cambia el entorno ni el IDE, y no quedan versiones viejas olvidadas ([ADR-0114](../adr/0114-flutter-se-instala-en-una-carpeta-fija-con-la-version-de-stack.md)). Las dos descargas informan el avance, atienden a Detener y verifican la huella publicada antes de descomprimir.
 

@@ -560,11 +560,10 @@ def _extract_cmdline_tools(ctx: TaskContext, archive: Path, latest: Path) -> Non
 def install_android_tools(ctx: TaskContext, install_dir: str = "") -> Path:
     """Install the Android command-line tools into the environment.
 
-    Atomic: it resolves the published version, verifies it, extracts it
-    and writes ANDROID_SDK_ROOT, ANDROID_HOME, ANDROID_AVD_HOME and the
-    user's PATH. It installs no packages: `install_android_packages`
-    handles that, run alone whenever another API or build-tools is
-    needed.
+    A step of `install_android_sdk`: it resolves the published version,
+    verifies it, extracts it and writes ANDROID_SDK_ROOT, ANDROID_HOME,
+    ANDROID_AVD_HOME and the user's PATH. It installs no packages: that
+    is `install_android_packages`.
     """
     os_key = HOST.sdk_key
     if os_key not in ("windows", "linux"):
@@ -620,8 +619,8 @@ def _sdkmanager(ctx: TaskContext) -> tuple[list[str], Path]:
     """Return the installed sdkmanager and the SDK root it belongs to.
 
     It resolves through `services/android.py`, which explains what to do
-    when missing, so the dependency does not couple the two atomic
-    capabilities: if the tools are not installed yet, the error says so.
+    when missing, so the dependency does not couple the two steps: if
+    the tools are not installed yet, the error says so.
     """
     sdk = android.resolve_sdk()
     path = sdk.tool("sdkmanager")
@@ -708,10 +707,9 @@ def install_android_sdk(
 ) -> Path:
     """Install the whole Android SDK, end to end.
 
-    Composite: it chains the two atomic capabilities in the only order
-    that works, and each stays available alone from its own button. One
-    boolean per step, like the other composites, because the naming
-    contract asks for parameter names and not capability ids (ADR-0003).
+    Two steps, in the only order that works, and either runs alone by
+    unchecking the other. One boolean per step, like the other
+    composites (ADR-0003).
     The emulator's acceleration installs nothing: «Abrir emulador»
     checks it (ADR-0110).
     """
@@ -719,13 +717,11 @@ def install_android_sdk(
 
     if tools:
         ctx.step("tools")
-        root = install_android_tools(ctx.child("install_android_tools"), install_dir)
+        root = install_android_tools(ctx, install_dir)
 
     if packages:
         ctx.step("packages")
-        install_android_packages(
-            ctx.child("install_android_packages"), components, api_level, build_tools
-        )
+        install_android_packages(ctx, components, api_level, build_tools)
 
     ctx.ok(QCoreApplication.translate("utils", "SDK de Android listo en {0}.").format(root))
     return root
@@ -825,7 +821,7 @@ def _extract_flutter(ctx: TaskContext, archive: Path, home: Path) -> None:
 def install_flutter_sdk(ctx: TaskContext, install_dir: str = "") -> Path:
     """Install the Flutter of `stack.md` of canone into the environment.
 
-    One atomic capability, unlike Android: Flutter has no loose packages
+    In one step, unlike Android: Flutter has no loose packages
     added later. Always in the same folder: changing version replaces
     it, so the environment and the IDE do not change, and no old
     version stays behind.
@@ -893,7 +889,5 @@ def bind_all() -> None:
     registry.bind("read_conventions", read_conventions)
     registry.bind("update_copies", update_copies)
     registry.bind("sync_common_files", sync_common_files)
-    registry.bind("install_android_tools", install_android_tools)
-    registry.bind("install_android_packages", install_android_packages)
     registry.bind("install_android_sdk", install_android_sdk)
     registry.bind("install_flutter_sdk", install_flutter_sdk)

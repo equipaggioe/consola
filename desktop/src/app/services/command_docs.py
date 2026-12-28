@@ -1563,69 +1563,11 @@ DOCS: dict[str, CommandDoc] = {
             QT_TRANSLATE_NOOP("command_docs", "Borra todo lo listado e informa cuánto se liberó."),
         ],
     ),
-    "install_android_tools": CommandDoc(
-        steps=[
-            QT_TRANSLATE_NOOP(
-                "command_docs",
-                "Comprueba que el sistema sea Windows o Linux y que haya Java en el PATH.",
-            ),
-            QT_TRANSLATE_NOOP(
-                "command_docs",
-                "Salta la descarga si ya hay un sdkmanager en el directorio elegido.",
-            ),
-            QT_TRANSLATE_NOOP(
-                "command_docs",
-                "Lee la página de Android Studio y saca el nombre del zip publicado y su SHA-256.",
-            ),
-            QT_TRANSLATE_NOOP(
-                "command_docs",
-                "Descarga el zip informando el avance y atendiendo al botón de detener.",
-            ),
-            QT_TRANSLATE_NOOP("command_docs", "Verifica el SHA-256 del archivo bajado."),
-            QT_TRANSLATE_NOOP(
-                "command_docs",
-                "Descomprime y reacomoda el contenido para que quede en cmdline-tools/latest.",
-            ),
-            QT_TRANSLATE_NOOP("command_docs", "Crea la carpeta avd/ dentro del SDK."),
-            QT_TRANSLATE_NOOP(
-                "command_docs",
-                "Escribe ANDROID_SDK_ROOT, ANDROID_HOME y ANDROID_AVD_HOME en el entorno "
-                "del usuario.",
-            ),
-            QT_TRANSLATE_NOOP(
-                "command_docs",
-                "Agrega al PATH platform-tools, emulator y el bin de las herramientas, "
-                "sacando las entradas de instalaciones anteriores.",
-            ),
-        ],
-    ),
-    "install_android_packages": CommandDoc(
-        steps=[
-            QT_TRANSLATE_NOOP(
-                "command_docs",
-                "Traduce los componentes marcados a ids de sdkmanager, armando "
-                "build-tools y platform con la versión y el API level escritos.",
-            ),
-            QT_TRANSLATE_NOOP(
-                "command_docs", "Resuelve el sdkmanager instalado y la raíz de su SDK."
-            ),
-            QT_TRANSLATE_NOOP(
-                "command_docs", "Corre sdkmanager --licenses respondiendo que sí a cada licencia."
-            ),
-            QT_TRANSLATE_NOOP(
-                "command_docs", "Consulta sdkmanager --list_installed y descarta lo que ya está."
-            ),
-            QT_TRANSLATE_NOOP("command_docs", "Termina si no falta ninguno."),
-            QT_TRANSLATE_NOOP(
-                "command_docs",
-                "Enumera lo que falta y lo instala en una sola corrida de sdkmanager.",
-            ),
-        ],
-    ),
     "install_android_sdk": CommandDoc(
         details=QT_TRANSLATE_NOOP(
             "command_docs",
-            "Instala las command-line tools y los paquetes del SDK.",
+            "Instala las command-line tools y los paquetes del SDK. Para agregar otra API u otras "
+            "build-tools, deja marcado solo «Instalar paquetes del SDK».",
         ),
         steps=[
             QT_TRANSLATE_NOOP(
