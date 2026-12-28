@@ -262,7 +262,8 @@ def test_a_system_on_another_machine_hides(
     qtbot.waitUntil(lambda: not panel._loading, timeout=5000)
     assert panel._option_rows["wsl"].isHidden()
     assert panel._options["wsl"] == {}
-    assert panel._option_rows["wsl"].findChildren(QLabel) == []
+    # Its «leyendo el catálogo…» goes with `deleteLater`.
+    qtbot.waitUntil(lambda: not panel._option_rows["wsl"].findChildren(QLabel), timeout=5000)
     if HOST.system == "Windows":
         assert not panel._option_rows["windows"].isHidden()
         assert panel.blockers() == []
