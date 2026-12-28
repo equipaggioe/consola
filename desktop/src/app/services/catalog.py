@@ -255,8 +255,6 @@ TAILOR_BOXES = "tailor_boxes"
 TAILOR_TEXTS = "tailor_texts"
 TAILOR_NAME = "tailor_name"
 _TAILOR = (TAILOR_VERSIONS, TAILOR_SYSTEMS, TAILOR_BOXES, TAILOR_TEXTS, TAILOR_NAME)
-# the latest compactions of the repo's Claude Code conversations
-CLAUDE_COMPACTIONS = "claude_compactions"
 # what the repo's camera says it captures: its apps, themes and
 # languages (ADR-0054)
 SHOTS_APPS = "shots_apps"
@@ -414,8 +412,6 @@ def queried_values(
         return _published_pieces(root)
     if source in _TAILOR:
         return _tailor(source, root)
-    if source == CLAUDE_COMPACTIONS:
-        return _claude_compactions(root)
     if source in _SHOTS_AXES:
         return _shots_axis(source, config, root)
     if source == ICON_APPS:
@@ -763,39 +759,6 @@ def queried_needs(
         for key, function in tailor.catalog(root).items()
         if function["kind"] == kind
     }
-
-
-def _claude_compactions(root: Path | str | None) -> tuple[list[str], dict[str, str]]:
-    """Return the repo's latest compacted conversations, newest first.
-
-    Uncached, like `BACKUP_FILES`: a conversation gets compacted while
-    Consola is open. Each reads by its title and when it was compacted;
-    a conversation compacted twice appears twice.
-    """
-    if not root:
-        return [], {}
-    # circular: tasks imports the registry
-    from app.services.tasks.claude import project_folders, recent_compactions
-
-    recent = recent_compactions(project_folders(Path(root)))
-    labels = {c.value: _compaction_label(c.title, c.when) for c in recent}
-    # The empty entry of the list, the one it starts on.
-    labels[""] = QCoreApplication.translate("catalog", "Última compactada")
-    return [c.value for c in recent], labels
-
-
-def _compaction_label(title: str, when: str) -> str:
-    """Return `6/12/26 13:45  ·  Título`, in local time and locale.
-
-    The date goes first: every entry starts at the same width, and the
-    list reads down as a timeline.
-    """
-    try:
-        moment = datetime.fromisoformat(when).astimezone()
-    except ValueError:
-        return title
-    stamp = QLocale().toString(QDateTime(moment), QLocale.FormatType.ShortFormat)
-    return f"{stamp}  ·  {title}"
 
 
 def _runs(status: str) -> tuple[list[str], dict[str, str]]:
@@ -2004,44 +1967,6 @@ def load_catalog() -> None:
                 ),
             ],
             dry_run=True,
-            stub=True,
-        )
-    )
-    # It writes a new session next to the original one and touches
-    # nothing of the repo: that is why it is `once` and not destructive.
-    registry.register(
-        Capability(
-            id="recover_session",
-            name=QT_TRANSLATE_NOOP("catalog", "Recuperar conversación de Claude Code"),
-            group=QT_TRANSLATE_NOOP("catalog", "Repositorio"),
-            kind="once",
-            icon="⏪",
-            description=QT_TRANSLATE_NOOP(
-                "catalog",
-                "Recupera una conversación de Claude Code de este repo tal como "
-                "estaba antes de compactarse.",
-            ),
-            axes=[
-                AxisDef(
-                    "conversation",
-                    [],
-                    "pick",
-                    label=QT_TRANSLATE_NOOP("catalog", "Conversación"),
-                    source=CLAUDE_COMPACTIONS,
-                    # Empty is the latest compaction, and with a file
-                    # the repo may have none.
-                    allow_empty=True,
-                ),
-                # A `.jsonl` of `~/.claude/projects`, of any repo, as
-                # the file explorer copies it, quotes included.
-                AxisDef(
-                    "file",
-                    [""],
-                    "field",
-                    label=QT_TRANSLATE_NOOP("catalog", "Archivo (en lugar de la lista)"),
-                    remembered=False,
-                ),
-            ],
             stub=True,
         )
     )

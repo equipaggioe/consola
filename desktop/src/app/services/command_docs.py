@@ -1856,40 +1856,6 @@ DOCS: dict[str, CommandDoc] = {
             ),
         ],
     ),
-    "recover_session": CommandDoc(
-        details=QT_TRANSLATE_NOOP(
-            "command_docs",
-            "Deja una copia de la conversación hasta antes de la compactación elegida, "
-            "con su propio id, y da el comando que la abre. La original no cambia. Con un "
-            "archivo sirve también para la de otro repo.",
-        ),
-        steps=[
-            QT_TRANSLATE_NOOP(
-                "command_docs",
-                "Busca las compactaciones de las conversaciones de Claude Code de este repo, la "
-                "más nueva primero.",
-            ),
-            QT_TRANSLATE_NOOP(
-                "command_docs",
-                "Corta si no hay ninguna, o si la elegida ya no está.",
-            ),
-            QT_TRANSLATE_NOOP("command_docs", "Sin elegir, toma la última compactación."),
-            QT_TRANSLATE_NOOP(
-                "command_docs",
-                "Con un archivo, toma la última compactación de ese .jsonl en lugar de la "
-                "lista: tiene que estar en una carpeta de ~/.claude/projects.",
-            ),
-            QT_TRANSLATE_NOOP(
-                "command_docs",
-                "Copia las líneas de la conversación hasta antes de esa compactación a una "
-                "nueva, con su propio id y «(antes de compactar)» en el título.",
-            ),
-            QT_TRANSLATE_NOOP(
-                "command_docs",
-                "Deja en el log el comando claude --resume con el id nuevo.",
-            ),
-        ],
-    ),
     "git_force_push": CommandDoc(
         details=QT_TRANSLATE_NOOP(
             "command_docs",

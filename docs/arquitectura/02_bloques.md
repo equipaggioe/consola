@@ -45,7 +45,7 @@ La dirección es estricta: la interfaz (`windows/`, `dialogs/`, `widgets/` y `mo
 | `readings.py` | Qué convenciones ya leyó el usuario, y cuáles marcó como dudosas o por discutir, en archivos de este equipo ([13](13_configuracion_y_persistencia.md) §10) |
 | `reviews.py` | Lo que una persona dice de una convención en un repo: se lo pasa a `revisar.py` de canone, que lo valida y lo guarda |
 | `registry.py` | `Registry`, `Capability`, `AxisDef`, `Facet`, `Step`, y el puente a los kwargs |
-| `catalog.py` | La declaración de las 76 capacidades y la resolución de ejes contra el repo o contra una fuente consultada |
+| `catalog.py` | La declaración de las 75 capacidades y la resolución de ejes contra el repo o contra una fuente consultada |
 | `targets.py` | Qué subproyectos y qué características tiene el repo abierto |
 | `toolchain.py` | Ubicar `flutter`, `flet`, `pnpm`, `pyinstaller` y el Python de un venv; las plataformas de build |
 | `ssh.py` | `Remote`, ejecución remota con o sin stdin, `scp`, túneles, llaves |
@@ -85,7 +85,6 @@ Un módulo por grupo del catálogo. `bind_all()` recorre los doce y reemplaza ca
 | `raster.py` | No es un grupo: el SVG como PNG o como ICO, con QtSvg y Pillow. Lo usan `images.py` y `builders.py` |
 | `emulators.py` | `install_system_image`, `create_avd`, `launch_emulator`, `stop_emulator`, `purge_emulators` |
 | `git.py` | `git_force_push`, `git_force_reset`, `clone_repo` |
-| `claude.py` | `recover_session`: copia una conversación de Claude Code, cortada antes de compactarse, como una sesión nueva. Empieza en «Última compactada», la más nueva del repo; la lista ofrece las 15 últimas compactaciones por su fecha y su título. Con «Archivo (en lugar de la lista)», toma la última compactación de un `.jsonl` de una carpeta de `~/.claude/projects`, de este repo o de otro, pegado como lo copia el explorador, con comillas, y el log da la carpeta desde donde se abre. Un archivo que no cambió desde la última lectura no se vuelve a leer (`claude._read`) |
 | `vps_ops.py` | `health_check`, `view_events`, `run_command`, `revoke_ssh` |
 | `vps_server.py` | `systemd_action`, `view_logs` |
 | `vps_setup.py` | `refresh_known_host`, `install_software`, `load_credentials`, `load_setup_code`, `load_min_version`, `bootstrap_vps` |

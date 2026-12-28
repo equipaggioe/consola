@@ -161,3 +161,4 @@ La serie se escribió de una vez, al reconstruir la documentación desde el cód
 | [0151](0151-una-ia-corre-las-acciones-con-consola-find-y-consola-run.md) | Una IA corre las acciones con `consola find` y `consola run` |
 | [0152](0152-un-job-se-muestra-por-su-clave.md) | Un job se muestra por su clave |
 | [0153](0153-gestionar-jobs-y-un-solo-boton-para-recuperar-conversaciones.md) | «Gestionar jobs», y un solo botón para recuperar conversaciones |
+| [0154](0154-sale-recuperar-conversacion.md) | Sale «Recuperar conversación de Claude Code» |

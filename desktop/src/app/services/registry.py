@@ -384,8 +384,6 @@ class AxisDef:
             return QCoreApplication.translate("AxisDef", "con ícono a cargo de Consola")
         if self.source.endswith("secrets"):
             return QCoreApplication.translate("AxisDef", "declarado en Settings")
-        if self.source.startswith("claude"):
-            return QCoreApplication.translate("AxisDef", "compactado en este repo")
         if self.source.startswith("releases"):
             return QCoreApplication.translate("AxisDef", "firmado en GitHub")
         if self.source.startswith("published"):
