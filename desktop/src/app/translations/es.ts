@@ -9696,67 +9696,67 @@ Commitéalos, o marca «Descartar cambios sin commitear».</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1709"/>
+        <location filename="../services/tasks/runners.py" line="1723"/>
         <source>No se pudo abrir el navegador.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1723"/>
+        <location filename="../services/tasks/runners.py" line="1737"/>
         <source>GitHub no volvió a correr: {0}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1728"/>
+        <location filename="../services/tasks/runners.py" line="1742"/>
         <source>Vuelve a correr lo que falló en {0}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1749"/>
+        <location filename="../services/tasks/runners.py" line="1763"/>
         <source>GitHub no tiene log de lo que falló.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1759"/>
+        <location filename="../services/tasks/runners.py" line="1773"/>
         <source>Sin log: {0}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1806"/>
+        <location filename="../services/tasks/runners.py" line="1820"/>
         <source>{0} ya había terminado.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1812"/>
+        <location filename="../services/tasks/runners.py" line="1826"/>
         <source>{0} jobs cancelados. Sin cancelar: {1}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1840"/>
+        <location filename="../services/tasks/runners.py" line="1854"/>
         <source>«Máquinas de runners» no tiene ninguna máquina elegida.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1851"/>
+        <location filename="../services/tasks/runners.py" line="1865"/>
         <source>{0}: {1}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1859"/>
+        <location filename="../services/tasks/runners.py" line="1873"/>
         <source>{0}: ningún job espera lugar.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1865"/>
+        <location filename="../services/tasks/runners.py" line="1879"/>
         <source>{0}: esperan lugar, en este orden:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1873"/>
+        <location filename="../services/tasks/runners.py" line="1887"/>
         <source>No cambió el orden en {0}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1878"/>
+        <location filename="../services/tasks/runners.py" line="1892"/>
         <source>Los jobs marcados toman lugar antes que los demás.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -9786,7 +9786,7 @@ Commitéalos, o marca «Descartar cambios sin commitear».</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1587"/>
+        <location filename="../services/tasks/runners.py" line="1601"/>
         <source>«Máquinas de runners» no tiene una máquina por SSH con sus datos.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -9821,77 +9821,77 @@ Commitéalos, o marca «Descartar cambios sin commitear».</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1552"/>
+        <location filename="../services/tasks/runners.py" line="1566"/>
         <source>{0} · {1} · {2} · {3}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1562"/>
+        <location filename="../services/tasks/runners.py" line="1576"/>
         <source>desde {0}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1596"/>
+        <location filename="../services/tasks/runners.py" line="1610"/>
         <source>Ningún job espera en la cola de GitHub.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1599"/>
+        <location filename="../services/tasks/runners.py" line="1613"/>
         <source>{0} esperan en la cola de GitHub:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1616"/>
+        <location filename="../services/tasks/runners.py" line="1630"/>
         <source>{0}: no contestó. {1}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1624"/>
+        <location filename="../services/tasks/runners.py" line="1638"/>
         <source>  {0} jobs a la vez: {1} corriendo, {2} esperando lugar.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1635"/>
+        <location filename="../services/tasks/runners.py" line="1649"/>
         <source>sin instalar</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1638"/>
+        <location filename="../services/tasks/runners.py" line="1652"/>
         <source>GitHub no lo tiene</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1640"/>
+        <location filename="../services/tasks/runners.py" line="1654"/>
         <source>desconectado</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1642"/>
+        <location filename="../services/tasks/runners.py" line="1656"/>
         <source>conectado, corriendo un job</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1644"/>
+        <location filename="../services/tasks/runners.py" line="1658"/>
         <source>conectado, libre</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1645"/>
+        <location filename="../services/tasks/runners.py" line="1659"/>
         <source>  {0}: servicio {1}; {2}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1653"/>
+        <location filename="../services/tasks/runners.py" line="1667"/>
         <source>  Sin runners.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1675"/>
+        <location filename="../services/tasks/runners.py" line="1689"/>
         <source>No se marcó ningún job.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1816"/>
+        <location filename="../services/tasks/runners.py" line="1830"/>
         <source>{0} jobs cancelados.</source>
         <translation type="unfinished"></translation>
     </message>

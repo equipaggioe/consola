@@ -1502,7 +1502,8 @@ def account_runs(
 ) -> list[dict[str, Any]]:
     """Return the runs of those repos of the last days, oldest first.
 
-    Each with its repo. A repo whose runs cannot be read has none.
+    Each with its repo. A repo whose runs cannot be read has none. One
+    with a job running is `in_progress`, although another waits.
     """
     # Out of the pool: without `gh` it stops, and does not read as no
     # runs.
@@ -1520,8 +1521,21 @@ def account_runs(
             return []
         return [{**run, "repository": repository} for run in json.loads(answer or "[]")]
 
+    def settle(run: dict[str, Any]) -> dict[str, Any]:
+        # GitHub says `queued` of a run while one of its jobs waits,
+        # also if another runs.
+        if run.get("status") != "queued":
+            return run
+        where = f"repos/{login}/{run['repository']}/actions/runs/{run['databaseId']}/jobs"
+        try:
+            jobs = capture([*gh, "api", where, "--jq", ".jobs[].status"], timeout=30.0).split()
+        except TaskError:
+            return run
+        return {**run, "status": "in_progress"} if "in_progress" in jobs else run
+
     with ThreadPoolExecutor(_AT_ONCE) as pool:
-        runs = [run for found in pool.map(read, repositories) for run in found]
+        listed = [run for found in pool.map(read, repositories) for run in found]
+        runs = list(pool.map(settle, listed))
     return sorted(runs, key=lambda run: str(run.get("startedAt", "")))
 
 

@@ -1378,6 +1378,7 @@ def test_the_runs_of_every_repo_in_a_status_go_oldest_first(
         "dueno/a": [
             {"databaseId": 2, "status": "in_progress", "startedAt": "2026-12-16T10:05:00Z"},
             {"databaseId": 3, "status": "queued", "startedAt": "2026-12-16T10:06:00Z"},
+            {"databaseId": 4, "status": "queued", "startedAt": "2026-12-16T10:07:00Z"},
         ],
         "dueno/b": [
             {"databaseId": 1, "status": "in_progress", "startedAt": "2026-12-16T10:00:00Z"}
@@ -1385,6 +1386,9 @@ def test_the_runs_of_every_repo_in_a_status_go_oldest_first(
     }
 
     def capture(argv: Sequence[str], **_: object) -> str:
+        if argv[1] == "api":
+            # GitHub says `queued` of a run while any of its jobs waits.
+            return "completed\nin_progress\nqueued" if "/4/" in argv[2] else "queued"
         repo = argv[argv.index("--repo") + 1]
         if repo not in answers:
             raise TaskError("sin acceso")
@@ -1393,7 +1397,11 @@ def test_the_runs_of_every_repo_in_a_status_go_oldest_first(
     monkeypatch.setattr(runners, "_gh", returns(["gh"]))
     found = runners.account_runs(capture, "dueno", ["a", "b", "c"])
     runs = runners.runs_in(found, "in_progress")
-    assert [(run["repository"], run["databaseId"]) for run in runs] == [("b", 1), ("a", 2)]
+    assert [(run["repository"], run["databaseId"]) for run in runs] == [
+        ("b", 1),
+        ("a", 2),
+        ("a", 4),
+    ]
     assert [run["databaseId"] for run in runners.runs_in(found, "queued")] == [3]
     assert runners.run_since(runs[0]) == "desde 2026-12-16 10:00:00"
 
