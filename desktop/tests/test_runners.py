@@ -1447,6 +1447,30 @@ def test_the_log_of_a_failed_job_is_only_of_the_step_that_failed() -> None:
     }
 
 
+def test_the_checked_runs_open_on_github(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Each one in the browser of the system, from any list."""
+    opened: list[str] = []
+
+    def owner(ctx: TaskContext) -> str:
+        del ctx
+        return "dueno"
+
+    def browser(url: str) -> bool:
+        opened.append(url)
+        return "/c/" not in url
+
+    monkeypatch.setattr(runners, "owner", owner)
+    monkeypatch.setattr(runners.webbrowser, "open", browser)
+    ctx = TaskContext("manage_runs")
+    runners.manage_runs(ctx, "open", queued=["b#7"], failed=["a#12"])
+    assert opened == [
+        "https://github.com/dueno/b/actions/runs/7",
+        "https://github.com/dueno/a/actions/runs/12",
+    ]
+    with pytest.raises(TaskError, match="No se pudo abrir el navegador"):
+        runners.manage_runs(ctx, "open", running=["c#3"])
+
+
 def test_what_failed_runs_again_or_shows_its_log(monkeypatch: pytest.MonkeyPatch) -> None:
     """Only the failed jobs; the rest go on after one GitHub refuses."""
     ran: list[list[str]] = []

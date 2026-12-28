@@ -2033,6 +2033,10 @@ DOCS: dict[str, CommandDoc] = {
                 "Con «Ver el log de lo que falló», baja con gh run view --log-failed el log de "
                 "cada job fallido y muestra solo el paso que falló.",
             ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Con «Abrir en GitHub», abre la página de cada run marcado en el navegador.",
+            ),
         ],
     ),
     "prepare_test_distro": CommandDoc(

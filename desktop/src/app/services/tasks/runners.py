@@ -24,6 +24,7 @@ import shutil
 import socket
 import subprocess
 import time
+import webbrowser
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
@@ -1664,7 +1665,7 @@ def manage_runs(
     queued: list[str] | None = None,
     failed: list[str] | None = None,
 ) -> None:
-    """Put the checked runs ahead, cancel them, rerun or show them.
+    """Put the checked runs ahead, cancel, rerun, show or open them.
 
     Each value is `<repo>#<run id>` (`catalog.RUNNING_RUNS`,
     `catalog.QUEUED_RUNS`, `catalog.FAILED_RUNS`).
@@ -1679,6 +1680,8 @@ def manage_runs(
         _rerun(ctx, chosen)
     elif action == "log":
         _show_failed(ctx, chosen)
+    elif action == "open":
+        _open_runs(ctx, chosen)
     else:
         _cancel(ctx, chosen)
 
@@ -1687,6 +1690,24 @@ def _where(login: str, value: str) -> list[str]:
     """Return the arguments that name a run to `gh run`."""
     repository, _, run_id = value.partition("#")
     return [run_id, "--repo", f"{login}/{repository}"]
+
+
+def _url(login: str, value: str) -> str:
+    """Return the page of a run on GitHub."""
+    repository, _, run_id = value.partition("#")
+    return f"https://github.com/{login}/{repository}/actions/runs/{run_id}"
+
+
+def _open_runs(ctx: TaskContext, chosen: list[str]) -> None:
+    """Open the page of each run in the browser of the system."""
+    login = owner(ctx)
+    for value in chosen:
+        url = _url(login, value)
+        ctx.info(url)
+        if not webbrowser.open(url):
+            raise TaskError(
+                QCoreApplication.translate("runners", "No se pudo abrir el navegador.")
+            )
 
 
 def _rerun(ctx: TaskContext, chosen: list[str]) -> None:
@@ -1716,7 +1737,7 @@ def _show_failed(ctx: TaskContext, chosen: list[str]) -> None:
     unread: list[str] = []
     for value in chosen:
         where = _where(login, value)
-        ctx.info(f"{value}  https://github.com/{where[2]}/actions/runs/{where[0]}")
+        ctx.info(f"{value}  {_url(login, value)}")
         try:
             printed = ctx.capture([*_gh(), "run", "view", *where, "--log-failed"], timeout=120.0)
         except TaskError as exc:

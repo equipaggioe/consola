@@ -282,9 +282,9 @@ FAILED_RUNS = "failed_runs"
 # their status (`runners.runs_in`), and the actions of «Gestionar jobs»
 # they go with
 RUN_LISTS = {
-    RUNNING_RUNS: ("in_progress", frozenset({"first", "cancel"})),
-    QUEUED_RUNS: ("queued", frozenset({"first", "cancel"})),
-    FAILED_RUNS: ("failed", frozenset({"rerun", "log"})),
+    RUNNING_RUNS: ("in_progress", frozenset({"first", "cancel", "open"})),
+    QUEUED_RUNS: ("queued", frozenset({"first", "cancel", "open"})),
+    FAILED_RUNS: ("failed", frozenset({"rerun", "log", "open"})),
 }
 # the machines of the runners of each system, marked in the chosen one
 RUNNER_LINUX = "runner_linux"
@@ -2990,13 +2990,12 @@ def load_catalog() -> None:
             scope="machine",
             description=QT_TRANSLATE_NOOP(
                 "catalog",
-                "Ordena o cancela los jobs que corren o esperan, y vuelve a correr los que "
-                "fallaron o muestra su log.",
+                "Ordena, cancela, repite o abre en GitHub los jobs de todos los repos.",
             ),
             axes=[
                 AxisDef(
                     "action",
-                    ["first", "cancel", "rerun", "log"],
+                    ["first", "cancel", "rerun", "log", "open"],
                     "buttons",
                     label=QT_TRANSLATE_NOOP("catalog", "Acción"),
                     default="first",
@@ -3006,6 +3005,7 @@ def load_catalog() -> None:
                         "cancel": QT_TRANSLATE_NOOP("catalog", "Cancelar"),
                         "rerun": QT_TRANSLATE_NOOP("catalog", "Volver a correr lo que falló"),
                         "log": QT_TRANSLATE_NOOP("catalog", "Ver el log de lo que falló"),
+                        "open": QT_TRANSLATE_NOOP("catalog", "Abrir en GitHub"),
                     },
                     remembered=False,
                 ),
