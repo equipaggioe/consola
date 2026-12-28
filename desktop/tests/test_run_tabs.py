@@ -140,7 +140,7 @@ def test_each_tab_is_as_wide_as_its_name(workspace: TabPanel, qtbot: QtBot) -> N
 
 
 def test_the_tabs_that_do_not_fit_hide(workspace: TabPanel, qtbot: QtBot) -> None:
-    """Past the narrowest width, «N más» and ‹ › or the wheel scroll."""
+    """Past the narrowest width, «N más» and ◂ ▸ or the wheel scroll."""
     _open_many(workspace, 20)
     qtbot.waitUntil(workspace.pager.isVisible, timeout=3000)
     # The bar lays out again with «N más» in it: waited for, not timed.

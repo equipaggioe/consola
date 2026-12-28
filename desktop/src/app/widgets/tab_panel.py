@@ -416,7 +416,7 @@ class TabPanel(ReorderableBar):
     # The gap above the run tabs: it sets them apart from the menu row.
     SUB_BAR_TOP = 8
     # Each run tab is as wide as its name. When they do not all fit, the
-    # ones beyond hide, «N más» counts them and ‹ › or the wheel brings
+    # ones beyond hide, «N más» counts them and ◂ ▸ or the wheel brings
     # them in.
     TAB_GAP = 2
     # between the box of tabs and «N más»
@@ -767,10 +767,10 @@ class TabPanel(ReorderableBar):
         row.addWidget(self.more_label)
         row.addSpacing(4)
         self.prev_tabs_btn = self._pager_button(
-            "‹", QCoreApplication.translate("TabPanel", "Pestañas anteriores"), -1
+            "◂", QCoreApplication.translate("TabPanel", "Pestañas anteriores"), -1
         )
         self.next_tabs_btn = self._pager_button(
-            "›", QCoreApplication.translate("TabPanel", "Pestañas siguientes"), 1
+            "▸", QCoreApplication.translate("TabPanel", "Pestañas siguientes"), 1
         )
         row.addWidget(self.prev_tabs_btn)
         row.addWidget(self.next_tabs_btn)
@@ -779,14 +779,19 @@ class TabPanel(ReorderableBar):
 
     def _pager_button(self, glyph: str, name: str, step: int) -> QPushButton:
         button = QPushButton(glyph)
-        button.setFont(theme.font(Fonts.SIZE_XL))
-        theme.glyph(button, Colors.ON_SURFACE_VARIANT, "transparent", Colors.ON_SURFACE)
-        button.setFixedSize(Metrics.TARGET, Metrics.TARGET)
+        # The glyph is a third of its font: at the size of the names it
+        # reads as a dot.
+        button.setFont(theme.font(Fonts.SIZE_XXL))
+        button.setFixedSize(_SubTabButton.HEIGHT - 4, _SubTabButton.HEIGHT - 4)
         button.setCursor(Qt.CursorShape.PointingHandCursor)
         button.setAccessibleName(name)
         button.setToolTip(name)
         button.clicked.connect(lambda: self.scroll_tabs(step))
         return button
+
+    def _restyle_pager(self) -> None:
+        for button in (self.prev_tabs_btn, self.next_tabs_btn):
+            theme.glyph(button, Colors.ON_SURFACE, tint(self.pal.accent, 0.16))
 
     def _insert_tab(self, tab: _SubTabButton) -> None:
         """Add the tab at the end, before the box's stretch."""
@@ -1439,6 +1444,7 @@ class TabPanel(ReorderableBar):
         The runs sub-bar, the console's canvas and the two placeholders.
         Each panel repaints what is inside it.
         """
+        self._restyle_pager()
         theme.workspace(self, self.pal)
         theme.RUN_BAR.on(self.pal).band(self.sub_bar, "bottom")
         theme.CANVAS.on(self.pal).dress(self.content_area)
