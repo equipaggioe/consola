@@ -1992,12 +1992,14 @@ DOCS: dict[str, CommandDoc] = {
             ),
             QT_TRANSLATE_NOOP(
                 "command_docs",
-                "Por cada máquina: los jobs a la vez, los que corren y los que esperan lugar, y "
-                "el servicio de cada runner con lo que GitHub dice de él.",
+                "Por cada máquina: los lugares ocupados y los que esperan uno; primero los "
+                "runners con problemas, con su servicio y lo que GitHub dice de cada uno, "
+                "después los que corren un job, y al final los libres.",
             ),
             QT_TRANSLATE_NOOP(
                 "command_docs",
-                "Lista los runs de la cuenta que esperan en la cola de GitHub, con su URL.",
+                "Lista los runs de la cuenta que esperan en la cola de GitHub, y desde hace "
+                "cuánto.",
             ),
         ],
     ),

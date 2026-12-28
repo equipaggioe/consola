@@ -2,6 +2,7 @@
 
 import json
 from collections.abc import Sequence
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any, NoReturn
 
@@ -1654,7 +1655,9 @@ def test_the_status_says_each_runner_of_a_machine(monkeypatch: pytest.MonkeyPatc
     registered = {
         "web": [{"name": "vps-linux", "status": "online", "busy": True}],
         "app": [{"name": "vps-linux", "status": "offline", "busy": False}],
+        "otro": [{"name": "vps-linux", "status": "online", "busy": False}],
     }
+    waiting: list[dict[str, Any]] = []
 
     def owner(ctx: TaskContext) -> str:
         del ctx
@@ -1670,7 +1673,7 @@ def test_the_status_says_each_runner_of_a_machine(monkeypatch: pytest.MonkeyPatc
 
     def queued(capture: object, login: str, repos: list[str]) -> list[dict[str, Any]]:
         del capture, login, repos
-        return []
+        return waiting
 
     def name(config: Config, machine: str) -> str:
         del config, machine
@@ -1678,7 +1681,9 @@ def test_the_status_says_each_runner_of_a_machine(monkeypatch: pytest.MonkeyPatc
 
     def status(ctx: TaskContext, machine: str) -> str:
         del ctx, machine
-        return "jobs 2\nbusy 1\nwaiting 0\nrunner web active\nrunner app active\n"
+        return (
+            "jobs 2\nbusy 1\nwaiting 0\nrunner web active\nrunner app active\nrunner otro active\n"
+        )
 
     monkeypatch.setattr(runners, "owner", owner)
     monkeypatch.setattr(runners, "account_repositories", account)
@@ -1689,15 +1694,42 @@ def test_the_status_says_each_runner_of_a_machine(monkeypatch: pytest.MonkeyPatc
     chosen = {"linux": "ssh", "windows": ""}
     monkeypatch.setattr(runners.own_runners, "machine", chosen.__getitem__)
     runners.runners_status(TaskContext("runners_status", config=config, log_sink=log))
-    web = next(level for level, text in said if text.strip().startswith("web:"))
-    app = next(level for level, text in said if text.strip().startswith("app:"))
-    assert (web, app) == ("ok", "warn")
+    assert said == [
+        ("info", "Linux por SSH · 1 de 2 lugares ocupados"),
+        ("warn", "  Con problemas (1):"),
+        ("warn", "    app: servicio active; GitHub lo ve desconectado"),
+        ("info", "  Corriendo: web"),
+        ("info", "  Libres (1): otro"),
+        ("ok", "Ningún job espera en la cola de GitHub."),
+    ]
+
+    # with none at fault, and a run that waits
+    said.clear()
+    registered["app"][0]["status"] = "online"
+    since = datetime.now(UTC) - timedelta(minutes=47, seconds=5)
+    waiting.append(
+        {
+            "repository": "web",
+            "workflowName": "CI",
+            "headBranch": "main",
+            "status": "queued",
+            "startedAt": since.isoformat(),
+        }
+    )
+    runners.runners_status(TaskContext("runners_status", config=config, log_sink=log))
+    assert said[1:] == [
+        ("ok", "  Con problemas: ninguno"),
+        ("info", "  Corriendo: web"),
+        ("info", "  Libres (2): app, otro"),
+        ("warn", "En la cola de GitHub (1)"),
+        ("info", "  web · CI · main · hace 47 min"),
+    ]
 
     # with its data, but Linux has no machine by SSH: it is not asked
     said.clear()
     chosen["linux"] = "wsl"
     runners.runners_status(TaskContext("runners_status", config=config, log_sink=log))
-    assert not [text for _, text in said if text.strip().startswith("web:")]
+    assert not [text for _, text in said if "Corriendo" in text]
 
 
 def test_a_runner_key_shows_only_with_its_machine(monkeypatch: pytest.MonkeyPatch) -> None:

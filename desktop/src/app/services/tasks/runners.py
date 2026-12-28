@@ -1581,6 +1581,16 @@ def run_since(run: dict[str, Any]) -> str:
     )
 
 
+def run_age(run: dict[str, Any], now: datetime) -> str:
+    """Return how long ago a run started or began to wait."""
+    minutes = int((now - datetime.fromisoformat(run["startedAt"])).total_seconds() // 60)
+    if minutes < 60:
+        return QCoreApplication.translate("runners", "hace {0} min").format(max(minutes, 0))
+    if minutes < 24 * 60:
+        return QCoreApplication.translate("runners", "hace {0} h").format(minutes // 60)
+    return QCoreApplication.translate("runners", "hace {0} d").format(minutes // (24 * 60))
+
+
 def runners_status(ctx: TaskContext) -> None:
     """Say how each machine of runners by SSH is set, and what waits.
 
@@ -1588,7 +1598,7 @@ def runners_status(ctx: TaskContext) -> None:
     time, the slots busy, the jobs that wait for one, and the service of
     each runner. GitHub, by the machine's runner name: whether each
     repo's runner is online and busy. Then the runs of the account that
-    wait in GitHub's queue: «Gestionar jobs» cancels them.
+    wait in GitHub's queue: «Gestionar jobs» opens or cancels them.
     """
     # Only the machines chosen in «Máquinas de runners»: the form shows
     # no other's data (`Setting.machine`).
@@ -1612,19 +1622,21 @@ def runners_status(ctx: TaskContext) -> None:
     if not runs:
         ctx.ok(QCoreApplication.translate("runners", "Ningún job espera en la cola de GitHub."))
         return
-    ctx.warn(
-        QCoreApplication.translate("runners", "{0} esperan en la cola de GitHub:").format(
-            len(runs)
-        )
-    )
+    ctx.warn(QCoreApplication.translate("runners", "En la cola de GitHub ({0})").format(len(runs)))
+    now = datetime.now(UTC)
     for run in runs:
-        ctx.info(f"  {run_label(run)} · {run_since(run)}  {run.get('url', '')}")
+        parts = [run["repository"], run.get("workflowName", ""), run.get("headBranch", "")]
+        ctx.info("  " + " · ".join([*parts, run_age(run, now)]))
 
 
 def _say_machine(
     ctx: TaskContext, machine: str, registered: dict[str, list[dict[str, Any]]]
 ) -> None:
-    """Say how a machine is set and what GitHub says of its runners."""
+    """Say how a machine is and its runners, by what they need.
+
+    First those with a fault, each with its own; then those that run a
+    job, and last the free ones, on one line.
+    """
     try:
         name = runner_name(ctx.config, machine)
         counts, states = parse_status(_machine_status(ctx, machine))
@@ -1635,39 +1647,64 @@ def _say_machine(
             )
         )
         return
-    ctx.info(f"{_machine_label(machine)} ({name})")
+    title = _machine_label(machine)
     if "jobs" in counts:
-        ctx.info(
-            QCoreApplication.translate(
-                "runners", "  {0} jobs a la vez: {1} corriendo, {2} esperando lugar."
-            ).format(counts["jobs"], counts.get("busy", 0), counts.get("waiting", 0))
+        title = QCoreApplication.translate("runners", "{0} · {1} de {2} lugares ocupados").format(
+            title, counts.get("busy", 0), counts["jobs"]
         )
+        if counts.get("waiting"):
+            title += QCoreApplication.translate("runners", " · {0} esperan lugar").format(
+                counts["waiting"]
+            )
+    ctx.info(title)
     github = {
         repository: runner
         for repository, runners in registered.items()
         for runner in runners
         if str(runner.get("name", "")).lower() == name.lower()
     }
+    if not states and not github:
+        ctx.info(QCoreApplication.translate("runners", "  Sin runners."))
+        return
+    faults: list[str] = []
+    busy: list[str] = []
+    free: list[str] = []
     for repository in sorted(set(states) | set(github)):
         service = states.get(repository, QCoreApplication.translate("runners", "sin instalar"))
         runner = github.get(repository)
         if runner is None:
             seen = QCoreApplication.translate("runners", "GitHub no lo tiene")
         elif runner.get("status") != "online":
-            seen = QCoreApplication.translate("runners", "desconectado")
-        elif runner.get("busy"):
-            seen = QCoreApplication.translate("runners", "conectado, corriendo un job")
+            seen = QCoreApplication.translate("runners", "GitHub lo ve desconectado")
+        elif service not in ("active", "running"):
+            seen = QCoreApplication.translate("runners", "GitHub lo ve conectado")
         else:
-            seen = QCoreApplication.translate("runners", "conectado, libre")
-        line = QCoreApplication.translate("runners", "  {0}: servicio {1}; {2}").format(
-            repository, service, seen
+            (busy if runner.get("busy") else free).append(repository)
+            continue
+        faults.append(
+            QCoreApplication.translate("runners", "    {0}: servicio {1}; {2}").format(
+                repository, service, seen
+            )
         )
-        if service in ("active", "running") and runner and runner.get("status") == "online":
-            ctx.ok(line)
-        else:
-            ctx.warn(line)
-    if not states and not github:
-        ctx.info(QCoreApplication.translate("runners", "  Sin runners."))
+    if faults:
+        ctx.warn(
+            QCoreApplication.translate("runners", "  Con problemas ({0}):").format(len(faults))
+        )
+        for fault in faults:
+            ctx.warn(fault)
+    else:
+        ctx.ok(QCoreApplication.translate("runners", "  Con problemas: ninguno"))
+    ctx.info(
+        QCoreApplication.translate("runners", "  Corriendo: {0}").format(
+            ", ".join(busy) or QCoreApplication.translate("runners", "ninguno")
+        )
+    )
+    if free:
+        ctx.info(
+            QCoreApplication.translate("runners", "  Libres ({0}): {1}").format(
+                len(free), ", ".join(free)
+            )
+        )
 
 
 def _machine_label(machine: str) -> str:
