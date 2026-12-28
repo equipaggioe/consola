@@ -301,15 +301,20 @@ def test_restoring_needs_the_copy_where_its_folder_says(
         "machine_env",
         lambda: {"TEST_DIR": str(tmp_path), "TEST_COPY_DIR": str(copies)},
     )
-    panel = opened("drop_test_distro", tmp_path, qtbot)
+    panel = opened("manage_test_distro", tmp_path, qtbot)
     assert "TEST_COPY_DIR" in panel.relevant_keys()
-    (again,) = panel._options["again"].values()
-    qtbot.waitUntil(lambda: "Consultando" not in again.toolTip(), timeout=5000)
-    assert not again.isEnabled()
-    assert "No hay copia para restauración" in again.toolTip()
+    actions = panel._options["action"]
+    assert actions["prepare"].isChecked()
+    assert not actions["restore"].isEnabled()
+    assert "No hay copia para restauración" in actions["restore"].toolTip()
     (copies / "clean.tar.gz").write_bytes(b"")
     panel.refresh_machine()
-    qtbot.waitUntil(again.isEnabled, timeout=5000)
+    qtbot.waitUntil(lambda: panel._options["action"]["restore"].isEnabled(), timeout=5000)
+    # What only preparing reads goes off with another action.
+    (copy,) = panel._options["copy"].values()
+    assert copy.isEnabled()
+    panel._options["action"]["drop"].setChecked(True)
+    assert not copy.isEnabled()
     params_store.flush()
 
 

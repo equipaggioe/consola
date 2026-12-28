@@ -292,6 +292,13 @@ RUNNER_WINDOWS = "runner_windows"
 # the modes of the runners of each system of this PC
 PC_RUNNERS_WINDOWS = "pc_runners_windows"
 PC_RUNNERS_WSL = "pc_runners_wsl"
+# what is done with the testing distro
+TEST_ACTIONS = "test_actions"
+_TEST_ACTION_LABELS = {
+    "prepare": QT_TRANSLATE_NOOP("catalog", "Preparar"),
+    "restore": QT_TRANSLATE_NOOP("catalog", "Restaurar desde la copia"),
+    "drop": QT_TRANSLATE_NOOP("catalog", "Borrar"),
+}
 # the title each preview goes under in the panel, and what decides it
 PREVIEW_TITLES = {PACKAGES: QT_TRANSLATE_NOOP("catalog", "Paquetes")}
 PREVIEW_HINTS = {
@@ -444,6 +451,8 @@ def queried_values(
     if source in (PC_RUNNERS_WINDOWS, PC_RUNNERS_WSL):
         # Also with no runner: the first one takes the mode.
         return _in_language(own_runners.MODE_LABELS)
+    if source == TEST_ACTIONS:
+        return _in_language(_TEST_ACTION_LABELS)
     if source == EMULATOR_LOGS:
         logs = _emulator_logs()
         return list(logs), {value: _log_label(path) for value, path in logs.items()}
@@ -650,9 +659,6 @@ DISTRO_LEFT = "distro_left"
 KEPT_MACHINE = "kept_machine"
 # `AxisDef.enabled_if`: the machine of Linux chosen is «Linux local».
 LOCAL_LINUX = "local_linux"
-# `AxisDef.enabled_if`: the copy for restoring the testing distro is
-# there.
-COPY_SAVED = "copy_saved"
 
 
 def _kept(kwargs: dict[str, Any]) -> list[str]:
@@ -672,11 +678,6 @@ def box_check(
     It runs in a thread: it may ask a machine and GitHub.
     """
     del root
-    if check == COPY_SAVED:
-        # circular: tasks imports the registry
-        from app.services.tasks.testing import copy_missing
-
-        return copy_missing(config)
     if check == LOCAL_LINUX:
         if kwargs.get("linux") == "wsl":
             return ""
@@ -709,7 +710,7 @@ def queried_marks(
     each system, and the mode of its runners on this PC. «Secretos» and
     «Secretos maestros»: in the tooltip, whether each has a value and
     what replacing it breaks. «Gestionar jobs»: in the tooltip, since
-    when each run is.
+    when each run is. «Distro de pruebas»: why it cannot be restored.
     """
     if source in RUN_LISTS:
         # circular: tasks imports the registry
@@ -717,6 +718,14 @@ def queried_marks(
 
         found = _found_runs(RUN_LISTS[source][0])
         return Marks(reasons={v: run_since(run) for v, run in found.items()}, keeps=True)
+    if source == TEST_ACTIONS:
+        # circular: tasks imports the registry
+        from app.services.tasks.testing import copy_missing
+
+        missing = copy_missing(config or Config())
+        if not missing:
+            return None
+        return Marks(disabled=frozenset({"restore"}), reasons={"restore": missing}, keeps=True)
     if source in (SECRETS, MASTER_SECRETS):
         if config is None or not root:
             return None
@@ -3059,64 +3068,59 @@ def load_catalog() -> None:
 
     # --- Testing ---
     #
-    # The testing machine (`pruebas.md` of canone): two buttons, like
-    # the runners': one creates and updates, the other deletes, and
-    # restoring it from the copy is a box of deleting
-    # (ADR-0113).
+    # The testing machine (`pruebas.md` of canone): one button, whose
+    # action creates it and brings it up to date, returns it to the
+    # copy or deletes it (ADR-0160). It starts on what loses nothing.
     registry.register(
         Capability(
-            id="prepare_test_distro",
+            id="manage_test_distro",
             tools=("wsl",),
-            name=QT_TRANSLATE_NOOP("catalog", "Preparar distro de pruebas"),
+            name=QT_TRANSLATE_NOOP("catalog", "Distro de pruebas"),
             group=QT_TRANSLATE_NOOP("catalog", "Pruebas"),
             kind="once",
             icon="🧪",
             scope="machine",
             description=QT_TRANSLATE_NOOP(
                 "catalog",
-                "Crea la distro de pruebas si falta y corre en ella setup.sh de canone.",
+                "Prepara la distro de pruebas, la restaura desde su copia o la borra.",
             ),
             axes=[
-                _box(
-                    "copy",
-                    QT_TRANSLATE_NOOP("catalog", "Crear copia para restauración"),
-                    default=True,
+                # «Restaurar» is off with no copy (`queried_marks`).
+                AxisDef(
+                    "action",
+                    [],
+                    "buttons",
+                    label=QT_TRANSLATE_NOOP("catalog", "Acción"),
+                    source=TEST_ACTIONS,
+                    default="prepare",
+                    danger={"restore", "drop"},
+                    remembered=False,
+                    requires_env={"prepare": {"CANONE_DIR"}},
+                ),
+                replace(
+                    _box(
+                        "copy",
+                        QT_TRANSLATE_NOOP("catalog", "Crear copia para restauración"),
+                        default=True,
+                    ),
+                    needs_option=("action", "prepare"),
                 ),
                 # Only WSL's disk grows and does not shrink.
                 *(
                     [
-                        _box(
-                            "compact",
-                            QT_TRANSLATE_NOOP("catalog", "Compactar disco (apaga WSL un momento)"),
+                        replace(
+                            _box(
+                                "compact",
+                                QT_TRANSLATE_NOOP(
+                                    "catalog", "Compactar disco (apaga WSL un momento)"
+                                ),
+                            ),
+                            needs_option=("action", "prepare"),
                         )
                     ]
                     if HOST.system == "Windows"
                     else []
                 ),
-            ],
-            stub=True,
-        )
-    )
-    registry.register(
-        Capability(
-            id="drop_test_distro",
-            tools=("wsl",),
-            name=QT_TRANSLATE_NOOP("catalog", "Borrar distro de pruebas"),
-            group=QT_TRANSLATE_NOOP("catalog", "Pruebas"),
-            kind="destructive",
-            icon="🗑️",
-            scope="machine",
-            description=QT_TRANSLATE_NOOP(
-                "catalog",
-                "Borra la distro de pruebas con todo lo que tiene.",
-            ),
-            axes=[
-                # Enabled while the copy is there, where «Carpeta de la
-                # copia de pruebas» says (`testing.copy_missing`).
-                replace(
-                    _box("again", QT_TRANSLATE_NOOP("catalog", "Restaurar desde la copia")),
-                    enabled_if=COPY_SAVED,
-                )
             ],
             stub=True,
         )

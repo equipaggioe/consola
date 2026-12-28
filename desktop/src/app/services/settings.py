@@ -72,7 +72,7 @@ _RUNNER_JOBS = ("runner_jobs",)
 # The button that reads the runner machines by SSH, with no axis.
 _RUNNERS_STATUS = ("runners_status",)
 # The buttons of the testing machine.
-_TESTING = ("prepare_test_distro", "drop_test_distro")
+_TESTING = ("manage_test_distro",)
 # VPS keys any operation reaching the server needs.
 _VPS_REACH = (
     "ssh_login",
@@ -639,7 +639,6 @@ SETTINGS: tuple[Setting, ...] = (
             "runner_machines",
             "runner_jobs",
             "runners_status",
-            "prepare_test_distro",
             "install_flutter_sdk",
         ),
     ),
@@ -861,9 +860,9 @@ SETTINGS: tuple[Setting, ...] = (
         scope="machine",
         required_by=_TESTING,
     ),
-    # Where `clean.tar.gz` goes; empty, in «Carpeta de pruebas». «Borrar
-    # distro de pruebas» reads it to know if «Restaurar desde la copia»
-    # can be checked (`catalog.COPY_SAVED`).
+    # Where `clean.tar.gz` goes; empty, in «Carpeta de pruebas». «Distro
+    # de pruebas» reads it to know if «Restaurar desde la copia» can be
+    # checked (`catalog.TEST_ACTIONS`).
     Setting(
         "TEST_COPY_DIR",
         QT_TRANSLATE_NOOP("settings", "Pruebas"),

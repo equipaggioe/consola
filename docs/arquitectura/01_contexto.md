@@ -53,7 +53,7 @@ flowchart LR
 
 ## 5. Alcance del catálogo
 
-73 capacidades registradas: 70 con botón y 3 ocultas (`stop_emulator`, `bump_version`, `upload_to_vps`), que existen como paso de otras o como acción de la interfaz. 60 atómicas y 13 compuestas (`Capability.is_composite`). Todas tienen cuerpo salvo `dev_env`, que por diseño no lo tiene: su cuerpo es el despachador de la interfaz ([ADR-0011](../adr/0011-compuesta-concurrente-sin-cuerpo.md)).
+72 capacidades registradas: 69 con botón y 3 ocultas (`stop_emulator`, `bump_version`, `upload_to_vps`), que existen como paso de otras o como acción de la interfaz. 59 atómicas y 13 compuestas (`Capability.is_composite`). Todas tienen cuerpo salvo `dev_env`, que por diseño no lo tiene: su cuerpo es el despachador de la interfaz ([ADR-0011](../adr/0011-compuesta-concurrente-sin-cuerpo.md)).
 
 | Grupo | Botones | Qué resuelve |
 |---|---|---|
@@ -67,7 +67,7 @@ flowchart LR
 | Emuladores | 5 | Imágenes de sistema, dispositivos virtuales, arranque y limpieza de disco |
 | SDKs | 2 | Dejar este equipo listo para compilar: Android y Flutter |
 | Runners | 4 | Las máquinas que corren los jobs de GitHub Actions |
-| Pruebas | 2 | La distro de pruebas en Linux |
+| Pruebas | 1 | La distro de pruebas en Linux |
 | Configuración | 2 | Exportar e importar lo que Consola guarda en este equipo |
 
 ## 6. Interesados

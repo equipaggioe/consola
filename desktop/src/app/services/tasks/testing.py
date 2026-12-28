@@ -5,9 +5,8 @@ Windows, a container of systemd-nspawn on Linux, created the same way
 (`tasks/runners.py::create_machine`). `plantilla/pruebas/setup.sh` of
 canone prepares it, and a copy for restoring brings it back to zero.
 
-Two buttons, like those of the runners: one creates it if missing and
-prepares it, again each time; the other deletes it, and can restore it
-from the copy.
+One button with three actions: creating it if missing and preparing it,
+again each time; restoring it from the copy, and deleting it.
 """
 
 from __future__ import annotations
@@ -37,7 +36,17 @@ INSIDE = "/var/tmp/consola-setup.sh"
 WSL_ENV = {"WSL_UTF8": "1"}
 
 
-def prepare_test_distro(ctx: TaskContext, copy: bool = True, compact: bool = False) -> None:
+def manage_test_distro(
+    ctx: TaskContext, action: str = "prepare", copy: bool = True, compact: bool = False
+) -> None:
+    """Prepare the testing machine, restore it or delete it."""
+    if action == "prepare":
+        _prepare(ctx, copy, compact)
+    else:
+        _drop(ctx, again=action == "restore")
+
+
+def _prepare(ctx: TaskContext, copy: bool, compact: bool) -> None:
     """Create the testing machine if missing, and prepare it.
 
     `setup.sh` installs only what is missing, so it serves to create it
@@ -62,7 +71,7 @@ def prepare_test_distro(ctx: TaskContext, copy: bool = True, compact: bool = Fal
     ctx.ok(QCoreApplication.translate("testing", "Distro {0} lista.").format(distro))
 
 
-def drop_test_distro(ctx: TaskContext, again: bool = False) -> None:
+def _drop(ctx: TaskContext, again: bool) -> None:
     """Delete the testing machine; with `again`, create it anew.
 
     From the copy for restoring, which stays. Its name is typed to
@@ -114,7 +123,7 @@ def copy_missing(config: Config) -> str:
     """Return why there is no copy to restore from, or empty.
 
     «Restaurar desde la copia» is enabled with it
-    (`catalog.COPY_SAVED`), and the task stops without it.
+    (`catalog.TEST_ACTIONS`), and the task stops without it.
     """
     try:
         folder = _full(Path(config.require("TEST_DIR")), "Carpeta de pruebas")
@@ -125,7 +134,7 @@ def copy_missing(config: Config) -> str:
         return ""
     return QCoreApplication.translate(
         "testing",
-        "No hay copia para restauración en {0}: se crea con «Preparar distro de pruebas».",
+        "No hay copia para restauración en {0}: se crea con «Preparar».",
     ).format(image)
 
 
@@ -267,5 +276,4 @@ def _gb(size: int) -> str:
 
 def bind_all() -> None:
     """Bind the group's functions."""
-    registry.bind("prepare_test_distro", prepare_test_distro)
-    registry.bind("drop_test_distro", drop_test_distro)
+    registry.bind("manage_test_distro", manage_test_distro)

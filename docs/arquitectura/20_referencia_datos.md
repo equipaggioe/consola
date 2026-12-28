@@ -194,7 +194,7 @@ Archivo INI: `%APPDATA%\Equipaggio\Consola.ini` en Windows y `~/.config/Equipagg
 
 ## 7. El catálogo, de un vistazo
 
-73 capacidades. `C` = compuesta, `A` = atómica; `⌂` = `scope='machine'`.
+72 capacidades. `C` = compuesta, `A` = atómica; `⌂` = `scope='machine'`.
 
 | Grupo | Id | Botón | Tipo | |
 |---|---|---|---|---|
@@ -259,8 +259,7 @@ Archivo INI: `%APPDATA%\Equipaggio\Consola.ini` en Windows y `~/.config/Equipagg
 |  | `runner_machines` | Máquinas de runners | A | ⌂ |
 |  | `runners_status` | Estado de runners | A | ⌂ |
 |  | `manage_runs` | Gestionar jobs | A | ⌂ |
-| Pruebas | `prepare_test_distro` | Preparar distro de pruebas | A | ⌂ |
-|  | `drop_test_distro` | Borrar distro de pruebas | A | destructiva, ⌂ |
+| Pruebas | `manage_test_distro` | Distro de pruebas | A | ⌂ |
 | Emuladores | `install_system_image` | Instalar imagen de sistema | A | ⌂ |
 |  | `create_avd` | Crear AVD | A | ⌂ |
 |  | `launch_emulator` | Abrir emulador | A | `live`, ⌂ |

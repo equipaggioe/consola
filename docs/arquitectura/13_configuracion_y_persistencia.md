@@ -34,7 +34,7 @@ El archivo se pierde al formatear la máquina, así que el menú «Configuració
 
 La distinción entre `required_by` y `used_by` es la que evita un ámbar falso: `backend` nunca lee `API_URL` —quien la lee es el build de Flutter, que la exige—, así que exigirla dejaba el Backend bloqueado por una clave que jamás iba a mirar.
 
-Una clave puede valer para una acción solo en un estado de este equipo, y entonces esa acción no la muestra ni la exige fuera de él (`settings._ONLY_WITH`): «Carpeta de canone» la exigen «Estado de runners» solo con una máquina por SSH elegida, porque solo ahí corre los programas de runner de canone, y «Jobs propios» solo con alguna máquina elegida, para instalar o quitar el runner. Si la clave depende de una opción de la acción, la reclama la opción (`AxisDef.uses_env`): la carpeta de un build, solo con su plataforma marcada. «Carpeta de la copia de pruebas» aparece siempre en «Borrar distro de pruebas»: dice dónde se busca la copia que habilita «Restaurar desde la copia».
+Una clave puede valer para una acción solo en un estado de este equipo, y entonces esa acción no la muestra ni la exige fuera de él (`settings._ONLY_WITH`): «Carpeta de canone» la exigen «Estado de runners» solo con una máquina por SSH elegida, porque solo ahí corre los programas de runner de canone, y «Jobs propios» solo con alguna máquina elegida, para instalar o quitar el runner. Si la clave depende de una opción de la acción, la reclama la opción (`AxisDef.uses_env`): la carpeta de un build, solo con su plataforma marcada. «Carpeta de la copia de pruebas» aparece siempre en «Distro de pruebas»: dice dónde se busca la copia que habilita «Restaurar desde la copia».
 
 ### Las tres fuentes de una clave
 

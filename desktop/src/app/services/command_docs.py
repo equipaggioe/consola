@@ -2042,16 +2042,17 @@ DOCS: dict[str, CommandDoc] = {
             ),
         ],
     ),
-    "prepare_test_distro": CommandDoc(
+    "manage_test_distro": CommandDoc(
         details=QT_TRANSLATE_NOOP(
             "command_docs",
-            "Se puede repetir: instala solo lo que falta. Al final deja la copia para "
-            "restaurarla.",
+            "Preparar se puede repetir: instala solo lo que falta, y deja la copia para "
+            "restaurarla. Restaurar y borrar piden escribir el nombre de la distro.",
         ),
         steps=[
             QT_TRANSLATE_NOOP(
                 "command_docs",
-                "Toma TEST_DISTRO, la carpeta de pruebas y setup.sh de la copia de canone.",
+                "Preparar: toma TEST_DISTRO, la carpeta de pruebas y setup.sh de la copia de "
+                "canone.",
             ),
             QT_TRANSLATE_NOOP(
                 "command_docs",
@@ -2076,24 +2077,12 @@ DOCS: dict[str, CommandDoc] = {
                 "Con «Compactar disco», en Windows, apaga WSL y devuelve a Windows lo que el "
                 "disco ya no usa.",
             ),
-        ],
-    ),
-    "drop_test_distro": CommandDoc(
-        details=QT_TRANSLATE_NOOP(
-            "command_docs",
-            "Con «Restaurar desde la copia», la vuelve a crear desde la copia que dejó "
-            "«Preparar distro de pruebas».",
-        ),
-        steps=[
-            QT_TRANSLATE_NOOP("command_docs", "Corta si pide restaurar y no hay copia."),
             QT_TRANSLATE_NOOP(
                 "command_docs",
-                "Pide escribir el nombre de la distro para borrarla, y la borra.",
+                "Restaurar desde la copia: corta si no hay copia, borra la distro y la vuelve a "
+                "crear desde clean.tar.gz.",
             ),
-            QT_TRANSLATE_NOOP(
-                "command_docs",
-                "Con «Restaurar desde la copia», la vuelve a crear desde clean.tar.gz.",
-            ),
+            QT_TRANSLATE_NOOP("command_docs", "Borrar: borra la distro. La copia queda."),
         ],
     ),
     "export_settings": CommandDoc(

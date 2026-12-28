@@ -39,7 +39,7 @@ def _context(
         del question, shape, danger, expect
         return answer
 
-    ctx = TaskContext("prepare_test_distro", config=config, ask_sink=ask)
+    ctx = TaskContext("manage_test_distro", config=config, ask_sink=ask)
     ran: list[list[str]] = []
 
     def run(argv: Sequence[str], **kwargs: object) -> int:
@@ -71,7 +71,7 @@ def test_preparing_creates_it_if_missing_and_saves_the_copy(
     created = []
     for _ in range(2):
         ctx, ran = _context(tmp_path, monkeypatch, alive=alive)
-        testing.prepare_test_distro(ctx)
+        testing.manage_test_distro(ctx)
         commands = [" ".join(argv) for argv in ran]
         assert any("sh /var/tmp/consola-setup.sh" in c for c in commands)
         assert any("--export Testing" in c for c in commands)
@@ -88,17 +88,17 @@ def test_deleting_asks_its_name_and_can_create_it_from_the_copy(
     """Without a copy it does not delete; from it, `wsl --import`."""
     ctx, ran = _context(tmp_path, monkeypatch, answer="Testing", alive={"Testing"})
     with pytest.raises(TaskError, match="No hay copia para restauración"):
-        testing.drop_test_distro(ctx, again=True)
+        testing.manage_test_distro(ctx, "restore")
     assert ran == []
     (tmp_path / "pruebas").mkdir()
     (tmp_path / "pruebas" / "clean.tar.gz").write_bytes(b"copia")
-    testing.drop_test_distro(ctx, again=True)
+    testing.manage_test_distro(ctx, "restore")
     assert ["wsl.exe", "--unregister", "Testing"] in ran
     folder = str(tmp_path / "pruebas" / "wsl")
     image = str(tmp_path / "pruebas" / "clean.tar.gz")
     assert ["wsl.exe", "--import", "Testing", folder, image] in ran
     ctx, ran = _context(tmp_path, monkeypatch, answer="otra", alive={"Testing"})
-    testing.drop_test_distro(ctx)
+    testing.manage_test_distro(ctx, "drop")
     assert ran == []
 
 
@@ -109,13 +109,13 @@ def test_the_copy_goes_to_its_own_folder_if_chosen(
     alive: set[str] = set()
     ctx, ran = _context(tmp_path, monkeypatch, alive=alive)
     ctx.config.values["TEST_COPY_DIR"] = str(tmp_path / "copias")
-    testing.prepare_test_distro(ctx)
+    testing.manage_test_distro(ctx)
     image = tmp_path / "copias" / "clean.tar.gz"
     assert image.read_bytes() == b"copia"
     assert not (tmp_path / "pruebas" / "clean.tar.gz").exists()
     ctx, ran = _context(tmp_path, monkeypatch, answer="Testing", alive=alive)
     ctx.config.values["TEST_COPY_DIR"] = str(tmp_path / "copias")
-    testing.drop_test_distro(ctx, again=True)
+    testing.manage_test_distro(ctx, "restore")
     assert ["wsl.exe", "--import", "Testing", str(tmp_path / "pruebas" / "wsl"), str(image)] in ran
 
 
@@ -151,7 +151,7 @@ def test_compacting_shuts_wsl_down_and_starts_the_runners_again(
 ) -> None:
     """Trimmed, WSL off, unsparse, diskpart, and the runners back."""
     ctx, ran, scripts, started = _compacting(tmp_path, monkeypatch)
-    testing.prepare_test_distro(ctx, copy=False, compact=True)
+    testing.manage_test_distro(ctx, copy=False, compact=True)
     commands = [" ".join(argv) for argv in ran]
     order = [
         next(i for i, c in enumerate(commands) if "fstrim" in c),
@@ -172,7 +172,7 @@ def test_compacting_waits_for_a_running_job(
     """A job of the runners' distro is not cut: nothing shuts down."""
     ctx, ran, scripts, started = _compacting(tmp_path, monkeypatch, busy="4242")
     with pytest.raises(TaskError, match="corriendo un job"):
-        testing.prepare_test_distro(ctx, copy=False, compact=True)
+        testing.manage_test_distro(ctx, copy=False, compact=True)
     assert ["wsl.exe", "--shutdown"] not in ran
     assert scripts == []
     assert started == []
@@ -185,5 +185,5 @@ def test_a_failed_compaction_still_starts_the_runners(
     ctx, ran, scripts, started = _compacting(tmp_path, monkeypatch)
     monkeypatch.setattr(testing, "as_admin", returns(1))
     with pytest.raises(TaskError, match="diskpart"):
-        testing.prepare_test_distro(ctx, copy=False, compact=True)
+        testing.manage_test_distro(ctx, copy=False, compact=True)
     assert started == ["runner"]

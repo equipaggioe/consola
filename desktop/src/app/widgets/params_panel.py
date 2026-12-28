@@ -1339,6 +1339,10 @@ class ParamsPanel(QWidget):
                     check.setToolTip(
                         QCoreApplication.translate("ParamsPanel", "Única opción disponible")
                     )
+            if axis.marks is not None and value in axis.marks.disabled:
+                # What the source says cannot be chosen now, and why.
+                check.setEnabled(False)
+                check.setToolTip(axis.marks.reasons.get(value, ""))
             if axis.allow_empty:
                 check.toggled.connect(partial(self._only, axis.name, value))
             check.toggled.connect(self._refresh_summary)
