@@ -228,66 +228,53 @@ def test_each_system_is_marked_in_its_machine(
 def test_the_runners_of_this_pc_are_chosen_with_no_runner(
     tmp_path: Path, qtbot: QtBot, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Each system shows its modes, marked in the one it is in."""
-    monkeypatch.setattr(own_runners, "here", returns(True))
-    monkeypatch.setattr(own_runners, "installed", returns(False))
-    monkeypatch.setattr(own_runners, "mode", returns("off"))
-    panel = opened("runners_power", tmp_path, qtbot)
-    qtbot.waitUntil(lambda: not panel._loading, timeout=5000)
-    assert not panel._option_rows["wsl"].isHidden()
-    assert panel._options["wsl"]["off"].isChecked()
-    assert panel.blockers() == []
-    assert panel.capability.kwargs_from(panel.payload())["wsl"] == "off"
-    params_store.flush()
+    """Their mode, marked as it is, follows «Linux local».
 
-
-def test_a_system_on_another_machine_hides(
-    tmp_path: Path, qtbot: QtBot, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """It does not apply here; with none here, Run says why.
-
-    Its mode is not asked: knowing it may start the distro.
+    With the machine elsewhere the mode is not asked: knowing it may
+    start the distro.
     """
-    here = {own_runners.WSL: False, own_runners.WINDOWS: True}
+    monkeypatch.setattr(HOST, "system", "Windows")
+    load_catalog()
+    machines = {"linux": "wsl", "windows": "windows_ssh"}
 
     def mode(system: str, distro: str = "") -> str:
         del distro
-        assert here[system]
+        assert system == own_runners.WSL
         return "off"
 
-    monkeypatch.setattr(own_runners, "installed", returns(False))
+    monkeypatch.setattr(own_runners, "machine", machines.__getitem__)
     monkeypatch.setattr(own_runners, "mode", mode)
-    monkeypatch.setattr(own_runners, "here", here.__getitem__)
-    panel = opened("runners_power", tmp_path, qtbot)
+    monkeypatch.setattr(own_runners, "saved_mode", returns("always"))
+    monkeypatch.setattr(own_runners, "exists", returns(True))
+    panel = opened("runner_machines", tmp_path, qtbot)
     qtbot.waitUntil(lambda: not panel._loading, timeout=5000)
-    assert panel._option_rows["wsl"].isHidden()
-    assert panel._options["wsl"] == {}
-    # Its «leyendo el catálogo…» goes with `deleteLater`.
-    qtbot.waitUntil(lambda: not panel._option_rows["wsl"].findChildren(QLabel), timeout=5000)
-    if HOST.system == "Windows":
-        assert not panel._option_rows["windows"].isHidden()
-        assert panel.blockers() == []
-        here[own_runners.WINDOWS] = False
-        panel.refresh_machine()
-        qtbot.waitUntil(lambda: panel._option_rows["windows"].isHidden(), timeout=5000)
-    assert panel.blockers() == [
-        "Ninguna máquina de runners es este equipo: se eligen en «Máquinas de runners»."
-    ]
-    assert not panel.run_btn.isEnabled()
+    assert panel._options["linux_mode"]["off"].isChecked()
+    assert panel._options["windows_mode"]["always"].isChecked()
+    assert panel._option_rows["linux_mode"].isEnabled()
+    assert not panel._option_rows["windows_mode"].isEnabled()
+    assert panel._option_rows["windows_mode"].toolTip() == "Solo con «Windows local»."
+    panel._options["linux"]["ssh"].setChecked(True)
+    assert not panel._option_rows["linux_mode"].isEnabled()
     params_store.flush()
 
 
-def test_each_system_goes_under_its_own_title(tmp_path: Path, qtbot: QtBot) -> None:
-    """Linux and Windows, each once; the distro's box under Linux.
-
-    «Preparar de nuevo», of both, under «Opciones».
-    """
+def test_each_system_goes_under_its_own_title(
+    tmp_path: Path, qtbot: QtBot, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Each once, with its mode after it; every box in «Opciones»."""
+    monkeypatch.setattr(HOST, "system", "Windows")
+    load_catalog()
+    monkeypatch.setattr(own_runners, "machine", returns(own_runners.NONE))
     panel = opened("runner_machines", tmp_path, qtbot)
     titles = [label.text() for label in panel.findChildren(QLabel)]
     assert [titles.count(title) for title in ("LINUX", "WINDOWS", "OPCIONES")] == [1, 1, 1]
-    sections = [names for _, names in panel._options_boxes]
-    linux = ["linux", "restart", "drop"] if HOST.system == "Windows" else ["linux", "drop"]
-    assert sections == [linux, ["windows"], ["again"]]
+    assert [names for _, names in panel._options_boxes] == [
+        ["linux"],
+        ["linux_mode"],
+        ["windows"],
+        ["windows_mode"],
+        ["again", "restart", "drop"],
+    ]
     # The note «leyendo el catálogo…» goes with `deleteLater`: until
     # then it is still a child.
     QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)

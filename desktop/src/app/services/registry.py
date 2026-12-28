@@ -180,9 +180,6 @@ class AxisDef:
     # the distro exists and Linux is on another machine. Without it, the
     # box is disabled and unchecked.
     enabled_if: str = ""
-    # only a box: the axis whose section it goes in, under its options
-    # or its list, and not in «Opciones»: «Borrar distro» under «Linux».
-    under: str = ""
     # only an option axis or a box: the step it is a parameter of. With
     # that step unchecked it is disabled, keeping what it has, and its
     # tooltip names the step: «Sube» of «Publicar versión» without
@@ -209,12 +206,6 @@ class AxisDef:
     # A long list (`pick`) leaves it out: the logs of another AVD.
     # The panel fills it (`catalog.queried_needs`).
     value_needs: dict[str, tuple[str, frozenset[str]]] = field(default_factory=dict)
-    # only an exclusive axis with a `source`: why it does not apply
-    # when the source gives it no values. Then it hides, as what does
-    # not apply here (12_interfaz.md, §5), and Run blocks with this
-    # only when every axis of the button hides: «Runners locales»
-    # with no system whose machine is this PC.
-    absent_reason: str = ""
 
     uses_env: dict[str, set[str]] = field(
         default_factory=dict

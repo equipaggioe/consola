@@ -194,7 +194,7 @@ Archivo INI: `%APPDATA%\Equipaggio\Consola.ini` en Windows y `~/.config/Equipagg
 
 ## 7. El catálogo, de un vistazo
 
-74 capacidades. `C` = compuesta, `A` = atómica; `⌂` = `scope='machine'`.
+73 capacidades. `C` = compuesta, `A` = atómica; `⌂` = `scope='machine'`.
 
 | Grupo | Id | Botón | Tipo | |
 |---|---|---|---|---|
@@ -256,7 +256,6 @@ Archivo INI: `%APPDATA%\Equipaggio\Consola.ini` en Windows y `~/.config/Equipagg
 |  | `revoke_ssh` | Quitar acceso SSH | C | destructiva |
 |  | `clean_vps` | Vaciar VPS | A | destructiva |
 | Runners | `runner_jobs` | Jobs propios | A |  |
-|  | `runners_power` | Runners locales | A | ⌂ |
 |  | `runner_machines` | Máquinas de runners | A | ⌂ |
 |  | `runners_status` | Estado de runners | A | ⌂ |
 |  | `manage_runs` | Gestionar jobs | A | ⌂ |

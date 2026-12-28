@@ -1912,34 +1912,6 @@ DOCS: dict[str, CommandDoc] = {
             ),
         ],
     ),
-    "runners_power": CommandDoc(
-        details=QT_TRANSLATE_NOOP(
-            "command_docs",
-            "Solo con Consola abierta, siempre o nunca. Detenerlos corta el job que "
-            "estén corriendo.",
-        ),
-        steps=[
-            QT_TRANSLATE_NOOP(
-                "command_docs",
-                "Deja como está el sistema cuya máquina no es este equipo, y lo dice.",
-            ),
-            QT_TRANSLATE_NOOP(
-                "command_docs",
-                "Windows: cambia el inicio de los servicios con runner.ps1 mode si pasa a "
-                "«siempre» o deja de serlo, con permiso de administrador; guarda el modo, y los "
-                "arranca o detiene ya.",
-            ),
-            QT_TRANSLATE_NOOP(
-                "command_docs",
-                "Linux: pone la distro, o el contenedor, en el modo elegido y lo guarda.",
-            ),
-            QT_TRANSLATE_NOOP(
-                "command_docs",
-                "Dice el modo de cada sistema, o que se aplica cuando se instale su primer "
-                "runner.",
-            ),
-        ],
-    ),
     "runner_machines": CommandDoc(
         details=QT_TRANSLATE_NOOP(
             "command_docs",
@@ -1951,9 +1923,9 @@ DOCS: dict[str, CommandDoc] = {
         steps=[
             QT_TRANSLATE_NOOP(
                 "command_docs",
-                "Corta si un sistema pide una máquina que no existe, si «Borrar distro» pide "
-                "borrar la que es la máquina de Linux o una que no existe, o si «Reiniciar "
-                "WSL» va sin «Linux local».",
+                "Corta si un sistema pide una máquina que no existe, si «Borrar distro de "
+                "runners» pide borrar la que es la máquina de Linux o una que no existe, o si "
+                "«Reiniciar WSL» va sin «Linux local».",
             ),
             QT_TRANSLATE_NOOP(
                 "command_docs",
@@ -1987,11 +1959,19 @@ DOCS: dict[str, CommandDoc] = {
             ),
             QT_TRANSLATE_NOOP(
                 "command_docs",
+                "Si cambia cuándo corren los runners de este equipo, los arranca o los detiene, "
+                "lo que corta el job que corran, y lo guarda. En Windows pide permiso de "
+                "administrador si pasa a «Siempre» o deja de serlo.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
                 "Con «Reiniciar WSL»: corta si la distro de los runners está corriendo un job; "
                 "si no, corre wsl --shutdown y vuelve a arrancar sus runners. Sin él, si "
                 ".wslconfig cambió, dice que WSL lo lee al arrancar.",
             ),
-            QT_TRANSLATE_NOOP("command_docs", "Con «Borrar distro», la borra al final."),
+            QT_TRANSLATE_NOOP(
+                "command_docs", "Con «Borrar distro de runners», la borra al final."
+            ),
         ],
     ),
     "runners_status": CommandDoc(

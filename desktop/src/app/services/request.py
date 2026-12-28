@@ -269,12 +269,8 @@ class _Request:
 
     def _check_required(self) -> None:
         """Refuse what the panel would not let run."""
-        absent = [a for a in self.cap.axes if a.absent_reason and not a.values]
-        if absent and len(absent) == len(self.cap.axes):
-            self.reasons += [a.absent_reason for a in absent]
-            return
         for axis in self.cap.axes:
-            if axis.name in self.idle or axis in absent or axis.is_box:
+            if axis.name in self.idle or axis.is_box:
                 continue
             if axis.query_error and not axis.allow_empty:
                 self.reasons.append(axis.query_error)

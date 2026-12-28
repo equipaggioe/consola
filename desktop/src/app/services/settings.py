@@ -68,7 +68,6 @@ class Setting:
 # those of the chosen machines show. These three buttons read some
 # without choosing a machine there, and only those of the machine
 # chosen (`Setting.machine`).
-_RUNNERS_POWER = ("runners_power",)
 _RUNNER_JOBS = ("runner_jobs",)
 # The button that reads the runner machines by SSH, with no axis.
 _RUNNERS_STATUS = ("runners_status",)
@@ -739,7 +738,6 @@ SETTINGS: tuple[Setting, ...] = (
         default="runner",
         scope="machine",
         machine="wsl",
-        used_by=_RUNNERS_POWER,
     ),
     # Where «Crear distro» leaves it. Empty, where WSL leaves it, or
     # /var/lib/machines/<distro> on Linux; the watermark is the real

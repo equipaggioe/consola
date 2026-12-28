@@ -19,7 +19,7 @@ container of systemd-nspawn, `/var/lib/machines/<distro>`
 (`tasks/runners.py`): the runner changes the machine it is installed on,
 and the developer's is left alone. What needs an administrator, the
 start of the services of Windows and enabling the container, is in
-`tasks/runners.py::runners_power`; the rest is here.
+`tasks/runners.py::_put_mode`; the rest is here.
 """
 
 from __future__ import annotations

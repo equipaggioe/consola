@@ -626,7 +626,7 @@ def _install(
     de runners» does, which also sets again how many jobs it runs at a
     time; with no repo, it only prepares. «Jobs propios» only registers,
     and canone's program stops if the machine is not prepared. On this
-    PC a new runner takes the mode of its system, «Runners locales»
+    PC a new runner takes the mode of its system
     (`services/own_runners.py`), also one chosen before it had a runner:
     on Windows, with `-Manual` unless it is `always`; on Linux, the mode
     is put again on the distro.
@@ -951,6 +951,8 @@ def runner_machines(
     again: bool = False,
     restart: bool = False,
     drop: bool = False,
+    linux_mode: str = "",
+    windows_mode: str = "",
 ) -> None:
     """Choose the machine of each system for the runners of every repo.
 
@@ -961,7 +963,9 @@ def runner_machines(
     Windows, with «Linux local», «Memoria de WSL» goes to `.wslconfig`
     before anything (`_settle_wsl`), and `restart` shuts WSL down at
     the end so it reads it (ADR-0135). With `drop`, the distro is
-    deleted at the end, when it is not the machine of Linux. Nothing is
+    deleted at the end, when it is not the machine of Linux. The mode of
+    a system says when its runners of this PC run (`_put_mode`): with
+    its machine elsewhere, or empty, it is left as it is. Nothing is
     asked: the log starts with what it will do to each system, the
     lines of «Al ejecutar» (`catalog.plan_lines`), and says what was
     done. GitHub is not asked when no system changes.
@@ -989,12 +993,23 @@ def runner_machines(
         )
     for system, line in plan_lines(RUNNER_PLAN, {**chosen, "again": again}):
         ctx.info(f"{system}. {line}.")
+    modes = {
+        own_runners.WSL: linux_mode if linux == "wsl" else "",
+        own_runners.WINDOWS: windows_mode if windows == "windows" else "",
+    }
+    # What comes to this PC takes its mode as it installs (`_install`).
+    for system, mode in modes.items():
+        if mode and not own_runners.here(system):
+            own_runners.save_mode(system, mode)
     changed = _settle_wsl(ctx) if wsl else False
     moving = not all(_stays(ctx, system, machine, again) for system, machine in chosen.items())
     login = owner(ctx) if moving else ""
     account = _account(ctx, login) if moving else {}
     for system, machine in chosen.items():
         _move(ctx, login, system, machine, account, again)
+    for system, mode in modes.items():
+        if mode:
+            _put_mode(ctx, system, mode)
     if restart:
         _restart_wsl(ctx)
     elif changed:
@@ -1014,44 +1029,32 @@ def _system_label(system: str) -> str:
     return QCoreApplication.translate("canone", canone.SYSTEM_NAMES[system])
 
 
-def runners_power(ctx: TaskContext, windows: str = "", wsl: str = "") -> None:
-    """Put the runners of this PC of each system in its mode.
+def _put_mode(ctx: TaskContext, system: str, wanted: str) -> None:
+    """Put the runners of this PC of a system in another mode.
 
-    `services/own_runners.py`. An empty mode is a system the panel does
-    not show: Windows outside Windows. A system with no runner only
-    saves it, and its first runner takes it on installing
-    (`_install`). Changing the start of the services of Windows,
-    to or from `always`, is `runner.ps1 mode`, and Windows asks for the
-    administrator; the rest needs no administrator. Stopping cuts a
-    running job. A system whose machine is not this PC is left: the
-    panel does not show it.
+    `services/own_runners.py`. A system with no runner only saves it,
+    and its first runner takes it on installing (`_install`). Changing
+    the start of the services of Windows, to or from `always`, is
+    `runner.ps1 mode`, and Windows asks for the administrator; the rest
+    needs no administrator. Stopping cuts a running job.
     """
-    for system, chosen in ((own_runners.WINDOWS, windows), (own_runners.WSL, wsl)):
-        if chosen in own_runners.MODES and not own_runners.here(system):
-            ctx.info(
-                QCoreApplication.translate(
-                    "runners", "{0}: su máquina no es este equipo, y no se toca."
-                ).format("Windows" if system == own_runners.WINDOWS else "Linux")
-            )
-    windows = windows if own_runners.here(own_runners.WINDOWS) else ""
-    wsl = wsl if own_runners.here(own_runners.WSL) else ""
-    if windows in own_runners.MODES:
-        present = own_runners.installed(own_runners.WINDOWS, "")
-        if present and (windows == "always") != (
-            own_runners.mode(own_runners.WINDOWS) == "always"
-        ):
-            _on_windows(ctx, ["mode"] if windows == "always" else ["mode", "-Manual"], "")
-        own_runners.save_mode(own_runners.WINDOWS, windows)
-        if present and windows != "always":
-            own_runners.windows_now(windows)
-        _power_said(ctx, "Windows", windows, present)
-    if wsl in own_runners.MODES:
-        distro = ctx.config.require("WSL_RUNNER_DISTRO")
-        present = own_runners.installed(own_runners.WSL, distro)
+    on_windows = system == own_runners.WINDOWS
+    distro = "" if on_windows else ctx.config.require("WSL_RUNNER_DISTRO")
+    before = own_runners.mode(system, distro)
+    if wanted == before:
+        return
+    present = own_runners.installed(system, distro)
+    if on_windows:
+        if present and "always" in (wanted, before):
+            _on_windows(ctx, ["mode"] if wanted == "always" else ["mode", "-Manual"], "")
+        own_runners.save_mode(system, wanted)
+        if present and wanted != "always":
+            own_runners.windows_now(wanted)
+    else:
         if present:
-            _wsl_power(ctx, distro, wsl)
-        own_runners.save_mode(own_runners.WSL, wsl)
-        _power_said(ctx, "Linux", wsl, present)
+            _wsl_power(ctx, distro, wanted)
+        own_runners.save_mode(system, wanted)
+    _power_said(ctx, "Windows" if on_windows else "Linux", wanted, present)
 
 
 def _settle_wsl(ctx: TaskContext) -> bool:
@@ -1932,6 +1935,5 @@ def bind_all() -> None:
     """Register the group's functions in the catalog."""
     registry.bind("runner_machines", runner_machines)
     registry.bind("runner_jobs", runner_jobs)
-    registry.bind("runners_power", runners_power)
     registry.bind("runners_status", runners_status)
     registry.bind("manage_runs", manage_runs)

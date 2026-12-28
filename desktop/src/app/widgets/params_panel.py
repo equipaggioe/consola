@@ -427,14 +427,10 @@ class ParamsPanel(QWidget):
         if picks:
             lay.addWidget(self._build_picks(picks))
 
-        under = {a.under for a in self.capability.single_axes if a.is_box}
         for axis in self.capability.multi_axes:
             if axis.needs_option[0]:
                 continue
-            section = self._build_multi_axis(axis)
-            if axis.name in under:
-                section = self._with_boxes(axis, section)
-            lay.addWidget(section)
+            lay.addWidget(self._build_multi_axis(axis))
 
         if len(self.steps) > 1:
             lay.addWidget(self._build_steps())
@@ -449,22 +445,17 @@ class ParamsPanel(QWidget):
         #
         # Each axis that is not a box goes in a section of its own,
         # under its name: a name is never a white label inside
-        # «Opciones», which is only for the boxes (12_interfaz §5). A
-        # box of an axis (`under`) goes in its section, under it.
+        # «Opciones», which is only for the boxes (12_interfaz §5).
         singles = [a for a in self.capability.single_axes if a.values or a.is_queried]
-        groups = [
-            ([a, *(b for b in singles if b.is_box and b.under == a.name)], a.display)
-            for a in singles
-            if not a.is_box
-        ]
-        boxes = [a for a in singles if a.is_box and not a.under]
+        groups = [([a], a.display) for a in singles if not a.is_box]
+        boxes = [a for a in singles if a.is_box]
         if boxes:
             groups.append((boxes, QCoreApplication.translate("ParamsPanel", "Opciones")))
         for axes, title in groups:
             box = self._build_options(axes, title)
             self._options_boxes.append((box, [a.name for a in axes]))
             lay.addWidget(box)
-        if groups or under:
+        if groups:
             self._link_boxes()
             self._sync_fixed()
         for axis in self.capability.axes:
@@ -1266,21 +1257,6 @@ class ParamsPanel(QWidget):
         self._add_option_rows(axes, lay)
         return box
 
-    def _with_boxes(self, axis: AxisDef, section: QWidget) -> QWidget:
-        """Return the section of a list with its boxes under it.
-
-        In a layout of their own: the list is filled again when its
-        source answers, and its boxes would go below them.
-        """
-        box = QWidget()
-        lay = QVBoxLayout(box)
-        lay.setContentsMargins(0, 0, 0, 0)
-        lay.setSpacing(16)
-        lay.addWidget(section)
-        boxes = [a for a in self.capability.single_axes if a.is_box and a.under == axis.name]
-        self._add_option_rows(boxes, lay)
-        return box
-
     def _add_option_rows(self, axes: list[AxisDef], lay: QVBoxLayout) -> None:
         """Add one row of options per axis."""
         for axis in axes:
@@ -1371,9 +1347,7 @@ class ParamsPanel(QWidget):
             self._options[axis.name][value] = check
             lay.addWidget(check)
 
-        # One that does not apply here hides, with nothing to say
-        # (`_sync_fixed`).
-        if not axis.values and not self._absent(axis):
+        if not axis.values:
             # The same text as an empty long list's watermark: the gap
             # has to say why it is empty, not stay mute. A failed query
             # says why it failed, as the boxes do.
@@ -1495,31 +1469,15 @@ class ParamsPanel(QWidget):
             self._shown_plan = plan
             self._fill_lines(self._plan_box, self._plan_lines, plan)
 
-    def _absent(self, axis: AxisDef) -> bool:
-        """Return whether the source said the axis does not apply here.
-
-        It answered with no values, and the axis declares why that is
-        so (`AxisDef.absent_reason`).
-        """
-        return (
-            bool(axis.absent_reason)
-            and self._answered
-            and not axis.values
-            and not axis.query_error
-        )
-
     def _sync_fixed(self) -> None:
-        """Move the one-valued options from «Opciones» to «Deducido».
-
-        And hide those that do not apply here (`_absent`).
-        """
+        """Move the one-valued options from «Opciones» to «Deducido»."""
         fixed = []
         for axis in self.capability.single_axes:
             row = self._option_rows.get(axis.name)
             if row is None:
                 continue
             locked = len(axis.values) == 1 and not axis.combine and not axis.allow_empty
-            row.setVisible(not locked and not self._absent(axis))
+            row.setVisible(not locked)
             if locked:
                 fixed.append((axis.display, axis.text_of(axis.values[0])))
         for box, shown in self._options_boxes:
@@ -2058,17 +2016,12 @@ class ParamsPanel(QWidget):
         # also ask to choose from an empty list.
         if self._loading:
             return [QCoreApplication.translate("ParamsPanel", "leyendo el catálogo…")]
-        # An axis that does not apply here blocks nothing, unless none
-        # of the button applies: then there is nothing to run.
-        absent = [a for a in self.capability.axes if self._absent(a)]
-        if absent and len(absent) == len(self.capability.axes):
-            return list(dict.fromkeys(a.absent_reason for a in absent))
-        # Nor does one another control turns off: it does not run.
+        # One another control turns off blocks nothing: it does not run.
         off = {a.name for a in self.capability.axes if self._need_reason(a)}
         vacios = {
             a.name
             for a in self.capability.axes
-            if a.is_discovered and not a.values and not self._absent(a) and a.name not in off
+            if a.is_discovered and not a.values and a.name not in off
         }
         for axis in self.capability.axes:
             if axis.name not in vacios:

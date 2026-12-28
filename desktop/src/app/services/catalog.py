@@ -289,8 +289,7 @@ RUN_LISTS = {
 # the machines of the runners of each system, marked in the chosen one
 RUNNER_LINUX = "runner_linux"
 RUNNER_WINDOWS = "runner_windows"
-# the modes of the runners of each system of this PC, if its machine is
-# this PC
+# the modes of the runners of each system of this PC
 PC_RUNNERS_WINDOWS = "pc_runners_windows"
 PC_RUNNERS_WSL = "pc_runners_wsl"
 # the title each preview goes under in the panel, and what decides it
@@ -387,6 +386,15 @@ def plan_lines(source: str, kwargs: dict[str, Any]) -> list[tuple[str, str]]:
             line = QCoreApplication.translate(
                 "catalog", "Sigue en {0}: se prepara de nuevo"
             ).format(label(new))
+        elif new in ("wsl", "windows") and kwargs.get(f"{system}_mode") not in (
+            None,
+            "",
+            own_runners.saved_mode(new),
+        ):
+            mode = own_runners.MODE_LABELS[kwargs[f"{system}_mode"]]
+            line = QCoreApplication.translate(
+                "catalog", "Sigue en {0}: sus runners, «{1}»"
+            ).format(label(new), QCoreApplication.translate("catalog", mode))
         else:
             line = QCoreApplication.translate("catalog", "Sigue en {0}: no se toca").format(
                 label(new)
@@ -434,12 +442,8 @@ def queried_values(
     if source in RUN_LISTS:
         return _runs(RUN_LISTS[source][0])
     if source in (PC_RUNNERS_WINDOWS, PC_RUNNERS_WSL):
-        # Also with no runner: the first one takes the mode. None when
-        # its runners are on another machine, or on none: the axis
-        # does not apply here (`AxisDef.absent_reason`).
-        if not own_runners.here(_pc_system(source)):
-            return [], {}
-        return list(own_runners.MODES), dict(own_runners.MODE_LABELS)
+        # Also with no runner: the first one takes the mode.
+        return _in_language(own_runners.MODE_LABELS)
     if source == EMULATOR_LOGS:
         logs = _emulator_logs()
         return list(logs), {value: _log_label(path) for value, path in logs.items()}
@@ -466,6 +470,13 @@ def queried_values(
     raise TaskError(
         QCoreApplication.translate("catalog", "Fuente desconocida: {0}").format(source)
     )
+
+
+def _in_language(labels: dict[str, str]) -> tuple[list[str], dict[str, str]]:
+    """Return the values of an axis, their labels in the language."""
+    return list(labels), {
+        value: QCoreApplication.translate("catalog", text) for value, text in labels.items()
+    }
 
 
 def _emulator_logs() -> dict[str, Path]:
@@ -612,7 +623,7 @@ def _system(source: str) -> str:
 
 
 def _pc_system(source: str) -> str:
-    """Return the system of a source of «Runners locales»."""
+    """Return the system of a source of when the runners run."""
     return own_runners.WINDOWS if source == PC_RUNNERS_WINDOWS else own_runners.WSL
 
 
@@ -629,7 +640,7 @@ def _runner_machines(source: str) -> tuple[list[str], dict[str, str]]:
         for machine in own_runners.SYSTEM_MACHINES[_system(source)]
         if machine != "windows" or HOST.system == "Windows"
     ]
-    return machines, {machine: MACHINE_LABELS[machine] for machine in machines}
+    return _in_language({machine: MACHINE_LABELS[machine] for machine in machines})
 
 
 # `AxisDef.enabled_if`: the distro exists and is not the machine of
@@ -694,11 +705,11 @@ def queried_marks(
     """Return what a queried source says is checked now, or None.
 
     «Jobs propios»: each box shows where its job runs today, as GitHub
-    says (`runners.job_state`). «Runners locales»: the mode each
-    system is in, if its machine is this PC. «Máquinas de runners»: the
-    machine of each system. «Secretos» and «Secretos maestros»: in the
-    tooltip, whether each has a value and what replacing it breaks.
-    «Gestionar jobs»: in the tooltip, since when each run is.
+    says (`runners.job_state`). «Máquinas de runners»: the machine of
+    each system, and the mode of its runners on this PC. «Secretos» and
+    «Secretos maestros»: in the tooltip, whether each has a value and
+    what replacing it breaks. «Gestionar jobs»: in the tooltip, since
+    when each run is.
     """
     if source in RUN_LISTS:
         # circular: tasks imports the registry
@@ -718,9 +729,9 @@ def queried_marks(
         )
     if source in (PC_RUNNERS_WINDOWS, PC_RUNNERS_WSL):
         system = _pc_system(source)
-        # Not asked if its axis hides: knowing it may start the distro.
+        # Elsewhere, the one chosen: knowing it may start the distro.
         if not own_runners.here(system):
-            return None
+            return Marks(checked=frozenset({own_runners.saved_mode(system)}))
         distro = config.get("WSL_RUNNER_DISTRO") if config is not None else ""
         return Marks(checked=frozenset({own_runners.mode(system, distro)}))
     if source in (RUNNER_LINUX, RUNNER_WINDOWS):
@@ -2835,6 +2846,18 @@ def load_catalog() -> None:
             uses_env={value: reads[value] for value in machines if value in reads},
         )
 
+    def mode_axis(name: str, label: str, source: str, machine: tuple[str, str]) -> AxisDef:
+        """Return the axis of when the runners of this PC run."""
+        return AxisDef(
+            name,
+            [],
+            "scope",
+            label=label,
+            source=source,
+            remembered=False,
+            needs_option=machine,
+        )
+
     registry.register(
         Capability(
             id="runner_jobs",
@@ -2875,49 +2898,11 @@ def load_catalog() -> None:
         )
     )
 
-    registry.register(
-        Capability(
-            id="runners_power",
-            tools=("wsl",),
-            name=QT_TRANSLATE_NOOP("catalog", "Runners locales"),
-            group=QT_TRANSLATE_NOOP("catalog", "Runners"),
-            kind="once",
-            icon="⏻",
-            scope="machine",
-            description=QT_TRANSLATE_NOOP(
-                "catalog",
-                "Elige cuándo corren los runners locales de Linux y de Windows.",
-            ),
-            # Each system marked in the mode it is in, also with no
-            # runner yet (`services/own_runners.py`), and hidden if its
-            # machine is not this PC. Windows only on Windows.
-            axes=[
-                AxisDef(
-                    name,
-                    [],
-                    "scope",
-                    label=label,
-                    source=source,
-                    remembered=False,
-                    absent_reason=QT_TRANSLATE_NOOP(
-                        "catalog",
-                        "Ninguna máquina de runners es este equipo: se eligen en «Máquinas de "
-                        "runners».",
-                    ),
-                )
-                for name, label, source in (
-                    ("wsl", QT_TRANSLATE_NOOP("catalog", "Linux"), PC_RUNNERS_WSL),
-                    ("windows", QT_TRANSLATE_NOOP("catalog", "Windows"), PC_RUNNERS_WINDOWS),
-                )
-                if name == "wsl" or HOST.system == "Windows"
-            ],
-            stub=True,
-        )
-    )
     # The machine of each system, for every repo: only in the brand's
     # tab. Each system marked in the machine it has; changing it moves
     # the runners, and unchecking it takes them off and passes their
-    # jobs to GitHub (`runners.runner_machines`).
+    # jobs to GitHub (`runners.runner_machines`). Under a machine that
+    # is this PC, when its runners run (`services/own_runners.py`).
     registry.register(
         Capability(
             id="runner_machines",
@@ -2929,22 +2914,39 @@ def load_catalog() -> None:
             scope="machine",
             description=QT_TRANSLATE_NOOP(
                 "catalog",
-                "Elige la máquina de Linux y la de Windows que corren los runners de "
-                "todos los repos.",
+                "Elige qué máquinas corren los runners de todos los repos, y cuándo.",
             ),
             axes=[
                 machine_axis("linux", QT_TRANSLATE_NOOP("catalog", "Linux"), RUNNER_LINUX),
+                mode_axis(
+                    "linux_mode",
+                    QT_TRANSLATE_NOOP("catalog", "Runners de Linux local"),
+                    PC_RUNNERS_WSL,
+                    ("linux", "wsl"),
+                ),
                 machine_axis("windows", QT_TRANSLATE_NOOP("catalog", "Windows"), RUNNER_WINDOWS),
+                *(
+                    [
+                        mode_axis(
+                            "windows_mode",
+                            QT_TRANSLATE_NOOP("catalog", "Runners de Windows local"),
+                            PC_RUNNERS_WINDOWS,
+                            ("windows", "windows"),
+                        )
+                    ]
+                    if HOST.system == "Windows"
+                    else []
+                ),
                 # Enabled while a system keeps its machine: one that
                 # changes is prepared anyway (`runners._move`).
                 replace(
                     _box("again", QT_TRANSLATE_NOOP("catalog", "Preparar de nuevo")),
                     enabled_if=KEPT_MACHINE,
                 ),
-                # Under Linux, only on Windows: the memory of WSL is
-                # written with «Linux local», and WSL reads it on its
-                # next start (ADR-0135). Not remembered: checked once,
-                # the next run would shut WSL down again.
+                # Only on Windows: the memory of WSL is written with
+                # «Linux local», and WSL reads it on its next start
+                # (ADR-0135). Not remembered: checked once, the next run
+                # would shut WSL down again.
                 *(
                     [
                         replace(
@@ -2955,20 +2957,21 @@ def load_catalog() -> None:
                                 ),
                             ),
                             enabled_if=LOCAL_LINUX,
-                            under="linux",
                             remembered=False,
                         )
                     ]
                     if HOST.system == "Windows"
                     else []
                 ),
-                # Under Linux. Enabled while the distro exists and Linux
-                # is on another machine, or on none
-                # (`runners.drop_machine`).
+                # Enabled while the distro exists and Linux is on
+                # another machine, or on none (`runners.drop_machine`).
                 replace(
-                    _box("drop", QT_TRANSLATE_NOOP("catalog", "Borrar distro"), danger=True),
+                    _box(
+                        "drop",
+                        QT_TRANSLATE_NOOP("catalog", "Borrar distro de runners"),
+                        danger=True,
+                    ),
                     enabled_if=DISTRO_LEFT,
-                    under="linux",
                 ),
             ],
             plan=RUNNER_PLAN,
@@ -3544,7 +3547,6 @@ def _translated(cap: Capability) -> Capability:
             axis,
             label=text(axis.label),
             labels={value: text(label) for value, label in axis.labels.items()},
-            absent_reason=text(axis.absent_reason),
             facets=tuple(replace(facet, label=text(facet.label)) for facet in axis.facets),
         )
         for axis in cap.axes

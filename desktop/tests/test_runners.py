@@ -1246,7 +1246,7 @@ def test_the_container_takes_sudo_only_to_or_from_always(
 
     monkeypatch.setattr(runners.own_runners, "mode", mode)
     monkeypatch.setattr(runners.own_runners, "container_now", container_now)
-    ctx = TaskContext("runners_power")
+    ctx = TaskContext("runner_machines")
     runners._container_mode(ctx, "runner", "always")
     runners._container_mode(ctx, "runner", "off")
     runners._container_mode(ctx, "runner", "consola")
@@ -1268,7 +1268,7 @@ def _modes(
     done: list[object] = []
     saved: dict[str, str] = {}
     ctx = TaskContext(
-        "runners_power",
+        "runner_machines",
         project=Project("repo", ".", ""),
         config=Config({"WSL_RUNNER_DISTRO": "Runner"}),
     )
@@ -1277,8 +1277,8 @@ def _modes(
         del ctx, tokens
         done.append(arguments)
 
-    def mode(system: str) -> str:
-        del system
+    def mode(system: str, distro: str) -> str:
+        del system, distro
         return windows
 
     def save_mode(system: str, mode: str) -> None:
@@ -1312,21 +1312,22 @@ def test_windows_asks_for_the_administrator_only_to_or_from_always(
 ) -> None:
     """Between «con Consola» and «apagados» it only starts or stops."""
     ctx, done, saved = _modes(monkeypatch, "consola")
-    runners.runners_power(ctx, windows="off")
-    runners.runners_power(ctx, windows="always")
+    runners._put_mode(ctx, "windows", "off")
+    runners._put_mode(ctx, "windows", "always")
     assert done == ["windows off", ["mode"]]
     ctx, done, _ = _modes(monkeypatch, "always")
-    runners.runners_power(ctx, windows="consola")
+    runners._put_mode(ctx, "windows", "consola")
     assert done == [["mode", "-Manual"], "windows consola"]
     assert saved == {"windows": "always"}
 
 
-def test_wsl_takes_its_mode_and_a_hidden_system_is_left(
+def test_wsl_takes_its_mode_and_the_same_one_changes_nothing(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """The axis of Windows, hidden outside Windows, changes nothing."""
+    """The panel always gives one: only a change touches anything."""
     ctx, done, saved = _modes(monkeypatch, "consola")
-    runners.runners_power(ctx, windows="", wsl="always")
+    runners._put_mode(ctx, "wsl", "always")
+    runners._put_mode(ctx, "wsl", "consola")
     assert done == ["Runner always"]
     assert saved == {"wsl": "always"}
 
@@ -1338,22 +1339,42 @@ def test_a_system_without_runner_only_saves_its_mode(
     ctx, done, saved = _modes(monkeypatch, "consola", present=False)
     messages: list[str] = []
     ctx.log_sink = lambda text, level: messages.append(text)
-    runners.runners_power(ctx, windows="always", wsl="off")
+    runners._put_mode(ctx, "windows", "always")
+    runners._put_mode(ctx, "wsl", "off")
     assert done == []
     assert saved == {"windows": "always", "wsl": "off"}
     assert sum("el modo se aplica al instalar el primero" in m for m in messages) == 2
 
 
-def test_a_system_whose_machine_is_another_is_left(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Its mode is neither saved nor put: the log says so."""
-    ctx, done, saved = _modes(monkeypatch, "consola")
-    monkeypatch.setattr(runners.own_runners, "here", "windows".__eq__)
-    messages: list[str] = []
-    ctx.log_sink = lambda text, level: messages.append(text)
-    runners.runners_power(ctx, windows="off", wsl="always")
-    assert done == ["windows off"]
-    assert saved == {"windows": "off"}
-    assert "Linux: su máquina no es este equipo, y no se toca." in messages
+def test_only_the_runners_of_this_pc_take_a_mode(monkeypatch: pytest.MonkeyPatch) -> None:
+    """With its machine elsewhere, a system keeps the mode it has.
+
+    One that comes to this PC saves it before installing, which reads
+    it.
+    """
+    ctx, _, saved = _modes(monkeypatch, "consola")
+    put: list[tuple[str, str]] = []
+    moved: list[tuple[str, str, dict[str, str]]] = []
+
+    def move(ctx: TaskContext, login: str, system: str, machine: str, *_: object) -> None:
+        del ctx, login
+        moved.append((system, machine, dict(saved)))
+
+    def put_mode(ctx: TaskContext, system: str, wanted: str) -> None:
+        del ctx
+        put.append((system, wanted))
+
+    monkeypatch.setattr(runners.own_runners, "here", returns(False))
+    monkeypatch.setattr(runners.own_runners, "machine", returns(""))
+    monkeypatch.setattr(runners, "owner", returns("dueno"))
+    monkeypatch.setattr(runners, "_account", returns({}))
+    monkeypatch.setattr(runners, "_move", move)
+    monkeypatch.setattr(runners, "_put_mode", put_mode)
+    runners.runner_machines(
+        ctx, linux="ssh", windows="windows", linux_mode="always", windows_mode="off"
+    )
+    assert moved[0] == ("linux", "ssh", {"windows": "off"})
+    assert put == [("windows", "off")]
 
 
 def test_the_status_of_a_machine_reads_its_counts_and_runners() -> None:
@@ -1687,13 +1708,11 @@ def test_a_runner_key_shows_only_with_its_machine(monkeypatch: pytest.MonkeyPatc
     assert "LINUX_RUNNER_HOST" in keys
     assert "WINDOWS_RUNNER_HOST" not in keys
     assert "WINDOWS_RUNNER_HOST" not in settings.relevant_keys_for("runner_jobs")
-    assert "WSL_RUNNER_DISTRO" not in settings.relevant_keys_for("runners_power")
     chosen.update(linux="wsl", windows="windows_ssh")
     keys = settings.relevant_keys_for("runners_status")
     assert "LINUX_RUNNER_HOST" not in keys
     assert "WINDOWS_RUNNER_HOST" in keys
     assert "WINDOWS_RUNNER_HOST" in settings.relevant_keys_for("runner_jobs")
-    assert "WSL_RUNNER_DISTRO" in settings.relevant_keys_for("runners_power")
 
 
 def test_canone_is_required_only_with_a_machine(monkeypatch: pytest.MonkeyPatch) -> None:

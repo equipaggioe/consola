@@ -45,7 +45,7 @@ La dirección es estricta: la interfaz (`windows/`, `dialogs/`, `widgets/` y `mo
 | `readings.py` | Qué convenciones ya leyó el usuario, y cuáles marcó como dudosas o por discutir, en archivos de este equipo ([13](13_configuracion_y_persistencia.md) §10) |
 | `reviews.py` | Lo que una persona dice de una convención en un repo: se lo pasa a `revisar.py` de canone, que lo valida y lo guarda |
 | `registry.py` | `Registry`, `Capability`, `AxisDef`, `Facet`, `Step`, y el puente a los kwargs |
-| `catalog.py` | La declaración de las 74 capacidades y la resolución de ejes contra el repo o contra una fuente consultada |
+| `catalog.py` | La declaración de las 73 capacidades y la resolución de ejes contra el repo o contra una fuente consultada |
 | `targets.py` | Qué subproyectos y qué características tiene el repo abierto |
 | `toolchain.py` | Ubicar `flutter`, `flet`, `pnpm`, `pyinstaller` y el Python de un venv; las plataformas de build |
 | `ssh.py` | `Remote`, ejecución remota con o sin stdin, `scp`, túneles, llaves |
@@ -89,7 +89,7 @@ Un módulo por grupo del catálogo. `bind_all()` recorre los doce y reemplaza ca
 | `vps_server.py` | `systemd_action`, `view_logs` |
 | `vps_setup.py` | `refresh_known_host`, `install_software`, `load_credentials`, `load_setup_code`, `load_min_version`, `bootstrap_vps` |
 | `vps_release.py` | `publish_release`, `deploy_version` |
-| `runners.py` | `runner_machines`, `runner_jobs`, `runners_power`, `runners_status`, `manage_runs` |
+| `runners.py` | `runner_machines`, `runner_jobs`, `runners_status`, `manage_runs` |
 | `testing.py` | `prepare_test_distro`, `drop_test_distro` |
 | `database.py` | Los doce del grupo Base de datos |
 | `utils.py` | Limpieza, Cloudflare, `verify_canone`, `read_conventions`, `verify_repos`, `update_copies`, sincronización y los dos de SDK |
