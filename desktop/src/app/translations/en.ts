@@ -2034,228 +2034,233 @@ and queries the parameter catalogs again</translation>
 <context>
     <name>TabPanel</name>
     <message>
-        <location filename="../widgets/tab_panel.py" line="477"/>
+        <location filename="../widgets/tab_panel.py" line="478"/>
         <source>sin acciones abiertas — elige una del panel izquierdo</source>
         <translation>no open actions — choose one from the left panel</translation>
     </message>
     <message>
-        <location filename="../widgets/tab_panel.py" line="661"/>
+        <location filename="../widgets/tab_panel.py" line="662"/>
         <source>Ancho de la columna derecha</source>
         <translation>Width of the right column</translation>
     </message>
     <message>
-        <location filename="../widgets/tab_panel.py" line="765"/>
-        <location filename="../widgets/tab_panel.py" line="857"/>
+        <location filename="../widgets/tab_panel.py" line="766"/>
+        <location filename="../widgets/tab_panel.py" line="858"/>
         <source>{0} más</source>
         <translation>{0} more</translation>
     </message>
     <message>
-        <location filename="../widgets/tab_panel.py" line="772"/>
+        <location filename="../widgets/tab_panel.py" line="773"/>
         <source>Pestañas anteriores</source>
         <translation>Previous tabs</translation>
     </message>
     <message>
-        <location filename="../widgets/tab_panel.py" line="775"/>
+        <location filename="../widgets/tab_panel.py" line="776"/>
         <source>Pestañas siguientes</source>
         <translation>Next tabs</translation>
     </message>
     <message>
-        <location filename="../widgets/tab_panel.py" line="985"/>
+        <location filename="../widgets/tab_panel.py" line="986"/>
         <source>Selecciona una accion del panel izquierdo</source>
         <translation>Select an action from the left panel</translation>
     </message>
     <message>
-        <location filename="../widgets/tab_panel.py" line="1026"/>
+        <location filename="../widgets/tab_panel.py" line="1027"/>
         <source>Los botones de este equipo: SDKs, emuladores, runners y clonar repositorios</source>
         <translation>This computer&apos;s buttons: SDKs, emulators, runners and cloning repositories</translation>
     </message>
     <message>
-        <location filename="../widgets/tab_panel.py" line="1034"/>
+        <location filename="../widgets/tab_panel.py" line="1035"/>
         <source>+  Añadir repositorio</source>
         <translation>+  Add repository</translation>
     </message>
     <message>
-        <location filename="../widgets/tab_panel.py" line="1056"/>
+        <location filename="../widgets/tab_panel.py" line="1057"/>
         <source>Los parámetros de la acción
 aparecen aquí</source>
         <translation>The action&apos;s parameters
 appear here</translation>
     </message>
     <message>
-        <location filename="../widgets/tab_panel.py" line="1072"/>
+        <location filename="../widgets/tab_panel.py" line="1073"/>
         <source>Lo que la acción deduce
 aparece aquí</source>
         <translation>What the action deduces
 shows here</translation>
     </message>
     <message>
-        <location filename="../widgets/tab_panel.py" line="1091"/>
+        <location filename="../widgets/tab_panel.py" line="1092"/>
         <source>Ejecutar</source>
         <translation>Run</translation>
     </message>
     <message>
-        <location filename="../widgets/tab_panel.py" line="1121"/>
+        <location filename="../widgets/tab_panel.py" line="1122"/>
         <source>Ya está corriendo.</source>
         <translation>It is already running.</translation>
     </message>
     <message>
-        <location filename="../widgets/tab_panel.py" line="1129"/>
+        <location filename="../widgets/tab_panel.py" line="1130"/>
         <source>no se puede correr: {0}</source>
         <translation>cannot run: {0}</translation>
     </message>
     <message>
-        <location filename="../widgets/tab_panel.py" line="1377"/>
+        <location filename="../widgets/tab_panel.py" line="1204"/>
+        <source>No se pudieron abrir los parámetros: {0}. Elige otra vez la acción en el menú para volver a intentarlo.</source>
+        <translation>The parameters could not be opened: {0}. Choose the action in the menu again to retry.</translation>
+    </message>
+    <message>
+        <location filename="../widgets/tab_panel.py" line="1399"/>
         <source>Cerrar</source>
         <translation>Close</translation>
     </message>
     <message>
-        <location filename="../widgets/tab_panel.py" line="1382"/>
+        <location filename="../widgets/tab_panel.py" line="1404"/>
         <source>Cerrar las demás que no corren</source>
         <translation>Close the others that are not running</translation>
     </message>
     <message>
-        <location filename="../widgets/tab_panel.py" line="1384"/>
+        <location filename="../widgets/tab_panel.py" line="1406"/>
         <source>Cerrar las demás</source>
         <translation>Close the others</translation>
     </message>
     <message>
-        <location filename="../widgets/tab_panel.py" line="1388"/>
+        <location filename="../widgets/tab_panel.py" line="1410"/>
         <source>Cerrar todas las que no corren</source>
         <translation>Close all that are not running</translation>
     </message>
     <message>
-        <location filename="../widgets/tab_panel.py" line="1390"/>
+        <location filename="../widgets/tab_panel.py" line="1412"/>
         <source>Cerrar todas</source>
         <translation>Close all</translation>
     </message>
     <message>
-        <location filename="../widgets/tab_panel.py" line="1621"/>
+        <location filename="../widgets/tab_panel.py" line="1643"/>
         <source>Secciones visibles</source>
         <translation>Visible sections</translation>
     </message>
     <message>
-        <location filename="../widgets/tab_panel.py" line="1650"/>
+        <location filename="../widgets/tab_panel.py" line="1672"/>
         <source>{0} de {1} protegidos</source>
         <translation>{0} of {1} protected</translation>
     </message>
     <message>
-        <location filename="../widgets/tab_panel.py" line="1654"/>
+        <location filename="../widgets/tab_panel.py" line="1676"/>
         <source>sin seguros</source>
         <translation>no locks</translation>
     </message>
     <message>
-        <location filename="../widgets/tab_panel.py" line="1781"/>
+        <location filename="../widgets/tab_panel.py" line="1803"/>
         <source>Bloqueado: {0} toca {1} y este repo lo tiene protegido. El seguro se quita en Configuracion, seccion Seguridad.</source>
         <translation>Blocked: {0} touches {1} and this repo has it protected. The lock is removed in Settings, Security section.</translation>
     </message>
     <message>
-        <location filename="../widgets/tab_panel.py" line="1798"/>
+        <location filename="../widgets/tab_panel.py" line="1820"/>
         <source>Cancelado: {0} no llego a correr sobre {1}.</source>
         <translation>Canceled: {0} did not get to run on {1}.</translation>
     </message>
     <message>
-        <location filename="../widgets/tab_panel.py" line="1849"/>
+        <location filename="../widgets/tab_panel.py" line="1871"/>
         <source>{0} ya está corriendo en su pestaña.</source>
         <translation>{0} is already running in its tab.</translation>
     </message>
     <message>
-        <location filename="../widgets/tab_panel.py" line="1862"/>
+        <location filename="../widgets/tab_panel.py" line="1884"/>
         <source>{0} apps marcadas: una pestaña por cada una ({1}).</source>
         <translation>{0} apps checked: one tab for each ({1}).</translation>
     </message>
     <message>
-        <location filename="../widgets/tab_panel.py" line="1895"/>
+        <location filename="../widgets/tab_panel.py" line="1917"/>
         <source>{0}: cada paso va a su propia pestaña.</source>
         <translation>{0}: each step goes to its own tab.</translation>
     </message>
     <message>
-        <location filename="../widgets/tab_panel.py" line="1905"/>
+        <location filename="../widgets/tab_panel.py" line="1927"/>
         <source>paso desconocido: {0}</source>
         <translation>unknown step: {0}</translation>
     </message>
     <message>
-        <location filename="../widgets/tab_panel.py" line="1916"/>
+        <location filename="../widgets/tab_panel.py" line="1938"/>
         <source>{0} ya está corriendo.</source>
         <translation>{0} is already running.</translation>
     </message>
     <message>
-        <location filename="../widgets/tab_panel.py" line="1928"/>
+        <location filename="../widgets/tab_panel.py" line="1950"/>
         <source>Lanzados: {0}.</source>
         <translation>Launched: {0}.</translation>
     </message>
     <message>
-        <location filename="../widgets/tab_panel.py" line="1935"/>
+        <location filename="../widgets/tab_panel.py" line="1957"/>
         <source>Ningún paso marcado.</source>
         <translation>No step checked.</translation>
     </message>
     <message>
-        <location filename="../widgets/tab_panel.py" line="1958"/>
+        <location filename="../widgets/tab_panel.py" line="1980"/>
         <source>Ejecutando {0}</source>
         <translation>Running {0}</translation>
     </message>
     <message>
-        <location filename="../widgets/tab_panel.py" line="1993"/>
+        <location filename="../widgets/tab_panel.py" line="2015"/>
         <source>Hecho</source>
         <translation>Done</translation>
     </message>
     <message>
-        <location filename="../widgets/tab_panel.py" line="1995"/>
+        <location filename="../widgets/tab_panel.py" line="2017"/>
         <source>Terminó con errores</source>
         <translation>Finished with errors</translation>
     </message>
     <message>
-        <location filename="../widgets/tab_panel.py" line="1999"/>
+        <location filename="../widgets/tab_panel.py" line="2021"/>
         <source>{0}: hecho</source>
         <translation>{0}: done</translation>
     </message>
     <message>
-        <location filename="../widgets/tab_panel.py" line="2001"/>
+        <location filename="../widgets/tab_panel.py" line="2023"/>
         <source>{0}: terminó con errores</source>
         <translation>{0}: finished with errors</translation>
     </message>
     <message>
-        <location filename="../widgets/tab_panel.py" line="2085"/>
-        <location filename="../widgets/tab_panel.py" line="2109"/>
+        <location filename="../widgets/tab_panel.py" line="2107"/>
+        <location filename="../widgets/tab_panel.py" line="2131"/>
         <source>Confirmar</source>
         <translation>Confirm</translation>
     </message>
     <message>
-        <location filename="../widgets/tab_panel.py" line="2087"/>
+        <location filename="../widgets/tab_panel.py" line="2109"/>
         <source>Dato requerido</source>
         <translation>Required input</translation>
     </message>
     <message>
-        <location filename="../widgets/tab_panel.py" line="2111"/>
+        <location filename="../widgets/tab_panel.py" line="2133"/>
         <source>Pregunta</source>
         <translation>Question</translation>
     </message>
     <message>
-        <location filename="../widgets/tab_panel.py" line="2115"/>
+        <location filename="../widgets/tab_panel.py" line="2137"/>
         <source>Sí</source>
         <translation>Yes</translation>
     </message>
     <message>
-        <location filename="../widgets/tab_panel.py" line="2118"/>
+        <location filename="../widgets/tab_panel.py" line="2140"/>
         <source>No</source>
         <translation>No</translation>
     </message>
     <message>
-        <location filename="../widgets/tab_panel.py" line="2147"/>
+        <location filename="../widgets/tab_panel.py" line="2169"/>
         <source>{0} paso(s) × {1} variante(s)</source>
         <translation>{0} step(s) × {1} variant(s)</translation>
     </message>
     <message>
-        <location filename="../widgets/tab_panel.py" line="2157"/>
+        <location filename="../widgets/tab_panel.py" line="2179"/>
         <source>paso «{0}» — no implementado (stub)</source>
         <translation>step «{0}» — not implemented (stub)</translation>
     </message>
     <message>
-        <location filename="../widgets/tab_panel.py" line="2164"/>
+        <location filename="../widgets/tab_panel.py" line="2186"/>
         <source>faltan claves: {0}</source>
         <translation>missing keys: {0}</translation>
     </message>
     <message>
-        <location filename="../widgets/tab_panel.py" line="2169"/>
+        <location filename="../widgets/tab_panel.py" line="2191"/>
         <source>Simulación completada</source>
         <translation>Simulation completed</translation>
     </message>
@@ -3002,7 +3007,7 @@ shows here</translation>
 <context>
     <name>_SubTabButton</name>
     <message>
-        <location filename="../widgets/tab_panel.py" line="146"/>
+        <location filename="../widgets/tab_panel.py" line="147"/>
         <source>Cerrar {0}</source>
         <translation>Close {0}</translation>
     </message>
@@ -10821,12 +10826,12 @@ Commit them, or check «Descartar cambios sin commitear».</translation>
 <context>
     <name>tab_panel</name>
     <message>
-        <location filename="../widgets/tab_panel.py" line="272"/>
+        <location filename="../widgets/tab_panel.py" line="273"/>
         <source>Configuración del repo</source>
         <translation>Repo configuration</translation>
     </message>
     <message>
-        <location filename="../widgets/tab_panel.py" line="276"/>
+        <location filename="../widgets/tab_panel.py" line="277"/>
         <source>Lo que hicieron los botones de Configuración del repo: guardar e importar.</source>
         <translation>What the Repo configuration buttons did: save and import.</translation>
     </message>
@@ -10992,17 +10997,17 @@ Commit them, or check «Descartar cambios sin commitear».</translation>
 <context>
     <name>targets</name>
     <message>
-        <location filename="../services/targets.py" line="274"/>
+        <location filename="../services/targets.py" line="293"/>
         <source>No hay ningun {0} llamado &quot;{1}&quot; en {2}.</source>
         <translation>There is no {0} called &quot;{1}&quot; in {2}.</translation>
     </message>
     <message>
-        <location filename="../services/targets.py" line="280"/>
+        <location filename="../services/targets.py" line="299"/>
         <source>{0} no tiene ningun subproyecto de tipo {1}.</source>
         <translation>{0} has no subproject of type {1}.</translation>
     </message>
     <message>
-        <location filename="../services/targets.py" line="287"/>
+        <location filename="../services/targets.py" line="306"/>
         <source>Hay mas de un {0} en {1}: {2}. Elige uno.</source>
         <translation>There is more than one {0} in {1}: {2}. Choose one.</translation>
     </message>

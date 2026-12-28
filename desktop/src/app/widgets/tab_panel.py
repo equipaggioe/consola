@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import time
+import traceback
 from functools import partial
 from pathlib import Path
 from typing import Any, override
@@ -1158,12 +1159,12 @@ class TabPanel(ReorderableBar):
             if capability.kind == "live" and not capability.alone and tab in self._busy:
                 title = self._next_title(title)
                 break
-            self._activate(tab)
-            return tab, self._views[tab]
-
-        tab = _SubTabButton(title, self.pal)
-        tab.setToolTip(capability.description)
-        self._insert_tab(tab)
+            if tab in self._params:
+                self._activate(tab)
+                return tab, self._views[tab]
+            # Its parameters could not be read: opening it tries again.
+            self.close_tab(tab)
+            break
 
         view = TabView(capability, self.project, self.content_area)
         # The tab is born with the repo's color, not the grays: without
@@ -1174,13 +1175,47 @@ class TabPanel(ReorderableBar):
         if capability.description:
             console.append_log(capability.description, "info")
         self.content_area.addWidget(view)
+
+        tab = _SubTabButton(title, self.pal)
+        tab.setToolTip(capability.description)
         self._views[tab] = view
         self._consoles[tab] = console
+        self._insert_tab(tab)
         view.cleared.connect(lambda t=tab: self._on_cleared(t))
         view.section_toggled.connect(self._set_section_visible)
         view.read_requested.connect(self._read_convention)
         view.verify_requested.connect(self._verify_repos)
 
+        tab.clicked.connect(lambda t=tab: self._activate(t))
+        tab.close_requested.connect(lambda t=tab: self.close_tab(t))
+
+        def on_menu(pos: QPoint, t: _SubTabButton = tab) -> None:
+            self._show_tab_menu(pos, t)
+
+        tab.menu_requested.connect(on_menu)
+
+        try:
+            self._add_params(tab, view, capability)
+        except Exception as error:
+            # Whatever it is, the tab opens and says it: without this it
+            # was drawn, and could be neither chosen nor closed.
+            traceback.print_exc()
+            console.append_log(
+                QCoreApplication.translate(
+                    "TabPanel",
+                    "No se pudieron abrir los parámetros: {0}. Elige otra vez la acción en el "
+                    "menú para volver a intentarlo.",
+                ).format(f"{type(error).__name__}: {error}"),
+                "error",
+            )
+
+        self.empty_hint.setVisible(False)
+        self._activate(tab)
+        self._persist_tabs()
+        return tab, view
+
+    def _add_params(self, tab: _SubTabButton, view: TabView, capability: Capability) -> None:
+        """Build the parameters of a tab, which reads the repo."""
         fields = () if self.env_panel is None else self.env_panel.fields
         panel = ParamsPanel(capability, self.project, self.label_width, fields)
         panel.set_env(self._env_values())
@@ -1201,19 +1236,6 @@ class TabPanel(ReorderableBar):
         self.deduced_stack.add_page(panel.deduced)
         self.run_footer.addWidget(panel.footer)
         self._params[tab] = panel
-
-        tab.clicked.connect(lambda t=tab: self._activate(t))
-        tab.close_requested.connect(lambda t=tab: self.close_tab(t))
-
-        def on_menu(pos: QPoint, t: _SubTabButton = tab) -> None:
-            self._show_tab_menu(pos, t)
-
-        tab.menu_requested.connect(on_menu)
-
-        self.empty_hint.setVisible(False)
-        self._activate(tab)
-        self._persist_tabs()
-        return tab, view
 
     @Slot(object, object)
     def _read_convention(self, canone: Path, row: Row) -> None:

@@ -271,3 +271,38 @@ def test_the_search_does_not_run_twice_in_a_tab(workspace: TabPanel, qtbot: QtBo
         assert "Ya está corriendo." in view.console.toPlainText()
         release.set()
         qtbot.waitUntil(lambda: not workspace._busy, timeout=5000)
+
+
+def test_a_tab_whose_parameters_fail_opens_and_says_why(
+    workspace: TabPanel, qtbot: QtBot, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """It can be chosen and closed, and its button tries again."""
+    real = params_panel.for_project
+    broken = [True]
+
+    def for_project(cap: Capability, root: Path | str | None) -> Capability:
+        if broken[0]:
+            raise FileNotFoundError("pyproject.toml")
+        return real(cap, root)
+
+    monkeypatch.setattr(params_panel, "for_project", for_project)
+    capability = Capability(id="sonda", name="Sonda", group="", kind="once")
+    others = len(workspace.tabs)
+    workspace.open_tab(capability)
+    tab = workspace.tabs[-1]
+    view = workspace._views[tab]
+    assert tab.is_active
+    assert workspace.content_area.currentWidget() is view
+    assert "FileNotFoundError: pyproject.toml" in view.console.toPlainText()
+    workspace._activate(workspace.tabs[0])
+    qtbot.mouseClick(tab, Qt.MouseButton.LeftButton)
+    assert workspace.content_area.currentWidget() is view
+
+    broken[0] = False
+    workspace.open_tab(capability)
+    assert len(workspace.tabs) == others + 1
+    again = workspace.tabs[-1]
+    assert again.is_active
+    assert again in workspace._params
+    workspace.close_tab(again)
+    assert len(workspace.tabs) == others

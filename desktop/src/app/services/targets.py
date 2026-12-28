@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 from collections.abc import Callable, Generator, Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -79,6 +80,10 @@ IGNORED = {
 # repo's root, `web/` is the SPA.
 _FLUTTER_PLATFORMS = {"android", "ios", "web"}
 _DEPTH = 2
+# How many times a folder is looked at while its files change, and the
+# seconds between two: the window waits for it.
+_LOOKS = 5
+_PAUSE = 0.02
 
 
 @dataclass(frozen=True)
@@ -98,6 +103,20 @@ class Target:
     def rel(self) -> str:
         """Return its path relative to the repo."""
         return self.name
+
+
+def _look(directory: Path) -> str:
+    """Type a folder, looking again if its files change meanwhile.
+
+    A build or a change of branch deletes and rewrites them, and one
+    that was there may not open an instant later.
+    """
+    for _ in range(_LOOKS - 1):
+        try:
+            return _detect(directory)
+        except OSError:
+            time.sleep(_PAUSE)
+    return _detect(directory)
 
 
 def _detect(directory: Path) -> str:
@@ -207,7 +226,7 @@ def discover(root: Path) -> list[Target]:
 def _discover(root: Path) -> list[Target]:
     found: list[Target] = []
     for directory in _walk(root, _DEPTH):
-        kind = _detect(directory)
+        kind = _look(directory)
         if kind:
             name = directory.name if directory != root else root.name
             found.append(Target(name, kind, directory))
