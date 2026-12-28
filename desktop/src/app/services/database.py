@@ -22,10 +22,13 @@ SCOPES = (LOCAL, REMOTE)
 # what `version()` returns and what `pg_dump --version` prints.
 _VERSION_MAJOR = re.compile(r"(\d+)")
 _URL_PASSWORD = re.compile(r"://([^:/@]+):([^@]+)@")
-# Where the VPS's PostgreSQL listens, and the local port a tunnel to it
-# tries first (despliegue.md of canone, «PostgreSQL»).
+# Where the VPS's PostgreSQL listens (despliegue.md of canone,
+# «PostgreSQL»).
 VPS_SOCKET = "/run/postgresql/.s.PGSQL.5432"
-TUNNEL_PORT = 5432
+# The local port a tunnel tries first. Not 5432: with the local Postgres
+# off it is free, and what looks for the local database there would
+# reach the VPS's.
+TUNNEL_PORT = 5433
 
 
 def build_url(*, user: str, password: str, host: str, port: int, name: str) -> str:
@@ -46,6 +49,19 @@ def local_port() -> int:
     against the wrong port. `HOST.pg_port` knows where that file is.
     """
     return HOST.pg_port()
+
+
+def tunnel_port() -> int:
+    """Return the next free port of this side for a tunnel.
+
+    Never the local Postgres's, though it is off: it may be on another
+    than 5432.
+    """
+    label = QCoreApplication.translate("database", "puerto del tunel")
+    port = ports.resolve_port(TUNNEL_PORT, label=label)
+    if port == local_port():
+        port = ports.resolve_port(port + 1, label=label)
+    return port
 
 
 def server_url(root: Path) -> str:
@@ -141,9 +157,7 @@ def connect(ctx: TaskContext, scope: str = LOCAL) -> Connection:
 
     remote = ssh.resolve_remote(ctx.config)
     ssh_remote = vps.postgres_port(remote)
-    local = ports.resolve_port(
-        ssh_remote, label=QCoreApplication.translate("database", "puerto del tunel")
-    )
+    local = tunnel_port()
 
     ctx.warn(
         QCoreApplication.translate(
@@ -176,9 +190,7 @@ def vps_tunnel(ctx: TaskContext) -> ssh.Tunnel:
     `<app>_read`: it reads, and changes nothing.
     """
     remote = ssh.resolve_remote(ctx.config)
-    local = ports.resolve_port(
-        TUNNEL_PORT, label=QCoreApplication.translate("database", "puerto del tunel")
-    )
+    local = tunnel_port()
     tunnel = ssh.open_tunnel(remote, local_port=local, destination=VPS_SOCKET)
     ctx.hold_tunnel(tunnel)
     ctx.info(

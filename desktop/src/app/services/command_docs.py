@@ -1489,7 +1489,7 @@ DOCS: dict[str, CommandDoc] = {
         steps=[
             QT_TRANSLATE_NOOP("command_docs", "Resuelve el destino SSH del repo."),
             QT_TRANSLATE_NOOP(
-                "command_docs", "Toma el puerto 5432 de este lado, o el siguiente libre."
+                "command_docs", "Toma de este lado el próximo puerto libre desde el 5433."
             ),
             QT_TRANSLATE_NOOP(
                 "command_docs",

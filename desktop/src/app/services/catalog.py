@@ -2275,7 +2275,7 @@ def load_catalog() -> None:
     )
     # The tunnel has no parameters: it goes to the socket of the VPS's
     # PostgreSQL, enters as `<app>_read`, and `services/ports.py`
-    # chooses the local port if 5432 is taken.
+    # chooses the local port, the next free from 5433.
     registry.register(
         Capability(
             id="ssh_tunnel",

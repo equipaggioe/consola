@@ -1737,6 +1737,11 @@ and queries the parameter catalogs again</translation>
         <translation>Shut down {0}</translation>
     </message>
     <message>
+        <location filename="../widgets/params_panel.py" line="992"/>
+        <source>consultando GitHub…</source>
+        <translation>asking GitHub…</translation>
+    </message>
+    <message>
         <location filename="../widgets/params_panel.py" line="1038"/>
         <source>Pasos</source>
         <translation>Steps</translation>
@@ -1750,11 +1755,6 @@ and queries the parameter catalogs again</translation>
         <location filename="../widgets/params_panel.py" line="53"/>
         <source>Solo con «{0}».</source>
         <translation>Only with «{0}».</translation>
-    </message>
-    <message>
-        <location filename="../widgets/params_panel.py" line="992"/>
-        <source>consultando GitHub…</source>
-        <translation>asking GitHub…</translation>
     </message>
     <message>
         <location filename="../widgets/params_panel.py" line="1053"/>
@@ -6409,6 +6409,11 @@ shows here</translation>
         <translation>It ends if no job was checked.</translation>
     </message>
     <message>
+        <location filename="../services/command_docs.py" line="2142"/>
+        <source>Con «Cancelar», corre gh run cancel por cada run marcado, primero los que corren, en su repo, y dice cuántos canceló. El que ya terminó se salta.</source>
+        <translation>With “Cancel”, it runs gh run cancel for each checked run, first those that run, in its repo, and says how many it cancelled. One that already ended is skipped.</translation>
+    </message>
+    <message>
         <location filename="../services/command_docs.py" line="2150"/>
         <source>Se puede repetir: instala solo lo que falta. Al final deja la copia para restaurarla.</source>
         <translation>It can be repeated: it installs only what is missing. At the end it leaves the copy to restore it.</translation>
@@ -7556,6 +7561,11 @@ shows here</translation>
         <translation>Deletes the .py files of alembic/versions one by one, naming each.</translation>
     </message>
     <message>
+        <location filename="../services/command_docs.py" line="1491"/>
+        <source>Toma de este lado el próximo puerto libre desde el 5433.</source>
+        <translation>Takes on this side the next free port from 5433.</translation>
+    </message>
+    <message>
         <location filename="../services/command_docs.py" line="1699"/>
         <source>Corre verificar.py de canone sobre el repo. La consola da cada incumplimiento, y la sección Cumplimiento, el estado de cada sección de canone. Al volver a la pestaña se verifica otra vez.</source>
         <translation>Runs verificar.py of canone on the repo. The console gives each breach, and the Compliance section, the state of each section of canone. Returning to the tab verifies again.</translation>
@@ -7661,11 +7671,6 @@ shows here</translation>
         <translation>Says which jobs wait for a slot on each machine, in their new order.</translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="2142"/>
-        <source>Con «Cancelar», corre gh run cancel por cada run marcado, primero los que corren, en su repo, y dice cuántos canceló. El que ya terminó se salta.</source>
-        <translation>With “Cancel”, it runs gh run cancel for each checked run, first those that run, in its repo, and says how many it cancelled. One that already ended is skipped.</translation>
-    </message>
-    <message>
         <location filename="../services/command_docs.py" line="2233"/>
         <source>Borra la configuración de este equipo y copia clave por clave la del archivo.</source>
         <translation>It deletes this computer&apos;s configuration and copies the file&apos;s key by key.</translation>
@@ -7755,11 +7760,6 @@ shows here</translation>
         <location filename="../services/command_docs.py" line="1477"/>
         <source>Corre pg_restore como el rol de la aplicación, borrando cada objeto antes de recrearlo y cortando en el primer error.</source>
         <translation>Runs pg_restore as the application role, dropping each object before recreating it and stopping at the first error.</translation>
-    </message>
-    <message>
-        <location filename="../services/command_docs.py" line="1491"/>
-        <source>Toma el puerto 5432 de este lado, o el siguiente libre.</source>
-        <translation>Takes port 5432 on this side, or the next free one.</translation>
     </message>
     <message>
         <location filename="../services/command_docs.py" line="1494"/>
@@ -8222,44 +8222,43 @@ shows here</translation>
 <context>
     <name>database</name>
     <message>
-        <location filename="../services/database.py" line="122"/>
+        <location filename="../services/database.py" line="138"/>
         <source>Ambito invalido: {0!r}. Usa {1}.</source>
         <translation>Invalid scope: {0!r}. Use {1}.</translation>
     </message>
     <message>
-        <location filename="../services/database.py" line="136"/>
+        <location filename="../services/database.py" line="152"/>
         <source>Base de datos LOCAL: {0}</source>
         <translation>LOCAL database: {0}</translation>
     </message>
     <message>
-        <location filename="../services/database.py" line="145"/>
-        <location filename="../services/database.py" line="180"/>
+        <location filename="../services/database.py" line="60"/>
         <source>puerto del tunel</source>
         <translation>tunnel port</translation>
     </message>
     <message>
-        <location filename="../services/database.py" line="149"/>
+        <location filename="../services/database.py" line="163"/>
         <source>Base de datos REMOTA del VPS: los cambios afectan a {0}.</source>
         <translation>REMOTE database of the VPS: changes affect {0}.</translation>
     </message>
     <message>
-        <location filename="../services/database.py" line="156"/>
-        <location filename="../services/database.py" line="185"/>
+        <location filename="../services/database.py" line="170"/>
+        <location filename="../services/database.py" line="197"/>
         <source>Tunel SSH abierto: {0} -&gt; {1}:{2}</source>
         <translation>SSH tunnel open: {0} -&gt; {1}:{2}</translation>
     </message>
     <message>
-        <location filename="../services/database.py" line="215"/>
+        <location filename="../services/database.py" line="227"/>
         <source>Identificador SQL invalido: {0!r}</source>
         <translation>Invalid SQL identifier: {0!r}</translation>
     </message>
     <message>
-        <location filename="../services/database.py" line="285"/>
+        <location filename="../services/database.py" line="297"/>
         <source>No se pudo leer la version de Postgres: {0!r}</source>
         <translation>The Postgres version could not be read: {0!r}</translation>
     </message>
     <message>
-        <location filename="../services/database.py" line="303"/>
+        <location filename="../services/database.py" line="315"/>
         <source>{0} es de PostgreSQL {1} y el servidor es {2}: las herramientas cliente no leen un servidor más nuevo. Instala PostgreSQL {3} o posterior en este equipo ({4}).</source>
         <translation>{0} is from PostgreSQL {1} and the server is {2}: client tools do not read a newer server. Install PostgreSQL {3} or later on this computer ({4}).</translation>
     </message>
@@ -9913,6 +9912,16 @@ Commit them, or check «Descartar cambios sin commitear».</translation>
         <translation>{0}: WSL takes at most {1} GB and gives the cache back to Windows.</translation>
     </message>
     <message>
+        <location filename="../services/tasks/runners.py" line="1657"/>
+        <source>{0} ya había terminado.</source>
+        <translation>{0} had already ended.</translation>
+    </message>
+    <message>
+        <location filename="../services/tasks/runners.py" line="1663"/>
+        <source>{0} jobs cancelados. Sin cancelar: {1}.</source>
+        <translation>{0} jobs cancelled. Not cancelled: {1}.</translation>
+    </message>
+    <message>
         <location filename="../services/tasks/runners.py" line="1691"/>
         <source>«Máquinas de runners» no tiene ninguna máquina elegida.</source>
         <translation>“Runner machines” has no machine chosen.</translation>
@@ -9968,16 +9977,6 @@ Commit them, or check «Descartar cambios sin commitear».</translation>
         <translation>There are no local {0} runners yet: the mode applies when the first one is installed.</translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1518"/>
-        <source>{0} · {1} · {2} · {3}</source>
-        <translation>{0} · {1} · {2} · {3}</translation>
-    </message>
-    <message>
-        <location filename="../services/tasks/runners.py" line="1528"/>
-        <source>desde {0}</source>
-        <translation>since {0}</translation>
-    </message>
-    <message>
         <location filename="../services/tasks/runners.py" line="1553"/>
         <source>«Máquinas de runners» no tiene una máquina por SSH con sus datos.</source>
         <translation>«Runner machines» has no machine by SSH with its data.</translation>
@@ -10011,6 +10010,16 @@ Commit them, or check «Descartar cambios sin commitear».</translation>
         <location filename="../services/tasks/runners.py" line="1122"/>
         <source>Runners de {0}: {1}.</source>
         <translation>{0} runners: {1}.</translation>
+    </message>
+    <message>
+        <location filename="../services/tasks/runners.py" line="1518"/>
+        <source>{0} · {1} · {2} · {3}</source>
+        <translation>{0} · {1} · {2} · {3}</translation>
+    </message>
+    <message>
+        <location filename="../services/tasks/runners.py" line="1528"/>
+        <source>desde {0}</source>
+        <translation>since {0}</translation>
     </message>
     <message>
         <location filename="../services/tasks/runners.py" line="1562"/>
@@ -10071,16 +10080,6 @@ Commit them, or check «Descartar cambios sin commitear».</translation>
         <location filename="../services/tasks/runners.py" line="1642"/>
         <source>No se marcó ningún job.</source>
         <translation>No job was checked.</translation>
-    </message>
-    <message>
-        <location filename="../services/tasks/runners.py" line="1657"/>
-        <source>{0} ya había terminado.</source>
-        <translation>{0} had already ended.</translation>
-    </message>
-    <message>
-        <location filename="../services/tasks/runners.py" line="1663"/>
-        <source>{0} jobs cancelados. Sin cancelar: {1}.</source>
-        <translation>{0} jobs cancelled. Not cancelled: {1}.</translation>
     </message>
     <message>
         <location filename="../services/tasks/runners.py" line="1667"/>

@@ -17,7 +17,7 @@ El canal de superusuario existe aparte porque crear un rol, crear una base o bor
 
 ## 2. Nunca por la IP pública
 
-`database.vps_tunnel` abre un `ssh -N -L` del puerto 5432 de este equipo, o el siguiente libre, al socket `/run/postgresql/.s.PGSQL.5432` del VPS. El tráfico va siempre por `127.0.0.1`; la base del VPS no se expone ([ADR-0016](../adr/0016-siempre-por-tunel.md)).
+`database.vps_tunnel` abre un `ssh -N -L` del próximo puerto libre de este equipo desde el 5433 (`database.tunnel_port`, que usa todo túnel) al socket `/run/postgresql/.s.PGSQL.5432` del VPS. El 5432, o el que diga su `postgresql.conf`, queda para el PostgreSQL de este equipo aunque esté apagado: con el túnel ahí, quien busca la base local llegaría a la del VPS. El tráfico va siempre por `127.0.0.1`; la base del VPS no se expone ([ADR-0016](../adr/0016-siempre-por-tunel.md)).
 
 Los roles de canone no tienen contraseña y entran por `peer`. Por el socket, PostgreSQL ve la cuenta con la que `sshd` abre el túnel —la que administra—, e `install.py` la deja entrar solo como `<app>_read`: lee lo que crea `<app>_owner`, salvo `event_log`, y no cambia nada. La base es `<app>`, no `DB_NAME`, que nombra la local. `<app>` sale del remoto `origin` (`canone.origin`).
 

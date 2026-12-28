@@ -1733,6 +1733,11 @@ y vuelve a consultar los catálogos de los parámetros</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <location filename="../widgets/params_panel.py" line="992"/>
+        <source>consultando GitHub…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <location filename="../widgets/params_panel.py" line="1038"/>
         <source>Pasos</source>
         <translation type="unfinished"></translation>
@@ -1745,11 +1750,6 @@ y vuelve a consultar los catálogos de los parámetros</source>
     <message>
         <location filename="../widgets/params_panel.py" line="53"/>
         <source>Solo con «{0}».</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../widgets/params_panel.py" line="992"/>
-        <source>consultando GitHub…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -6402,6 +6402,11 @@ aparece aquí</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <location filename="../services/command_docs.py" line="2142"/>
+        <source>Con «Cancelar», corre gh run cancel por cada run marcado, primero los que corren, en su repo, y dice cuántos canceló. El que ya terminó se salta.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <location filename="../services/command_docs.py" line="2150"/>
         <source>Se puede repetir: instala solo lo que falta. Al final deja la copia para restaurarla.</source>
         <translation type="unfinished"></translation>
@@ -7549,6 +7554,11 @@ aparece aquí</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <location filename="../services/command_docs.py" line="1491"/>
+        <source>Toma de este lado el próximo puerto libre desde el 5433.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <location filename="../services/command_docs.py" line="1699"/>
         <source>Corre verificar.py de canone sobre el repo. La consola da cada incumplimiento, y la sección Cumplimiento, el estado de cada sección de canone. Al volver a la pestaña se verifica otra vez.</source>
         <translation type="unfinished"></translation>
@@ -7654,11 +7664,6 @@ aparece aquí</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/command_docs.py" line="2142"/>
-        <source>Con «Cancelar», corre gh run cancel por cada run marcado, primero los que corren, en su repo, y dice cuántos canceló. El que ya terminó se salta.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <location filename="../services/command_docs.py" line="2233"/>
         <source>Borra la configuración de este equipo y copia clave por clave la del archivo.</source>
         <translation type="unfinished"></translation>
@@ -7747,11 +7752,6 @@ aparece aquí</source>
     <message>
         <location filename="../services/command_docs.py" line="1477"/>
         <source>Corre pg_restore como el rol de la aplicación, borrando cada objeto antes de recrearlo y cortando en el primer error.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../services/command_docs.py" line="1491"/>
-        <source>Toma el puerto 5432 de este lado, o el siguiente libre.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -8215,44 +8215,43 @@ aparece aquí</source>
 <context>
     <name>database</name>
     <message>
-        <location filename="../services/database.py" line="122"/>
+        <location filename="../services/database.py" line="138"/>
         <source>Ambito invalido: {0!r}. Usa {1}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/database.py" line="136"/>
+        <location filename="../services/database.py" line="152"/>
         <source>Base de datos LOCAL: {0}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/database.py" line="145"/>
-        <location filename="../services/database.py" line="180"/>
+        <location filename="../services/database.py" line="60"/>
         <source>puerto del tunel</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/database.py" line="149"/>
+        <location filename="../services/database.py" line="163"/>
         <source>Base de datos REMOTA del VPS: los cambios afectan a {0}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/database.py" line="156"/>
-        <location filename="../services/database.py" line="185"/>
+        <location filename="../services/database.py" line="170"/>
+        <location filename="../services/database.py" line="197"/>
         <source>Tunel SSH abierto: {0} -&gt; {1}:{2}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/database.py" line="215"/>
+        <location filename="../services/database.py" line="227"/>
         <source>Identificador SQL invalido: {0!r}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/database.py" line="285"/>
+        <location filename="../services/database.py" line="297"/>
         <source>No se pudo leer la version de Postgres: {0!r}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/database.py" line="303"/>
+        <location filename="../services/database.py" line="315"/>
         <source>{0} es de PostgreSQL {1} y el servidor es {2}: las herramientas cliente no leen un servidor más nuevo. Instala PostgreSQL {3} o posterior en este equipo ({4}).</source>
         <translation type="unfinished"></translation>
     </message>
@@ -9901,6 +9900,16 @@ Commitéalos, o marca «Descartar cambios sin commitear».</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <location filename="../services/tasks/runners.py" line="1657"/>
+        <source>{0} ya había terminado.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/tasks/runners.py" line="1663"/>
+        <source>{0} jobs cancelados. Sin cancelar: {1}.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <location filename="../services/tasks/runners.py" line="1691"/>
         <source>«Máquinas de runners» no tiene ninguna máquina elegida.</source>
         <translation type="unfinished"></translation>
@@ -9956,16 +9965,6 @@ Commitéalos, o marca «Descartar cambios sin commitear».</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1518"/>
-        <source>{0} · {1} · {2} · {3}</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../services/tasks/runners.py" line="1528"/>
-        <source>desde {0}</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <location filename="../services/tasks/runners.py" line="1553"/>
         <source>«Máquinas de runners» no tiene una máquina por SSH con sus datos.</source>
         <translation type="unfinished"></translation>
@@ -9998,6 +9997,16 @@ Commitéalos, o marca «Descartar cambios sin commitear».</source>
     <message>
         <location filename="../services/tasks/runners.py" line="1122"/>
         <source>Runners de {0}: {1}.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/tasks/runners.py" line="1518"/>
+        <source>{0} · {1} · {2} · {3}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/tasks/runners.py" line="1528"/>
+        <source>desde {0}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -10058,16 +10067,6 @@ Commitéalos, o marca «Descartar cambios sin commitear».</source>
     <message>
         <location filename="../services/tasks/runners.py" line="1642"/>
         <source>No se marcó ningún job.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../services/tasks/runners.py" line="1657"/>
-        <source>{0} ya había terminado.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../services/tasks/runners.py" line="1663"/>
-        <source>{0} jobs cancelados. Sin cancelar: {1}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
