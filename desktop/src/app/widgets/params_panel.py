@@ -32,6 +32,8 @@ from app.services.axes_loader import ERRORS, LIVE, MARKS, NEEDS, PREVIEW, AxesLo
 from app.services.catalog import (
     PREVIEW_HINTS,
     PREVIEW_TITLES,
+    QUEUED_RUNS,
+    RUNNING_RUNS,
     for_project,
     plan_lines,
 )
@@ -196,6 +198,8 @@ class ParamsPanel(QWidget):
         self._option_layouts: dict[str, QVBoxLayout] = {}
         # axis -> «there is none here» label
         self._empty_notes: dict[str, QLabel] = {}
+        # axis -> «asking» label of a list of runs, shown while asked
+        self._waiting: dict[str, QLabel] = {}
         self._loader: AxesLoader | None = None
         self._loading = any(a.is_queried for a in self.capability.axes)
         # Whether a query already answered: asking again then keeps the
@@ -291,12 +295,19 @@ class ParamsPanel(QWidget):
         # never asks a deleted loader.
         self._loader.finished.connect(self._on_loader_finished)
         _keep(self._loader)
+        self._show_waiting(True)
         self._loader.start()
+
+    def _show_waiting(self, waiting: bool) -> None:
+        """Say, or stop saying, that the runs are being asked."""
+        for label in self._waiting.values():
+            label.setVisible(waiting)
 
     @Slot()
     def _on_loader_finished(self) -> None:
         """Let a new query start, and run the one that waited."""
         self._loader = None
+        self._show_waiting(False)
         pending, self._pending = self._pending, None
         if pending is not None:
             self._load_machine(refresh=pending)
@@ -663,7 +674,8 @@ class ParamsPanel(QWidget):
             # The value goes in the tooltip, and why the box cannot
             # change before it (12_interfaz.md, §5).
             hint = [reasons[value]] if value in reasons else []
-            if axis.text_of(value) != value:
+            # A run's value is its repo and id, which its text says.
+            if axis.text_of(value) != value and axis.source not in (RUNNING_RUNS, QUEUED_RUNS):
                 hint.append(value)
             check.setToolTip("\n".join(hint))
             check.setEnabled(value not in disabled)
@@ -947,6 +959,16 @@ class ParamsPanel(QWidget):
         title.clicked.connect(partial(self._check_all, axis.name))
         self._group_titles[axis.name] = title
         lay.addWidget(title)
+
+        # A run may end at any moment: the list says when it is being
+        # asked, also over the last answer.
+        if axis.source in (RUNNING_RUNS, QUEUED_RUNS):
+            waiting = QLabel(QCoreApplication.translate("ParamsPanel", "consultando GitHub…"))
+            waiting.setFont(theme.font(Fonts.SIZE_XS))
+            theme.ink(waiting, Colors.ON_SURFACE_VARIANT)
+            waiting.setVisible(False)
+            self._waiting[axis.name] = waiting
+            lay.addWidget(waiting)
 
         self._multi_layouts[axis.name] = lay
         self._checks[axis.name] = {}

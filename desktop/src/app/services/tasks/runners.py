@@ -1417,24 +1417,37 @@ def parse_status(output: str) -> tuple[dict[str, int], dict[str, str]]:
 
 
 def _machine_status(ctx: TaskContext, machine: str) -> str:
-    """Return what `status` prints on a machine by SSH.
-
-    Linux gets the script by stdin, after the password of sudo if it
-    is not root; Windows needs the file, deleted at the end.
-    """
+    """Return what `status` prints on a machine by SSH."""
     if machine == "ssh":
-        entry = _linux_entry(ctx)
-        script = program(ctx, "runner.py").read_text(encoding="utf-8")
-        return ssh.capture(
-            entry.remote,
-            entry.command("python3 - status"),
-            stdin_text=entry.stdin(script),
-            timeout=60.0,
-        )
+        return _ask_linux(ctx, ["status"])
+    return _ask_windows(ctx, ["status"])
+
+
+def _ask_linux(ctx: TaskContext, arguments: list[str]) -> str:
+    """Return what `runner.py` prints on the machine by SSH.
+
+    It gets the script by stdin, after the password of sudo if the
+    account is not root.
+    """
+    entry = _linux_entry(ctx)
+    script = program(ctx, "runner.py").read_text(encoding="utf-8")
+    return ssh.capture(
+        entry.remote,
+        entry.command(" ".join(["python3", "-", *map(ssh.quote, arguments)])),
+        stdin_text=entry.stdin(script),
+        timeout=60.0,
+    )
+
+
+def _ask_windows(ctx: TaskContext, arguments: list[str]) -> str:
+    """Return what `runner.ps1` prints on the PC by SSH.
+
+    It needs the file, deleted at the end.
+    """
     remote = _windows_remote(ctx.config)
     ssh.upload(ctx, remote, program(ctx, "runner.ps1"), REMOTE_PS1, make_parent=False)
     command = subprocess.list2cmdline(
-        ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", REMOTE_PS1, "status"]
+        ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", REMOTE_PS1, *arguments]
     )
     try:
         return ssh.capture(remote, command, timeout=60.0)
@@ -1508,12 +1521,19 @@ def account_runs(
 
 
 def run_label(run: dict[str, Any]) -> str:
-    """Return how a run reads: repo, workflow, branch, since."""
-    return QCoreApplication.translate("runners", "{0} · {1} · {2} · desde {3}").format(
+    """Return how a run reads: repo, workflow, branch, GitHub's id."""
+    return QCoreApplication.translate("runners", "{0} · {1} · {2} · {3}").format(
         run["repository"],
         run.get("workflowName", ""),
         run.get("headBranch", ""),
-        str(run.get("startedAt", "")).replace("T", " ").removesuffix("Z"),
+        run.get("databaseId", ""),
+    )
+
+
+def run_since(run: dict[str, Any]) -> str:
+    """Return since when a run runs or waits."""
+    return QCoreApplication.translate("runners", "desde {0}").format(
+        str(run.get("startedAt", "")).replace("T", " ").removesuffix("Z")
     )
 
 
@@ -1524,7 +1544,7 @@ def runners_status(ctx: TaskContext) -> None:
     time, the slots busy, the jobs that wait for one, and the service of
     each runner. GitHub, by the machine's runner name: whether each
     repo's runner is online and busy. Then the runs of the account that
-    wait in GitHub's queue: they can be cancelled with «Cancelar jobs».
+    wait in GitHub's queue: «Ordenar o cancelar jobs» cancels them.
     """
     # Only the machines chosen in «Máquinas de runners»: the form shows
     # no other's data (`Setting.machine`).
@@ -1554,7 +1574,7 @@ def runners_status(ctx: TaskContext) -> None:
         )
     )
     for run in runs:
-        ctx.info(f"  {run_label(run)}  {run.get('url', '')}")
+        ctx.info(f"  {run_label(run)} · {run_since(run)}  {run.get('url', '')}")
 
 
 def _say_machine(
@@ -1611,24 +1631,145 @@ def _machine_label(machine: str) -> str:
     return QCoreApplication.translate("catalog", MACHINE_LABELS[machine])
 
 
-def cancel_runs(
-    ctx: TaskContext, running: list[str] | None = None, queued: list[str] | None = None
+def manage_runs(
+    ctx: TaskContext,
+    action: str = "first",
+    running: list[str] | None = None,
+    queued: list[str] | None = None,
 ) -> None:
-    """Cancel the checked runs: those that run and those that wait.
+    """Put the checked runs ahead, or cancel them.
 
     Each value is `<repo>#<run id>` (`catalog.RUNNING_RUNS`,
     `catalog.QUEUED_RUNS`). A queued run that started meanwhile is
-    cancelled all the same: `gh run cancel` stops it.
+    cancelled all the same, and one that ended is skipped: the list is
+    of when the panel asked.
     """
-    login = owner(ctx)
     chosen = [*(running or []), *(queued or [])]
     if not chosen:
         ctx.ok(QCoreApplication.translate("runners", "No se marcó ningún job."))
         return
+    if action == "first":
+        _put_first(ctx, chosen)
+        return
+    login = owner(ctx)
+    cancelled = 0
+    failed: list[str] = []
     for value in chosen:
         repository, _, run_id = value.partition("#")
-        ctx.run([*_gh(), "run", "cancel", run_id, "--repo", f"{login}/{repository}"])
-    ctx.ok(QCoreApplication.translate("runners", "{0} jobs cancelados.").format(len(chosen)))
+        where = [run_id, "--repo", f"{login}/{repository}"]
+        if ctx.run([*_gh(), "run", "cancel", *where], check=False) == 0:
+            cancelled += 1
+        elif _ended(ctx, where):
+            ctx.info(
+                QCoreApplication.translate("runners", "{0} ya había terminado.").format(value)
+            )
+        else:
+            failed.append(value)
+    if failed:
+        raise TaskError(
+            QCoreApplication.translate(
+                "runners", "{0} jobs cancelados. Sin cancelar: {1}."
+            ).format(cancelled, ", ".join(failed))
+        )
+    ctx.ok(QCoreApplication.translate("runners", "{0} jobs cancelados.").format(cancelled))
+
+
+def _ended(ctx: TaskContext, where: list[str]) -> bool:
+    """Return whether GitHub says that the run ended."""
+    try:
+        status = ctx.capture(
+            [*_gh(), "run", "view", *where, "--json", "status", "--jq", ".status"], timeout=30.0
+        )
+    except TaskError:
+        return False
+    return status.strip() == "completed"
+
+
+def _put_first(ctx: TaskContext, chosen: list[str]) -> None:
+    """Tell each machine of runners to take those runs first.
+
+    `first` of canone's program (runner.md, «Jobs a la vez»). GitHub
+    does not say on which machine a job waits, so all are told; one
+    with none of them keeps its turns.
+    """
+    machines = [m for m in map(own_runners.machine, own_runners.SYSTEM_MACHINES) if m]
+    if not machines:
+        raise TaskError(
+            QCoreApplication.translate(
+                "runners", "«Máquinas de runners» no tiene ninguna máquina elegida."
+            )
+        )
+    names = {value.partition("#")[2]: value for value in chosen}
+    failed: list[str] = []
+    for machine in machines:
+        label = _machine_label(machine)
+        try:
+            printed = _first_on(ctx, machine, list(names))
+        except TaskError as exc:
+            ctx.warn(QCoreApplication.translate("runners", "{0}: {1}").format(label, exc))
+            failed.append(label)
+            continue
+        if printed is None:
+            continue
+        waiting = parse_waits(printed)
+        if not waiting:
+            ctx.info(
+                QCoreApplication.translate("runners", "{0}: ningún job espera lugar.").format(
+                    label
+                )
+            )
+            continue
+        ctx.info(
+            QCoreApplication.translate("runners", "{0}: esperan lugar, en este orden:").format(
+                label
+            )
+        )
+        for run_id in waiting:
+            ctx.info(f"  {names.get(run_id, run_id)}")
+    if failed:
+        raise TaskError(
+            QCoreApplication.translate("runners", "No cambió el orden en {0}.").format(
+                ", ".join(failed)
+            )
+        )
+    ctx.ok(
+        QCoreApplication.translate("runners", "Los jobs marcados toman lugar antes que los demás.")
+    )
+
+
+def _first_on(ctx: TaskContext, machine: str, runs: list[str]) -> str | None:
+    """Run `first` on the machine and return what it prints.
+
+    None if it printed it in the log: on this Windows, elevated, and in
+    the container of this Linux. The distro is not terminated after it,
+    as `_in_wsl` does: its jobs run.
+    """
+    if machine == "ssh":
+        return _ask_linux(ctx, ["first", *runs])
+    if machine == "windows_ssh":
+        return _ask_windows(ctx, ["first", "-Runs", ",".join(runs)])
+    if machine == "windows":
+        _on_windows(ctx, ["first", "-Runs", ",".join(runs)], "")
+        return None
+    distro = ctx.config.require("WSL_RUNNER_DISTRO")
+    if HOST.system != "Windows":
+        _in_container(ctx, distro, ["first", *runs], "")
+        return None
+    return process.capture(
+        _wsl(distro, "python3", "-", "first", *runs),
+        stdin_text=program(ctx, "runner.py").read_text(encoding="utf-8"),
+        timeout=60.0,
+    )
+
+
+def parse_waits(output: str) -> list[str]:
+    """Return the runs that wait for a slot, the next one first.
+
+    From the `waits <run>` lines of `first`: a run with several jobs
+    waiting is said once.
+    """
+    lines = [line.split() for line in output.splitlines()]
+    return list(dict.fromkeys(w[1] for w in lines if len(w) == 2 and w[0] == "waits"))
 
 
 def bind_all() -> None:
@@ -1637,4 +1778,4 @@ def bind_all() -> None:
     registry.bind("runner_jobs", runner_jobs)
     registry.bind("runners_power", runners_power)
     registry.bind("runners_status", runners_status)
-    registry.bind("cancel_runs", cancel_runs)
+    registry.bind("manage_runs", manage_runs)

@@ -156,3 +156,4 @@ La serie se escribió de una vez, al reconstruir la documentación desde el cód
 | [0146](0146-el-mapa-abre-cada-seccion-en-sus-convenciones.md) | El mapa abre cada sección en sus convenciones |
 | [0147](0147-una-revision-se-registra-con-el-script-de-canone.md) | Una revisión se registra con el script de canone |
 | [0148](0148-una-convencion-se-cambia-desde-consola-y-el-commit-es-del-usuario.md) | Una convención se cambia desde Consola, y el commit es del usuario |
+| [0149](0149-ordenar-y-cancelar-jobs-van-en-un-boton.md) | Ordenar y cancelar jobs van en un botón |

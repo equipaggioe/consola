@@ -704,7 +704,14 @@ def queried_marks(
     system is in, if its machine is this PC. «Máquinas de runners»: the
     machine of each system. «Secretos» and «Secretos delicados»: in the
     tooltip, whether each has a value and what replacing it breaks.
+    «Ordenar o cancelar jobs»: in the tooltip, since when each run is.
     """
+    if source in (RUNNING_RUNS, QUEUED_RUNS):
+        # circular: tasks imports the registry
+        from app.services.tasks.runners import run_since
+
+        found = _found_runs("in_progress" if source == RUNNING_RUNS else "queued")
+        return Marks(reasons={v: run_since(run) for v, run in found.items()}, keeps=True)
     if source in (SECRETS, DELICATE_SECRETS):
         if config is None or not root:
             return None
@@ -809,22 +816,35 @@ def _runs(status: str) -> tuple[list[str], dict[str, str]]:
     """Return the runs of the account in that status: `<repo>#<id>`.
 
     `in_progress`, those that run; `queued`, those in GitHub's queue.
-    Never cached: it is state, as the emulators that run. Its label
-    says the repo, the workflow, the branch and since when. The two
-    axes of «Cancelar jobs» ask the account once (`_once`).
+    Its label says the repo, the workflow, the branch and its id.
     """
     # circular: tasks imports the registry
-    from app.services.tasks.runners import account_repositories, account_runs, run_label
+    from app.services.tasks.runners import run_label
+
+    found = _found_runs(status)
+    return list(found), {value: run_label(run) for value, run in found.items()}
+
+
+def _found_runs(status: str) -> dict[str, dict[str, Any]]:
+    """Return the runs of the account in that status, by their value.
+
+    Never cached: it is state, as the emulators that run. The values
+    and the tooltips of its button read it once (`_once`).
+    """
+    # circular: tasks imports the registry
+    from app.services.tasks.runners import account_repositories, account_runs
     from app.services.tasks.vps_release import _gh
 
     def account() -> tuple[str, list[str]]:
         login = process.capture([*_gh(), "api", "user", "--jq", ".login"], timeout=30.0)
         return login, account_repositories(process.capture, login)
 
-    login, repositories = _once("account", account)
-    runs = account_runs(process.capture, login, repositories, status)
-    values = [f"{run['repository']}#{run['databaseId']}" for run in runs]
-    return values, {value: run_label(run) for value, run in zip(values, runs, strict=True)}
+    def runs() -> dict[str, dict[str, Any]]:
+        login, repositories = _once("account", account)
+        found = account_runs(process.capture, login, repositories, status)
+        return {f"{run['repository']}#{run['databaseId']}": run for run in found}
+
+    return _once(f"runs:{status}", runs)
 
 
 def _secrets(
@@ -3107,38 +3127,55 @@ def load_catalog() -> None:
         )
     )
     # The runs of the account that run, on any runner, and those that
-    # wait for one: either list may be empty.
+    # wait for one: either list may be empty. A job that waits for a
+    # slot of its machine already runs for GitHub, so both lists are
+    # ordered. It starts on what breaks nothing.
     registry.register(
         Capability(
-            id="cancel_runs",
+            id="manage_runs",
             any_of=("running", "queued"),
             tools=("gh",),
-            name=QT_TRANSLATE_NOOP("catalog", "Cancelar jobs"),
+            name=QT_TRANSLATE_NOOP("catalog", "Ordenar o cancelar jobs"),
             group=QT_TRANSLATE_NOOP("catalog", "Runners"),
-            kind="destructive",
-            icon="⏹",
+            kind="once",
+            icon="🚦",
             scope="machine",
             description=QT_TRANSLATE_NOOP(
                 "catalog",
-                "Cancela los jobs marcados de la cuenta, los que corren y los que esperan un "
-                "runner.",
+                "Hace que los jobs marcados corran antes que los demás en los runners propios, "
+                "o los cancela.",
             ),
             axes=[
                 AxisDef(
-                    name,
-                    [],
-                    "checks",
-                    select="many",
-                    label=label,
-                    source=source,
-                    checked_by_default=False,
-                    allow_empty=True,
+                    "action",
+                    ["first", "cancel"],
+                    "buttons",
+                    label=QT_TRANSLATE_NOOP("catalog", "Acción"),
+                    default="first",
+                    danger={"cancel"},
+                    labels={
+                        "first": QT_TRANSLATE_NOOP("catalog", "Correr antes que los demás"),
+                        "cancel": QT_TRANSLATE_NOOP("catalog", "Cancelar"),
+                    },
                     remembered=False,
-                )
-                for name, label, source in (
-                    ("running", QT_TRANSLATE_NOOP("catalog", "Corriendo"), RUNNING_RUNS),
-                    ("queued", QT_TRANSLATE_NOOP("catalog", "En espera"), QUEUED_RUNS),
-                )
+                ),
+                *(
+                    AxisDef(
+                        name,
+                        [],
+                        "checks",
+                        select="many",
+                        label=label,
+                        source=source,
+                        checked_by_default=False,
+                        allow_empty=True,
+                        remembered=False,
+                    )
+                    for name, label, source in (
+                        ("running", QT_TRANSLATE_NOOP("catalog", "Corriendo"), RUNNING_RUNS),
+                        ("queued", QT_TRANSLATE_NOOP("catalog", "En espera"), QUEUED_RUNS),
+                    )
+                ),
             ],
             stub=True,
         )

@@ -2120,19 +2120,30 @@ DOCS: dict[str, CommandDoc] = {
             ),
         ],
     ),
-    "cancel_runs": CommandDoc(
+    "manage_runs": CommandDoc(
         details=QT_TRANSLATE_NOOP(
             "command_docs",
-            "Ofrece los de todos los repos de la cuenta, en un runner propio o de GitHub. "
-            "Cancela el run entero: todos sus jobs.",
+            "Ofrece los de todos los repos de la cuenta, en un runner propio o de GitHub. El "
+            "orden solo cambia en los runners propios, y entre jobs de repos distintos: los de "
+            "un mismo repo los reparte GitHub, por llegada. Cancelar es del run entero: todos "
+            "sus jobs.",
         ),
         steps=[
             QT_TRANSLATE_NOOP("command_docs", "Termina si no se marcó ningún job."),
             QT_TRANSLATE_NOOP(
                 "command_docs",
-                "Corre gh run cancel por cada run marcado, primero los que corren, en su repo.",
+                "Con «Correr antes que los demás», corre first de canone en cada máquina elegida "
+                "en «Máquinas de runners»: los marcados toman el próximo lugar libre, en el "
+                "orden de la lista. Ningún job que ya corre se detiene.",
             ),
-            QT_TRANSLATE_NOOP("command_docs", "Dice cuántos canceló."),
+            QT_TRANSLATE_NOOP(
+                "command_docs", "Dice qué jobs esperan lugar en cada máquina, en su orden nuevo."
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Con «Cancelar», corre gh run cancel por cada run marcado, primero los que "
+                "corren, en su repo, y dice cuántos canceló. El que ya terminó se salta.",
+            ),
         ],
     ),
     "prepare_test_distro": CommandDoc(

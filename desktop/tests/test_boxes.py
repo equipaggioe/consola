@@ -684,12 +684,19 @@ def test_cancelling_needs_a_job_checked_on_either_list(
     tmp_path: Path, qtbot: QtBot, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Either may stay empty, not both; with no jobs, it says so."""
-    runs: dict[str, tuple[list[str], dict[str, str]]] = {
-        "in_progress": (["a#1"], {"a#1": "a · CI · main"}),
-        "queued": ([], {}),
+    run: dict[str, object] = {
+        "repository": "a",
+        "workflowName": "CI",
+        "headBranch": "main",
+        "databaseId": 1,
+        "startedAt": "2026-12-16T10:00:00Z",
     }
-    monkeypatch.setattr(catalog_module, "_runs", runs.__getitem__)
-    panel = opened("cancel_runs", tmp_path, qtbot)
+    runs: dict[str, dict[str, dict[str, object]]] = {"in_progress": {"a#1": run}, "queued": {}}
+    monkeypatch.setattr(catalog_module, "_found_runs", runs.__getitem__)
+    panel = opened("manage_runs", tmp_path, qtbot)
+    box = panel._checks["running"]["a#1"]
+    assert (box.text(), box.toolTip()) == ("a · CI · main · 1", "desde 2026-12-16 10:00:00")
+    assert panel._options["action"]["first"].isChecked()
     assert panel.blockers() == ["selecciona al menos un valor en corriendo o en espera"]
     panel._checks["running"]["a#1"].setChecked(True)
     assert panel.blockers() == []

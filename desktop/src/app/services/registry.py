@@ -501,7 +501,7 @@ class Capability:
     requires_repo: str = ""
     # lists of boxes that may each stay empty, but not all: Run waits
     # for one value checked on any of them. «Corriendo» and «En
-    # espera» of «Cancelar jobs».
+    # espera» of «Ordenar o cancelar jobs».
     any_of: tuple[str, ...] = ()
     # what the task delivers is a repo folder: the window opens it as a
     # tab at the end. It is all that has to be declared for cloning to

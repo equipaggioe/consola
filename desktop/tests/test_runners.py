@@ -1420,7 +1420,7 @@ def test_the_runs_of_every_repo_in_a_status_go_oldest_first(
     runs = runners.account_runs(capture, "dueno", ["a", "b", "c"], "in_progress")
     assert [(run["repository"], run["databaseId"]) for run in runs] == [("b", 1), ("a", 2)]
     assert asked == ["in_progress"] * 3
-    assert runners.run_label(runs[0]).endswith("desde 2026-12-16 10:00:00")
+    assert runners.run_since(runs[0]) == "desde 2026-12-16 10:00:00"
 
 
 def test_cancelling_stops_each_checked_run(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -1431,19 +1431,103 @@ def test_cancelling_stops_each_checked_run(monkeypatch: pytest.MonkeyPatch) -> N
         del ctx
         return "dueno"
 
-    def run(argv: Sequence[str], **_: object) -> None:
+    def run(argv: Sequence[str], **_: object) -> int:
         ran.append(list(argv))
+        return 0
 
     monkeypatch.setattr(runners, "_gh", lambda: ["gh"])
     monkeypatch.setattr(runners, "owner", owner)
-    ctx = TaskContext("cancel_runs")
+    ctx = TaskContext("manage_runs")
     monkeypatch.setattr(ctx, "run", run)
-    runners.cancel_runs(ctx, running=["c#3"], queued=["a#12", "b#7"])
+    runners.manage_runs(ctx, "cancel", running=["c#3"], queued=["a#12", "b#7"])
     assert ran == [
         ["gh", "run", "cancel", "3", "--repo", "dueno/c"],
         ["gh", "run", "cancel", "12", "--repo", "dueno/a"],
         ["gh", "run", "cancel", "7", "--repo", "dueno/b"],
     ]
+
+
+def test_cancelling_skips_a_run_that_ended(monkeypatch: pytest.MonkeyPatch) -> None:
+    """GitHub refuses it: the rest are cancelled, a real fault said."""
+    status = {"3": "completed", "7": "in_progress"}
+    said: list[str] = []
+
+    def owner(ctx: TaskContext) -> str:
+        del ctx
+        return "dueno"
+
+    def run(argv: Sequence[str], **_: object) -> int:
+        return 1 if argv[3] in status else 0
+
+    def capture(argv: Sequence[str], **_: object) -> str:
+        return status[argv[3]]
+
+    monkeypatch.setattr(runners, "_gh", lambda: ["gh"])
+    monkeypatch.setattr(runners, "owner", owner)
+    ctx = TaskContext("manage_runs")
+    ctx.log_sink = lambda text, level: said.append(text)
+    monkeypatch.setattr(ctx, "run", run)
+    monkeypatch.setattr(ctx, "capture", capture)
+    runners.manage_runs(ctx, "cancel", running=["c#3"], queued=["a#12"])
+    assert said == ["c#3 ya había terminado.", "1 jobs cancelados."]
+    with pytest.raises(TaskError, match=r"1 jobs cancelados\. Sin cancelar: b#7\."):
+        runners.manage_runs(ctx, "cancel", running=["b#7"], queued=["a#12"])
+
+
+def test_the_checked_runs_go_first_on_each_chosen_machine(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Every machine is told, also after one that fails."""
+    said: list[str] = []
+    asked: list[tuple[str, list[str]]] = []
+    chosen = {"linux": "ssh", "windows": "windows_ssh"}
+
+    def linux(ctx: TaskContext, arguments: list[str]) -> str:
+        del ctx
+        asked.append(("ssh", arguments))
+        return "waits 7\nwaits 7\nwaits 40\n"
+
+    def windows(ctx: TaskContext, arguments: list[str]) -> str:
+        del ctx
+        asked.append(("windows_ssh", arguments))
+        raise TaskError("no contesta")
+
+    monkeypatch.setattr(own_runners, "machine", chosen.__getitem__)
+    monkeypatch.setattr(runners, "_ask_linux", linux)
+    monkeypatch.setattr(runners, "_ask_windows", windows)
+    ctx = TaskContext("manage_runs")
+    ctx.log_sink = lambda text, level: said.append(text)
+    with pytest.raises(TaskError, match="No cambió el orden en Windows por SSH"):
+        runners.manage_runs(ctx, running=["c#3"], queued=["b#7"])
+    assert asked == [
+        ("ssh", ["first", "3", "7"]),
+        ("windows_ssh", ["first", "-Runs", "3,7"]),
+    ]
+    assert said[:3] == ["Linux por SSH: esperan lugar, en este orden:", "  b#7", "  40"]
+    chosen["windows"] = ""
+    runners.manage_runs(ctx, running=["c#3"])
+    assert said[-1] == "Los jobs marcados toman lugar antes que los demás."
+    chosen["linux"] = ""
+    with pytest.raises(TaskError, match="ninguna máquina elegida"):
+        runners.manage_runs(ctx, running=["c#3"])
+
+
+def test_ordering_on_wsl_does_not_end_the_distro(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Its jobs run: only `first` runs in it."""
+    ran: list[list[str]] = []
+
+    def capture(argv: Sequence[str], **_: object) -> str:
+        ran.append(list(argv))
+        return ""
+
+    def program(ctx: TaskContext, name: str) -> Path:
+        del ctx, name
+        return Path(__file__)
+
+    monkeypatch.setattr(runners.HOST, "system", "Windows")
+    monkeypatch.setattr(runners.process, "capture", capture)
+    monkeypatch.setattr(runners, "program", program)
+    ctx = TaskContext("manage_runs", config=Config({"WSL_RUNNER_DISTRO": "runner"}))
+    assert runners._first_on(ctx, "wsl", ["3"]) == ""
+    assert [argv[-4:] for argv in ran] == [["python3", "-", "first", "3"]]
 
 
 def test_the_status_says_each_runner_of_a_machine(monkeypatch: pytest.MonkeyPatch) -> None:
