@@ -48,6 +48,8 @@ class GrowField(QPlainTextEdit):
         # so how many lines the same text takes.
         super().resizeEvent(event)
         self._fit()
+        # The start of each line stays in view, not its end.
+        self.horizontalScrollBar().setValue(0)
 
     @override
     def changeEvent(self, event: QEvent) -> None:

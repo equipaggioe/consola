@@ -46,6 +46,7 @@ from app.widgets.dimmer import Dimmer
 from app.widgets.elided_label import ElidedLabel
 from app.widgets.favorite_star import FavoriteStar
 from app.widgets.grow_field import GrowField
+from app.widgets.line_field import LineField
 
 
 def _only_with(name: str) -> str:
@@ -422,11 +423,7 @@ class ParamsPanel(QWidget):
         self._live_box = self._build_live()
         lay.addWidget(self._live_box)
 
-        # A long list that follows an option goes under it, like a
-        # written field: «Repositorio» and «Conversación» of «Recuperar
-        # conversación de Claude Code» under «De la lista».
-        picks = [a for a in self.capability.pick_axes if not a.needs_option[0]]
-        following = [a for a in self.capability.pick_axes if a.needs_option[0]]
+        picks = self.capability.pick_axes
         if picks:
             lay.addWidget(self._build_picks(picks))
 
@@ -468,9 +465,6 @@ class ParamsPanel(QWidget):
         if groups or under:
             self._link_boxes()
             self._sync_fixed()
-        if following:
-            lay.addWidget(self._build_picks(following))
-
         # The written fields go last, under the choices: «Otra IP» reads
         # below the option that asks for it.
         fields = [a for a in self.capability.axes if a.expand in ("field", "fields")]
@@ -554,6 +548,7 @@ class ParamsPanel(QWidget):
         combo.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         if searchable:
             combo.setEditable(True)
+            combo.setLineEdit(LineField())
             completer = QCompleter(combo.model(), combo)
             completer.setCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
             completer.setFilterMode(Qt.MatchFlag.MatchContains)
@@ -897,7 +892,7 @@ class ParamsPanel(QWidget):
                 field.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
                 field.textChanged.connect(self._refresh_summary)
             else:
-                field = QLineEdit()
+                field = LineField()
                 field.setFixedHeight(Metrics.FIELD)
                 if axis.cast == "int":
                     # An axis declaring `cast='int'` accepts nothing
@@ -933,7 +928,7 @@ class ParamsPanel(QWidget):
                 row.deleteLater()
         self._field_groups[axis.name] = {}
         for value in axis.values:
-            field = QLineEdit(written.get(value, ""))
+            field = LineField(written.get(value, ""))
             field.setFixedHeight(Metrics.FIELD)
             field.setToolTip(value if axis.text_of(value) != value else "")
             field.textChanged.connect(self._refresh_summary)
@@ -1541,10 +1536,11 @@ class ParamsPanel(QWidget):
         # After Limpiar, an icon as the star: ask again what the panel
         # queries, skipping the cache. Only where something is queried.
         self.refresh_btn = QPushButton("⟳")
-        self.refresh_btn.setFixedSize(Metrics.TARGET, Metrics.TARGET)
+        # As tall as the footer's other buttons.
+        self.refresh_btn.setFixedSize(28, 28)
         self.refresh_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self.refresh_btn.setFocusPolicy(Qt.FocusPolicy.TabFocus)
-        self.refresh_btn.setFont(theme.font(Fonts.SIZE_LG))
+        self.refresh_btn.setFont(theme.font(Fonts.SIZE_XL))
         self.refresh_btn.setAccessibleName(QCoreApplication.translate("ParamsPanel", "Actualizar"))
         tip = QCoreApplication.translate(
             "ParamsPanel", "Actualizar: volver a preguntar las listas de esta acción"

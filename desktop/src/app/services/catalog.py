@@ -48,14 +48,6 @@ _IMAGE_FACETS = (
     Facet("variant", QT_TRANSLATE_NOOP("catalog", "Variante"), 2),
     Facet("abi", QT_TRANSLATE_NOOP("catalog", "Arquitectura"), 3),
 )
-# The compactions of every repo of this machine, by repo and then by
-# conversation (`claude.any_value`): one list per repo would be a dozen,
-# one with all of them, two hundred.
-CLAUDE_FACETS = (
-    Facet("repo", QT_TRANSLATE_NOOP("catalog", "Repositorio"), 0),
-    Facet("conversation", QT_TRANSLATE_NOOP("catalog", "Conversación"), 1),
-)
-
 # The 'local'/'remote' axis repeats alike on a dozen buttons: one table
 # of labels so the panel does not show raw lower-case values.
 _SCOPE_LABELS = {
@@ -265,8 +257,6 @@ TAILOR_NAME = "tailor_name"
 _TAILOR = (TAILOR_VERSIONS, TAILOR_SYSTEMS, TAILOR_BOXES, TAILOR_TEXTS, TAILOR_NAME)
 # the latest compactions of the repo's Claude Code conversations
 CLAUDE_COMPACTIONS = "claude_compactions"
-# and those of every repo of this machine
-CLAUDE_ALL_COMPACTIONS = "claude_all_compactions"
 # what the repo's camera says it captures: its apps, themes and
 # languages (ADR-0054)
 SHOTS_APPS = "shots_apps"
@@ -426,8 +416,6 @@ def queried_values(
         return _tailor(source, root)
     if source == CLAUDE_COMPACTIONS:
         return _claude_compactions(root)
-    if source == CLAUDE_ALL_COMPACTIONS:
-        return _all_compactions()
     if source in _SHOTS_AXES:
         return _shots_axis(source, config, root)
     if source == ICON_APPS:
@@ -704,7 +692,7 @@ def queried_marks(
     system is in, if its machine is this PC. «Máquinas de runners»: the
     machine of each system. «Secretos» and «Secretos maestros»: in the
     tooltip, whether each has a value and what replacing it breaks.
-    «Ordenar o cancelar jobs»: in the tooltip, since when each run is.
+    «Gestionar jobs»: in the tooltip, since when each run is.
     """
     if source in (RUNNING_RUNS, QUEUED_RUNS):
         # circular: tasks imports the registry
@@ -790,27 +778,10 @@ def _claude_compactions(root: Path | str | None) -> tuple[list[str], dict[str, s
     from app.services.tasks.claude import project_folders, recent_compactions
 
     recent = recent_compactions(project_folders(Path(root)))
-    return [c.value for c in recent], {c.value: _compaction_label(c.title, c.when) for c in recent}
-
-
-def _all_compactions() -> tuple[list[str], dict[str, str]]:
-    """Return the latest compacted conversations of every repo.
-
-    Newest first, so the repo compacted last is the first of
-    «Repositorio». A repo reads by its folder, a conversation as in the
-    repo's button. Uncached, like that one.
-    """
-    # circular: tasks imports the registry
-    from app.services.tasks.claude import any_value, every_compaction
-
-    found: list[tuple[str, str]] = []
-    labels: dict[str, str] = {}
-    for key, path, recent in every_compaction():
-        labels[key] = path
-        for compaction in recent:
-            found.append((compaction.when, any_value(key, compaction)))
-            labels[compaction.value] = _compaction_label(compaction.title, compaction.when)
-    return [value for _, value in sorted(found, reverse=True)], labels
+    labels = {c.value: _compaction_label(c.title, c.when) for c in recent}
+    # The empty entry of the list, the one it starts on.
+    labels[""] = QCoreApplication.translate("catalog", "Última compactada")
+    return [c.value for c in recent], labels
 
 
 def _compaction_label(title: str, when: str) -> str:
@@ -2057,61 +2028,18 @@ def load_catalog() -> None:
                     "pick",
                     label=QT_TRANSLATE_NOOP("catalog", "Conversación"),
                     source=CLAUDE_COMPACTIONS,
+                    # Empty is the latest compaction, and with a file
+                    # the repo may have none.
+                    allow_empty=True,
                 ),
-            ],
-            stub=True,
-        )
-    )
-    # The same for any repo of this machine, open in Consola or not: the
-    # conversations are under `~/.claude/projects`, of this machine and
-    # of no repo. It starts on the latest compacted of all, and also
-    # takes a conversation's file, one the list does not reach.
-    registry.register(
-        Capability(
-            id="recover_any_session",
-            name=QT_TRANSLATE_NOOP("catalog", "Recuperar conversación de Claude Code"),
-            group=QT_TRANSLATE_NOOP("catalog", "Repositorio"),
-            kind="once",
-            icon="⏪",
-            scope="machine",
-            description=QT_TRANSLATE_NOOP(
-                "catalog",
-                "Recupera una conversación de Claude Code de cualquier repo tal como estaba "
-                "antes de compactarse.",
-            ),
-            axes=[
-                AxisDef(
-                    "which",
-                    ["latest", "listed", "file"],
-                    "scope",
-                    label=QT_TRANSLATE_NOOP("catalog", "Recuperar"),
-                    default="latest",
-                    labels={
-                        "latest": QT_TRANSLATE_NOOP("catalog", "Última compactada"),
-                        "listed": QT_TRANSLATE_NOOP("catalog", "De la lista"),
-                        "file": QT_TRANSLATE_NOOP("catalog", "De archivo"),
-                    },
-                    remembered=False,
-                ),
-                AxisDef(
-                    "conversation",
-                    [],
-                    "pick",
-                    label=QT_TRANSLATE_NOOP("catalog", "Compactación"),
-                    source=CLAUDE_ALL_COMPACTIONS,
-                    facets=CLAUDE_FACETS,
-                    needs_option=("which", "listed"),
-                ),
-                # A `.jsonl` of `~/.claude/projects`, as the file
-                # explorer copies it, quotes included.
+                # A `.jsonl` of `~/.claude/projects`, of any repo, as
+                # the file explorer copies it, quotes included.
                 AxisDef(
                     "file",
                     [""],
                     "field",
-                    label=QT_TRANSLATE_NOOP("catalog", "Archivo"),
-                    required=True,
+                    label=QT_TRANSLATE_NOOP("catalog", "Archivo (en lugar de la lista)"),
                     remembered=False,
-                    needs_option=("which", "file"),
                 ),
             ],
             stub=True,
@@ -3134,7 +3062,7 @@ def load_catalog() -> None:
             id="manage_runs",
             any_of=("running", "queued"),
             tools=("gh",),
-            name=QT_TRANSLATE_NOOP("catalog", "Ordenar o cancelar jobs"),
+            name=QT_TRANSLATE_NOOP("catalog", "Gestionar jobs"),
             group=QT_TRANSLATE_NOOP("catalog", "Runners"),
             kind="once",
             icon="🚦",
@@ -3292,13 +3220,6 @@ def load_catalog() -> None:
                 "Crea un dispositivo virtual con un modelo del catálogo del SDK.",
             ),
             axes=[
-                AxisDef(
-                    "device",
-                    [],
-                    "pick",
-                    label=QT_TRANSLATE_NOOP("catalog", "Dispositivo"),
-                    source=ANDROID_DEVICES,
-                ),
                 # No `facets`, unlike «Instalar máquina»: here the list
                 # is what is downloaded, almost always one or two.
                 # Splitting two entries in three lists saves no reading
@@ -3311,6 +3232,13 @@ def load_catalog() -> None:
                     "pick",
                     label=QT_TRANSLATE_NOOP("catalog", "Máquina virtual (instaladas)"),
                     source=ANDROID_IMAGES_INSTALLED,
+                ),
+                AxisDef(
+                    "device",
+                    [],
+                    "pick",
+                    label=QT_TRANSLATE_NOOP("catalog", "Dispositivo"),
+                    source=ANDROID_DEVICES,
                 ),
             ],
             stub=True,

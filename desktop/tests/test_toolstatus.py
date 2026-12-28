@@ -28,7 +28,6 @@ NO_TOOLS = frozenset(
         "import_settings",
         "migrate_db",
         "read_conventions",
-        "recover_any_session",
         "recover_session",
         "render_shots",
         "sync_common_files",

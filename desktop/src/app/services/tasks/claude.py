@@ -9,8 +9,8 @@ summarized.
 
 `recover_session` copies a conversation of the open repo up to one of
 those entries as a new one, so `claude --resume` opens it without the
-summary. `recover_any_session` does the same with any repo of this
-machine. The original is not touched.
+summary. With a conversation's file it also reaches one of another
+repo. The original is not touched.
 """
 
 from __future__ import annotations
@@ -33,8 +33,7 @@ PROJECTS = Path.home() / ".claude" / "projects"
 # get recovered, and an older one is still reachable by its session.
 RECENT = 15
 # What `compactions` found in each file, by its modification and size:
-# a conversation that did not change is not read again. The machine's
-# button reads every conversation of this machine each time it shows.
+# a conversation that did not change is not read again.
 _read: dict[Path, tuple[tuple[int, int], list[Compaction]]] = {}
 # The folder of each repo, by its key, once a conversation said it
 # (`repo_path`): it does not change.
@@ -182,36 +181,6 @@ def recent_compactions(folders: list[Path], limit: int = RECENT) -> list[Compact
     return sorted(unique.values(), key=lambda c: c.when, reverse=True)[:limit]
 
 
-def every_compaction(projects: Path | None = None) -> list[tuple[str, str, list[Compaction]]]:
-    """Return each repo with compacted conversations, and the latest.
-
-    Each goes with its key, the name of its folders under `PROJECTS` in
-    lowercase (`project_folders`), and its folder (`repo_path`).
-    """
-    projects = projects or PROJECTS
-    if not projects.is_dir():
-        return []
-    folders: dict[str, list[Path]] = {}
-    for path in sorted(projects.iterdir()):
-        if path.is_dir():
-            folders.setdefault(path.name.lower(), []).append(path)
-    found: list[tuple[str, str, list[Compaction]]] = []
-    for key, same in folders.items():
-        recent = recent_compactions(same)
-        if recent:
-            found.append((key, repo_path(key, same), recent))
-    return found
-
-
-def any_value(key: str, compaction: Compaction) -> str:
-    """Return the value of the machine's axis: the repo, and the cut.
-
-    «Repositorio» and «Conversación» are its two parts
-    (`catalog.CLAUDE_FACETS`).
-    """
-    return f"{key};{compaction.value}"
-
-
 def repo_path(key: str, folders: list[Path]) -> str:
     """Return the repo's folder, as its conversations recorded it.
 
@@ -270,13 +239,21 @@ def copy_before(source: Path, cut: int) -> str:
     return new_id
 
 
-def recover_session(ctx: TaskContext, conversation: str = "") -> str:
-    """Copy a conversation of the repo from before it was compacted.
+def recover_session(ctx: TaskContext, conversation: str = "", file: str = "") -> str:
+    """Copy a conversation from before it was compacted.
 
     `conversation` is a value of the axis; empty is the latest
-    compaction. It returns the new session's id, and the log gives the
-    command that opens it.
+    compaction of the repo. With `file`, the latest of that
+    conversation's file, of this repo or another, and the log gives the
+    folder it opens from. It returns the new session's id, and the log
+    gives the command that opens it.
     """
+    if file:
+        path, compaction = _of_file(file)
+        new_id = _copy(ctx, compaction)
+        ctx.info(QCoreApplication.translate("claude", "Se abre desde {0}:").format(path))
+        ctx.info(f"claude --resume {new_id}")
+        return new_id
     recent = recent_compactions(project_folders(ctx.root))
     if not recent:
         raise TaskError(
@@ -294,54 +271,6 @@ def recover_session(ctx: TaskContext, conversation: str = "") -> str:
     new_id = _copy(ctx, chosen or recent[0])
     ctx.info(f"claude --resume {new_id}")
     return new_id
-
-
-def recover_any_session(
-    ctx: TaskContext, which: str = "latest", conversation: str = "", file: str = ""
-) -> str:
-    """Copy a conversation of any repo from before it was compacted.
-
-    `which` says which: the latest compaction of all (`latest`), one of
-    the axis (`listed`, `conversation` is its value, `any_value`), or
-    the latest of a conversation's file (`file`). It returns the new
-    session's id, and the log gives the repo's folder and the command
-    that opens it there.
-    """
-    if which == "file":
-        path, compaction = _of_file(file)
-    else:
-        path, compaction = _of_list(conversation if which == "listed" else "")
-    new_id = _copy(ctx, compaction)
-    ctx.info(QCoreApplication.translate("claude", "Se abre desde {0}:").format(path))
-    ctx.info(f"claude --resume {new_id}")
-    return new_id
-
-
-def _of_list(conversation: str) -> tuple[str, Compaction]:
-    """Return the repo's folder and the compaction the value names.
-
-    Empty, the latest compaction of all.
-    """
-    every = sorted(
-        ((path, c, any_value(key, c)) for key, path, recent in every_compaction() for c in recent),
-        key=lambda found: found[1].when,
-        reverse=True,
-    )
-    if not every:
-        raise TaskError(
-            QCoreApplication.translate(
-                "claude", "Ninguna conversación de Claude Code de este equipo se compactó."
-            )
-        )
-    chosen = next((found for found in every if found[2] == conversation), None)
-    if conversation and chosen is None:
-        raise TaskError(
-            QCoreApplication.translate(
-                "claude", "Ya no está la conversación elegida: vuelve a cargar la lista."
-            )
-        )
-    path, compaction, _value = chosen or every[0]
-    return path, compaction
 
 
 def _of_file(file: str) -> tuple[str, Compaction]:
@@ -387,4 +316,3 @@ def _copy(ctx: TaskContext, chosen: Compaction) -> str:
 def bind_all() -> None:
     """Register the group's functions in the catalog."""
     registry.bind("recover_session", recover_session)
-    registry.bind("recover_any_session", recover_any_session)

@@ -20,6 +20,7 @@ from app.services.palettes import Palette
 from app.services.settings import Setting
 from app.theme import Fonts
 from app.widgets.grow_field import GrowField
+from app.widgets.line_field import LineField
 
 
 def _to_lines(value: str) -> str:
@@ -84,7 +85,7 @@ class EnvRow(QWidget):
             self.field.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
             self.field.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         else:
-            self.field = QLineEdit(value)
+            self.field = LineField(value)
 
         self.label = _ClickToSelectLabel(setting.display, self.field)
         # The label names the field for assistive technology.

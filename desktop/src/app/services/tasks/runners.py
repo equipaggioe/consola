@@ -1537,7 +1537,7 @@ def runners_status(ctx: TaskContext) -> None:
     time, the slots busy, the jobs that wait for one, and the service of
     each runner. GitHub, by the machine's runner name: whether each
     repo's runner is online and busy. Then the runs of the account that
-    wait in GitHub's queue: «Ordenar o cancelar jobs» cancels them.
+    wait in GitHub's queue: «Gestionar jobs» cancels them.
     """
     # Only the machines chosen in «Máquinas de runners»: the form shows
     # no other's data (`Setting.machine`).

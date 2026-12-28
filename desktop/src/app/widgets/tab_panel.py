@@ -43,6 +43,7 @@ from PySide6.QtWidgets import (
     QScrollArea,
     QSizePolicy,
     QSpacerItem,
+    QStackedLayout,
     QStackedWidget,
     QVBoxLayout,
     QWidget,
@@ -277,32 +278,23 @@ def _config_tab() -> Capability:
     )
 
 
-class _CurrentPageStack(QStackedWidget):
-    """A stack that is as big as the page showing, not the biggest.
+class _CurrentPageLayout(QStackedLayout):
+    """A stacked layout that is as big as the page showing.
 
-    A `QStackedWidget` asks for the size of its largest page; with a
-    panel per open action, Parameters would keep the height of the
-    longest one.
+    A `QStackedLayout` asks for the size of its largest page. The height
+    for a width is asked to the layout, not to its widget, so a stacked
+    widget cannot answer for the page showing.
     """
-
-    def __init__(self, parent: QWidget | None = None) -> None:
-        """Build the stack; it resizes when the page changes."""
-        super().__init__(parent)
-        self.currentChanged.connect(self._on_page)
-
-    @Slot(int)
-    def _on_page(self, _index: int) -> None:
-        self.updateGeometry()
 
     @override
     def sizeHint(self) -> QSize:
         page = self.currentWidget()
-        return page.sizeHint() if page is not None else super().sizeHint()
+        return super().sizeHint() if page is None else page.sizeHint()
 
     @override
-    def minimumSizeHint(self) -> QSize:
+    def minimumSize(self) -> QSize:
         page = self.currentWidget()
-        return page.minimumSizeHint() if page is not None else super().minimumSizeHint()
+        return super().minimumSize() if page is None else page.minimumSizeHint()
 
     @override
     def hasHeightForWidth(self) -> bool:
@@ -312,7 +304,46 @@ class _CurrentPageStack(QStackedWidget):
     @override
     def heightForWidth(self, width: int) -> int:
         page = self.currentWidget()
-        return page.heightForWidth(width) if page is not None else -1
+        return -1 if page is None else page.heightForWidth(width)
+
+
+class _CurrentPageStack(QWidget):
+    """A stack of pages as tall as the one showing, not the tallest.
+
+    With a panel per open action, the section of a short one would keep
+    the height of the longest.
+    """
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        """Build the empty stack."""
+        super().__init__(parent)
+        self._pages = _CurrentPageLayout(self)
+        self._pages.currentChanged.connect(self._on_page)
+
+    def add_page(self, page: QWidget) -> None:
+        """Add a page; the first one shows."""
+        self._pages.addWidget(page)
+
+    def remove_page(self, page: QWidget) -> None:
+        """Take a page out of the stack."""
+        self._pages.removeWidget(page)
+
+    def current_page(self) -> QWidget | None:
+        """Return the page showing."""
+        return self._pages.currentWidget()
+
+    def show_page(self, page: QWidget) -> None:
+        """Show a page."""
+        self._pages.setCurrentWidget(page)
+
+    def show_index(self, index: int) -> None:
+        """Show the page at an index."""
+        self._pages.setCurrentIndex(index)
+
+    @Slot(int)
+    def _on_page(self, _index: int) -> None:
+        self._pages.invalidate()
+        self.updateGeometry()
 
 
 class _ColumnScroll(QScrollArea):
@@ -465,11 +496,11 @@ class TabPanel(ReorderableBar):
         # would point at something out of view. See
         # `widgets/accordion_section.py`.
         self.params_stack = _CurrentPageStack()
-        self.params_stack.addWidget(self._build_params_placeholder())
+        self.params_stack.add_page(self._build_params_placeholder())
         # What the open action will use without it being chosen: one
         # page per panel (`ParamsPanel.deduced`), like Parameters.
         self.deduced_stack = _CurrentPageStack()
-        self.deduced_stack.addWidget(self._build_deduced_placeholder())
+        self.deduced_stack.add_page(self._build_deduced_placeholder())
 
         # The repo's form and guards; the brand's tab has neither.
         self.env_panel: EnvPanel | None = None
@@ -724,7 +755,8 @@ class TabPanel(ReorderableBar):
         row.setContentsMargins(4, 0, 0, 0)
         row.setSpacing(0)
         self.more_label = QLabel()
-        self.more_label.setFont(theme.font(Fonts.SIZE_XS))
+        # The size of the tabs' names.
+        self.more_label.setFont(theme.font(Fonts.SIZE_SM))
         # As wide with 9 as with 99: «N más» does not move the arrows.
         self.more_label.setMinimumWidth(
             self.more_label.fontMetrics().horizontalAdvance(
@@ -747,7 +779,7 @@ class TabPanel(ReorderableBar):
 
     def _pager_button(self, glyph: str, name: str, step: int) -> QPushButton:
         button = QPushButton(glyph)
-        button.setFont(theme.font(Fonts.SIZE_LG))
+        button.setFont(theme.font(Fonts.SIZE_XL))
         theme.glyph(button, Colors.ON_SURFACE_VARIANT, "transparent", Colors.ON_SURFACE)
         button.setFixedSize(Metrics.TARGET, Metrics.TARGET)
         button.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -1147,8 +1179,8 @@ class TabPanel(ReorderableBar):
         panel.stop_requested.connect(on_stop)
         panel.clear_requested.connect(view.clear_console)
         panel.favorite_changed.connect(self.favorite_changed.emit)
-        self.params_stack.addWidget(panel)
-        self.deduced_stack.addWidget(panel.deduced)
+        self.params_stack.add_page(panel)
+        self.deduced_stack.add_page(panel.deduced)
         self.run_footer.addWidget(panel.footer)
         self._params[tab] = panel
 
@@ -1258,8 +1290,8 @@ class TabPanel(ReorderableBar):
 
         panel = self._params.pop(tab, None)
         if panel is not None:
-            self.params_stack.removeWidget(panel)
-            self.deduced_stack.removeWidget(panel.deduced)
+            self.params_stack.remove_page(panel)
+            self.deduced_stack.remove_page(panel.deduced)
             self.run_footer.removeWidget(panel.footer)
             panel.deduced.deleteLater()
             panel.footer.deleteLater()
@@ -1281,8 +1313,8 @@ class TabPanel(ReorderableBar):
         else:
             self.empty_hint.setVisible(True)
             self.content_area.setCurrentWidget(self.welcome_widget)
-            self.params_stack.setCurrentIndex(0)
-            self.deduced_stack.setCurrentIndex(0)
+            self.params_stack.show_index(0)
+            self.deduced_stack.show_index(0)
             self.run_footer.setCurrentIndex(0)
             self._filter_config(None)
             self.info_panel.set_capability(None)
@@ -1353,7 +1385,7 @@ class TabPanel(ReorderableBar):
 
     def current_params(self) -> ParamsPanel | None:
         """Return the active tab's parameters panel."""
-        w = self.params_stack.currentWidget()
+        w = self.params_stack.current_page()
         return w if isinstance(w, ParamsPanel) else None
 
     def press_run(self, *, dry_run: bool) -> None:
@@ -1427,8 +1459,8 @@ class TabPanel(ReorderableBar):
             view.on_shown()
         panel = self._params.get(tab)
         if panel is not None:
-            self.params_stack.setCurrentWidget(panel)
-            self.deduced_stack.setCurrentWidget(panel.deduced)
+            self.params_stack.show_page(panel)
+            self.deduced_stack.show_page(panel.deduced)
             self.run_footer.setCurrentWidget(panel.footer)
             # Showing the tab IS the request to see the list up to date:
             # queried axes (the SDK's AVDs, the VPS's services) reread
@@ -1444,8 +1476,8 @@ class TabPanel(ReorderableBar):
             self.params_section.set_expanded(True, announce=False)
         else:
             # The settings tab: no parameters and the whole file.
-            self.params_stack.setCurrentIndex(0)
-            self.deduced_stack.setCurrentIndex(0)
+            self.params_stack.show_index(0)
+            self.deduced_stack.show_index(0)
             self.run_footer.setCurrentIndex(0)
             self._filter_config(None)
             self.info_panel.set_capability(None)

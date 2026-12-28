@@ -1860,7 +1860,8 @@ DOCS: dict[str, CommandDoc] = {
         details=QT_TRANSLATE_NOOP(
             "command_docs",
             "Deja una copia de la conversación hasta antes de la compactación elegida, "
-            "con su propio id, y da el comando que la abre. La original no cambia.",
+            "con su propio id, y da el comando que la abre. La original no cambia. Con un "
+            "archivo sirve también para la de otro repo.",
         ),
         steps=[
             QT_TRANSLATE_NOOP(
@@ -1875,52 +1876,17 @@ DOCS: dict[str, CommandDoc] = {
             QT_TRANSLATE_NOOP("command_docs", "Sin elegir, toma la última compactación."),
             QT_TRANSLATE_NOOP(
                 "command_docs",
+                "Con un archivo, toma la última compactación de ese .jsonl en lugar de la "
+                "lista: tiene que estar en una carpeta de ~/.claude/projects.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
                 "Copia las líneas de la conversación hasta antes de esa compactación a una "
                 "nueva, con su propio id y «(antes de compactar)» en el título.",
             ),
             QT_TRANSLATE_NOOP(
                 "command_docs",
                 "Deja en el log el comando claude --resume con el id nuevo.",
-            ),
-        ],
-    ),
-    "recover_any_session": CommandDoc(
-        details=QT_TRANSLATE_NOOP(
-            "command_docs",
-            "Sirve para un repo que no está abierto en Consola: lee las conversaciones de "
-            "todos los repos de este equipo. La original no cambia.",
-        ),
-        steps=[
-            QT_TRANSLATE_NOOP(
-                "command_docs",
-                "Con «Última compactada», toma la compactación más nueva de las "
-                "conversaciones de Claude Code de todos los repos de este equipo, en "
-                "~/.claude/projects.",
-            ),
-            QT_TRANSLATE_NOOP(
-                "command_docs",
-                "Con «De la lista», la elegida en «Repositorio» y «Conversación», que "
-                "ofrecen las 15 últimas compactaciones de cada repo.",
-            ),
-            QT_TRANSLATE_NOOP(
-                "command_docs",
-                "Con «De archivo», la última compactación de ese .jsonl, que tiene que "
-                "estar en una carpeta de ~/.claude/projects.",
-            ),
-            QT_TRANSLATE_NOOP(
-                "command_docs",
-                "Corta si no hay ninguna, si la elegida ya no está o si el archivo no es una "
-                "conversación compactada.",
-            ),
-            QT_TRANSLATE_NOOP(
-                "command_docs",
-                "Copia las líneas de la conversación hasta antes de esa compactación a una "
-                "nueva, con su propio id y «(antes de compactar)» en el título.",
-            ),
-            QT_TRANSLATE_NOOP(
-                "command_docs",
-                "Deja en el log la carpeta del repo y el comando claude --resume con el id "
-                "nuevo, que se corre en ella.",
             ),
         ],
     ),

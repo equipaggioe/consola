@@ -384,8 +384,6 @@ class AxisDef:
             return QCoreApplication.translate("AxisDef", "con ícono a cargo de Consola")
         if self.source.endswith("secrets"):
             return QCoreApplication.translate("AxisDef", "declarado en Settings")
-        if self.source.startswith("claude_all"):
-            return QCoreApplication.translate("AxisDef", "compactada en este equipo")
         if self.source.startswith("claude"):
             return QCoreApplication.translate("AxisDef", "compactado en este repo")
         if self.source.startswith("releases"):
@@ -500,7 +498,7 @@ class Capability:
     requires_repo: str = ""
     # lists of boxes that may each stay empty, but not all: Run waits
     # for one value checked on any of them. «Corriendo» and «En
-    # espera» of «Ordenar o cancelar jobs».
+    # espera» of «Gestionar jobs».
     any_of: tuple[str, ...] = ()
     # what the task delivers is a repo folder: the window opens it as a
     # tab at the end. It is all that has to be declared for cloning to

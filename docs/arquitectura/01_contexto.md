@@ -53,14 +53,14 @@ flowchart LR
 
 ## 5. Alcance del catálogo
 
-77 capacidades registradas: 74 con botón y 3 ocultas (`stop_emulator`, `bump_version`, `upload_to_vps`), que existen como paso de otras o como acción de la interfaz. 64 atómicas y 13 compuestas (`Capability.is_composite`). Todas tienen cuerpo salvo `dev_env`, que por diseño no lo tiene: su cuerpo es el despachador de la interfaz ([ADR-0011](../adr/0011-compuesta-concurrente-sin-cuerpo.md)).
+76 capacidades registradas: 73 con botón y 3 ocultas (`stop_emulator`, `bump_version`, `upload_to_vps`), que existen como paso de otras o como acción de la interfaz. 64 atómicas y 13 compuestas (`Capability.is_composite`). Todas tienen cuerpo salvo `dev_env`, que por diseño no lo tiene: su cuerpo es el despachador de la interfaz ([ADR-0011](../adr/0011-compuesta-concurrente-sin-cuerpo.md)).
 
 | Grupo | Botones | Qué resuelve |
 |---|---|---|
 | Ejecutar | 5 | Levantar lo que corre en desarrollo: backend, SPA, app móvil, app de escritorio, y todo junto |
 | Compilar | 6 | Compilar: Flutter/Flet, Vite y el ejecutable, que además se publica; el esqueleto de una pieza y la limpieza de artefactos |
 | Imágenes | 4 | Los íconos de las apps a partir del logo, y las capturas publicables: sacarlas, revelarlas y las dos juntas |
-| Repositorio | 9 | Clonar, comparar el repo con canone y actualizar sus copias, leer y cambiar las convenciones de canone ([12](12_interfaz.md) §10), los dos forzados contra origin desde este equipo ([ADR-0061](../adr/0061-los-forzados-corren-en-esta-maquina.md)), la sincronización de archivos entre repos y recuperar una conversación de Claude Code tal como estaba antes de compactarse |
+| Repositorio | 8 | Clonar, comparar el repo con canone y actualizar sus copias, leer y cambiar las convenciones de canone ([12](12_interfaz.md) §10), los dos forzados contra origin desde este equipo ([ADR-0061](../adr/0061-los-forzados-corren-en-esta-maquina.md)), la sincronización de archivos entre repos y recuperar una conversación de Claude Code tal como estaba antes de compactarse |
 | Base de datos | 12 | Ciclo de vida del esquema, migraciones, datos, respaldo, túnel y explorador |
 | Despliegue | 6 | Publicar, firmar y desplegar versiones con el `deploy.py` de canone, y los servicios systemd del VPS: acciones y logs |
 | VPS | 14 | Preparar el VPS con los programas de canone, diagnóstico: paquetes, credenciales, DNS, salud, eventos, comandos sueltos y revocación |
