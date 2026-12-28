@@ -100,3 +100,24 @@ No hay botón «Detener». Se detiene **cerrando la pestaña**, y hay dos gestos
 ## 8. Pestañas y concurrencia
 
 Una pestaña es una instancia de la acción, con sus parámetros y su consola. Abrir la misma acción dos veces la reusa, **salvo** que sea `live` y esté ocupada: ahí se abre otra numerada (`Emulador 2`), que es lo que permite dos emuladores o tres dev servers a la vez.
+
+## 9. La línea de comandos
+
+`consola find` y `consola run` corren las acciones sin ventana, para una IA que trabaja en un repo ([ADR-0151](../adr/0151-una-ia-corre-las-acciones-con-consola-find-y-consola-run.md)):
+
+```
+uv run --project <consola>/desktop consola find "<qué tiene que hacer>"
+uv run --project <consola>/desktop consola run <id> [nombre=valor ...] [--dry-run]
+```
+
+El repo es el de la carpeta en que se llama, o el de `--repo`. Un valor de una lista se separa con comas, y un grupo de campos se escribe `eje.valor=texto`.
+
+| Parte | Qué hace |
+|---|---|
+| `find <texto>` | Las acciones de este repo que tienen todas las palabras, sin acentos ni mayúsculas; si ninguna las tiene todas, las que tienen más. Hasta cinco con sus parámetros y su valor por defecto, y las demás solo por su id |
+| `find <id>` | Esa sola, con los valores que sus listas consultadas tienen ahora (`AxesLoader`) |
+| `run <id>` | `services/request.py` arma con lo dado el mismo `payload` que el panel, y para con todos los motivos juntos si algo falta o no vale. Lo que no se da toma el valor por defecto del catálogo |
+| Salida | El registro entero hasta 40 líneas; de uno más largo, sus avisos, errores y éxitos y las últimas 15. Una acción `live` dice los suyos al momento. Siempre queda entero en `runs/<id>.log` de la carpeta de datos de Consola, que la corrida siguiente de esa acción reemplaza |
+| Código de salida | 0, hecho; 1, terminó con errores; 2, no corrió |
+
+No corre una acción destructiva sin `--dry-run`, ni lo que `protection.decide` no deja pasar, ni una que se ve en una vista propia. Si la tarea pregunta algo, se detiene y dice la pregunta.

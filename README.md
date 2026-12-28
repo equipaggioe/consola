@@ -10,6 +10,8 @@ Estado: en desarrollo
 |---|---|---|
 | [`desktop/`](desktop/) | La aplicación, con Qt Widgets y PySide6 | `uv sync` y `uv run python -m app.main`, desde `desktop/` |
 
+Una IA corre sus acciones sin ventana con [`consola find` y `consola run`](docs/arquitectura/11_ejecucion_de_tareas.md#9-la-línea-de-comandos).
+
 ## Documentación
 
 - [`docs/`](docs/README.md): arquitectura, decisiones y planes.

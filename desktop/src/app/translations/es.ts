@@ -5682,6 +5682,89 @@ aparece aquí</source>
     </message>
 </context>
 <context>
+    <name>cli</name>
+    <message>
+        <location filename="../services/cli.py" line="133"/>
+        <source>Ninguna acción hace eso.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/cli.py" line="137"/>
+        <source>También: {0}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/cli.py" line="176"/>
+        <source>se consultan con find y el id</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/cli.py" line="178"/>
+        <source>(ninguno)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/cli.py" line="195"/>
+        <source>Borra o reemplaza algo: se corre solo en la ventana de Consola.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/cli.py" line="199"/>
+        <source>Se ve en sus propias pestañas: se corre solo en la ventana de Consola.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/cli.py" line="234"/>
+        <source>«{0}» no es nombre=valor.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/cli.py" line="245"/>
+        <source>No hay ninguna acción {0}. {1}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/cli.py" line="254"/>
+        <source>Esta acción no tiene simulacro.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/cli.py" line="256"/>
+        <source>Falta el repo: --repo &lt;carpeta&gt;.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/cli.py" line="258"/>
+        <source>Esta acción no aplica a este repo.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/cli.py" line="270"/>
+        <source>{0} lleva un solo valor.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/cli.py" line="344"/>
+        <source>Pudo cambiar config.env: con Consola abierta, su formulario tiene lo anterior hasta reiniciarla.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/cli.py" line="351"/>
+        <source>Hecho. Registro: {0}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/cli.py" line="353"/>
+        <source>Terminó con errores. Registro: {0}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/cli.py" line="372"/>
+        <source>La acción pregunta «{0}»: se corre en la ventana de Consola.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>command_docs</name>
     <message>
         <location filename="../services/command_docs.py" line="50"/>
@@ -9655,6 +9738,70 @@ Commitéalos, o marca «Descartar cambios sin commitear».</source>
     <message>
         <location filename="../services/repo_logo.py" line="53"/>
         <source>Qt no pudo leer {0} como SVG.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>request</name>
+    <message>
+        <location filename="../services/request.py" line="85"/>
+        <source>Faltan claves de configuración: {0}.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/request.py" line="107"/>
+        <source>{0} no es un parámetro. Son: {1}.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/request.py" line="126"/>
+        <source>{0}: «{1}» no es un valor. Son: {2}.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/request.py" line="138"/>
+        <source>{0} es true o false.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/request.py" line="147"/>
+        <source>{0} es un número.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/request.py" line="185"/>
+        <source>{0}: «{1}» no se puede cambiar. {2}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/request.py" line="198"/>
+        <source>{0} lleva un solo valor.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/request.py" line="215"/>
+        <source>{0} no corre con lo demás que se eligió.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/request.py" line="251"/>
+        <location filename="../services/request.py" line="263"/>
+        <source>{0} solo vale con {1}.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/request.py" line="288"/>
+        <source>Falta {0}.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/request.py" line="291"/>
+        <source>Falta al menos uno de {0}.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/request.py" line="295"/>
+        <source>Falta al menos un paso.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

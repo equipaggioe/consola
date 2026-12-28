@@ -31,8 +31,23 @@ def missing_keys(capability: Capability, env: dict[str, str], repo_path: str | N
     # Steps this repo lacks, such as the migrations of a repo without
     # Alembic, claim no keys either: they neither draw nor run.
     capability = for_project(capability, repo_path)
-    needed = set(required_keys_for(capability.id))
     state = params_store.load(repo_path, capability.id) or {}
+    return keys_missing(capability, env, repo_path, state, active)
+
+
+def keys_missing(
+    capability: Capability,
+    env: dict[str, str],
+    repo_path: str | None,
+    state: dict[str, Any],
+    active: list[str] | None,
+) -> list[str]:
+    """Return the keys that what is chosen in `state` lacks.
+
+    `state` is shaped as the panel's payload, and `active` are its
+    steps; None, all of them.
+    """
+    needed = set(required_keys_for(capability.id))
     scope = ""
     for axis in capability.axes:
         if axis.requires_env:
