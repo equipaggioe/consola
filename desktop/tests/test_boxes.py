@@ -1,5 +1,6 @@
 """A boolean is one box, never two values (ADR-0099)."""
 
+import os
 from pathlib import Path
 
 import pytest
@@ -698,6 +699,34 @@ def test_cancelling_needs_a_job_checked_on_either_list(
     qtbot.waitUntil(lambda: not panel._checks["running"], timeout=5000)
     qtbot.waitUntil(lambda: panel.refresh_btn.graphicsEffect() is None, timeout=5000)
     assert panel.blockers() == ["no hay ninguno en GitHub"]
+    params_store.flush()
+
+
+def test_the_logs_offered_are_of_the_avd_checked(
+    tmp_path: Path, qtbot: QtBot, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """«Ver log del emulador»: the AVD first, and its logs under it."""
+    logs = tmp_path / "logs"
+    for age, name in enumerate(
+        ("pixel/emulator-5554", "pixel/emulator-5556", "tablet/emulator-5554")
+    ):
+        path = logs / f"{name}.log"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("", encoding="utf-8")
+        os.utime(path, (1_700_000_000 - age, 1_700_000_000 - age))
+    monkeypatch.setattr(catalog_module.android, "logs_folder", lambda: logs)
+    panel = opened("view_emulator_log", tmp_path, qtbot)
+    combo = panel._picks["log"]
+
+    def offered() -> list[str]:
+        return [combo.itemData(i) for i in range(combo.count())]
+
+    assert list(panel._options["avd"]) == ["pixel", "tablet"]
+    assert offered() == ["pixel/emulator-5554", "pixel/emulator-5556"]
+    panel._options["avd"]["tablet"].setChecked(True)
+    assert offered() == ["tablet/emulator-5554"]
+    assert panel.pick_value("log") == "tablet/emulator-5554"
+    assert panel.blockers() == []
     params_store.flush()
 
 

@@ -658,7 +658,8 @@ DOCS: dict[str, CommandDoc] = {
         steps=[
             QT_TRANSLATE_NOOP(
                 "command_docs",
-                "Lee emulators/emulator-<puerto>.log de los datos de Consola, de principio a fin.",
+                "Lee emulators/<AVD>/emulator-<puerto>.log de los datos de Consola, de principio "
+                "a fin.",
             ),
             QT_TRANSLATE_NOOP(
                 "command_docs",
@@ -679,7 +680,10 @@ DOCS: dict[str, CommandDoc] = {
             ),
             QT_TRANSLATE_NOOP("command_docs", "En modo simulacro, termina."),
             QT_TRANSLATE_NOOP("command_docs", "Pide escribir BORRAR y cancela si no coincide."),
-            QT_TRANSLATE_NOOP("command_docs", "Corre avdmanager delete avd por cada AVD marcado."),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Corre avdmanager delete avd por cada AVD marcado y borra sus logs.",
+            ),
             QT_TRANSLATE_NOOP(
                 "command_docs", "Corre sdkmanager --uninstall por cada máquina marcada."
             ),

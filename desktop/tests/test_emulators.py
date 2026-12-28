@@ -150,18 +150,17 @@ def test_the_log_of_a_closed_emulator_shows_whole(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Every line, and it says the emulator does not run."""
-    log = tmp_path / "emulator-5556.log"
+    log = tmp_path / "pixel" / "emulator-5556.log"
+    log.parent.mkdir()
     log.write_text("INFO | arranca\nWARNING | sin red\n", encoding="utf-8")
 
-    def log_path(port: int) -> Path:
-        return tmp_path / f"emulator-{port}.log"
-
-    monkeypatch.setattr(android, "log_path", log_path)
+    monkeypatch.setattr(android, "logs_folder", lambda: tmp_path)
     monkeypatch.setattr(android, "resolve_sdk", lambda: android.Sdk(Path("sdk")))
-    monkeypatch.setattr(android, "list_devices", returns(["emulator-5554"]))
+    # Its port is of another AVD now.
+    monkeypatch.setattr(android, "running", returns({"emulator-5556": "tablet"}))
     lines: list[str] = []
     ctx = TaskContext("view_emulator_log", log_sink=lambda text, level: lines.append(text))
-    emulators.view_emulator_log(ctx, log="emulator-5556")
+    emulators.view_emulator_log(ctx, avd="pixel", log="pixel/emulator-5556")
     assert lines[1:3] == ["INFO | arranca", "WARNING | sin red"]
     assert "no está corriendo" in lines[-1]
     with pytest.raises(TaskError, match="No hay logs"):

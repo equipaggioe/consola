@@ -239,6 +239,7 @@ ANDROID_IMAGES_INSTALLED = "android_installed"
 ANDROID_AVDS = "android_avds"  # AVDs already created
 ANDROID_RUNNING = "android_running"  # emulators alive right now
 EMULATOR_LOGS = "emulator_logs"  # the emulators' logs, the latest first
+EMULATOR_LOG_AVDS = "emulator_log_avds"  # the AVDs those logs are of
 VPS_SERVICES = "vps_services"  # systemd services existing on the VPS
 # those, all together and PostgreSQL: what has a journal to read
 VPS_JOURNALS = "vps_journals"
@@ -432,7 +433,10 @@ def queried_values(
             return [], {}
         return list(own_runners.MODES), dict(own_runners.MODE_LABELS)
     if source == EMULATOR_LOGS:
-        return _emulator_logs()
+        logs = _emulator_logs()
+        return list(logs), {value: _log_label(path) for value, path in logs.items()}
+    if source == EMULATOR_LOG_AVDS:
+        return list(dict.fromkeys(path.parent.name for path in _emulator_logs().values())), {}
     sdk = android.resolve_sdk()
     if source == ANDROID_DEVICES:
         catalog = android.device_catalog(sdk, refresh=refresh)
@@ -456,16 +460,14 @@ def queried_values(
     )
 
 
-def _emulator_logs() -> tuple[list[str], dict[str, str]]:
-    """Return the logs of the emulators, by port, the latest first.
+def _emulator_logs() -> dict[str, Path]:
+    """Return the logs of the emulators, `<avd>/<serial>`, latest first.
 
-    Uncached: an emulator writes its log while Consola is open. Each
-    reads by its serial and when it was last written.
+    Uncached: an emulator writes its log while Consola is open.
     """
-    folder = android.log_path(0).parent
-    logs = list(folder.glob("emulator-*.log")) if folder.is_dir() else []
+    logs = android.logs_folder().glob("*/emulator-*.log")
     found = sorted(logs, key=lambda path: path.stat().st_mtime, reverse=True)
-    return [path.stem for path in found], {path.stem: _log_label(path) for path in found}
+    return {f"{path.parent.name}/{path.stem}": path for path in found}
 
 
 def _log_label(path: Path) -> str:
@@ -735,8 +737,11 @@ def queried_needs(
     `AxisDef.value_needs`: each function of «Construir ejecutable a
     medida», with the systems it is offered on; with another, the panel
     turns it off. And each secret with a value, with replacing it: it
-    does nothing without. Empty for every other source.
+    does nothing without. Each log of an emulator, with its AVD.
+    Empty for every other source.
     """
+    if source == EMULATOR_LOGS:
+        return {v: ("avd", frozenset({p.parent.name})) for v, p in _emulator_logs().items()}
     if source in (SECRETS, MASTER_SECRETS):
         if config is None or not root:
             return {}
@@ -3253,12 +3258,20 @@ def load_catalog() -> None:
             ),
             axes=[
                 AxisDef(
+                    "avd",
+                    [],
+                    "buttons",
+                    label=QT_TRANSLATE_NOOP("catalog", "AVD"),
+                    source=EMULATOR_LOG_AVDS,
+                ),
+                AxisDef(
                     "log",
                     [],
                     "pick",
                     label=QT_TRANSLATE_NOOP("catalog", "Log"),
                     source=EMULATOR_LOGS,
-                )
+                    needs_option=("avd", ""),
+                ),
             ],
             stub=True,
         )

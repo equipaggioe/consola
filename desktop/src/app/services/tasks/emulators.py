@@ -274,11 +274,11 @@ def _without(missing: str) -> str:
     ).format(missing, how)
 
 
-def view_emulator_log(ctx: TaskContext, log: str = "") -> None:
+def view_emulator_log(ctx: TaskContext, avd: str = "", log: str = "") -> None:
     """Show the log of an emulator, and follow it while it lives.
 
-    `log` is its serial, `emulator-<port>` (`android.log_path`). It
-    stays after closing the tab, and after closing Consola (ADR-0115).
+    `log` is `<avd>/emulator-<port>` (`android.log_path`). It stays
+    after closing the tab, and after closing Consola (ADR-0115).
     """
     if not log:
         raise TaskError(
@@ -286,10 +286,11 @@ def view_emulator_log(ctx: TaskContext, log: str = "") -> None:
                 "emulators", "No hay logs de emulador: se escriben al abrir uno."
             )
         )
-    path = android.log_path(int(log.rsplit("-", 1)[-1]))
+    serial = log.rpartition("/")[2]
+    path = android.logs_folder() / f"{log}.log"
     if not path.is_file():
         raise TaskError(QCoreApplication.translate("emulators", "No existe {0}.").format(path))
-    ctx.info(QCoreApplication.translate("emulators", "Log de {0}: {1}").format(log, path))
+    ctx.info(QCoreApplication.translate("emulators", "Log de {0}: {1}").format(avd, path))
     sdk = android.resolve_sdk()
     pending = ""
     checked = 0.0
@@ -302,15 +303,17 @@ def view_emulator_log(ctx: TaskContext, log: str = "") -> None:
                 pending = ""
                 continue
             # Whether it lives is asked every two seconds: it is adb.
+            # Its port may be of another AVD by now; one that boots does
+            # not say its name yet.
             if time.monotonic() - checked >= 2:
                 checked = time.monotonic()
-                if log not in android.list_devices(sdk):
+                if android.running(sdk).get(serial) not in (avd, ""):
                     if pending.strip():
                         ctx.log(pending, Level.INFO)
                     ctx.info(
                         QCoreApplication.translate(
                             "emulators", "{0} no está corriendo: ese es todo su log."
-                        ).format(log)
+                        ).format(avd)
                     )
                     return
             if ctx.wait_cancelled(0.3):
@@ -403,6 +406,9 @@ def purge_emulators(
 
     for name in avds:
         android.remove_avd(ctx, sdk, name)
+        logs = android.logs_folder() / name
+        if logs.is_dir():
+            files.remove_tree(logs)
         ctx.ok(QCoreApplication.translate("emulators", "AVD eliminado: {0}").format(name))
     for package in images:
         android.remove_image(ctx, sdk, package)

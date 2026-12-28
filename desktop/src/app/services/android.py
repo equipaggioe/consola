@@ -559,16 +559,24 @@ def start(
         argv.append("-read-only")
     if wipe:
         argv.append("-wipe-data")
-    return ctx.follow(argv, log_path(port), outlives=outlives)
+    return ctx.follow(argv, log_path(avd_name, port), outlives=outlives)
 
 
-def log_path(port: int) -> Path:
-    """Return the log of the emulator on that port (ADR-0111).
+def logs_folder() -> Path:
+    """Return the folder with the emulators' logs, one folder per AVD.
 
-    In Consola's data, one per port, and there are sixteen: each start
-    empties it, and it stays after closing, to see why an emulator died.
+    In Consola's data (ADR-0111).
     """
-    return HOST.data_dir() / "emulators" / f"emulator-{port}.log"
+    return HOST.data_dir() / "emulators"
+
+
+def log_path(avd_name: str, port: int) -> Path:
+    """Return the log of that AVD on that port.
+
+    Each start on the same port empties it, and it stays after closing,
+    to see why an emulator died.
+    """
+    return logs_folder() / avd_name / f"emulator-{port}.log"
 
 
 def acceleration(sdk: Sdk) -> str:

@@ -423,12 +423,15 @@ class ParamsPanel(QWidget):
         self._live_box = self._build_live()
         lay.addWidget(self._live_box)
 
-        picks = self.capability.pick_axes
+        # A list that follows an option goes under it.
+        picks = [a for a in self.capability.pick_axes if not a.needs_option[0]]
         if picks:
             lay.addWidget(self._build_picks(picks))
 
         under = {a.under for a in self.capability.single_axes if a.is_box}
         for axis in self.capability.multi_axes:
+            if axis.needs_option[0]:
+                continue
             section = self._build_multi_axis(axis)
             if axis.name in under:
                 section = self._with_boxes(axis, section)
@@ -465,6 +468,11 @@ class ParamsPanel(QWidget):
         if groups or under:
             self._link_boxes()
             self._sync_fixed()
+        for axis in self.capability.axes:
+            if axis.needs_option[0] and axis.expand == "pick":
+                lay.addWidget(self._build_picks([axis]))
+            elif axis.needs_option[0] and axis.is_multi:
+                lay.addWidget(self._build_multi_axis(axis))
         # The written fields go last, under the choices: «Otra IP» reads
         # below the option that asks for it.
         fields = [a for a in self.capability.axes if a.expand in ("field", "fields")]
@@ -632,7 +640,10 @@ class ParamsPanel(QWidget):
             combo.blockSignals(False)
 
     def _fill_pick(self, axis: AxisDef) -> None:
-        """Reload a long list's options, keeping what was chosen."""
+        """Reload a long list's options, keeping what was chosen.
+
+        Without those another option leaves off (`_value_reason`).
+        """
         combo = self._picks.get(axis.name)
         if combo is None:
             return
@@ -647,7 +658,7 @@ class ParamsPanel(QWidget):
             combo.addItem(
                 axis.text_of("") or QCoreApplication.translate("ParamsPanel", "automático"), ""
             )
-        for value in axis.values:
+        for value in self._offered(axis):
             combo.addItem(axis.text_of(value), value)
         if not axis.values:
             line = combo.lineEdit()
@@ -1111,6 +1122,10 @@ class ParamsPanel(QWidget):
         )
         return QCoreApplication.translate("ParamsPanel", "Solo con {0}.").format(names)
 
+    def _offered(self, axis: AxisDef) -> list[str]:
+        """Return the values a long list offers with the options now."""
+        return [v for v in axis.values if not self._value_reason(axis, v)]
+
     def _runs(self, step: QCheckBox) -> bool:
         """Return whether a step's box is checked and not turned off."""
         return step not in self._held and step.isChecked()
@@ -1147,6 +1162,11 @@ class ParamsPanel(QWidget):
                     line.setEnabled(not off)
                     line.setToolTip(off or (value if axis.text_of(value) != value else ""))
                 continue
+            combo = self._picks.get(axis.name)
+            if combo is not None and axis.value_needs:
+                shown = [combo.itemData(i) for i in range(combo.count())]
+                if shown != self._offered(axis):
+                    self._fill_pick(axis)
             widgets = list(self._facets.get(axis.name, {}).values())
             widget = (
                 self._option_rows.get(axis.name)

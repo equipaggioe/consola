@@ -61,9 +61,9 @@ El nombre de un AVD se pregunta al correr: dos AVD no pueden llamarse igual, as�
 
 ## 5. Apagar
 
-Todo emulador arranca en su propio grupo de procesos, con la salida en `emulators/emulator-<puerto>.log` de la carpeta de datos de Consola, y la pestaña sigue ese archivo (`TaskContext.follow`, `android.log_path`): una tubería se cierra con Consola, y en Linux eso termina el emulador. Hay un archivo por puerto, dieciséis como mucho; cada arranque vacía el suyo, y queda al cerrar, para ver por qué un emulador se cerró solo ([ADR-0112](../adr/0112-abrir-emulador-activa-la-aceleracion-y-siempre-escribe-su-log.md)).
+Todo emulador arranca en su propio grupo de procesos, con la salida en `emulators/<AVD>/emulator-<puerto>.log` de la carpeta de datos de Consola, y la pestaña sigue ese archivo (`TaskContext.follow`, `android.log_path`): una tubería se cierra con Consola, y en Linux eso termina el emulador. Hay un archivo por AVD y puerto; cada arranque vacía el suyo, y queda al cerrar, para ver por qué un emulador se cerró solo ([ADR-0112](../adr/0112-abrir-emulador-activa-la-aceleracion-y-siempre-escribe-su-log.md)).
 
-«Ver log del emulador» (`view_emulator_log`) lo muestra después, también con Consola cerrada y vuelta a abrir: elige el log por su serial y cuándo se escribió, el último primero, y si ese emulador sigue corriendo, lo sigue hasta que se cierra ([ADR-0115](../adr/0115-un-boton-muestra-el-ultimo-log-del-emulador.md)).
+«Ver log del emulador» (`view_emulator_log`) lo muestra después, también con Consola cerrada y vuelta a abrir: se marca el AVD, entre los que tienen logs, y la lista ofrece solo los suyos, por su serial y cuándo se escribieron, el último primero ([ADR-0157](../adr/0157-los-logs-del-emulador-van-por-avd.md)). Si ese emulador sigue corriendo en ese puerto, lo sigue hasta que se cierra ([ADR-0115](../adr/0115-un-boton-muestra-el-ultimo-log-del-emulador.md)).
 
 Cerrar Consola apaga los emuladores de sus pestañas, salvo los abiertos con «Seguir abierto al cerrar Consola» ([ADR-0111](../adr/0111-un-emulador-puede-seguir-abierto-al-cerrar-consola.md)): a esos no se les pide `adb emu kill` ni se les mata (`TaskContext.on_cancel` con `on_quit=False`, `follow` con `outlives`). Cerrar su pestaña o Detener los apaga igual que a los demás. Al volver a abrir Consola aparecen en la cabecera de estado, con su ✕; la pestaña no vuelve, y su log sigue en el archivo.
 
@@ -75,7 +75,7 @@ No hay botón «Apagar emulador» en el menú: cerrar la pestaña ya lo apaga. P
 
 ## 6. Liberar disco
 
-Un solo botón para las dos cosas que ocupan: el AVD pesa cientos de MB y la imagen, varios GB. Se eligen con casillas, se ve la lista con su tamaño, y el modo `simulacro` es el default. Borrar de verdad pide escribir `BORRAR`.
+Un solo botón para las dos cosas que ocupan: el AVD pesa cientos de MB y la imagen, varios GB. Se eligen con casillas, se ve la lista con su tamaño, y el modo `simulacro` es el default. Borrar de verdad pide escribir `BORRAR`. Con el AVD se van sus logs.
 
 Es el único destructivo que no entra en el seguro por repo, porque no es de ningún repo ([14](14_seguro_de_destructivos.md) §3).
 

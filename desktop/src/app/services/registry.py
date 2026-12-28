@@ -193,7 +193,9 @@ class AxisDef:
     # (axis, value): the option of the panel it is a parameter of. With
     # that value not chosen, it is disabled as with `needs_step`, and
     # its tooltip names the value: «Otra IP» of «Actualizar Cloudflare»
-    # without «Otra». With no value, any checked on that axis.
+    # without «Otra». With no value, any checked on that axis. A list
+    # goes under that option: the logs of the AVD, the runs of the
+    # action.
     needs_option: tuple[str, str] = ("", "")
     # value -> repo feature without which that value does not exist
     # (`services/targets.py`), like `Step.requires_repo`: «Remoto» of
@@ -204,6 +206,7 @@ class AxisDef:
     # its values it goes with), as the source says. With another chosen
     # the value is disabled, as with `needs_option`: a function of
     # «Construir ejecutable a medida» and the systems it is offered on.
+    # A long list (`pick`) leaves it out: the logs of another AVD.
     # The panel fills it (`catalog.queried_needs`).
     value_needs: dict[str, tuple[str, frozenset[str]]] = field(default_factory=dict)
     # only an exclusive axis with a `source`: why it does not apply
