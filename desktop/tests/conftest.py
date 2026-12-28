@@ -133,16 +133,18 @@ def screen(
             view.set_endpoint("http://127.0.0.1:1", "Sonda", False, session.READY)
             break
     if reading:
-        capability = registry.get_capability("read_conventions")
+        mapped = request.param == "map"
+        capability = registry.get_capability("verify_repos" if mapped else "read_conventions")
         assert capability is not None
         workspace.open_tab(capability)
         view = workspace.current_view()
         assert view is not None
-        view.show_conventions(conventions.read(tmp_path / "canone"))
+        if not mapped:
+            view.show_conventions(conventions.read(tmp_path / "canone"))
         if request.param == "compare":
             assert view.conventions is not None
             view.conventions.compare_btn.click()
-        if request.param == "map":
+        if mapped:
             reports = {root: make_report(root) for root in (repo, tmp_path / "otro")}
             monkeypatch.setattr(compliance, "open_repos", returns(list(reports)))
 
@@ -151,9 +153,8 @@ def screen(
                 return reports[root]
 
             monkeypatch.setattr(compliance, "read", answer)
-            assert view.conventions is not None
-            with qtbot.waitSignal(view.conventions.map.done, timeout=10000):
-                view.conventions.map_btn.click()
+            canone = tmp_path / "canone"
+            view.show_compliance(compliance.Answers(canone, tuple(reports), reports, {}))
     window.activateWindow()
     yield ConsolaScreen(window, qtbot)
     # The translators would pile up in the one QApplication of the run.

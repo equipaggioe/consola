@@ -9,9 +9,9 @@ What it writes of the user is which ones were read, are doubtful or are
 to discuss, through `services/readings.py`. «Editar…» and «Mover…»
 change canone, each through its dialog (ADR-0148).
 
-«Mapa» changes it for the map of the open repos (`compliance_view.py`),
-whose answers the reader also shows, for the section one reads, and
-«Comparar», for two sections side by side (`compare_view.py`).
+«Comparar» changes it for two sections side by side
+(`compare_view.py`). Which open repos follow the section one reads comes
+from the last answers of «Verificar repos abiertos».
 """
 
 from __future__ import annotations
@@ -61,7 +61,7 @@ from app.dialogs.move_dialog import MoveDialog
 from app.models.conventions_model import FLAGS, SIGNS, STATES, ConventionsModel, section_name
 from app.services import compliance, conventions, editing, goals, readings
 from app.services.announce import announce
-from app.services.compliance import Row
+from app.services.compliance import ComplianceProbe, Row
 from app.services.conventions import Convention, Library, Page, Section
 from app.services.errors import TaskError
 from app.services.goals import Goal
@@ -70,7 +70,6 @@ from app.services.palettes import NEUTRAL, Palette
 from app.theme import Colors, Fonts, Metrics, Spacing, mono
 from app.widgets.browser_view import open_external
 from app.widgets.compare_view import CompareView
-from app.widgets.compliance_view import ComplianceView
 from app.widgets.elided_label import ElidedLabel
 from app.widgets.link_browser import LinkBrowser
 from app.widgets.splitter import Splitter
@@ -88,7 +87,7 @@ _ADOPTED = "adopted"
 
 # A link of the view itself: the conventions that name this.
 _TERM = "term:"
-_MAP = "map:"
+_VERIFY = "verify:"
 # One of `Library.conventions`, by its place, to read or to compare.
 _READ = "read:"
 _BESIDE = "beside:"
@@ -116,6 +115,8 @@ class ConventionsView(QWidget):
     # What the header of its section sums up: the text, its tooltip and
     # whether it warns.
     said = Signal(str, str, bool)
+    # To see which open repos follow the conventions.
+    verify_requested = Signal()
 
     def __init__(self, parent: QWidget | None = None) -> None:
         """Build the view, with no conventions yet."""
@@ -131,6 +132,9 @@ class ConventionsView(QWidget):
         self.current: Convention | None = None
         # While the tree is rebuilt, its current row is not a choice.
         self._filling = False
+        # The verification it asked for, and whether it did.
+        self._probe: ComplianceProbe | None = None
+        self._asked = False
 
         root = QHBoxLayout(self)
         root.setContentsMargins(0, 0, 0, 0)
@@ -145,21 +149,13 @@ class ConventionsView(QWidget):
         self._split.setStretchFactor(0, 0)
         self._split.setStretchFactor(1, 1)
         self._split.setSizes([340, 860])
-        self.map = ComplianceView(reads=True)
-        self.map.said.connect(self._on_map_said)
-        self.map.done.connect(self._on_reports)
-        self.map.read_requested.connect(self._read_row)
         self.stack = QStackedWidget()
         self.stack.addWidget(self._split)
-        self.stack.addWidget(self.map)
         self.compare = CompareView()
         self.compare.closed.connect(self._show_reader)
         self.compare.followed.connect(self._leave_compare)
         self.stack.addWidget(self.compare)
         root.addWidget(self.stack)
-        # It goes in the header of its section (`tab_view.py`).
-        self.map_btn = self._chip("", "", self._toggle_map)
-        self._name_map()
         self._add_shortcuts()
         self._restyle()
         self._show_current()
@@ -423,7 +419,6 @@ class ConventionsView(QWidget):
         theme.HINT.on(self.pal).dress(self.count)
         for field in (self.needle, self.goal, self.state, self.origin):
             theme.FIELD.on(self.pal).dress(field, fill=False)
-        self.map.set_palette(self.pal)
         self.compare.set_palette(self.pal)
         for chip in self._chips:
             theme.CHIP.on(self.pal).dress(chip, fill=False)
@@ -451,24 +446,6 @@ class ConventionsView(QWidget):
         else:
             self._read_marks()
             self._apply_filter()
-        if self.showing_map:
-            self._verify()
-
-    # --- the map ---
-    @property
-    def showing_map(self) -> bool:
-        """Return whether the map takes the place of the reader."""
-        return self.stack.currentWidget() is self.map
-
-    @Slot()
-    def _toggle_map(self) -> None:
-        """Change between the reader and the map, which verifies."""
-        self.stack.setCurrentWidget(self._split if self.showing_map else self.map)
-        self._name_map()
-        if self.showing_map:
-            self._verify()
-        else:
-            self._say_marks()
 
     # --- side by side ---
     @Slot()
@@ -492,43 +469,45 @@ class ConventionsView(QWidget):
         if self._open_link(page, unquote(target)):
             self.stack.setCurrentWidget(self._split)
 
-    def _name_map(self) -> None:
-        if self.showing_map:
-            self.map_btn.setText(QCoreApplication.translate("ConventionsView", "Leer"))
-            self.map_btn.setToolTip(
-                QCoreApplication.translate("ConventionsView", "Volver a la convención")
-            )
-        else:
-            self.map_btn.setText(QCoreApplication.translate("ConventionsView", "Mapa de repos"))
-            self.map_btn.setToolTip(
-                QCoreApplication.translate(
-                    "ConventionsView", "Verificar qué repos abiertos siguen cada convención"
-                )
-            )
-
     def _verify(self) -> None:
+        """Ask for the open repos, to weigh the sections with them."""
         assert self._library is not None
-        canone = self._library.root
-        self.map.verify(canone, compliance.open_repos(canone))
+        root = self._library.root
+        roots = compliance.open_repos(root)
+        # Once: with no answer at all, it would ask again and again.
+        if self._probe is not None or self._asked or not roots:
+            return
+        self._asked = True
+        self._probe = ComplianceProbe(root, roots)
+        self._probe.answered.connect(compliance.remember)
+        self._probe.finished.connect(self._on_reports)
+        self._probe.launch()
+        self.said.emit(
+            QCoreApplication.translate("ConventionsView", "Verificando los repos abiertos…"),
+            "",
+            False,
+        )
 
-    @Slot(str, str, bool)
-    def _on_map_said(self, text: str, tip: str, warn: bool) -> None:
-        if self.showing_map:
-            self.said.emit(text, tip, warn)
+    def shutdown(self) -> None:
+        """Forget the verification that runs, as the tab closes."""
+        if self._probe is not None:
+            self._probe.stop()
+            self._probe = None
 
     @Slot()
     def _on_reports(self) -> None:
         """Show the new answers where the reader uses them."""
+        self._probe = None
+        self._say_marks()
         if self.state.currentData() == _WEIGHED:
             self._start_over()
         elif self.current is not None:
             self._write_context(self.current, self._marks[self.current.key])
 
-    @Slot(object)
-    def _read_row(self, row: Row) -> None:
+    def read_row(self, row: Row) -> None:
         """Read what the map chose: a section, or one convention."""
         assert self._library is not None
-        self._toggle_map()
+        self.stack.setCurrentWidget(self._split)
         if not isinstance(row, Convention):
             self.go_to(row[0], conventions.slug(row[1]))
             return
@@ -589,9 +568,7 @@ class ConventionsView(QWidget):
         announce(self.window(), text, urgent=True)
 
     def _say_marks(self) -> None:
-        """Sum up what is left to read, unless the map shows."""
-        if self.showing_map:
-            return
+        """Sum up what is left to read."""
         states = [mark.state for mark in self._marks.values()]
         unread, changed = states.count(readings.UNREAD), states.count(readings.CHANGED)
         text = QCoreApplication.translate("ConventionsView", "{0} sin leer").format(
@@ -678,7 +655,8 @@ class ConventionsView(QWidget):
         """
         if self.state.currentData() != _WEIGHED:
             return pages
-        reports = list(self.map.reports.values())
+        assert self._library is not None
+        reports = compliance.latest(self._library.root)
         if not reports:
             self._verify()
             return pages
@@ -905,10 +883,11 @@ class ConventionsView(QWidget):
             label = QCoreApplication.translate("ConventionsView", "ADR que nombran esta sección:")
             links = "\n".join(f"- [{title}]({_ROOT}{path})" for path, title in decisions)
             notes.append(f"{label}\n\n{links}")
-        repos = self.map.repos_text(item)
-        if not self.map.reports:
-            ask = QCoreApplication.translate("ConventionsView", "ver el mapa")
-            repos = f"[{ask}]({_MAP})"
+        reports = compliance.latest(self._library.root)
+        repos = compliance.repos_text(reports, item)
+        if not reports:
+            ask = QCoreApplication.translate("ConventionsView", "verificar los repos abiertos")
+            repos = f"[{ask}]({_VERIFY})"
         if repos:
             self._title(cursor, QCoreApplication.translate("ConventionsView", "Repositorios"))
             cursor.insertMarkdown(repos)
@@ -1127,8 +1106,8 @@ class ConventionsView(QWidget):
     def _follow(self, url: QUrl) -> None:
         """Go where a link leads: a term, a page here or a file."""
         target = url.toString(QUrl.ComponentFormattingOption.FullyEncoded)
-        if target.startswith(_MAP):
-            self._toggle_map()
+        if target.startswith(_VERIFY):
+            self.verify_requested.emit()
             return
         if target.startswith(_TERM):
             self.state.setCurrentIndex(self.state.findData(_ALL))

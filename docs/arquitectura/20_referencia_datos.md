@@ -194,7 +194,7 @@ Archivo INI: `%APPDATA%\Equipaggio\Consola.ini` en Windows y `~/.config/Equipagg
 
 ## 7. El catálogo, de un vistazo
 
-72 capacidades. `C` = compuesta, `A` = atómica; `⌂` = `scope='machine'`.
+74 capacidades. `C` = compuesta, `A` = atómica; `⌂` = `scope='machine'`.
 
 | Grupo | Id | Botón | Tipo | |
 |---|---|---|---|---|
@@ -216,6 +216,8 @@ Archivo INI: `%APPDATA%\Equipaggio\Consola.ini` en Windows y `~/.config/Equipagg
 |  | `screenshots` | Capturar y publicar | C |  |
 | Repositorio | `clone_repo` | Clonar repositorio de GitHub | A | `opens_repo`, ⌂ |
 |  | `verify_canone` | Verificar con canone | A |  |
+|  | `read_conventions` | Leer convenciones | A | ⌂, vista de convenciones |
+|  | `verify_repos` | Verificar repos abiertos | A | ⌂, vista de cumplimiento |
 |  | `update_copies` | Actualizar copias de canone | A | destructiva |
 |  | `sync_common_files` | Copiar archivos comunes a otros repos | A | destructiva |
 |  | `git_force_push` | Force push | A | destructiva |

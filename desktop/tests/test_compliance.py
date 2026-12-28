@@ -13,10 +13,14 @@ from pytestqt.qtbot import QtBot
 
 from app.services import compliance, conventions, project_store
 from app.services.compliance import Report
+from app.services.context import TaskContext
 from app.services.errors import TaskError
 from app.services.projects import Project
+from app.services.registry import Capability
+from app.services.tasks import utils
 from app.widgets.compliance_view import ComplianceView
 from app.widgets.conventions_view import ConventionsView
+from app.widgets.tab_view import TabView
 from tests.stubs import make_canone, make_report, returns
 
 QT = "plataformas/qt.md"
@@ -47,7 +51,8 @@ def view(
         return make_report(root, missing=root.name != "tres")
 
     monkeypatch.setattr(compliance, "read", read)
-    result = ComplianceView(reads=True)
+    monkeypatch.setattr(compliance, "open_repos", returns(roots))
+    result = ComplianceView(every=True)
     qtbot.addWidget(result)
     with qtbot.waitSignal(result.done, timeout=10000):
         result.verify(roots[0].parent / "canone", roots)
@@ -234,39 +239,99 @@ def test_a_repo_that_fails_is_said_and_the_rest_show(
 def test_the_reader_uses_the_answers(
     tmp_path: Path, roots: list[Path], qtbot: QtBot, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The map verifies; reading, a section says who follows it."""
+    """Reading, a section says who follows it, with the last answers."""
     monkeypatch.setattr(compliance, "open_repos", returns(roots))
+    monkeypatch.setattr(compliance, "_latest", {})
 
     def read(canone: Path, root: Path) -> Report:
         del canone
         return make_report(root, missing=root.name != "tres")
 
     monkeypatch.setattr(compliance, "read", read)
-    reader = ConventionsView()
-    qtbot.addWidget(reader)
-    reader.set_library(conventions.read(make_canone(tmp_path / "canone")))
-    assert not reader.map.reports
-    with qtbot.waitSignal(reader.map.done, timeout=10000):
-        reader.map_btn.click()
-    assert reader.showing_map
-    reader.map.table.setCurrentIndex(reader.map.model.index(0, 0))
-    reader.map.read_btn.click()
-    assert not reader.showing_map
+    canone = make_canone(tmp_path / "canone")
+    tab = TabView(Capability(id="sonda", name="Sonda", group="", kind="once", view="conventions"))
+    qtbot.addWidget(tab)
+    reports = {root: read(canone, root) for root in roots}
+    shown = ComplianceView(every=True)
+    qtbot.addWidget(shown)
+
+    def read_row(row: compliance.Row) -> None:
+        tab.read_convention(canone, row)
+
+    shown.read_requested.connect(read_row)
+    shown.set_answers(compliance.Answers(canone, tuple(roots), reports, {}))
+    shown.table.setCurrentIndex(shown.model.index(0, 0))
+    shown.read_btn.click()
+    reader = tab.conventions
+    assert reader is not None
     assert reader.current is not None
     assert reader.current.section == "Widgets"
     assert "Le falta: uno, dos" in reader.context.toPlainText()
 
     # A convention of the map, and not the first one of its section.
-    reader.map_btn.click()
-    qtbot.waitUntil(lambda: reader.map._probe is None, timeout=10000)
-    reader.map.table.activated.emit(reader.map.model.index(0, 0))
-    reader.map.table.setCurrentIndex(reader.map.model.index(1, 0))
-    reader.map.read_btn.click()
+    shown.table.activated.emit(shown.model.index(0, 0))
+    shown.table.setCurrentIndex(shown.model.index(1, 0))
+    shown.read_btn.click()
     assert reader.current.text == "- El que flota."
     assert "Ninguna herramienta la comprueba" in reader.context.toPlainText()
 
-    # What is in force in more repos goes first.
+
+def test_weighing_the_sections_asks_for_the_repos_once(
+    tmp_path: Path, roots: list[Path], qtbot: QtBot, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """What is in force in more repos goes first; none, it stops."""
+    monkeypatch.setattr(compliance, "open_repos", returns(roots))
+    monkeypatch.setattr(compliance, "_latest", {})
+    asked: list[Path] = []
+
+    def read(canone: Path, root: Path) -> Report:
+        del canone
+        asked.append(root)
+        raise TaskError("se rompió")
+
+    monkeypatch.setattr(compliance, "read", read)
+    reader = ConventionsView()
+    qtbot.addWidget(reader)
+    canone = make_canone(tmp_path / "canone")
+    reader.set_library(conventions.read(canone))
     reader.state.setCurrentIndex(reader.state.findData("weighed"))
     reader.state.activated.emit(reader.state.currentIndex())
-    assert reader.current.page == QT
+    qtbot.waitUntil(lambda: reader._probe is None, timeout=10000)
+    assert sorted(asked) == sorted(roots)
+    for root in roots:
+        compliance.remember(make_report(root))
+    reader.refresh()
     assert reader.model.visible()[0].page == QT
+
+
+def test_verifying_the_open_repos_says_each_and_fails_with_one_unread(
+    tmp_path: Path, roots: list[Path], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The map gets the rest, and why that one has no answer."""
+    canone = make_canone(tmp_path / "canone")
+
+    def read(canone: Path, root: Path) -> Report:
+        del canone
+        if root.name == "dos":
+            raise TaskError("se rompió")
+        return make_report(root, missing=root.name == "uno")
+
+    monkeypatch.setattr(compliance, "open_repos", returns(roots))
+    monkeypatch.setattr(compliance, "read", read)
+    monkeypatch.setattr(utils.canone, "script", returns(canone / "scripts" / "verificar.py"))
+    said: list[str] = []
+    given: list[object] = []
+    ctx = TaskContext(
+        "verify_repos", log_sink=lambda text, level: said.append(text), attach_sink=given.append
+    )
+    with pytest.raises(TaskError, match=r"Repos sin verificar: dos\."):
+        utils.verify_repos(ctx)
+    assert sorted(said) == [
+        "dos: se rompió",
+        "tres: cumple en lo comprobado.",
+        "uno: secciones con faltas: 1.",
+    ]
+    (answers,) = given
+    assert isinstance(answers, compliance.Answers)
+    assert set(answers.reports) == {roots[0], roots[2]}
+    assert answers.errors == {roots[1]: "se rompió"}

@@ -87,7 +87,7 @@ def view(tmp_path: Path, qtbot: QtBot) -> Iterator[ComplianceView]:
             "revision": {**SAID, "ia": False, "vencida": True},
         },
     ]
-    result = ComplianceView(reads=True)
+    result = ComplianceView(every=True)
     qtbot.addWidget(result)
     result.set_report(_reviewed(tmp_path, details, "sigue"))
     yield result
@@ -211,7 +211,7 @@ def test_only_the_reviewed_repo_is_asked_again(
     roots = [tmp_path / "uno", tmp_path / "dos"]
     for root in roots:
         root.mkdir()
-    view = ComplianceView(reads=False)
+    view = ComplianceView(every=False)
     qtbot.addWidget(view)
     with qtbot.waitSignal(view.done, timeout=10000):
         view.verify(canone, roots)

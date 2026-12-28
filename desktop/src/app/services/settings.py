@@ -636,6 +636,7 @@ SETTINGS: tuple[Setting, ...] = (
             "verify_canone",
             "update_copies",
             "read_conventions",
+            "verify_repos",
             "runner_machines",
             "runner_jobs",
             "runners_status",

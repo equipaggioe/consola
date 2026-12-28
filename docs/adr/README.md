@@ -166,3 +166,4 @@ La serie se escribió de una vez, al reconstruir la documentación desde el cód
 | [0156](0156-gestionar-jobs-vuelve-a-correr-y-muestra-lo-que-fallo.md) | «Gestionar jobs» vuelve a correr y muestra lo que falló |
 | [0157](0157-los-logs-del-emulador-van-por-avd.md) | Los logs del emulador van por AVD |
 | [0158](0158-el-backend-y-las-spa-corren-una-sola-vez.md) | El backend y las SPA corren una sola vez |
+| [0161](0161-el-mapa-de-repos-tiene-su-boton.md) | El mapa de repos tiene su botón |

@@ -51,7 +51,7 @@ STATES = {
 # Missing, whoever says it.
 LACKS = (MISSING, SAID_MISSING)
 # How many repos at a time: each is a Python that reads its whole tree.
-_AT_ONCE = 4
+AT_ONCE = 4
 # A repo takes 1 to 3 seconds; past this, something hangs.
 _TIMEOUT = 120
 
@@ -235,6 +235,54 @@ def open_repos(canone: Path) -> list[Path]:
     return [path for path in project_store.paths() if project_store.identity(str(path)) != itself]
 
 
+@dataclass(frozen=True)
+class Answers:
+    """What canone said of several repos, and the errors."""
+
+    canone: Path
+    roots: tuple[Path, ...]
+    reports: dict[Path, Report]
+    errors: dict[Path, str]
+
+
+# The last answer of each repo while Consola is open: the reader says
+# with it who follows a convention.
+_latest: dict[Path, Report] = {}
+
+
+def remember(report: Report) -> None:
+    """Keep the last answer of a repo."""
+    _latest[report.root] = report
+
+
+def forget(root: Path) -> None:
+    """Drop the answer of a repo that could not be verified."""
+    _latest.pop(root, None)
+
+
+def latest(canone: Path) -> list[Report]:
+    """Return the last answers of the open repos, in their order."""
+    return [_latest[root] for root in open_repos(canone) if root in _latest]
+
+
+def repos_text(reports: Iterable[Report], item: Convention) -> str:
+    """Return the repos of a convention by state, as Markdown."""
+    found = [(report.name, report.at(item)) for report in reports]
+    cells = [(name, cell) for name, cell in found if cell is not None]
+    in_force = [cell for _, cell in cells if cell.state != NOT_APPLICABLE]
+    if in_force and not any(cell.details for cell in in_force):
+        return QCoreApplication.translate(
+            "compliance", "Repos donde rige: {0}. Ninguna herramienta la comprueba."
+        ).format(len(in_force))
+    lines = []
+    for state, title in STATES.items():
+        names = [name for name, cell in cells if cell.state == state]
+        if names and state != NOT_APPLICABLE:
+            name = QCoreApplication.translate("compliance", title)
+            lines.append(f"- **{name}:** {', '.join(names)}")
+    return "\n".join(lines)
+
+
 def applied(reports: Iterable[Report], place: Place) -> int:
     """Return in how many repos a section is in force."""
     return sum(
@@ -310,7 +358,7 @@ class ComplianceProbe(QThread):
 
     @override
     def run(self) -> None:
-        with ThreadPoolExecutor(_AT_ONCE) as pool:
+        with ThreadPoolExecutor(AT_ONCE) as pool:
             pool.map(self._ask, self.roots)
 
     def _ask(self, root: Path) -> None:

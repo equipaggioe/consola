@@ -1906,6 +1906,25 @@ def load_catalog() -> None:
             stub=True,
         )
     )
+    # «Verificar con canone» of every open repo, in the same table
+    # (ADR-0161).
+    registry.register(
+        Capability(
+            id="verify_repos",
+            tools=("python",),
+            name=QT_TRANSLATE_NOOP("catalog", "Verificar repos abiertos"),
+            group=QT_TRANSLATE_NOOP("catalog", "Repositorio"),
+            kind="once",
+            icon="🗺",
+            scope="machine",
+            description=QT_TRANSLATE_NOOP(
+                "catalog",
+                "Muestra qué repos abiertos siguen cada convención de canone.",
+            ),
+            view="compliance",
+            stub=True,
+        )
+    )
     registry.register(
         Capability(
             id="update_copies",

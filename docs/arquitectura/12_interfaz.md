@@ -328,7 +328,7 @@ El LED verde **pulsa** solo cuando algo está vivo ahora mismo; un hecho estáti
 | Lectura | Una convención sola, con su texto. Un nombre en código es un enlace que filtra las que lo nombran; un enlace a otra página lleva a su sección |
 | Fuente y relaciones | Debajo: lo que cambió desde que se leyó, el estándar, el contrato y la plantilla de la sección, los ADR que la nombran y el fragmento de la fuente que cita |
 | «Leída» (Ctrl+M) | La marca y pasa a la siguiente; en una leída, quita la marca. «Sección leída» hace lo mismo con toda la sección. Alt+← y Alt+→ pasan de una a otra sin marcar |
-| «Repositorios» | En lo que rodea a la convención: qué repos la siguen, a cuáles les falta y cuáles se apartan, con el último resultado del mapa |
+| «Repositorios» | En lo que rodea a la convención: qué repos la siguen, a cuáles les falta y cuáles se apartan, con el último resultado de «Verificar repos abiertos» mientras Consola está abierta. Sin ninguno, un enlace lo corre |
 | «Por leer, las más usadas primero» | En los filtros: lo que falta leer, con las secciones que rigen en más repos primero. Sin resultado todavía, verifica |
 | Objetivo | Deja lo que canone manda leer para algo, como «FastAPI: Un servidor en FastAPI»: la página, las de su «Se lee con», las que toma toda pieza y su bloque de `stack.md`. Sale de las tablas «Aplicación» y «Páginas» de canone (`services/goals.py`) |
 | «¿?» y «¡!» | «Dudosa» y «Por discutir»: marcas del lector, aparte de «Leída». Siguen puestas si el texto cambia, y el árbol las muestra con el mismo signo |
@@ -350,9 +350,9 @@ Se lee todo lo de una página menos «Cumplimiento»: cada viñeta, ítem numera
 - Al guardar corre `verificar.py --canone`. Si pasa, el diálogo se cierra; si no, dice por qué y ofrece «Deshacer». El commit lo hace el usuario.
 - Sus marcas pasan al texto nuevo.
 
-### El mapa de repos
+### Qué repos las siguen
 
-«Mapa de repos», en la cabecera de la sección, cambia el lector por una tabla con una fila por sección de canone y una columna por repo abierto, sin canone (`widgets/compliance_view.py`). Una sección se abre en sus convenciones, una por fila, en la misma tabla ([ADR-0146](../adr/0146-el-mapa-abre-cada-seccion-en-sus-convenciones.md)). El estado lo da `verificar.py --json` de canone (README de canone, «Verificación»); Consola no decide ninguno.
+«Verificar repos abiertos» (`verify_repos`), también de la máquina, abre la sección «CUMPLIMIENTO» con una tabla ([ADR-0161](../adr/0161-el-mapa-de-repos-tiene-su-boton.md)): una fila por sección de canone y una columna por repo abierto, sin canone (`widgets/compliance_view.py`). Una sección se abre en sus convenciones, una por fila, en la misma tabla ([ADR-0146](../adr/0146-el-mapa-abre-cada-seccion-en-sus-convenciones.md)). El estado lo da `verificar.py --json` de canone (README de canone, «Verificación»); Consola no decide ninguno.
 
 | Marca | Estado |
 |---|---|
@@ -365,10 +365,10 @@ Se lee todo lo de una página menos «Cumplimiento»: cada viñeta, ítem numera
 | ? | Le aplica y nadie la mira |
 | Vacía | No aplica. Una sección que no aplica a ningún repo no tiene fila |
 
-- **Cuándo verifica:** al abrir el mapa y al volver a la pestaña con el mapa a la vista. Mientras corre queda el resultado anterior, y cada repo se actualiza al contestar. No corre por tiempo ni se guarda ([ADR-0145](../adr/0145-el-mapa-de-repos-lo-da-verificar-y-se-pregunta-al-mostrarlo.md)).
+- **Cuándo verifica:** al correrlo, con una línea por repo en la consola, y al volver a la pestaña, con los repos abiertos en ese momento. Mientras corre queda el resultado anterior, y cada repo se actualiza al contestar. No corre por tiempo ni se guarda ([ADR-0145](../adr/0145-el-mapa-de-repos-lo-da-verificar-y-se-pregunta-al-mostrarlo.md)).
 - **El número de una casilla** es de cuántas convenciones de la sección tienen esa marca, comprobadas o revisadas, y el nombre de la sección dice cuántas hay: «✓ 12» en una de 54 son 12 que sigue; la descripción dice cuántas las comprueba una herramienta y cuántas una revisión.
 - **Una sección se abre** con un clic en su nombre, con Enter o con «Ver sus convenciones», y «← Secciones» vuelve.
-- **Una casilla** dice debajo qué da su estado, con el ADR o el motivo de lo que quedó sin comprobar. «Leer» lleva a la sección o a la convención en el lector.
+- **Una casilla** dice debajo qué da su estado, con el ADR o el motivo de lo que quedó sin comprobar. «Leer» lleva a la sección o a la convención en la pestaña de «Leer convenciones», y la abre si falta.
 - **El nombre de un repo** muestra todo lo que le falta, y «Copiar lo que falta» lo copia como Markdown.
 - **«Revisar…»**, con una convención elegida, abre `dialogs/review_dialog.py`: si el repo la sigue, el archivo donde se ve, el fragmento y la nota. Se lo pasa a `revisar.py` de canone (`services/reviews.py`), que lo valida y lo guarda en `.canone/revisiones.json` del repo; lo que rechaza se muestra en el diálogo. Una IA registra lo suyo con el mismo script ([ADR-0147](../adr/0147-una-revision-se-registra-con-el-script-de-canone.md)).
 - **Los filtros** dejan una página, o las secciones o convenciones que le faltan a algún repo, a tres o más, que nadie mira o que hay que revisar de nuevo.

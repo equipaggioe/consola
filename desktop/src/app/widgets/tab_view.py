@@ -31,9 +31,9 @@ from PySide6.QtWidgets import (
 )
 
 from app import theme
-from app.services import db_explorer, layout_store, section_visibility, session
+from app.services import conventions, db_explorer, layout_store, section_visibility, session
 from app.services.announce import announce
-from app.services.compliance import Report
+from app.services.compliance import Answers, Report, Row
 from app.services.conventions import Library
 from app.services.envfile import Config
 from app.services.journal import JournalFeed
@@ -90,6 +90,11 @@ class TabView(QWidget):
     cleared = Signal()
     # A section checked or unchecked in its headers' menu: id, visible
     section_toggled = Signal(str, bool)
+    # To read a section of canone, or a convention: its `Row`, in the
+    # canone of that folder.
+    read_requested = Signal(object, object)
+    # To see which open repos follow canone.
+    verify_requested = Signal()
 
     def __init__(
         self, capability: Capability, project: Project | None = None, parent: QWidget | None = None
@@ -140,7 +145,8 @@ class TabView(QWidget):
         # «Leer convenciones»: from its first run on, as the journal's.
         self.conventions: ConventionsView | None = None
         self.conventions_section: AccordionSection | None = None
-        # «Verificar con canone»: what the repo follows.
+        # «Verificar con canone» and «Verificar repos abiertos»: what
+        # the repo follows, or each open one.
         self.compliance: ComplianceView | None = None
         self.compliance_section: AccordionSection | None = None
         self.console.logged.connect(self._on_logged)
@@ -677,7 +683,7 @@ class TabView(QWidget):
             self.show_journal(source)
         elif isinstance(source, Library):
             self.show_conventions(source)
-        elif isinstance(source, Report):
+        elif isinstance(source, Report | Answers):
             self.show_compliance(source)
         else:
             raise TypeError(f"no section shows a {type(source).__name__}")
@@ -694,29 +700,43 @@ class TabView(QWidget):
             section.set_palette(self.pal)
             self.conventions.said.connect(section.set_summary)
             section.header.summary.setMinimumWidth(1)
-            lay = section.header.layout()
-            assert isinstance(lay, QHBoxLayout)
-            lay.addWidget(self.conventions.map_btn)
+            self.conventions.verify_requested.connect(self.verify_requested)
             self.conventions_section = section
             self._add_section(section, 1)
         self.conventions.set_library(library)
         self.conventions_section.set_expanded(True, announce=False)
         self.fit_sections()
 
-    def show_compliance(self, report: Report) -> None:
-        """Open the section of what the repo follows, or fill it."""
+    def read_convention(self, canone: Path, row: Row) -> None:
+        """Show a section or a convention in the reader."""
+        if self.conventions is None:
+            self.show_conventions(conventions.read(canone))
+        assert self.conventions is not None
+        self.conventions.read_row(row)
+
+    @Slot(object)
+    def _on_read(self, row: Row) -> None:
+        assert self.compliance is not None
+        self.read_requested.emit(self.compliance.canone, row)
+
+    def show_compliance(self, answer: Report | Answers) -> None:
+        """Open the section of what the repos follow, or fill it."""
         if self.compliance is None or self.compliance_section is None:
-            self.compliance = ComplianceView(reads=False, parent=self)
+            self.compliance = ComplianceView(every=isinstance(answer, Answers), parent=self)
             self.compliance.set_palette(self.pal)
             section = AccordionSection(
                 QCoreApplication.translate("tab_view", VIEW_NAMES["compliance"]), self.compliance
             )
             section.set_palette(self.pal)
             self.compliance.said.connect(section.set_summary)
+            self.compliance.read_requested.connect(self._on_read)
             section.header.summary.setMinimumWidth(1)
             self.compliance_section = section
             self._add_section(section, 1)
-        self.compliance.set_report(report)
+        if isinstance(answer, Answers):
+            self.compliance.set_answers(answer)
+        else:
+            self.compliance.set_report(answer)
         self.compliance_section.set_expanded(True, announce=False)
         self.fit_sections()
 
@@ -767,7 +787,7 @@ class TabView(QWidget):
         """Release whatever has its own threads, as the tab closes."""
         self._stop_explorer()
         if self.conventions is not None:
-            self.conventions.map.shutdown()
+            self.conventions.shutdown()
         if self.compliance is not None:
             self.compliance.shutdown()
 

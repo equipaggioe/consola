@@ -14,6 +14,7 @@ import os
 import re
 import tempfile
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from typing import Any
 
@@ -193,6 +194,49 @@ def verify_canone(ctx: TaskContext) -> None:
             ).format(code)
         )
     ctx.ok(QCoreApplication.translate("utils", "El repo cumple con canone."))
+
+
+def verify_repos(ctx: TaskContext) -> None:
+    """Ask canone for every open repo, and open the map (ADR-0161)."""
+    root = canone.script(ctx.config, "verificar.py").parent.parent
+    roots = compliance.open_repos(root)
+    if not roots:
+        raise TaskError(QCoreApplication.translate("utils", "No hay repos abiertos."))
+    reports: dict[Path, compliance.Report] = {}
+    errors: dict[Path, str] = {}
+    with ThreadPoolExecutor(compliance.AT_ONCE) as pool:
+        asked = {pool.submit(compliance.read, root, repo): repo for repo in roots}
+        for answer in as_completed(asked):
+            if ctx.cancelled:
+                pool.shutdown(cancel_futures=True)
+                ctx.raise_if_cancelled()
+            repo = asked[answer]
+            try:
+                report = reports[repo] = answer.result()
+            except (TaskError, OSError) as error:
+                errors[repo] = str(error)
+                ctx.warn(f"{repo.name}: {error}")
+                continue
+            missing = report.count(compliance.MISSING)
+            if missing:
+                ctx.warn(
+                    QCoreApplication.translate("utils", "{0}: secciones con faltas: {1}.").format(
+                        repo.name, missing
+                    )
+                )
+            else:
+                ctx.ok(
+                    QCoreApplication.translate("utils", "{0}: cumple en lo comprobado.").format(
+                        repo.name
+                    )
+                )
+    ctx.attach(compliance.Answers(root, tuple(roots), reports, errors))
+    if errors:
+        raise TaskError(
+            QCoreApplication.translate("utils", "Repos sin verificar: {0}.").format(
+                ", ".join(repo.name for repo in errors)
+            )
+        )
 
 
 def read_conventions(ctx: TaskContext) -> None:
@@ -887,6 +931,7 @@ def bind_all() -> None:
     registry.bind("update_cloudflare", update_cloudflare)
     registry.bind("verify_canone", verify_canone)
     registry.bind("read_conventions", read_conventions)
+    registry.bind("verify_repos", verify_repos)
     registry.bind("update_copies", update_copies)
     registry.bind("sync_common_files", sync_common_files)
     registry.bind("install_android_sdk", install_android_sdk)

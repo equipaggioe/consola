@@ -1685,6 +1685,29 @@ DOCS: dict[str, CommandDoc] = {
             QT_TRANSLATE_NOOP("command_docs", "Abre la sección Convenciones."),
         ],
     ),
+    "verify_repos": CommandDoc(
+        details=QT_TRANSLATE_NOOP(
+            "command_docs",
+            "Es «Verificar con canone» de todos los repos en pestañas, sin canone. La sección "
+            "Cumplimiento tiene una fila por sección de canone y una columna por repo. Al volver "
+            "a la pestaña se verifica otra vez.",
+        ),
+        steps=[
+            QT_TRANSLATE_NOOP(
+                "command_docs", "Toma scripts/verificar.py de CANONE_DIR, y corta si no está."
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs", "Lo corre con --json en cada repo abierto, hasta cuatro a la vez."
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs", "Dice de cada repo en cuántas secciones le falta algo."
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Abre la sección Cumplimiento, y falla si algún repo no se pudo verificar.",
+            ),
+        ],
+    ),
     "update_copies": CommandDoc(
         details=QT_TRANSLATE_NOOP(
             "command_docs",

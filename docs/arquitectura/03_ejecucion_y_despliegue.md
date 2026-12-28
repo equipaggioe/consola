@@ -32,7 +32,7 @@ Puede empaquetarse a sí misma con su botón «Build binario», que deduce `main
 | Interfaz | Hilo principal de Qt | Único lugar donde se puede abrir un diálogo |
 | Una capacidad | `TaskRunner(QThread)`, uno por corrida | Un build o un `ssh` no pueden bloquear la ventana |
 | Catálogos consultados | `AxesLoader(QThread)`, uno por panel | Preguntarle al SDK tarda segundos; al VPS, una vuelta de SSH |
-| `verificar.py` de canone, para el mapa de repos | `ComplianceProbe`, con cuatro a la vez | Veinte repos tardan de 8 a 12 s, y la vista sigue con el resultado anterior |
+| `verificar.py` de canone, al volver a la tabla de cumplimiento | `ComplianceProbe`, con cuatro a la vez | Veinte repos tardan de 8 a 12 s, y la vista sigue con el resultado anterior |
 | Consultas del explorador | `DbWorker`, propio de cada vista | Una consulta lenta no congela el árbol |
 | Sondeo de un endpoint | Hilo suelto que lanza `ctx.serve()` | Quien sirvió sigue derecho a `ctx.run()`, que no vuelve hasta que el proceso muere |
 | Vigilante de fuentes | Hilo suelto de `run_python_app` | Mira las marcas de tiempo cada 0,5 s y mata al hijo cuando cambian |

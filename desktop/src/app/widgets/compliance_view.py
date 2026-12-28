@@ -2,8 +2,8 @@
 
 A table of sections by repo, and below it what says the state of the
 chosen cell. A section opens into its conventions, in the same table.
-It shows in two places: every open repo, in the section of
-the conventions, and one alone, after «Verificar con canone».
+It shows every open repo, after «Verificar repos abiertos», and one
+alone, after «Verificar con canone».
 
 It verifies when it shows, and keeps the last answer in view meanwhile.
 """
@@ -35,7 +35,16 @@ from app.dialogs.review_dialog import ReviewDialog
 from app.models.compliance_model import ComplianceModel, place_name
 from app.services import compliance, conventions, reviews
 from app.services.announce import announce
-from app.services.compliance import ComplianceProbe, Detail, Place, Report, Review, Row, Rule
+from app.services.compliance import (
+    Answers,
+    ComplianceProbe,
+    Detail,
+    Place,
+    Report,
+    Review,
+    Row,
+    Rule,
+)
 from app.services.conventions import Convention
 from app.services.palettes import NEUTRAL, Palette
 from app.theme import Fonts, Metrics, Spacing
@@ -105,15 +114,19 @@ class ComplianceView(QWidget):
     # To read a section or a convention: its `Row`.
     read_requested = Signal(object)
 
-    def __init__(self, reads: bool, parent: QWidget | None = None) -> None:
-        """Build the map. `reads`: there is a reader to go to."""
+    def __init__(self, every: bool, parent: QWidget | None = None) -> None:
+        """Build the map.
+
+        `every`: of every open repo, with the reader to go to.
+        """
         super().__init__(parent)
         self.setFont(theme.font(Fonts.SIZE_SM))
         self.pal = NEUTRAL
+        self._every = every
         self.reports: dict[Path, Report] = {}
         self._roots: list[Path] = []
         self._errors: dict[Path, str] = {}
-        self._canone: Path | None = None
+        self.canone: Path | None = None
         self._probe: ComplianceProbe | None = None
         self._pending = 0
         # Those reviewed while it verified, to ask for them again.
@@ -137,7 +150,7 @@ class ComplianceView(QWidget):
         self._split.setChildrenCollapsible(False)
         self._split.setHandleWidth(1)
         self._split.addWidget(self._build_table())
-        self._split.addWidget(self._build_detail(reads))
+        self._split.addWidget(self._build_detail(every))
         self._split.setSizes([500, 260])
         column.addWidget(self._split, 1)
         self._restyle()
@@ -219,7 +232,7 @@ class ComplianceView(QWidget):
         self.table.verticalHeader().sectionClicked.connect(self._open_row)
         return self.table
 
-    def _build_detail(self, reads: bool) -> QWidget:
+    def _build_detail(self, every: bool) -> QWidget:
         side = QWidget()
         column = QVBoxLayout(side)
         column.setContentsMargins(0, 0, 0, 0)
@@ -248,7 +261,7 @@ class ComplianceView(QWidget):
             QCoreApplication.translate("ComplianceView", "Leerla en el lector"),
             self._read,
         )
-        self.read_btn.setVisible(reads)
+        self.read_btn.setVisible(every)
         self.review_btn = self._chip(
             QCoreApplication.translate("ComplianceView", "Revisar…"),
             QCoreApplication.translate(
@@ -323,18 +336,31 @@ class ComplianceView(QWidget):
     # --- verifying ---
     def set_report(self, report: Report) -> None:
         """Show one repo, with the report a task already asked for."""
-        self._canone = report.canone
+        compliance.remember(report)
+        self.canone = report.canone
         self._roots = [report.root]
         self._opened = None
         self.reports = {report.root: report}
         self._chosen = (report.root, None)
         self._fill()
 
+    def set_answers(self, answers: Answers) -> None:
+        """Show the open repos, as a task already asked for them."""
+        self.canone = answers.canone
+        self._roots = list(answers.roots)
+        self._opened = None
+        self.reports = dict(answers.reports)
+        self._errors = dict(answers.errors)
+        for report in self.reports.values():
+            compliance.remember(report)
+        self._fill()
+        self._say()
+
     def verify(self, canone: Path, roots: Sequence[Path]) -> None:
         """Ask for these repos, unless they are being asked for."""
         if self._probe is not None:
             return
-        self._canone = canone
+        self.canone = canone
         self._roots = list(roots)
         self.reports = {root: r for root, r in self.reports.items() if root in self._roots}
         self._errors = {}
@@ -346,8 +372,8 @@ class ComplianceView(QWidget):
         self._launch(self._roots)
 
     def _launch(self, roots: Sequence[Path]) -> None:
-        assert self._canone is not None
-        self._probe = ComplianceProbe(self._canone, roots)
+        assert self.canone is not None
+        self._probe = ComplianceProbe(self.canone, roots)
         self._probe.answered.connect(self._on_report)
         self._probe.failed.connect(self._on_error)
         self._probe.finished.connect(self._on_done)
@@ -355,9 +381,10 @@ class ComplianceView(QWidget):
         self._say()
 
     def verify_again(self) -> None:
-        """Ask again for the repos it shows."""
-        if self._canone is not None:
-            self.verify(self._canone, self._roots)
+        """Ask again for the repos it shows, or for those open now."""
+        if self.canone is not None:
+            roots = compliance.open_repos(self.canone) if self._every else self._roots
+            self.verify(self.canone, roots)
 
     def shutdown(self) -> None:
         """Forget the one that runs, as the tab closes."""
@@ -367,6 +394,7 @@ class ComplianceView(QWidget):
 
     @Slot(object)
     def _on_report(self, report: Report) -> None:
+        compliance.remember(report)
         self.reports[report.root] = report
         self._errors.pop(report.root, None)
         self._pending -= 1
@@ -375,6 +403,7 @@ class ComplianceView(QWidget):
 
     @Slot(object, str)
     def _on_error(self, root: Path, message: str) -> None:
+        compliance.forget(root)
         self.reports.pop(root, None)
         self._errors[root] = message
         self._pending -= 1
@@ -656,13 +685,13 @@ class ComplianceView(QWidget):
     def _review(self) -> None:
         """Ask what the chosen repo does with the chosen convention."""
         assert self._chosen is not None
-        assert self._canone is not None
+        assert self.canone is not None
         root, item = self._chosen
         assert isinstance(item, Convention)
         report = self.reports[root]
         cell, rule = report.cells[item.page, item.section], report.at(item)
         dialog = ReviewDialog(
-            self._canone,
+            self.canone,
             root,
             item,
             reviews.quote(item, [other.convention for other in cell.rules]),
@@ -704,26 +733,6 @@ class ComplianceView(QWidget):
         file = url.toString(QUrl.ComponentFormattingOption.FullyDecoded)
         path = (self._chosen[0] / file).as_posix().lstrip("/")
         QDesktopServices.openUrl(QUrl(f"vscode://file/{path}"))
-
-    def repos_text(self, item: Convention) -> str:
-        """Return the repos of a convention by state, as Markdown."""
-        found = [(report.name, report.at(item)) for report in self._answers()]
-        cells = [(name, cell) for name, cell in found if cell is not None]
-        applied = [cell for _, cell in cells if cell.state != compliance.NOT_APPLICABLE]
-        if applied and not any(cell.details for cell in applied):
-            return QCoreApplication.translate(
-                "ComplianceView", "Repos donde rige: {0}. Ninguna herramienta la comprueba."
-            ).format(len(applied))
-        lines = []
-        for state, title in compliance.STATES.items():
-            names = [name for name, cell in cells if cell.state == state]
-            if names and state != compliance.NOT_APPLICABLE:
-                name = QCoreApplication.translate("compliance", title)
-                lines.append(f"- **{name}:** {', '.join(names)}")
-        return "\n".join(lines)
-
-    def _answers(self) -> list[Report]:
-        return [self.reports[root] for root in self._roots if root in self.reports]
 
 
 def _escaped(text: str) -> str:

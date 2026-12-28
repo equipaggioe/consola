@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import time
 from functools import partial
+from pathlib import Path
 from typing import Any, override
 
 from PySide6.QtCore import (
@@ -65,6 +66,7 @@ from app.services import (
 )
 from app.services.announce import announce
 from app.services.catalog import SECRETS
+from app.services.compliance import Row
 from app.services.palettes import Palette
 from app.services.projects import Project
 from app.services.registry import Capability, registry
@@ -1176,6 +1178,8 @@ class TabPanel(ReorderableBar):
         self._consoles[tab] = console
         view.cleared.connect(lambda t=tab: self._on_cleared(t))
         view.section_toggled.connect(self._set_section_visible)
+        view.read_requested.connect(self._read_convention)
+        view.verify_requested.connect(self._verify_repos)
 
         fields = () if self.env_panel is None else self.env_panel.fields
         panel = ParamsPanel(capability, self.project, self.label_width, fields)
@@ -1210,6 +1214,20 @@ class TabPanel(ReorderableBar):
         self._activate(tab)
         self._persist_tabs()
         return tab, view
+
+    @Slot(object, object)
+    def _read_convention(self, canone: Path, row: Row) -> None:
+        """Read in «Leer convenciones» what the map of repos chose."""
+        capability = registry.get_capability("read_conventions")
+        assert capability is not None
+        self._open(capability)[1].read_convention(canone, row)
+
+    @Slot()
+    def _verify_repos(self) -> None:
+        """Run «Verificar repos abiertos», from the reader."""
+        capability = registry.get_capability("verify_repos")
+        assert capability is not None
+        self.quick_run(capability)
 
     def _retitle(self, tab: _SubTabButton, title: str) -> None:
         """Rename an open tab.
