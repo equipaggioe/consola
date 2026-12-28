@@ -274,8 +274,12 @@ def test_the_bar_asks_on_entering_and_on_clicking_only(
     qtbot.mouseClick(bar.vps_button, Qt.MouseButton.LeftButton)
     qtbot.waitUntil(lambda: not bar.vps_button.isVisible() and len(calls) == 2, timeout=10000)
 
+    # Asking on entering does not dim; a click does, until the answer.
+    qtbot.waitUntil(lambda: not bar._vps_dim.dimmed, timeout=10000)
     qtbot.mouseClick(bar.ram_label, Qt.MouseButton.LeftButton)
+    assert bar.ram_label.graphicsEffect() is not None
     qtbot.waitUntil(lambda: len(calls) == 3, timeout=10000)
+    qtbot.waitUntil(lambda: bar.ram_label.graphicsEffect() is None, timeout=10000)
 
     disk = bar.storage_box.labels["/"]
     qtbot.waitUntil(disk.isVisible, timeout=10000)

@@ -1696,176 +1696,176 @@ and queries the parameter catalogs again</translation>
 <context>
     <name>ParamsPanel</name>
     <message>
-        <location filename="../widgets/params_panel.py" line="602"/>
-        <location filename="../widgets/params_panel.py" line="635"/>
-        <location filename="../widgets/params_panel.py" line="1337"/>
-        <location filename="../widgets/params_panel.py" line="2014"/>
+        <location filename="../widgets/params_panel.py" line="628"/>
+        <location filename="../widgets/params_panel.py" line="661"/>
+        <location filename="../widgets/params_panel.py" line="1363"/>
+        <location filename="../widgets/params_panel.py" line="2041"/>
         <source>leyendo el catálogo…</source>
         <translation>reading the catalog…</translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="604"/>
+        <location filename="../widgets/params_panel.py" line="630"/>
         <source>no hay ninguna {0}</source>
         <translation>there is no {0}</translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="627"/>
+        <location filename="../widgets/params_panel.py" line="653"/>
         <source>automático</source>
         <translation>automatic</translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="637"/>
-        <location filename="../widgets/params_panel.py" line="694"/>
-        <location filename="../widgets/params_panel.py" line="1339"/>
-        <location filename="../widgets/params_panel.py" line="2103"/>
+        <location filename="../widgets/params_panel.py" line="663"/>
+        <location filename="../widgets/params_panel.py" line="720"/>
+        <location filename="../widgets/params_panel.py" line="1365"/>
+        <location filename="../widgets/params_panel.py" line="2130"/>
         <source>no hay ninguno {0}</source>
         <translation>there is no {0}</translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="736"/>
+        <location filename="../widgets/params_panel.py" line="762"/>
         <source>Corriendo ahora</source>
         <translation>Running now</translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="764"/>
+        <location filename="../widgets/params_panel.py" line="790"/>
         <source>Apagar</source>
         <translation>Shut down</translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="766"/>
+        <location filename="../widgets/params_panel.py" line="792"/>
         <source>Apagar {0}</source>
         <translation>Shut down {0}</translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="1012"/>
+        <location filename="../widgets/params_panel.py" line="1038"/>
         <source>Pasos</source>
         <translation>Steps</translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="437"/>
+        <location filename="../widgets/params_panel.py" line="463"/>
         <source>Opciones</source>
         <translation>Options</translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="52"/>
+        <location filename="../widgets/params_panel.py" line="53"/>
         <source>Solo con «{0}».</source>
         <translation>Only with «{0}».</translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="966"/>
+        <location filename="../widgets/params_panel.py" line="992"/>
         <source>consultando GitHub…</source>
         <translation>asking GitHub…</translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="1027"/>
+        <location filename="../widgets/params_panel.py" line="1053"/>
         <source>Siempre corre.</source>
         <translation>Always runs.</translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="1088"/>
-        <location filename="../widgets/params_panel.py" line="2111"/>
+        <location filename="../widgets/params_panel.py" line="1114"/>
+        <location filename="../widgets/params_panel.py" line="2138"/>
         <source> o </source>
         <translation> or </translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="1091"/>
+        <location filename="../widgets/params_panel.py" line="1117"/>
         <source>Solo con {0}.</source>
         <translation>Only with {0}.</translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="1182"/>
+        <location filename="../widgets/params_panel.py" line="1208"/>
         <source>Consultando la máquina…</source>
         <translation>Asking the machine…</translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="1320"/>
+        <location filename="../widgets/params_panel.py" line="1346"/>
         <source>Única opción disponible</source>
         <translation>Only option available</translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="1373"/>
+        <location filename="../widgets/params_panel.py" line="1399"/>
         <source>Al ejecutar</source>
         <translation>On run</translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="1379"/>
+        <location filename="../widgets/params_panel.py" line="1405"/>
         <source>Fijas</source>
         <translation>Fixed</translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="1383"/>
+        <location filename="../widgets/params_panel.py" line="1409"/>
         <source>Esta acción no usa nada deducido.</source>
         <translation>This action uses nothing deduced.</translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="1499"/>
+        <location filename="../widgets/params_panel.py" line="1525"/>
         <source>Limpiar</source>
         <translation>Clear</translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="1503"/>
+        <location filename="../widgets/params_panel.py" line="1529"/>
         <source>Vaciar el log de esta pestaña y cerrar sus túneles SSH</source>
         <translation>Empty this tab&apos;s log and close its SSH tunnels</translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="1518"/>
+        <location filename="../widgets/params_panel.py" line="1544"/>
         <source>Actualizar</source>
         <translation>Refresh</translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="1519"/>
+        <location filename="../widgets/params_panel.py" line="1545"/>
         <source>Actualizar: volver a preguntar las listas de esta acción</source>
         <translation>Refresh: ask again for the lists of this action</translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="1541"/>
+        <location filename="../widgets/params_panel.py" line="1568"/>
         <source>Simulacro</source>
         <translation>Dry run</translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="1545"/>
-        <location filename="../widgets/params_panel.py" line="2150"/>
+        <location filename="../widgets/params_panel.py" line="1572"/>
+        <location filename="../widgets/params_panel.py" line="2177"/>
         <source>Corre sin tocar nada: solo muestra qué haría</source>
         <translation>Runs without touching anything: it only shows what it would do</translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="1552"/>
+        <location filename="../widgets/params_panel.py" line="1579"/>
         <source>Ejecutar</source>
         <translation>Run</translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="2039"/>
+        <location filename="../widgets/params_panel.py" line="2066"/>
         <source>en este repo</source>
         <translation>in this repo</translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="2047"/>
+        <location filename="../widgets/params_panel.py" line="2074"/>
         <source>no hay {0} {1}</source>
         <translation>there is no {0} {1}</translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="2056"/>
+        <location filename="../widgets/params_panel.py" line="2083"/>
         <source>escribe {0}</source>
         <translation>type {0}</translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="2065"/>
+        <location filename="../widgets/params_panel.py" line="2092"/>
         <source>elige {0}</source>
         <translation>choose {0}</translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="2074"/>
-        <location filename="../widgets/params_panel.py" line="2108"/>
+        <location filename="../widgets/params_panel.py" line="2101"/>
+        <location filename="../widgets/params_panel.py" line="2135"/>
         <source>selecciona al menos un valor en {0}</source>
         <translation>select at least one value in {0}</translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="2081"/>
+        <location filename="../widgets/params_panel.py" line="2108"/>
         <source>selecciona al menos un paso</source>
         <translation>select at least one step</translation>
     </message>
     <message>
-        <location filename="../widgets/params_panel.py" line="2086"/>
+        <location filename="../widgets/params_panel.py" line="2113"/>
         <source>faltan claves de configuración: {0}</source>
         <translation>configuration keys are missing: {0}</translation>
     </message>
@@ -2556,399 +2556,399 @@ shows here</translation>
 <context>
     <name>WorkspaceStatusBar</name>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="781"/>
+        <location filename="../widgets/workspace_status_bar.py" line="785"/>
         <source>{0} libres de {1}</source>
         <translation>{0} free of {1}</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="87"/>
-        <location filename="../widgets/workspace_status_bar.py" line="115"/>
-        <location filename="../widgets/workspace_status_bar.py" line="186"/>
-        <location filename="../widgets/workspace_status_bar.py" line="490"/>
-        <location filename="../widgets/workspace_status_bar.py" line="555"/>
-        <location filename="../widgets/workspace_status_bar.py" line="701"/>
-        <location filename="../widgets/workspace_status_bar.py" line="1378"/>
-        <location filename="../widgets/workspace_status_bar.py" line="1554"/>
+        <location filename="../widgets/workspace_status_bar.py" line="88"/>
+        <location filename="../widgets/workspace_status_bar.py" line="116"/>
+        <location filename="../widgets/workspace_status_bar.py" line="187"/>
+        <location filename="../widgets/workspace_status_bar.py" line="494"/>
+        <location filename="../widgets/workspace_status_bar.py" line="559"/>
+        <location filename="../widgets/workspace_status_bar.py" line="705"/>
+        <location filename="../widgets/workspace_status_bar.py" line="1395"/>
+        <location filename="../widgets/workspace_status_bar.py" line="1574"/>
         <source>Clic para actualizar.</source>
         <translation>Click to refresh.</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="73"/>
+        <location filename="../widgets/workspace_status_bar.py" line="74"/>
         <source>RAM del VPS</source>
         <translation>VPS RAM</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="81"/>
+        <location filename="../widgets/workspace_status_bar.py" line="82"/>
         <source>Usada: {0} ({1} %)</source>
         <translation>Used: {0} ({1} %)</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="84"/>
-        <location filename="../widgets/workspace_status_bar.py" line="112"/>
+        <location filename="../widgets/workspace_status_bar.py" line="85"/>
+        <location filename="../widgets/workspace_status_bar.py" line="113"/>
         <source>Libre: {0} ({1} %)</source>
         <translation>Free: {0} ({1} %)</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="409"/>
-        <location filename="../widgets/workspace_status_bar.py" line="410"/>
+        <location filename="../widgets/workspace_status_bar.py" line="413"/>
+        <location filename="../widgets/workspace_status_bar.py" line="414"/>
         <source>Local</source>
         <translation>Local</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="411"/>
-        <location filename="../widgets/workspace_status_bar.py" line="412"/>
+        <location filename="../widgets/workspace_status_bar.py" line="415"/>
+        <location filename="../widgets/workspace_status_bar.py" line="416"/>
         <source>SSH</source>
         <translation>SSH</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="420"/>
+        <location filename="../widgets/workspace_status_bar.py" line="424"/>
         <source>el repo no tiene runner de este sistema</source>
         <translation>the repo has no runner for this system</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="424"/>
+        <location filename="../widgets/workspace_status_bar.py" line="428"/>
         <source>desconectado</source>
         <translation>offline</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="426"/>
+        <location filename="../widgets/workspace_status_bar.py" line="430"/>
         <source>corriendo un job</source>
         <translation>running a job</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="427"/>
+        <location filename="../widgets/workspace_status_bar.py" line="431"/>
         <source>conectado y libre</source>
         <translation>online and idle</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="437"/>
+        <location filename="../widgets/workspace_status_bar.py" line="441"/>
         <source>no responde</source>
         <translation>not answering</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="438"/>
+        <location filename="../widgets/workspace_status_bar.py" line="442"/>
         <source>La máquina no responde por SSH: {0}</source>
         <translation>The machine does not answer over SSH: {0}</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="441"/>
+        <location filename="../widgets/workspace_status_bar.py" line="445"/>
         <source>Si acepta la conexión y no contesta, puede estar sin memoria o colgada.</source>
         <translation>If it takes the connection and does not answer, it may be out of memory or hung.</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="449"/>
+        <location filename="../widgets/workspace_status_bar.py" line="453"/>
         <source>RAM libre: {0} MB · carga {1:.1f} con {2} CPU.</source>
         <translation>Free RAM: {0} MB · load {1:.1f} on {2} CPUs.</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="455"/>
+        <location filename="../widgets/workspace_status_bar.py" line="459"/>
         <source>La máquina responde y el servicio del runner corre: todavía no se conectó.</source>
         <translation>The machine answers and the runner service runs: it has not connected yet.</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="462"/>
-        <location filename="../widgets/workspace_status_bar.py" line="473"/>
+        <location filename="../widgets/workspace_status_bar.py" line="466"/>
+        <location filename="../widgets/workspace_status_bar.py" line="477"/>
         <source>runner detenido</source>
         <translation>runner stopped</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="463"/>
+        <location filename="../widgets/workspace_status_bar.py" line="467"/>
         <source>La máquina responde, pero el servicio del runner está {0}.</source>
         <translation>The machine answers, but the runner service is {0}.</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="471"/>
+        <location filename="../widgets/workspace_status_bar.py" line="475"/>
         <source>La máquina responde por SSH.</source>
         <translation>The machine answers over SSH.</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="474"/>
+        <location filename="../widgets/workspace_status_bar.py" line="478"/>
         <source>La máquina responde, pero no tiene el servicio del runner de este repo.</source>
         <translation>The machine answers, but it has no runner service for this repo.</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="493"/>
+        <location filename="../widgets/workspace_status_bar.py" line="497"/>
         <source>{0}: GitHub</source>
         <translation>{0}: GitHub</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="496"/>
+        <location filename="../widgets/workspace_status_bar.py" line="500"/>
         <source>{0}: sus jobs corren en GitHub ({1}).</source>
         <translation>{0}: its jobs run on GitHub ({1}).</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="505"/>
+        <location filename="../widgets/workspace_status_bar.py" line="509"/>
         <source>Sin máquina</source>
         <translation>No machine</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="513"/>
+        <location filename="../widgets/workspace_status_bar.py" line="517"/>
         <source>ninguna: se elige en «Máquinas de runners»</source>
         <translation>none: choose it in “Runner machines”</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="518"/>
+        <location filename="../widgets/workspace_status_bar.py" line="522"/>
         <source>{0}: {1} de {2} jobs en el runner propio. Máquina: {3}.</source>
         <translation>{0}: {1} of {2} jobs on the own runner. Machine: {3}.</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="539"/>
+        <location filename="../widgets/workspace_status_bar.py" line="543"/>
         <source>En el runner propio: {0}</source>
         <translation>On the own runner: {0}</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="545"/>
+        <location filename="../widgets/workspace_status_bar.py" line="549"/>
         <source>En GitHub: {0}</source>
         <translation>On GitHub: {0}</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="559"/>
+        <location filename="../widgets/workspace_status_bar.py" line="563"/>
         <source>Minutos sin respuesta</source>
         <translation>Minutes not answering</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="565"/>
+        <location filename="../widgets/workspace_status_bar.py" line="569"/>
         <source>La facturación de GitHub pide el permiso user del token: gh auth refresh -h github.com -s user</source>
         <translation>GitHub billing needs the user scope of the token: gh auth refresh -h github.com -s user</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="579"/>
+        <location filename="../widgets/workspace_status_bar.py" line="583"/>
         <source>El plan {0} incluye {1:.2f} USD al mes; quedan {2:.2f} USD.</source>
         <translation>The {0} plan includes {1:.2f} USD a month; {2:.2f} USD left.</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="586"/>
+        <location filename="../widgets/workspace_status_bar.py" line="590"/>
         <source>Este repo es público: no gasta lo incluido.</source>
         <translation>This repo is public: it does not spend the included amount.</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="591"/>
+        <location filename="../widgets/workspace_status_bar.py" line="595"/>
         <source>Este repo:</source>
         <translation>This repo:</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="594"/>
+        <location filename="../widgets/workspace_status_bar.py" line="598"/>
         <source>Este repo: nada este mes.</source>
         <translation>This repo: nothing this month.</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="604"/>
+        <location filename="../widgets/workspace_status_bar.py" line="608"/>
         <source>Actions: {0:.2f} libres de {1:.2f} USD</source>
         <translation>Actions: {0:.2f} free of {1:.2f} USD</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="657"/>
+        <location filename="../widgets/workspace_status_bar.py" line="661"/>
         <source>{0}, en {1}.</source>
         <translation>{0}, on {1}.</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="660"/>
+        <location filename="../widgets/workspace_status_bar.py" line="664"/>
         <source>Paso {0} de {1}: {2}.</source>
         <translation>Step {0} of {1}: {2}.</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="674"/>
+        <location filename="../widgets/workspace_status_bar.py" line="678"/>
         <source>Este paso ya tarda más de lo usual.</source>
         <translation>This step is already taking longer than usual.</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="680"/>
+        <location filename="../widgets/workspace_status_bar.py" line="684"/>
         <source>Sin corridas exitosas anteriores en este runner: solo se sabe el paso.</source>
         <translation>No earlier successful runs on this runner: only the step is known.</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="1182"/>
+        <location filename="../widgets/workspace_status_bar.py" line="1191"/>
         <source>{0}: {1}</source>
         <translation>{0}: {1}</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="1398"/>
+        <location filename="../widgets/workspace_status_bar.py" line="1415"/>
         <source>En cola: {0}</source>
         <translation>Queued: {0}</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="1405"/>
+        <location filename="../widgets/workspace_status_bar.py" line="1422"/>
         <source>Runs de este repo que esperan un runner en GitHub.</source>
         <translation>Runs of this repo waiting for a runner on GitHub.</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="1418"/>
+        <location filename="../widgets/workspace_status_bar.py" line="1435"/>
         <source>Consultando runners</source>
         <translation>Checking runners</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="1421"/>
+        <location filename="../widgets/workspace_status_bar.py" line="1438"/>
         <source>Preguntándole a GitHub dónde corren los jobs.</source>
         <translation>Asking GitHub where the jobs run.</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="1429"/>
+        <location filename="../widgets/workspace_status_bar.py" line="1446"/>
         <source>Runners sin respuesta</source>
         <translation>Runners not answering</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="1564"/>
+        <location filename="../widgets/workspace_status_bar.py" line="1584"/>
         <source>Sin VPS</source>
         <translation>No VPS</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="1565"/>
+        <location filename="../widgets/workspace_status_bar.py" line="1585"/>
         <source>La configuración del repo no tiene {0}.</source>
         <translation>The repo&apos;s configuration has no {0}.</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="1569"/>
+        <location filename="../widgets/workspace_status_bar.py" line="1589"/>
         <source>Consultando el VPS</source>
         <translation>Asking the VPS</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="1639"/>
+        <location filename="../widgets/workspace_status_bar.py" line="1659"/>
         <source>RAM:</source>
         <translation>RAM:</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="102"/>
+        <location filename="../widgets/workspace_status_bar.py" line="103"/>
         <source>Sistema de archivos: {0}</source>
         <translation>File system: {0}</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="105"/>
+        <location filename="../widgets/workspace_status_bar.py" line="106"/>
         <source>Montado en: {0}</source>
         <translation>Mounted on: {0}</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="78"/>
-        <location filename="../widgets/workspace_status_bar.py" line="106"/>
+        <location filename="../widgets/workspace_status_bar.py" line="79"/>
+        <location filename="../widgets/workspace_status_bar.py" line="107"/>
         <source>Total: {0}</source>
         <translation>Total: {0}</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="71"/>
+        <location filename="../widgets/workspace_status_bar.py" line="72"/>
         <source>RAM de este equipo</source>
         <translation>This computer&apos;s RAM</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="109"/>
+        <location filename="../widgets/workspace_status_bar.py" line="110"/>
         <source>Usado: {0} ({1} %)</source>
         <translation>Used: {0} ({1} %)</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="126"/>
+        <location filename="../widgets/workspace_status_bar.py" line="127"/>
         <source>Puertos: {0}/{1}</source>
         <translation>Ports: {0}/{1}</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="130"/>
+        <location filename="../widgets/workspace_status_bar.py" line="131"/>
         <source> · {0} sin usar</source>
         <translation> · {0} unused</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="134"/>
+        <location filename="../widgets/workspace_status_bar.py" line="135"/>
         <source> · sin firewall</source>
         <translation> · no firewall</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="153"/>
+        <location filename="../widgets/workspace_status_bar.py" line="154"/>
         <source>abierto</source>
         <translation>open</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="155"/>
+        <location filename="../widgets/workspace_status_bar.py" line="156"/>
         <source>Los que deja entrar el firewall:</source>
         <translation>What the firewall lets in:</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="157"/>
+        <location filename="../widgets/workspace_status_bar.py" line="158"/>
         <source>Los que usa el repo; el VPS no tiene el firewall de canone:</source>
         <translation>What the repo uses; the VPS lacks canone&apos;s firewall:</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="161"/>
+        <location filename="../widgets/workspace_status_bar.py" line="162"/>
         <source>cerrado</source>
         <translation>closed</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="164"/>
+        <location filename="../widgets/workspace_status_bar.py" line="165"/>
         <source>se abren al usarse</source>
         <translation>open while in use</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="168"/>
+        <location filename="../widgets/workspace_status_bar.py" line="169"/>
         <source>Abiertos sin usar:</source>
         <translation>Open and unused:</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="169"/>
+        <location filename="../widgets/workspace_status_bar.py" line="170"/>
         <source>escucha; el firewall lo frena</source>
         <translation>listening; the firewall stops it</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="175"/>
+        <location filename="../widgets/workspace_status_bar.py" line="176"/>
         <source>Del sistema: {0}, el DHCP.</source>
         <translation>Of the system: {0}, the DHCP.</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="181"/>
+        <location filename="../widgets/workspace_status_bar.py" line="182"/>
         <source>El firewall no está corriendo: lo que escucha queda abierto.</source>
         <translation>The firewall is not running: whatever listens stays open.</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="534"/>
+        <location filename="../widgets/workspace_status_bar.py" line="538"/>
         <source>Runners locales: {0}.</source>
         <translation>Local runners: {0}.</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="576"/>
+        <location filename="../widgets/workspace_status_bar.py" line="580"/>
         <source>GitHub Actions, {0}.</source>
         <translation>GitHub Actions, {0}.</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="597"/>
+        <location filename="../widgets/workspace_status_bar.py" line="601"/>
         <source>A pagar: {0:.2f} USD.</source>
         <translation>To pay: {0:.2f} USD.</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="622"/>
+        <location filename="../widgets/workspace_status_bar.py" line="626"/>
         <source>{0}: {1:.2f} USD.</source>
         <translation>{0}: {1:.2f} USD.</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="643"/>
+        <location filename="../widgets/workspace_status_bar.py" line="647"/>
         <source>{0} {1} % · ~{2} min</source>
         <translation>{0} {1} % · ~{2} min</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="647"/>
+        <location filename="../widgets/workspace_status_bar.py" line="651"/>
         <source>{0} · paso {1} de {2}</source>
         <translation>{0} · step {1} of {2}</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="666"/>
+        <location filename="../widgets/workspace_status_bar.py" line="670"/>
         <source>{0} de ~{1} min ({2} corridas).</source>
         <translation>{0} of ~{1} min ({2} runs).</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="687"/>
+        <location filename="../widgets/workspace_status_bar.py" line="691"/>
         <source>Se actualiza cada {0} s con la ventana activa. Clic para actualizar.</source>
         <translation>Refreshes every {0} s while the window is active. Click to refresh.</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="698"/>
+        <location filename="../widgets/workspace_status_bar.py" line="702"/>
         <source>Sin jobs</source>
         <translation>No jobs</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="1389"/>
+        <location filename="../widgets/workspace_status_bar.py" line="1406"/>
         <source>Jobs: error</source>
         <translation>Jobs: error</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="1557"/>
+        <location filename="../widgets/workspace_status_bar.py" line="1577"/>
         <source>Sin datos de este equipo</source>
         <translation>No data from this computer</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="1572"/>
+        <location filename="../widgets/workspace_status_bar.py" line="1592"/>
         <source>VPS sin respuesta</source>
         <translation>VPS not answering</translation>
     </message>
@@ -2986,22 +2986,22 @@ shows here</translation>
 <context>
     <name>_PadlockChip</name>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="267"/>
+        <location filename="../widgets/workspace_status_bar.py" line="269"/>
         <source>protegido</source>
         <translation>protected</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="269"/>
+        <location filename="../widgets/workspace_status_bar.py" line="271"/>
         <source>sin proteger</source>
         <translation>unprotected</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="272"/>
+        <location filename="../widgets/workspace_status_bar.py" line="274"/>
         <source>{0}: {1}. Clic para cambiarlo.</source>
         <translation>{0}: {1}. Click to change it.</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="279"/>
+        <location filename="../widgets/workspace_status_bar.py" line="281"/>
         <source>Protege o desprotege este objetivo</source>
         <translation>Protects or unprotects this target</translation>
     </message>
@@ -3025,12 +3025,12 @@ shows here</translation>
 <context>
     <name>_ToolButton</name>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="338"/>
+        <location filename="../widgets/workspace_status_bar.py" line="341"/>
         <source>Clic para comprobar que corre.</source>
         <translation>Click to check that it runs.</translation>
     </message>
     <message>
-        <location filename="../widgets/workspace_status_bar.py" line="345"/>
+        <location filename="../widgets/workspace_status_bar.py" line="348"/>
         <source>{0}: comprobando {1}…</source>
         <translation>{0}: checking {1}…</translation>
     </message>

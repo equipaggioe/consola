@@ -42,6 +42,7 @@ from app.services.projects import Project
 from app.services.registry import AxisDef, Capability, Step, registry
 from app.services.settings import Setting, names, relevant_keys_for, required_keys_for
 from app.theme import Colors, Fonts, Metrics, tint
+from app.widgets.dimmer import Dimmer
 from app.widgets.elided_label import ElidedLabel
 from app.widgets.favorite_star import FavoriteStar
 from app.widgets.grow_field import GrowField
@@ -200,6 +201,8 @@ class ParamsPanel(QWidget):
         self._empty_notes: dict[str, QLabel] = {}
         # axis -> «asking» label of a list of runs, shown while asked
         self._waiting: dict[str, QLabel] = {}
+        # From a click on ⟳ until the lists answer.
+        self._dim = Dimmer(self)
         self._loader: AxesLoader | None = None
         self._loading = any(a.is_queried for a in self.capability.axes)
         # Whether a query already answered: asking again then keeps the
@@ -311,6 +314,8 @@ class ParamsPanel(QWidget):
         pending, self._pending = self._pending, None
         if pending is not None:
             self._load_machine(refresh=pending)
+        else:
+            self._dim.end()
 
     @Slot(dict)
     def _on_machine_ready(self, resolved: dict[str, Any]) -> None:
@@ -359,6 +364,27 @@ class ParamsPanel(QWidget):
         self._checked.clear()
         self._sync_all_linked()
         self._refresh_summary()
+
+    @Slot()
+    def _on_refresh_clicked(self) -> None:
+        """Ask again, dimming ⟳ and what it asks until the answer."""
+        self._dim.start([self.refresh_btn, *self._queried_widgets()])
+        self.refresh_machine()
+
+    def _queried_widgets(self) -> list[QWidget]:
+        """Return what shows the last answer: lists, fields, notes."""
+        found: list[QWidget] = []
+        for name in (axis.name for axis in self.capability.axes if axis.is_queried):
+            for group in (self._checks, self._options, self._facets, self._field_groups):
+                found.extend(group.get(name, {}).values())
+            for single in (self._picks, self._fields, self._empty_notes):
+                if name in single:
+                    found.append(single[name])
+        if self.capability.live_state:
+            found.append(self._live_box)
+        if self.capability.preview:
+            found.append(self._preview_box)
+        return found
 
     def refresh_machine(self) -> None:
         """Ask again, skipping the cache.
@@ -1521,7 +1547,8 @@ class ParamsPanel(QWidget):
         )
         self.refresh_btn.setToolTip(tip)
         self.refresh_btn.setAccessibleDescription(tip)
-        self.refresh_btn.clicked.connect(self.refresh_machine)
+        self.refresh_btn.setProperty(theme.PRESS_INK, True)
+        self.refresh_btn.clicked.connect(self._on_refresh_clicked)
         self.refresh_btn.setVisible(self._asks())
         lay.addWidget(self.refresh_btn, 0, Qt.AlignmentFlag.AlignVCenter)
 

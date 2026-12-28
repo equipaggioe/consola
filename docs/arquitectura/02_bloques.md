@@ -110,7 +110,7 @@ Cada módulo de `dialogs/`, `widgets/` y `models/` declara una sola clase públi
 | Explorador | `widgets/db_explorer_view.py`, `models/tables_model.py`, `models/rows_model.py`, `models/structure_model.py`, y `services/db_worker.py` | Árbol, datos y estructura, sobre su propio hilo: un `QTreeView` y dos `QTableView` con sus modelos |
 | Convenciones | `widgets/conventions_view.py`, `models/conventions_model.py`, `widgets/compare_view.py`, `widgets/compliance_view.py`, `models/compliance_model.py`, `dialogs/review_dialog.py`, `dialogs/change_dialog.py`, `dialogs/edit_dialog.py`, `dialogs/move_dialog.py` | El árbol de convenciones de canone y la que se lee, con su fuente, y el mapa de qué repos siguen cada sección y cada convención ([12](12_interfaz.md) §10) |
 | Persistencia | `services/params_store.py`, `services/project_store.py`, `services/section_visibility.py` | `.consola/params.json` del repo y `QSettings` de la máquina |
-| Apoyo | `colors.py`, generado desde `brand/tokens/` por `scripts/tokens.py` de la raíz, `theme.py`, `widgets/reorderable_tab.py`, `widgets/reorderable_bar.py`, `widgets/led_indicator.py`, `widgets/favorite_star.py` y `services/readiness.py` | Colores, tipografía y partes de la ventana, pestañas que se arrastran, controles propios, qué puede correr ya |
+| Apoyo | `colors.py`, generado desde `brand/tokens/` por `scripts/tokens.py` de la raíz, `theme.py`, `widgets/reorderable_tab.py`, `widgets/reorderable_bar.py`, `widgets/led_indicator.py`, `widgets/dimmer.py`, `widgets/favorite_star.py` y `services/readiness.py` | Colores, tipografía y partes de la ventana, pestañas que se arrastran, controles propios, qué puede correr ya |
 
 ## 5. `assets/`
 

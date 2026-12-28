@@ -701,8 +701,11 @@ def test_cancelling_needs_a_job_checked_on_either_list(
     panel._checks["running"]["a#1"].setChecked(True)
     assert panel.blockers() == []
     runs["in_progress"] = runs["queued"]
-    panel.refresh_machine()
+    panel.refresh_btn.click()
+    assert panel.refresh_btn.graphicsEffect() is not None
+    assert panel._checks["running"]["a#1"].graphicsEffect() is not None
     qtbot.waitUntil(lambda: not panel._checks["running"], timeout=5000)
+    qtbot.waitUntil(lambda: panel.refresh_btn.graphicsEffect() is None, timeout=5000)
     assert panel.blockers() == ["no hay ninguno en GitHub"]
     params_store.flush()
 

@@ -39,6 +39,7 @@ from app.services.palettes import Palette
 from app.services.settings import names
 from app.services.toolstatus import Tool
 from app.theme import Colors, Fonts
+from app.widgets.dimmer import Dimmer
 from app.widgets.led_indicator import LedIndicator
 
 
@@ -206,6 +207,7 @@ class _TextButton(QPushButton):
     def __init__(self, parent: QWidget | None = None) -> None:
         """Build it with no text."""
         super().__init__(parent)
+        self.setProperty(theme.PRESS_INK, True)
         self.setFont(theme.font(Fonts.SIZE_XS))
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setFocusPolicy(Qt.FocusPolicy.TabFocus)
@@ -293,6 +295,7 @@ class _ToolButton(QPushButton):
     def __init__(self, label: str, parent: QWidget | None = None) -> None:
         """Build it with the LED off."""
         super().__init__(parent)
+        self.setProperty(theme.PRESS_INK, True)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setFocusPolicy(Qt.FocusPolicy.TabFocus)
         theme.glyph(self, Colors.ON_SURFACE_VARIANT, "transparent")
@@ -372,6 +375,7 @@ class _RunnerButton(QPushButton):
     def __init__(self, text: str, led: str, color: str, tip: str) -> None:
         """Build it with its text, its LED (empty: none) and its tip."""
         super().__init__()
+        self.setProperty(theme.PRESS_INK, True)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setFocusPolicy(Qt.FocusPolicy.TabFocus)
         theme.glyph(self, color, "transparent")
@@ -962,6 +966,9 @@ class WorkspaceStatusBar(QFrame):
         self._runners_row.setContentsMargins(0, 0, 0, 0)
         self._runners_row.setSpacing(10)
         layout.addWidget(self.runners_box)
+        # From a click until GitHub answers. The box and not its
+        # buttons, which are made again with each answer.
+        self._runners_dim = Dimmer(self)
         self._runners_root: Path | None = None
         self._runners_probe: runner_status.RunnersProbe | None = None
         # off (no repo, or no RUNNER_ variable), asking, failed, live
@@ -1019,6 +1026,8 @@ class WorkspaceStatusBar(QFrame):
         self.storage_box = _DiskRow(self._sep_storage)
         self.storage_box.clicked.connect(self.refresh_vps)
         layout.addWidget(self.storage_box)
+        # From a click until the VPS, or this machine, answers.
+        self._vps_dim = Dimmer(self)
 
         # The tools of this machine the active tab's buttons use: right
         # after the padlocks, past a line that shows only with them
@@ -1277,6 +1286,12 @@ class WorkspaceStatusBar(QFrame):
         self._paint_runners()
 
     @Slot()
+    def _on_runners_clicked(self) -> None:
+        """Ask GitHub again, dimming the runners until it answers."""
+        self._runners_dim.start([self.runners_box])
+        self.refresh_runners()
+
+    @Slot()
     def poll_github(self) -> None:
         """Ask GitHub again by itself, if the window is in use.
 
@@ -1369,6 +1384,8 @@ class WorkspaceStatusBar(QFrame):
 
     def _paint_runners(self) -> None:
         """Show each system's button and the queue, or why not yet."""
+        if self._runners_probe is None:
+            self._runners_dim.end()
         while self._runners_row.count():
             item = self._runners_row.takeAt(0)
             widget = item.widget() if item else None
@@ -1433,7 +1450,7 @@ class WorkspaceStatusBar(QFrame):
                 )
             ]
         for button in buttons:
-            button.clicked.connect(self.refresh_runners)
+            button.clicked.connect(self._on_runners_clicked)
             self._runners_row.addWidget(button)
         self.runners_box.setVisible(bool(buttons))
         self._fit()
@@ -1459,6 +1476,7 @@ class WorkspaceStatusBar(QFrame):
     @Slot()
     def refresh_vps(self) -> None:
         """Ask the VPS again: its title, RAM or a disk was clicked."""
+        self._vps_dim.start([self.vps_button, self.ports_button, self.ram_label, self.storage_box])
         self._ask = True
         self._vps_timer.stop()
         self._update_vps()
@@ -1549,6 +1567,8 @@ class WorkspaceStatusBar(QFrame):
         No old figure stays when the VPS does not answer: the title says
         so, and its tooltip, why.
         """
+        if self._probe is None:
+            self._vps_dim.end()
         state = self._vps_state
         target = self._remote.target if self._remote else ""
         again = QCoreApplication.translate("WorkspaceStatusBar", "Clic para actualizar.")

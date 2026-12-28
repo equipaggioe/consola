@@ -49,6 +49,10 @@ EDGES = "edges"
 VARIANT = "variant"
 # A glyph button whose text changes color under the cursor (`glyph`).
 HOVER_INK = "hoverInk"
+# A button that reads as text or as a glyph, and shows that it is
+# pressed with its own ink (`button`): under the cursor it may not
+# change at all.
+PRESS_INK = "pressInk"
 # A button whose part has an outline (`Paint.dress`).
 OUTLINED = "outlined"
 # A chip of a header, with `Metrics.CHIP_PADDING` at its sides.
@@ -80,6 +84,8 @@ def variant_colors(variant: str, colors: QPalette) -> tuple[QColor, QColor]:
 # The opacities of the state layers of Material.
 HOVER = 0.08
 DISABLED = 0.38
+# Not Material's 0.10: on the status bar it did not show.
+PRESSED = 0.24
 
 
 def blend(over: str, base: str, opacity: float) -> str:
@@ -609,13 +615,22 @@ def button(option: QStyleOption, painter: QPainter, widget: QWidget | None) -> N
 
     The fill is Button, Midlight under the cursor or pressed, and the
     outline Dark, only if its part has one (`OUTLINED`). With the focus
-    of the keyboard, the outline goes in 2 px of Highlight.
+    of the keyboard, the outline goes in 2 px of Highlight. One with
+    `PRESS_INK`, pressed, is filled with its text's color, faint.
     """
     colors = cast(QPalette, option.palette)
     active = has(option, QStyle.StateFlag.State_Enabled) and (
         has(option, QStyle.StateFlag.State_MouseOver) or has(option, QStyle.StateFlag.State_Sunken)
     )
     fill = colors.color(QPalette.ColorRole.Midlight if active else QPalette.ColorRole.Button)
+    if (
+        widget is not None
+        and widget.property(PRESS_INK)
+        and has(option, QStyle.StateFlag.State_Sunken)
+    ):
+        # a copy of the palette's color, faint
+        fill = colors.color(QPalette.ColorRole.ButtonText)
+        fill.setAlphaF(PRESSED)
     focus = has(option, QStyle.StateFlag.State_HasFocus) and has(
         option, QStyle.StateFlag.State_KeyboardFocusChange
     )
