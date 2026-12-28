@@ -28,7 +28,7 @@ from typing import Any, override
 from PySide6.QtCore import QThread, Signal
 
 from app.api import github as api
-from app.services import canone, runner_status
+from app.services import runner_status
 from app.services.errors import TaskError
 
 # How many of the workflow's last successful runs make the history.
@@ -162,31 +162,13 @@ def history(key: str, repo: str, workflow: int, name: str, runner: str) -> list[
     return found
 
 
-def job_names(root: Path) -> dict[str, str]:
-    """Return how each job of the workflows reads, by its name.
+def label(api_name: str) -> str:
+    """Return the key of a job of the API, as in «Jobs propios».
 
-    A job reads by what it does, as in «Jobs propios»
-    (`canone.job_label`); one canone does not name, by its own name.
+    «ci / server» is the job `server` of the CI that the release calls;
+    «web (panel)», the matrix's `web` for `panel`, stays as it is.
     """
-    names: dict[str, str] = {}
-    for variable, jobs in canone.runner_variables(root).items():
-        for job in jobs:
-            names[job.rsplit(" (", 1)[0]] = canone.job_name(variable, [job])
-    return names
-
-
-def label(api_name: str, names: dict[str, str]) -> str:
-    """Return how a job of the API reads.
-
-    «ci / server» is the job `server` of the CI that the release
-    calls, and «web (panel)» the matrix's `web` for `panel`.
-    """
-    base = api_name.rsplit(" / ", 1)[-1]
-    key, _, variant = base.partition(" (")
-    readable = names.get(base) or names.get(key)
-    if readable is None:
-        return api_name
-    return f"{readable} ({variant}" if variant else readable
+    return api_name.rsplit(" / ", 1)[-1]
 
 
 def read(root: Path) -> list[JobProgress]:
@@ -196,7 +178,6 @@ def read(root: Path) -> list[JobProgress]:
 
     repo, _ = _repo(root)
     key = runner_status.token()
-    names = job_names(root)
     found = []
     now = datetime.now().astimezone()
     for run in api.running(key, repo):
@@ -205,7 +186,7 @@ def read(root: Path) -> list[JobProgress]:
                 continue
             past = history(key, repo, run.workflow_id, str(job["name"]), runner_of(job))
             progress = estimate(job, past, now)
-            found.append(replace(progress, name=label(progress.name, names)))
+            found.append(replace(progress, name=label(progress.name)))
     return found
 
 

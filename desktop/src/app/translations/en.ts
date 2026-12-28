@@ -3406,52 +3406,52 @@ shows here</translation>
         <translation>There is no packages.py in {0}: update the canone copy.</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="473"/>
+        <location filename="../services/canone.py" line="438"/>
         <source>también el del release</source>
         <translation>the release one too</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="534"/>
+        <location filename="../services/canone.py" line="499"/>
         <source>El repo no publica este instalador: {0} no es true en GitHub.</source>
         <translation>The repo does not publish this installer: {0} is not true on GitHub.</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="562"/>
+        <location filename="../services/canone.py" line="527"/>
         <source>Falta la máquina de {0}: se elige en «Máquinas de runners».</source>
         <translation>There is no {0} machine: choose it in “Runner machines”.</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="623"/>
+        <location filename="../services/canone.py" line="588"/>
         <source>/proc/meminfo del VPS no trae MemTotal.</source>
         <translation>The VPS&apos;s /proc/meminfo has no MemTotal.</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="681"/>
+        <location filename="../services/canone.py" line="646"/>
         <source>No hay {0}: el servidor no trae las tareas de canone.</source>
         <translation>There is no {0}: the server does not include canone&apos;s tasks.</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="698"/>
+        <location filename="../services/canone.py" line="663"/>
         <source>{0} no declara el diccionario TASKS.</source>
         <translation>{0} does not declare the TASKS dictionary.</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="727"/>
+        <location filename="../services/canone.py" line="692"/>
         <source>{0}: cada tarea de {1} es un texto.</source>
         <translation>{0}: each task of {1} is a string.</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="733"/>
+        <location filename="../services/canone.py" line="698"/>
         <source>{0}: el calendario de {1} en {2} es un texto, como minutely.</source>
         <translation>{0}: the schedule of {1} in {2} is a string, like minutely.</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="739"/>
+        <location filename="../services/canone.py" line="704"/>
         <source>{0}: {1} está en {2} y no en TASKS.</source>
         <translation>{0}: {1} is in {2} and not in TASKS.</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="638"/>
+        <location filename="../services/canone.py" line="603"/>
         <source>{0} tiene que ser un número, como 12.5: {1!r}.</source>
         <translation>{0} must be a number, like 12.5: {1!r}.</translation>
     </message>
@@ -3471,275 +3471,193 @@ shows here</translation>
         <translation>There is no qt/pyproject.toml in {0}: «canone folder» must be the canone folder.</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="311"/>
+        <location filename="../services/canone.py" line="310"/>
         <source>Linux</source>
         <translation>Linux</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="312"/>
+        <location filename="../services/canone.py" line="311"/>
         <source>Windows</source>
         <translation>Windows</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="313"/>
+        <location filename="../services/canone.py" line="312"/>
         <source>macOS</source>
         <translation>macOS</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="320"/>
-        <source>Comprobación de canone</source>
-        <translation>canone check</translation>
-    </message>
-    <message>
-        <location filename="../services/canone.py" line="321"/>
-        <source>Servidor</source>
-        <translation>Server</translation>
-    </message>
-    <message>
-        <location filename="../services/canone.py" line="322"/>
-        <source>Escritorio</source>
-        <translation>Desktop</translation>
-    </message>
-    <message>
-        <location filename="../services/canone.py" line="323"/>
-        <source>Flet</source>
-        <translation>Flet</translation>
-    </message>
-    <message>
-        <location filename="../services/canone.py" line="324"/>
-        <source>Web</source>
-        <translation>Web</translation>
-    </message>
-    <message>
-        <location filename="../services/canone.py" line="325"/>
-        <source>Flutter</source>
-        <translation>Flutter</translation>
-    </message>
-    <message>
-        <location filename="../services/canone.py" line="326"/>
-        <source>iOS</source>
-        <translation>iOS</translation>
-    </message>
-    <message>
-        <location filename="../services/canone.py" line="327"/>
-        <source>Android</source>
-        <translation>Android</translation>
-    </message>
-    <message>
-        <location filename="../services/canone.py" line="328"/>
-        <source>Artefacto del servidor</source>
-        <translation>Server artifact</translation>
-    </message>
-    <message>
-        <location filename="../services/canone.py" line="329"/>
-        <source>Sistemas que se publican</source>
-        <translation>Published systems</translation>
-    </message>
-    <message>
-        <location filename="../services/canone.py" line="330"/>
-        <location filename="../services/canone.py" line="331"/>
-        <location filename="../services/canone.py" line="332"/>
-        <source>Instaladores de escritorio</source>
-        <translation>Desktop installers</translation>
-    </message>
-    <message>
-        <location filename="../services/canone.py" line="333"/>
-        <source>App móvil, Android</source>
-        <translation>Mobile app, Android</translation>
-    </message>
-    <message>
-        <location filename="../services/canone.py" line="334"/>
-        <source>App móvil, iOS</source>
-        <translation>Mobile app, iOS</translation>
-    </message>
-    <message>
-        <location filename="../services/canone.py" line="335"/>
-        <source>App móvil de Flet, Android</source>
-        <translation>Flet mobile app, Android</translation>
-    </message>
-    <message>
-        <location filename="../services/canone.py" line="336"/>
-        <source>App móvil de Flet, iOS</source>
-        <translation>Flet mobile app, iOS</translation>
-    </message>
-    <message>
-        <location filename="../services/canone.py" line="337"/>
-        <source>Sumas de verificación</source>
-        <translation>Checksums</translation>
-    </message>
-    <message>
-        <location filename="../services/canone.py" line="538"/>
+        <location filename="../services/canone.py" line="503"/>
         <source>falta su variable, se crea al ejecutar</source>
         <translation>its variable is missing, it is created on running</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="543"/>
+        <location filename="../services/canone.py" line="508"/>
         <source>{0} vale {1}, que no es un runs-on de canone.</source>
         <translation>{0} is {1}, which is not a runs-on of canone.</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="551"/>
+        <location filename="../services/canone.py" line="516"/>
         <source>El repo es público: corre solo en GitHub, porque el pull request de cualquiera correría en la máquina.</source>
         <translation>The repo is public: it runs only on GitHub, because anyone&apos;s pull request would run on the machine.</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="557"/>
+        <location filename="../services/canone.py" line="522"/>
         <source>canone no tiene runner propio de macOS.</source>
         <translation>canone has no self-hosted runner for macOS.</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="568"/>
+        <location filename="../services/canone.py" line="533"/>
         <source>La máquina de los runners de Windows no tiene las Build Tools con MSVC x64, que el instalador de Windows necesita.</source>
         <translation>The Windows runners&apos; machine lacks the Build Tools with MSVC x64, which the Windows installer needs.</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="644"/>
+        <location filename="../services/canone.py" line="609"/>
         <source>{0} va de 0 a 100: {1}.</source>
         <translation>{0} goes from 0 to 100: {1}.</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="766"/>
+        <location filename="../services/canone.py" line="731"/>
         <source>{0} van los tres juntos o ninguno.</source>
         <translation>{0} go all three together or none.</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="825"/>
+        <location filename="../services/canone.py" line="790"/>
         <source>{0} sin {1} en Settings: --turn-ip necesita --turn. Bórrala de config.env.</source>
         <translation>{0} without {1} in Settings: --turn-ip needs --turn. Delete it from config.env.</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="841"/>
+        <location filename="../services/canone.py" line="806"/>
         <source>{0} sin {1} en Settings: --mail-domain necesita --mail. Bórrala de config.env.</source>
         <translation>{0} without {1} in Settings: --mail-domain needs --mail. Delete it from config.env.</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="863"/>
+        <location filename="../services/canone.py" line="828"/>
         <source>No se sube {0!r}: es una de {1}.</source>
         <translation>{0!r} is not uploaded: it is one of {1}.</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="932"/>
+        <location filename="../services/canone.py" line="897"/>
         <source>{0} no es JSON: {1}</source>
         <translation>{0} is not JSON: {1}</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="940"/>
+        <location filename="../services/canone.py" line="905"/>
         <source>{0} tiene que ser un objeto de textos, como {1}.</source>
         <translation>{0} has to be an object of texts, like {1}.</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="991"/>
+        <location filename="../services/canone.py" line="956"/>
         <source>No es una firma SSH.</source>
         <translation>It is not an SSH signature.</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="1000"/>
+        <location filename="../services/canone.py" line="965"/>
         <source>ninguno</source>
         <translation>none</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="1002"/>
+        <location filename="../services/canone.py" line="967"/>
         <source>último evento</source>
         <translation>last event</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="1003"/>
+        <location filename="../services/canone.py" line="968"/>
         <source>último crítico</source>
         <translation>last critical</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="1004"/>
+        <location filename="../services/canone.py" line="969"/>
         <source>último respaldo</source>
         <translation>last backup</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="1005"/>
+        <location filename="../services/canone.py" line="970"/>
         <source>disco libre</source>
         <translation>free disk</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="1005"/>
+        <location filename="../services/canone.py" line="970"/>
         <source>{0:.1f} GB de {1:.1f} GB</source>
         <translation>{0:.1f} GB of {1:.1f} GB</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="1018"/>
+        <location filename="../services/canone.py" line="983"/>
         <source>{0!r} no es un tag como v1.4.0.</source>
         <translation>{0!r} is not a tag like v1.4.0.</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="1039"/>
+        <location filename="../services/canone.py" line="1004"/>
         <source>DATABASE_URL no nombra su rol: hace falta para entrar como el dueño.</source>
         <translation>DATABASE_URL does not name its role: it is needed to log in as the owner.</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="1059"/>
-        <location filename="../services/canone.py" line="1262"/>
+        <location filename="../services/canone.py" line="1024"/>
+        <location filename="../services/canone.py" line="1227"/>
         <source>Faltan en config.env: {0}.</source>
         <translation>Missing in config.env: {0}.</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="1119"/>
+        <location filename="../services/canone.py" line="1084"/>
         <source>hay que volver a vincular las terminales</source>
         <translation>the terminals have to be linked again</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="1120"/>
+        <location filename="../services/canone.py" line="1085"/>
         <source>se pierden las huellas guardadas con la anterior</source>
         <translation>the fingerprints stored with the previous one are lost</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="1121"/>
+        <location filename="../services/canone.py" line="1086"/>
         <source>no se leen las imágenes guardadas</source>
         <translation>the stored images cannot be read</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="1122"/>
+        <location filename="../services/canone.py" line="1087"/>
         <source>hay que renovar la llave de webhooks de cada cliente</source>
         <translation>the webhook key of each client has to be renewed</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="1125"/>
+        <location filename="../services/canone.py" line="1090"/>
         <source>hay que renovar el token de salud de cada producto</source>
         <translation>the health token of each product has to be renewed</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="1128"/>
+        <location filename="../services/canone.py" line="1093"/>
         <source>hay que registrar otra vez los dominios propios</source>
         <translation>the custom domains have to be registered again</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="1131"/>
+        <location filename="../services/canone.py" line="1096"/>
         <source>hay que publicar otro registro en el DNS</source>
         <translation>another DNS record has to be published</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="1132"/>
+        <location filename="../services/canone.py" line="1097"/>
         <source>hay que publicar otra vez las apps</source>
         <translation>the apps have to be published again</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="1133"/>
+        <location filename="../services/canone.py" line="1098"/>
         <source>los respaldos fallan hasta agregarla al repositorio de restic</source>
         <translation>backups fail until it is added to the restic repository</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="1195"/>
+        <location filename="../services/canone.py" line="1160"/>
         <source>generate-credentials de Equipaggio no dio {0}.</source>
         <translation>Equipaggio&apos;s generate-credentials did not give {0}.</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="1237"/>
+        <location filename="../services/canone.py" line="1202"/>
         <source>No hay campos de Settings en {0}.</source>
         <translation>There are no Settings fields in {0}.</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="1245"/>
+        <location filename="../services/canone.py" line="1210"/>
         <source>Estas claves de config.env no son de Consola ni campos de Settings: {0}. Bórralas antes de cargar las credenciales.</source>
         <translation>These config.env keys are neither Consola&apos;s nor Settings fields: {0}. Delete them before loading the credentials.</translation>
     </message>
     <message>
-        <location filename="../services/canone.py" line="1269"/>
+        <location filename="../services/canone.py" line="1234"/>
         <source>{0} tiene un salto de linea: credentials.py lee una por linea.</source>
         <translation>{0} has a line break: credentials.py reads one per line.</translation>
     </message>
@@ -9995,32 +9913,32 @@ Commit them, or check «Descartar cambios sin commitear».</translation>
         <translation>{0}: WSL takes at most {1} GB and gives the cache back to Windows.</translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1698"/>
+        <location filename="../services/tasks/runners.py" line="1691"/>
         <source>«Máquinas de runners» no tiene ninguna máquina elegida.</source>
         <translation>“Runner machines” has no machine chosen.</translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1709"/>
+        <location filename="../services/tasks/runners.py" line="1702"/>
         <source>{0}: {1}</source>
         <translation>{0}: {1}</translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1717"/>
+        <location filename="../services/tasks/runners.py" line="1710"/>
         <source>{0}: ningún job espera lugar.</source>
         <translation>{0}: no job waits for a slot.</translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1723"/>
+        <location filename="../services/tasks/runners.py" line="1716"/>
         <source>{0}: esperan lugar, en este orden:</source>
         <translation>{0}: waiting for a slot, in this order:</translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1731"/>
+        <location filename="../services/tasks/runners.py" line="1724"/>
         <source>No cambió el orden en {0}.</source>
         <translation>The order did not change on {0}.</translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1736"/>
+        <location filename="../services/tasks/runners.py" line="1729"/>
         <source>Los jobs marcados toman lugar antes que los demás.</source>
         <translation>The checked jobs take a slot before the others.</translation>
     </message>
@@ -10050,22 +9968,17 @@ Commit them, or check «Descartar cambios sin commitear».</translation>
         <translation>There are no local {0} runners yet: the mode applies when the first one is installed.</translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1263"/>
-        <source>El job {0} no tiene apodo y se lee por su clave: le falta name: en el workflow.</source>
-        <translation>The job {0} has no nickname and reads by its key: its name: is missing in the workflow.</translation>
-    </message>
-    <message>
-        <location filename="../services/tasks/runners.py" line="1525"/>
+        <location filename="../services/tasks/runners.py" line="1518"/>
         <source>{0} · {1} · {2} · {3}</source>
         <translation>{0} · {1} · {2} · {3}</translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1535"/>
+        <location filename="../services/tasks/runners.py" line="1528"/>
         <source>desde {0}</source>
         <translation>since {0}</translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1560"/>
+        <location filename="../services/tasks/runners.py" line="1553"/>
         <source>«Máquinas de runners» no tiene una máquina por SSH con sus datos.</source>
         <translation>«Runner machines» has no machine by SSH with its data.</translation>
     </message>
@@ -10100,77 +10013,77 @@ Commit them, or check «Descartar cambios sin commitear».</translation>
         <translation>{0} runners: {1}.</translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1569"/>
+        <location filename="../services/tasks/runners.py" line="1562"/>
         <source>Ningún job espera en la cola de GitHub.</source>
         <translation>No job waits in GitHub&apos;s queue.</translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1572"/>
+        <location filename="../services/tasks/runners.py" line="1565"/>
         <source>{0} esperan en la cola de GitHub:</source>
         <translation>{0} wait in GitHub&apos;s queue:</translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1589"/>
+        <location filename="../services/tasks/runners.py" line="1582"/>
         <source>{0}: no contestó. {1}</source>
         <translation>{0}: no answer. {1}</translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1597"/>
+        <location filename="../services/tasks/runners.py" line="1590"/>
         <source>  {0} jobs a la vez: {1} corriendo, {2} esperando lugar.</source>
         <translation>  {0} jobs at a time: {1} running, {2} waiting for a slot.</translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1608"/>
+        <location filename="../services/tasks/runners.py" line="1601"/>
         <source>sin instalar</source>
         <translation>not installed</translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1611"/>
+        <location filename="../services/tasks/runners.py" line="1604"/>
         <source>GitHub no lo tiene</source>
         <translation>GitHub does not have it</translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1613"/>
+        <location filename="../services/tasks/runners.py" line="1606"/>
         <source>desconectado</source>
         <translation>offline</translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1615"/>
+        <location filename="../services/tasks/runners.py" line="1608"/>
         <source>conectado, corriendo un job</source>
         <translation>online, running a job</translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1617"/>
+        <location filename="../services/tasks/runners.py" line="1610"/>
         <source>conectado, libre</source>
         <translation>online, idle</translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1618"/>
+        <location filename="../services/tasks/runners.py" line="1611"/>
         <source>  {0}: servicio {1}; {2}</source>
         <translation>  {0}: service {1}; {2}</translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1626"/>
+        <location filename="../services/tasks/runners.py" line="1619"/>
         <source>  Sin runners.</source>
         <translation>  No runners.</translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1649"/>
+        <location filename="../services/tasks/runners.py" line="1642"/>
         <source>No se marcó ningún job.</source>
         <translation>No job was checked.</translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1664"/>
+        <location filename="../services/tasks/runners.py" line="1657"/>
         <source>{0} ya había terminado.</source>
         <translation>{0} had already ended.</translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1670"/>
+        <location filename="../services/tasks/runners.py" line="1663"/>
         <source>{0} jobs cancelados. Sin cancelar: {1}.</source>
         <translation>{0} jobs cancelled. Not cancelled: {1}.</translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1674"/>
+        <location filename="../services/tasks/runners.py" line="1667"/>
         <source>{0} jobs cancelados.</source>
         <translation>{0} jobs cancelled.</translation>
     </message>
@@ -10200,32 +10113,32 @@ Commit them, or check «Descartar cambios sin commitear».</translation>
         <translation>The repo&apos;s workflows do not read their runs-on from a RUNNER_ variable.</translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1302"/>
+        <location filename="../services/tasks/runners.py" line="1295"/>
         <source>runner propio</source>
         <translation>self-hosted runner</translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1304"/>
+        <location filename="../services/tasks/runners.py" line="1297"/>
         <source>GitHub</source>
         <translation>GitHub</translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1313"/>
+        <location filename="../services/tasks/runners.py" line="1306"/>
         <source>{0} no es de ningún job.</source>
         <translation>{0} belongs to no job.</translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1339"/>
+        <location filename="../services/tasks/runners.py" line="1332"/>
         <source>Runner de {0} registrado en {1}.</source>
         <translation>{0} runner registered on {1}.</translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1347"/>
+        <location filename="../services/tasks/runners.py" line="1340"/>
         <source>Runner de {0} quitado: ningún job lo pide.</source>
         <translation>{0} runner removed: no job asks for it.</translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1387"/>
+        <location filename="../services/tasks/runners.py" line="1380"/>
         <source>{0} pide un runner propio {1}, y ninguno está conectado: el job espera en la cola.</source>
         <translation>{0} asks for an own runner {1}, and none is connected: the job waits in the queue.</translation>
     </message>

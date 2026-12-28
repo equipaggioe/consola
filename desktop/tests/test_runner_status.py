@@ -5,7 +5,6 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
-from PySide6.QtCore import QCoreApplication
 from pytestqt.qtbot import QtBot
 
 from app.api import github as api
@@ -120,9 +119,8 @@ def test_counts_the_jobs_of_each_system(github: dict[str, object], qtbot: QtBot)
     github["run"] = [{"databaseId": 1}, {"databaseId": 2}]
     answer = runner_status.read(Path())
     linux, windows = answer.systems
-    # by what they do, not by their key in the workflow
-    assert linux.own == {QCoreApplication.translate("canone", "Servidor"): 1}
-    assert linux.github == {QCoreApplication.translate("canone", "Web"): 1}
+    assert linux.own == {"server": 1}
+    assert linux.github == {"web": 1}
     assert linux.machine == "ssh"
     assert linux.runner is not None
     assert linux.runner["name"] == "vps-linux"

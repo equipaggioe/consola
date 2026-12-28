@@ -294,7 +294,6 @@ def _listed(config: Config, options: list[str]) -> list[str]:
 CI = Path(".github") / "workflows" / "ci.yml"
 _JOB = re.compile(r"^  ([\w-]+):\s*$")
 _RUNS_ON = re.compile(r"^    runs-on:\s*(.+?)\s*$")
-_NAME = re.compile(r"^    name:\s*(.+?)\s*$")
 _FROM_VARIABLE = re.compile(r"^\$\{\{ fromJSON\(vars\.(RUNNER_\w+)\) \}\}$")
 MATRIX = "${{ matrix.os }}"
 # What only macOS builds, as `verificar.py` of canone finds it.
@@ -312,51 +311,37 @@ SYSTEM_NAMES = {
     "windows": QT_TRANSLATE_NOOP("canone", "Windows"),
     "macos": QT_TRANSLATE_NOOP("canone", "macOS"),
 }
-# What each job of canone's workflows does, by its variable: a box
-# reads by it and not by the variable (12_interfaz.md, §5). The desktop
-# matrix has one variable per system, for the installers of `desktop`
-# and `flet-desktop`.
-JOB_NAMES = {
-    "RUNNER_CANONE": QT_TRANSLATE_NOOP("canone", "Comprobación de canone"),
-    "RUNNER_SERVER": QT_TRANSLATE_NOOP("canone", "Servidor"),
-    "RUNNER_DESKTOP": QT_TRANSLATE_NOOP("canone", "Escritorio"),
-    "RUNNER_FLET": QT_TRANSLATE_NOOP("canone", "Flet"),
-    "RUNNER_WEB": QT_TRANSLATE_NOOP("canone", "Web"),
-    "RUNNER_FLUTTER": QT_TRANSLATE_NOOP("canone", "Flutter"),
-    "RUNNER_IOS": QT_TRANSLATE_NOOP("canone", "iOS"),
-    "RUNNER_ANDROID": QT_TRANSLATE_NOOP("canone", "Android"),
-    "RUNNER_ARTIFACT": QT_TRANSLATE_NOOP("canone", "Artefacto del servidor"),
-    "RUNNER_SYSTEMS": QT_TRANSLATE_NOOP("canone", "Sistemas que se publican"),
-    "RUNNER_DESKTOP_LINUX": QT_TRANSLATE_NOOP("canone", "Instaladores de escritorio"),
-    "RUNNER_DESKTOP_WINDOWS": QT_TRANSLATE_NOOP("canone", "Instaladores de escritorio"),
-    "RUNNER_DESKTOP_MACOS": QT_TRANSLATE_NOOP("canone", "Instaladores de escritorio"),
-    "RUNNER_MOBILE": QT_TRANSLATE_NOOP("canone", "App móvil, Android"),
-    "RUNNER_MOBILE_IOS": QT_TRANSLATE_NOOP("canone", "App móvil, iOS"),
-    "RUNNER_FLET_MOBILE": QT_TRANSLATE_NOOP("canone", "App móvil de Flet, Android"),
-    "RUNNER_FLET_IOS": QT_TRANSLATE_NOOP("canone", "App móvil de Flet, iOS"),
-    "RUNNER_CHECKSUMS": QT_TRANSLATE_NOOP("canone", "Sumas de verificación"),
-}
 
 
 def job_name(variable: str, jobs: Sequence[str] = ()) -> str:
-    """Return what the jobs of a RUNNER_ variable do: «Android».
+    """Return the key of the jobs of a RUNNER_ variable: «android».
 
-    A job of canone reads by `JOB_NAMES`. One the repo adds reads by
-    its `name:` in the workflow, or by its key if it has none
-    (`runner_variables`); with no workflow at hand, by its variable.
+    It is what GitHub calls them, and code: it is not translated
+    (12_interfaz.md, §3). With no workflow at hand it comes from the
+    variable, which is the key in capitals (`repositorio.md` of canone,
+    «CI»).
     """
-    name = JOB_NAMES.get(variable)
-    if name:
-        return QCoreApplication.translate("canone", name)
-    return ", ".join(dict.fromkeys(job.rsplit(" (", 1)[0] for job in jobs)) or variable
+    keys = dict.fromkeys(job.split(" ", 1)[0] for job in jobs)
+    if keys:
+        return ", ".join(keys)
+    key = variable.removeprefix("RUNNER_").lower().replace("_", "-")
+    return "desktop" if _matrix_system(variable) else key
+
+
+def _matrix_system(variable: str) -> str:
+    """Return the system of a variable of the desktop matrix, or empty.
+
+    `RUNNER_DESKTOP_LINUX`: one variable per system.
+    """
+    system = variable.removeprefix("RUNNER_DESKTOP_")
+    return system.lower() if system in SYSTEMS else ""
 
 
 def _workflow_jobs(root: Path) -> list[tuple[str, dict[str, str]]]:
     """Return each job of ci.yml and release.yml with its workflow.
 
-    A job is its `key`, its `runs_on` and its `name`, if it has one with
-    no expression, in any order, and its `system` if only macOS builds
-    it.
+    A job is its `key` and its `runs_on`, and its `system` if only macOS
+    builds it.
     """
     found: list[tuple[str, dict[str, str]]] = []
     for workflow in (CI, RELEASE):
@@ -369,8 +354,6 @@ def _workflow_jobs(root: Path) -> list[tuple[str, dict[str, str]]]:
                 jobs.append({"key": named[1]})
             elif jobs and (runs_on := _RUNS_ON.match(line)):
                 jobs[-1]["runs_on"] = runs_on[1]
-            elif jobs and (title := _NAME.match(line)) and "${{" not in title[1]:
-                jobs[-1]["name"] = title[1].strip("'\"")
             elif jobs and _MACOS.search(line):
                 jobs[-1]["system"] = "macos"
         found += [(workflow.name, job) for job in jobs]
@@ -380,8 +363,7 @@ def _workflow_jobs(root: Path) -> list[tuple[str, dict[str, str]]]:
 def runner_variables(root: Path) -> dict[str, list[str]]:
     """Return each RUNNER_ variable of the workflows, with its jobs.
 
-    A job is `<key> (<workflow>)`, or `<name> (<workflow>)` if it has a
-    `name:` with no expression; two jobs with one key in `ci.yml` and
+    A job is `<key> (<workflow>)`; two jobs with one key in `ci.yml` and
     `release.yml` share the variable. The desktop matrix gives one
     variable per system, `<job> <system> (release.yml)`.
     """
@@ -394,8 +376,7 @@ def runner_variables(root: Path) -> dict[str, list[str]]:
                     f"{job['key']} {system.lower()} ({workflow})"
                 )
         elif variable := _FROM_VARIABLE.match(runs_on):
-            name = job.get("name", job["key"])
-            found.setdefault(variable[1], []).append(f"{name} ({workflow})")
+            found.setdefault(variable[1], []).append(f"{job['key']} ({workflow})")
     return found
 
 
@@ -417,20 +398,6 @@ def job_systems(root: Path) -> dict[str, str]:
             if system == "macos" or variable[1] not in found:
                 found[variable[1]] = system
     return found
-
-
-def unnamed_jobs(root: Path) -> list[str]:
-    """Return the jobs with no nickname, `<key> (<workflow>)`.
-
-    A job of canone has its own in `JOB_NAMES`; one the repo adds, its
-    `name:` (12_interfaz.md, §3). Without it, it reads by its key.
-    """
-    unnamed = []
-    for workflow, job in _workflow_jobs(root):
-        variable = _FROM_VARIABLE.match(job.get("runs_on", ""))
-        if variable and variable[1] not in JOB_NAMES and "name" not in job:
-            unnamed.append(f"{job['key']} ({workflow})")
-    return unnamed
 
 
 def runner_labels(value: str) -> list[str]:
@@ -456,16 +423,14 @@ def runner_system(value: str) -> str:
 
 
 def job_label(variable: str, jobs: Sequence[str], system: str = "") -> str:
-    """Return how a RUNNER_ variable reads: what its jobs do.
+    """Return how a RUNNER_ variable reads: its jobs and system.
 
-    «Android · Linux»: the box goes under its workflow, «CI» or
+    «android · Linux»: the box goes under its workflow, «CI» or
     «Release» (`job_workflow`). A variable of both goes under «CI» and
-    says it moves the release's job too. A job canone does not name
-    reads by its own name.
+    says it moves the release's job too.
     """
     text = job_name(variable, jobs)
-    if variable.startswith("RUNNER_DESKTOP_"):
-        system = variable.removeprefix("RUNNER_DESKTOP_").lower()
+    system = _matrix_system(variable) or system
     parts = [text]
     if system in SYSTEM_NAMES:
         parts.append(QCoreApplication.translate("canone", SYSTEM_NAMES[system]))

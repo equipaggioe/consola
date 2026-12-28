@@ -1258,13 +1258,6 @@ def runner_jobs(
     """
     state = job_state(ctx.capture, ctx.root, ctx.config)
     found, values, marks = state.found, state.values, state.marks
-    for job in canone.unnamed_jobs(ctx.root):
-        ctx.warn(
-            QCoreApplication.translate(
-                "runners",
-                "El job {0} no tiene apodo y se lee por su clave: le falta name: en el workflow.",
-            ).format(job)
-        )
     chosen = set(ci or []) | set(release or [])
     name = state.repo.split("/", 1)[1]
     for system in own_runners.SYSTEM_MACHINES:

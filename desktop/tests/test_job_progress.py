@@ -104,12 +104,10 @@ def test_github_runners_are_one_runner() -> None:
     )
 
 
-def test_a_job_reads_by_what_it_does() -> None:
-    """The CI the release calls and a matrix's value keep their name."""
-    names = {"server": "Servidor", "web": "Web"}
-    assert job_progress.label("ci / server", names) == "Servidor"
-    assert job_progress.label("web (panel)", names) == "Web (panel)"
-    assert job_progress.label("APK de la app", names) == "APK de la app"
+def test_a_job_reads_by_its_key() -> None:
+    """Also one of the CI the release calls, or of a matrix."""
+    assert job_progress.label("ci / server") == "server"
+    assert job_progress.label("web (panel)") == "web (panel)"
 
 
 def test_the_button_says_the_first_and_how_many_more(qtbot: QtBot) -> None:

@@ -159,3 +159,4 @@ La serie se escribió de una vez, al reconstruir la documentación desde el cód
 | [0149](0149-ordenar-y-cancelar-jobs-van-en-un-boton.md) | Ordenar y cancelar jobs van en un botón |
 | [0150](0150-los-secretos-maestros-comparten-la-casilla-de-reemplazar.md) | Los secretos maestros comparten la casilla de reemplazar |
 | [0151](0151-una-ia-corre-las-acciones-con-consola-find-y-consola-run.md) | Una IA corre las acciones con `consola find` y `consola run` |
+| [0152](0152-un-job-se-muestra-por-su-clave.md) | Un job se muestra por su clave |

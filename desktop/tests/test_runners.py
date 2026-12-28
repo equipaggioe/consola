@@ -90,56 +90,27 @@ def test_a_job_waits_without_an_online_runner_with_its_labels() -> None:
     assert canone.waiting(values, connected) == ["RUNNER_DESKTOP_WINDOWS"]
 
 
-def test_a_job_reads_by_what_it_does_its_system_and_its_workflows() -> None:
+def test_a_box_reads_by_its_job_its_system_and_its_workflows() -> None:
     """The box shows no variable (12_interfaz.md, §5)."""
     jobs = ["android (ci.yml)", "android (release.yml)"]
     assert canone.job_label("RUNNER_ANDROID", jobs, "linux") == (
-        "Android · Linux · también el del release"
+        "android · Linux · también el del release"
     )
     assert (
         canone.job_label("RUNNER_DESKTOP_WINDOWS", ["desktop windows (release.yml)"])
-        == "Instaladores de escritorio · Windows"
+        == "desktop · Windows"
     )
     assert canone.job_label("RUNNER_LINT", ["lint (ci.yml)"], "linux") == "lint · Linux"
 
 
-def test_every_job_of_consola_has_a_name() -> None:
-    """None of Consola's own workflows reads by its key.
-
-    Those of canone by `JOB_NAMES`; `draft`, Consola's own, by its
-    `name:` in release.yml.
-    """
-    found = canone.runner_variables(Path(__file__).parents[2])
-    assert set(found) - set(canone.JOB_NAMES) == {"RUNNER_DRAFT"}
-    assert canone.job_name("RUNNER_DRAFT", found["RUNNER_DRAFT"]) == "Borrador del release"
-
-
-def test_a_job_of_the_repo_reads_by_its_name(tmp_path: Path) -> None:
-    """A job canone does not name reads by its `name:`, or its key."""
-    workflows = tmp_path / ".github" / "workflows"
-    workflows.mkdir(parents=True)
-    (workflows / "ci.yml").write_text(
-        "jobs:\n"
-        "  draft:\n"
-        "    runs-on: ${{ fromJSON(vars.RUNNER_DRAFT) }}\n"
-        "    name: Borrador\n"
-        "    steps:\n"
-        "      - name: Paso\n"
-        "  lint:\n"
-        "    runs-on: ${{ fromJSON(vars.RUNNER_LINT) }}\n",
-        encoding="utf-8",
-    )
-    found = canone.runner_variables(tmp_path)
-    assert canone.job_name("RUNNER_DRAFT", found["RUNNER_DRAFT"]) == "Borrador"
-    assert canone.job_name("RUNNER_LINT", found["RUNNER_LINT"]) == "lint"
-    # with no nickname: it is said
-    assert canone.unnamed_jobs(tmp_path) == ["lint (ci.yml)"]
-
-
-def test_a_job_with_no_name_reads_by_its_key_or_its_variable() -> None:
-    """Its key in the workflow; with no workflow, its variable."""
+def test_a_job_reads_by_its_key_with_or_without_its_workflow() -> None:
+    """The variable is the key in capitals; the matrix's, one each."""
     assert canone.job_name("RUNNER_LINT", ["lint (ci.yml)"]) == "lint"
-    assert canone.job_name("RUNNER_LINT") == "RUNNER_LINT"
+    assert canone.job_name("RUNNER_PACKAGES_MOBILE") == "packages-mobile"
+    assert canone.job_name("RUNNER_DESKTOP") == "desktop"
+    matrix = ["desktop windows (release.yml)", "flet-desktop windows (release.yml)"]
+    assert canone.job_name("RUNNER_DESKTOP_WINDOWS", matrix) == "desktop, flet-desktop"
+    assert canone.job_name("RUNNER_DESKTOP_WINDOWS") == "desktop"
 
 
 def test_a_value_reads_its_system_with_or_without_spaces() -> None:
@@ -198,7 +169,7 @@ def test_a_job_with_no_variable_can_be_checked(tmp_path: Path) -> None:
     assert marks.checked == frozenset()
     assert marks.disabled == {"RUNNER_DESKTOP_WINDOWS", "RUNNER_DESKTOP_MACOS"}
     assert "RELEASE_DESKTOP_WINDOWS" in marks.reasons["RUNNER_DESKTOP_WINDOWS"]
-    assert marks.labels["RUNNER_CANONE"] == "Comprobación de canone · Linux"
+    assert marks.labels["RUNNER_CANONE"] == "canone · Linux"
     assert set(marks.warnings) == {"RUNNER_CANONE", "RUNNER_ANDROID", "RUNNER_DESKTOP_LINUX"}
 
 
@@ -315,8 +286,8 @@ def test_checked_goes_to_its_runner_unchecked_to_github_and_disabled_stays(
         _set("RUNNER_ANDROID", '"ubuntu-latest"'),
     ]
     assert "RUNNER_DESKTOP_WINDOWS" not in str(github.set)
-    assert "Comprobación de canone · Linux: runner propio" in messages
-    assert any(m.startswith("Instaladores de escritorio · macOS: GitHub") for m in messages)
+    assert "canone · Linux: runner propio" in messages
+    assert any(m.startswith("desktop · macOS: GitHub") for m in messages)
 
 
 def test_a_missing_variable_is_created_where_its_box_says(
@@ -333,7 +304,7 @@ def test_a_missing_variable_is_created_where_its_box_says(
         _set("RUNNER_ANDROID", '["self-hosted", "linux"]'),
         _set("RUNNER_DESKTOP_LINUX", '"ubuntu-latest"'),
     ]
-    assert "Comprobación de canone · Linux: GitHub" in messages
+    assert "canone · Linux: GitHub" in messages
 
 
 def test_a_missing_variable_with_no_machine_is_created_on_github(

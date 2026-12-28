@@ -67,7 +67,7 @@ class SystemJobs:
     """The repo's jobs of one system and its runner.
 
     `own` and `github` are the jobs on the runner of its own and on
-    GitHub, by what they do, as the boxes of «Jobs propios» read
+    GitHub, by their key, as the boxes of «Jobs propios» read
     (`canone.job_label`), each with how many jobs it moves: a
     variable of `ci.yml` and `release.yml` is one name and two jobs.
     `machine` is the one of «Máquinas de runners», or empty. `runner`
