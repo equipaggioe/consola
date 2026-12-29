@@ -27,6 +27,7 @@ from app.services.tasks import (
     vps_release,
     vps_server,
     vps_setup,
+    workstation,
 )
 
 MODULES = (
@@ -44,6 +45,7 @@ MODULES = (
     testing,
     database,
     utils,
+    workstation,
     consola,
 )
 
@@ -65,6 +67,7 @@ __all__ = [
     "vps_release",
     "vps_server",
     "vps_setup",
+    "workstation",
 ]
 
 

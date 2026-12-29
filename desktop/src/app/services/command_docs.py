@@ -575,11 +575,11 @@ DOCS: dict[str, CommandDoc] = {
             ),
             QT_TRANSLATE_NOOP(
                 "command_docs",
-                "Consulta sdkmanager --list_installed y termina si la máquina ya está.",
+                "Consulta android sdk list y termina si la máquina ya está.",
             ),
             QT_TRANSLATE_NOOP(
                 "command_docs",
-                "Corre sdkmanager con el id del paquete y sigue su salida hasta el final.",
+                "Corre android sdk install con el paquete y sigue su salida hasta el final.",
             ),
             QT_TRANSLATE_NOOP("command_docs", "Olvida la caché de imágenes instaladas."),
         ],
@@ -685,7 +685,7 @@ DOCS: dict[str, CommandDoc] = {
                 "Corre avdmanager delete avd por cada AVD marcado y borra sus logs.",
             ),
             QT_TRANSLATE_NOOP(
-                "command_docs", "Corre sdkmanager --uninstall por cada máquina marcada."
+                "command_docs", "Corre android sdk remove por cada máquina marcada."
             ),
             QT_TRANSLATE_NOOP(
                 "command_docs", "Olvida las cachés de AVD y de imágenes instaladas."
@@ -1579,54 +1579,38 @@ DOCS: dict[str, CommandDoc] = {
             QT_TRANSLATE_NOOP("command_docs", "Borra todo lo listado e informa cuánto se liberó."),
         ],
     ),
-    "install_android_sdk": CommandDoc(
+    "prepare_machine": CommandDoc(
         details=QT_TRANSLATE_NOOP(
             "command_docs",
-            "Instala las command-line tools y los paquetes del SDK. Para agregar otra API u otras "
-            "build-tools, deja marcado solo «Instalar paquetes del SDK».",
+            "Es el único botón que instala herramientas en este equipo. Lo que falta, o tiene "
+            "otra versión que la de canone, sale marcado. Se puede repetir.",
         ),
         steps=[
             QT_TRANSLATE_NOOP(
                 "command_docs",
-                "Descarga y verifica las command-line tools, las deja en "
-                "cmdline-tools/latest y escribe las variables y el PATH del usuario.",
+                "Corre setup.ps1 de canone, que baja cada herramienta marcada y verifica su "
+                "SHA-256 antes de instalarla.",
             ),
             QT_TRANSLATE_NOOP(
                 "command_docs",
-                "Acepta las licencias e instala los componentes marcados que falten, con "
-                "el API level y el build-tools escritos.",
-            ),
-        ],
-    ),
-    "install_flutter_sdk": CommandDoc(
-        details=QT_TRANSLATE_NOOP("command_docs", "Reemplaza otra versión que haya."),
-        steps=[
-            QT_TRANSLATE_NOOP("command_docs", "Comprueba que haya Git en el PATH."),
-            QT_TRANSLATE_NOOP("command_docs", "Lee la versión de Flutter de stack.md de canone."),
-            QT_TRANSLATE_NOOP(
-                "command_docs",
-                "Salta la descarga si el directorio elegido ya tiene esa versión; si tiene "
-                "otra, la borra.",
+                "Pide el administrador una sola vez, para Git, GitHub CLI, Python, Node, el JDK, "
+                "PostgreSQL, PostGIS, OpenSSH y WSL. Las demás van en la cuenta del usuario.",
             ),
             QT_TRANSLATE_NOOP(
                 "command_docs",
-                "Consulta el índice oficial de releases y saca el archivo y el SHA-256 "
-                "de esa versión del canal stable.",
-            ),
-            QT_TRANSLATE_NOOP("command_docs", "Descarga el paquete informando el avance."),
-            QT_TRANSLATE_NOOP("command_docs", "Verifica su SHA-256."),
-            QT_TRANSLATE_NOOP(
-                "command_docs",
-                "Descomprime y renombra la carpeta que trae el zip si el destino tiene "
-                "otro nombre.",
+                "No toca un PostgreSQL de la misma serie que pide canone, y deja instalado un JDK "
+                "anterior, sin que nada lo use.",
             ),
             QT_TRANSLATE_NOOP(
                 "command_docs",
-                "Escribe FLUTTER_HOME y agrega su bin al PATH del usuario, sacando las "
-                "entradas de instalaciones anteriores.",
+                "Reemplaza un Flutter de otra versión en su carpeta, y completa el SDK de Android "
+                "con la plataforma y las build-tools de canone.",
             ),
-            QT_TRANSLATE_NOOP("command_docs", "Corre flutter --version."),
-            QT_TRANSLATE_NOOP("command_docs", "Corre flutter doctor."),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Se detiene en la primera que falla: lo ya instalado queda, y al repetir sigue "
+                "desde ahí.",
+            ),
         ],
     ),
     "update_cloudflare": CommandDoc(

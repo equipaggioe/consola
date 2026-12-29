@@ -2051,7 +2051,7 @@ class TabPanel(ReorderableBar):
                 self.runners_changed.emit()
             elif ok and capability.starts_runs:
                 QTimer.singleShot(self.RUNS_DELAY, self.runners_changed.emit)
-            if capability.group == "SDKs" and "android" in capability.tools:
+            if capability.group == "Equipo":
                 # The SDK changed: its catalogs of devices and images
                 # are asked again (`services/cache.py`).
                 android.forget_catalogs()

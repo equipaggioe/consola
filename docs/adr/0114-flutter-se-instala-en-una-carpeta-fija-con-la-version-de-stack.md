@@ -1,6 +1,6 @@
 # ADR-0114 · Flutter se instala en una carpeta fija, con la versión de stack.md
 
-- **Estado:** Aceptada. El desarrollador la confirmó el 2026-12-15.
+- **Estado:** Reemplazada por [ADR-0163](0163-un-solo-boton-prepara-este-equipo-con-el-programa-de-canone.md)
 - **Fecha:** 2026-12-15
 - **Alcance:** desktop: `services/tasks/utils.py`, `services/canone.py`, `api/flutter.py`
 

@@ -9,9 +9,8 @@ starting the process. The tab's bar, the embedded browser and the signal
 the next launcher waits for all come from there (ADR-0008).
 
 None of the `resolve_*` functions here is an atomic capability with a
-button: they are the plumbing of those that are, like `_download` or
-`_extract` inside `install_android_tools` (ADR-0004). `serve_backend` is
-ONE atomic capability made of five functions.
+button: they are the plumbing of those that are (ADR-0004).
+`serve_backend` is ONE atomic capability made of five functions.
 """
 
 from __future__ import annotations

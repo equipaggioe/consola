@@ -660,7 +660,7 @@ SETTINGS: tuple[Setting, ...] = (
             "runner_machines",
             "runner_jobs",
             "runners_status",
-            "install_flutter_sdk",
+            "prepare_machine",
         ),
     ),
     # The API key of Equipaggio, made in its panel: Consola asks with it

@@ -26,6 +26,7 @@ from app.services import (
     targets,
     toolchain,
     vps,
+    workstation,
 )
 from app.services.envfile import Config
 from app.services.errors import TaskError
@@ -292,6 +293,8 @@ RUNNER_WINDOWS = "runner_windows"
 # the modes of the runners of each system of this PC
 PC_RUNNERS_WINDOWS = "pc_runners_windows"
 PC_RUNNERS_WSL = "pc_runners_wsl"
+# the tools of this machine, and how each one is
+MACHINE_TOOLS = "machine_tools"
 # what is done with the testing distro
 TEST_ACTIONS = "test_actions"
 _TEST_ACTION_LABELS = {
@@ -453,6 +456,9 @@ def queried_values(
         return _in_language(own_runners.MODE_LABELS)
     if source == TEST_ACTIONS:
         return _in_language(_TEST_ACTION_LABELS)
+    if source == MACHINE_TOOLS:
+        found = _machine_tools(config)
+        return [tool.key for tool in found], {tool.key: tool.label for tool in found}
     if source == EMULATOR_LOGS:
         logs = _emulator_logs()
         return list(logs), {value: _log_label(path) for value, path in logs.items()}
@@ -626,6 +632,17 @@ def _runner_jobs(root: Path | str | None, workflow: str) -> tuple[list[str], dic
     return list(chosen), {name: canone.job_label(name, jobs) for name, jobs in chosen.items()}
 
 
+def _machine_tools(config: Config | None) -> list[workstation.Tool]:
+    """Return the tools of this machine: the boxes and their marks.
+
+    One reading for both. Uncached: it is state.
+    """
+    tools: list[workstation.Tool] = _once(
+        MACHINE_TOOLS, lambda: workstation.tools(config or Config())
+    )
+    return tools
+
+
 def _system(source: str) -> str:
     """Return the system of a source of the runners' machines."""
     return "linux" if source == RUNNER_LINUX else "windows"
@@ -711,6 +728,7 @@ def queried_marks(
     «Secretos maestros»: in the tooltip, whether each has a value and
     what replacing it breaks. «Gestionar jobs»: in the tooltip, since
     when each run is. «Distro de pruebas»: why it cannot be restored.
+    «Preparar este equipo»: what is missing or has another version.
     """
     if source in RUN_LISTS:
         # circular: tasks imports the registry
@@ -735,6 +753,18 @@ def queried_marks(
             disabled=frozenset(f for f, text in why.items() if text),
             reasons=_secret_tips(config, Path(root), offered, why),
             keeps=True,
+        )
+    if source == MACHINE_TOOLS:
+        tools = _machine_tools(config)
+        ready = {tool.key: tool.found for tool in tools if tool.state == workstation.OK}
+        return Marks(
+            checked=frozenset(tool.key for tool in tools if tool.key not in ready),
+            disabled=frozenset(ready),
+            reasons={
+                key: QCoreApplication.translate("catalog", "Ya está: {0}").format(found)
+                for key, found in ready.items()
+            },
+            warnings={tool.key: tool.warning for tool in tools if tool.warning},
         )
     if source in (PC_RUNNERS_WINDOWS, PC_RUNNERS_WSL):
         system = _pc_system(source)
@@ -924,16 +954,6 @@ def _backup_label(path: Path) -> str:
     stamp = locale.toString(QDateTime(when), QLocale.FormatType.ShortFormat)
     return f"{stamp}  ·  {files.human_size(files.size_of(path), locale)}"
 
-
-# The SDKs' default values. They live here, with the rest of the
-# buttons' shape, and `services/tasks/utils.py` imports them to use the
-# same when called without parameters: so the panel and the function
-# cannot disagree. Linux uses the conventional paths under home;
-# Windows, fixed drives.
-ANDROID_DIR_DEFAULT = HOST.android_dir_default
-FLUTTER_DIR_DEFAULT = HOST.flutter_dir_default
-API_LEVEL_DEFAULT = "36"
-BUILD_TOOLS_DEFAULT = "36.0.0"
 
 # The axes of 'clean_artifacts'. Values are the keys
 # `services/tasks/utils.py::find_artifacts` understands and labels go
@@ -1140,13 +1160,6 @@ PUBLISH_RELEASE_STEPS = [
 REVOKE_SSH_STEPS = [
     Step("remote_side", QT_TRANSLATE_NOOP("catalog", "Borrar clave del VPS")),
     Step("local_side", QT_TRANSLATE_NOOP("catalog", "Borrar clave local")),
-]
-
-# The two steps of `utils.install_android_sdk`, one boolean each
-# (ADR-0003).
-INSTALL_ANDROID_SDK_STEPS = [
-    Step("tools", QT_TRANSLATE_NOOP("catalog", "Instalar herramientas de línea de comandos")),
-    Step("packages", QT_TRANSLATE_NOOP("catalog", "Instalar paquetes del SDK")),
 ]
 
 # Deleting the database and leaving the role is what is wanted before a
@@ -3402,83 +3415,57 @@ def load_catalog() -> None:
         )
     )
 
-    # --- SDKs ---
+    # --- this machine ---
     #
-    # The SDKs belong to the machine, not the open repo:
-    # `scope='machine'`. Android is one button with two steps: adding
-    # packages is what repeats (a new API, another build-tools), and
-    # unchecking the tools does only that.
+    # Everything a developer's machine has, with canone's `setup.ps1`:
+    # no other button installs a tool (ADR-0163). Each box says how the
+    # tool is now, and what is right cannot be checked.
     registry.register(
         Capability(
-            id="install_android_sdk",
-            tools=("java", "android"),
-            name=QT_TRANSLATE_NOOP("catalog", "Instalar SDK de Android"),
-            group=QT_TRANSLATE_NOOP("catalog", "SDKs"),
+            id="prepare_machine",
+            tools=(
+                "git",
+                "gh",
+                "python",
+                "pnpm",
+                "ssh",
+                "postgres",
+                "wsl",
+                "java",
+                "android",
+                "flutter",
+            ),
+            name=QT_TRANSLATE_NOOP("catalog", "Preparar este equipo"),
+            group=QT_TRANSLATE_NOOP("catalog", "Equipo"),
             kind="once",
-            icon="🤖",
+            icon="🧰",
             scope="machine",
             description=QT_TRANSLATE_NOOP(
                 "catalog",
-                "Deja este equipo listo para compilar y emular Android.",
+                "Instala en este equipo las herramientas que faltan, en la versión de canone.",
             ),
-            # The packages go to the SDK the tools left: the folder is
-            # only of installing them.
             axes=[
                 AxisDef(
-                    "install_dir",
-                    [ANDROID_DIR_DEFAULT],
-                    "field",
-                    label=QT_TRANSLATE_NOOP("catalog", "Directorio"),
-                    needs_step="tools",
-                ),
-                AxisDef(
-                    "components",
-                    ["platform-tools", "emulator", "build-tools", "platform"],
+                    "tools",
+                    [],
                     "checks",
                     select="many",
-                    label=QT_TRANSLATE_NOOP("catalog", "Componentes"),
-                    needs_step="packages",
+                    source=MACHINE_TOOLS,
+                    remembered=False,
+                    label=QT_TRANSLATE_NOOP("catalog", "Herramientas"),
                 ),
                 AxisDef(
-                    "api_level",
-                    [API_LEVEL_DEFAULT],
+                    "android_dir",
+                    [workstation.folder_default("ANDROID_HOME", "Android", "Sdk")],
                     "field",
-                    label=QT_TRANSLATE_NOOP("catalog", "API level"),
-                    needs_step="packages",
+                    label=QT_TRANSLATE_NOOP("catalog", "Carpeta del SDK de Android"),
                 ),
                 AxisDef(
-                    "build_tools",
-                    [BUILD_TOOLS_DEFAULT],
+                    "flutter_dir",
+                    [workstation.folder_default("FLUTTER_HOME", "flutter")],
                     "field",
-                    label=QT_TRANSLATE_NOOP("catalog", "Build-tools"),
-                    needs_step="packages",
+                    label=QT_TRANSLATE_NOOP("catalog", "Carpeta de Flutter"),
                 ),
-            ],
-            steps=INSTALL_ANDROID_SDK_STEPS,
-            stub=True,
-        )
-    )
-    registry.register(
-        Capability(
-            id="install_flutter_sdk",
-            tools=("git", "flutter"),
-            name=QT_TRANSLATE_NOOP("catalog", "Instalar SDK de Flutter"),
-            cut=True,
-            group=QT_TRANSLATE_NOOP("catalog", "SDKs"),
-            kind="once",
-            icon="🦋",
-            scope="machine",
-            description=QT_TRANSLATE_NOOP(
-                "catalog",
-                "Instala la versión de Flutter de stack.md de canone en el entorno del usuario.",
-            ),
-            axes=[
-                AxisDef(
-                    "install_dir",
-                    [FLUTTER_DIR_DEFAULT],
-                    "field",
-                    label=QT_TRANSLATE_NOOP("catalog", "Directorio"),
-                )
             ],
             stub=True,
         )

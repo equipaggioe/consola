@@ -95,13 +95,6 @@ class Host(ABC):
         """Return the names the executable `name` can have on disk."""
 
     @abstractmethod
-    def script_name(self, name: str) -> str:
-        """Return an SDK's launcher (`flutter`, `sdkmanager`).
-
-        `.bat` on Windows.
-        """
-
-    @abstractmethod
     def venv_bin(self, venv: Path) -> Path:
         """Return a venv's folder of executables."""
 
@@ -167,34 +160,6 @@ class Host(ABC):
 
     # --- machine ---
 
-    @property
-    @abstractmethod
-    def sdk_key(self) -> str:
-        """Return how Android and Flutter downloads name this system."""
-
-    @property
-    @abstractmethod
-    def android_dir_default(self) -> str:
-        """Return the default folder of the Android SDK."""
-
-    @property
-    @abstractmethod
-    def flutter_dir_default(self) -> str:
-        """Return the default folder of the Flutter SDK."""
-
-    @property
-    @abstractmethod
-    def unix_modes(self) -> bool:
-        """Return whether extracting a zip applies its permissions."""
-
-    @property
-    @abstractmethod
-    def env_store(self) -> str:
-        """Return where the user environment persists.
-
-        `registry` or `profile` (`services/userenv.py`).
-        """
-
     @abstractmethod
     def data_dir(self) -> Path:
         """Return Consola's data folder on this machine."""
@@ -231,11 +196,6 @@ class WindowsHost(Host):
     # Win32-OpenSSH's ControlMaster emulates Unix sockets with pipes and
     # fails to reuse the socket between invocations.
     ssh_multiplex = False
-    sdk_key = "windows"
-    android_dir_default = r"D:\Android"
-    flutter_dir_default = r"D:\flutter"
-    unix_modes = False
-    env_store = "registry"
 
     def __init__(self) -> None:
         """Start with no job object yet."""
@@ -245,10 +205,6 @@ class WindowsHost(Host):
     def executable_names(self, name: str) -> list[str]:
         """Return the name with Windows's executable extensions."""
         return [f"{name}.exe", f"{name}.bat", f"{name}.cmd"]
-
-    def script_name(self, name: str) -> str:
-        """Return the script's `.bat` name."""
-        return f"{name}.bat"
 
     def venv_bin(self, venv: Path) -> Path:
         """Return the venv's `Scripts` folder."""
@@ -490,23 +446,10 @@ class PosixHost(Host):
 
     executable_suffix = ""
     ssh_multiplex = True
-    android_dir_default = "~/Android/Sdk"
-    flutter_dir_default = "~/flutter"
-    unix_modes = True
-    env_store = "profile"
-
-    @property
-    def sdk_key(self) -> str:
-        """Return how Android and Flutter downloads name Linux."""
-        return "mac" if sys.platform == "darwin" else "linux"
 
     def executable_names(self, name: str) -> list[str]:
         """Return the name as is."""
         return [name]
-
-    def script_name(self, name: str) -> str:
-        """Return the script's name as is."""
-        return name
 
     def venv_bin(self, venv: Path) -> Path:
         """Return the venv's `bin` folder."""

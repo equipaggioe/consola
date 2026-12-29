@@ -178,7 +178,7 @@ Archivo INI: `%APPDATA%\Equipaggio\Consola.ini` en Windows y `~/.config/Equipagg
 |---|---|
 | `~/.ssh/<VPS_KEY_NAME>` y su `.pub` | `ensure_local_keypair` |
 | `~/.ssh/known_hosts` | `refresh_known_host` (solo borra la entrada vieja) |
-| `HKCU\Environment` o el perfil del shell | `services/userenv.py`, en un bloque delimitado |
+| Las herramientas de este equipo, `HKCU\Environment` y `~/.local/bin` | `prepare_machine`, con `setup.ps1` de canone |
 | `conventions_read.json`, `conventions_doubtful.json` y `conventions_discuss.json`, junto a `Consola.ini` | `services/readings.py`: lista de `[página, sección, texto marcado]` |
 | Las páginas de «Carpeta de canone» | `services/editing.py`: la convención que el usuario edita o mueve |
 | `%LOCALAPPDATA%\Consola\cache` o `~/.cache/consola` | `services/cache.py` |
@@ -274,8 +274,7 @@ Archivo INI: `%APPDATA%\Equipaggio\Consola.ini` en Windows y `~/.config/Equipagg
 |  | `view_emulator_log` | Ver log del emulador | A | `live`, ⌂ |
 |  | `stop_emulator` | Apagar emulador | A | oculta, ⌂ |
 |  | `purge_emulators` | Borrar AVDs e imágenes | A | destructiva, ⌂ |
-| SDKs | `install_android_sdk` | Instalar SDK de Android | C | ⌂ |
-|  | `install_flutter_sdk` | Instalar SDK de Flutter | A | ⌂ |
+| Equipo | `prepare_machine` | Preparar este equipo | A | ⌂ |
 | Configuración | `export_settings` | Exportar configuración | A | ⌂ |
 |  | `import_settings` | Importar configuración | A | destructiva, ⌂ |
 

@@ -1,7 +1,7 @@
 r"""Disk cache for catalogs that are expensive to query.
 
 It exists for the two emulator catalogs. `avdmanager list device` and
-`sdkmanager --list` take seconds to tens of seconds, and the parameters
+`android sdk list` take seconds to tens of seconds, and the parameters
 panel needs them each time it draws: asking the SDK on every tab would
 freeze the interface for something that changes every few months.
 

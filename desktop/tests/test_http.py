@@ -188,53 +188,11 @@ def test_a_transfer_timeout_is_retried(qtbot: QtBot, server: str) -> None:
     assert _Handler.calls["/slow-once"] == 2
 
 
-def test_a_download_streams_and_reports_progress(qtbot: QtBot, server: str) -> None:
-    """A download streams the whole body and reports its progress."""
-    chunks: list[bytes] = []
-    progress: list[tuple[int, int]] = []
-
-    def on_progress(done: int, total: int) -> None:
-        progress.append((done, total))
-
-    _in_task(
-        qtbot,
-        lambda: consola_http.download(
-            f"{server}/large", chunks.append, on_restart=chunks.clear, on_progress=on_progress
-        ),
-    )
-    assert sum(len(c) for c in chunks) == SIZE
-    assert progress[-1] == (SIZE, SIZE)
-
-
-def test_a_cut_download_starts_over(qtbot: QtBot, server: str) -> None:
-    """A download cut midway drops what it got and starts over."""
-    chunks: list[bytes] = []
-    restarts: list[int] = []
-
-    def restart() -> None:
-        restarts.append(sum(len(c) for c in chunks))
-        chunks.clear()
-
-    _in_task(
-        qtbot,
-        lambda: consola_http.download(f"{server}/cut-once", chunks.append, on_restart=restart),
-    )
-    assert restarts
-    assert restarts[0] > 0
-    assert b"".join(chunks) == b"x" * SIZE
-
-
-def test_stopping_a_download_returns_without_error(qtbot: QtBot, server: str) -> None:
-    """Stopping a download returns without an error."""
-    _in_task(
-        qtbot,
-        lambda: consola_http.download(
-            f"{server}/large",
-            lambda _chunk: None,
-            on_restart=lambda: None,
-            should_stop=lambda: True,
-        ),
-    )
+def test_a_cut_answer_starts_over(qtbot: QtBot, server: str) -> None:
+    """An answer cut midway drops what it got and starts over."""
+    body = _in_task(qtbot, lambda: consola_http.request(f"{server}/cut-once"))
+    assert body == b"x" * SIZE
+    assert _Handler.calls["/cut-once"] == 2
 
 
 def test_the_interface_thread_cannot_wait_for_an_answer(server: str) -> None:

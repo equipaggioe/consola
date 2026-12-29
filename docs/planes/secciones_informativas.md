@@ -114,7 +114,7 @@ acción entrega datos, no texto, y la sección elige el dibujo por tipo.
 | # | Etapa | Entregable verificable |
 |---|---|---|
 | 1 | «Corrida» con el plan, y «Deducido» fuera de la derecha | Abrir «Configurar VPS» muestra sus pasos y paquetes a la izquierda, sin correr nada |
-| 2 | Aviso estructurado de `ctx.step`, avance por paso y `progress_sink` | Correr una compuesta pinta cada paso con su LED y su duración; «Instalar SDK de Android» muestra la barra de la descarga |
+| 2 | Aviso estructurado de `ctx.step`, avance por paso y `progress_sink` | Correr una compuesta pinta cada paso con su LED y su duración; «Revelar capturas» muestra la barra de su avance |
 | 3 | `ctx.artifact` y resumen final | «Compilar SPA» termina mostrando la carpeta de salida con «Abrir carpeta» |
 | 4 | «Gráfico» con «Health check» y «Ver eventos» | Correr «Health check» dibuja el semáforo y las barras |
 | 5 | `services/store.py` y «Historial» | Reabrir Consola muestra las últimas corridas de la acción y la última lectura de «Gráfico» |

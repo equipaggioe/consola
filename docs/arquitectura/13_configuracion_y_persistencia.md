@@ -115,7 +115,7 @@ Con `follows_newest` ([10](10_catalogo_de_capacidades.md)), lo elegido se guarda
 
 | Entrada | Edad máxima | Se renueva |
 |---|---|---|
-| `android-devices`, `android-images` | Un mes (el default) | Con ⟳ «Actualizar» y al terminar un botón del grupo SDKs que usa el SDK de Android (`android.forget_catalogs`) |
+| `android-devices`, `android-images` | Un mes (el default) | Con ⟳ «Actualizar» y al terminar «Preparar este equipo» (`android.forget_catalogs`) |
 
 El estado se pregunta cada vez que se muestra. Los ejes de una misma consulta que preguntan lo mismo —las casillas de CI y de release de «Jobs propios», los tres ejes de la cámara— lo leen una sola vez (`catalog._once`, por hilo). Una entrada que no existe o que venció se vuelve a pedir. Una que no se puede leer o escribir corta la tarea con `TaskError`, nombrando el archivo (`services/cache.py`).
 

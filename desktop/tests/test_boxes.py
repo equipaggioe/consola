@@ -23,7 +23,7 @@ from app.services.axes_loader import ERRORS, MARKS
 from app.services.catalog import load_catalog
 from app.services.host import HOST
 from app.services.projects import Project
-from app.services.registry import Capability, Marks, registry
+from app.services.registry import AxisDef, Capability, Marks, Step, registry
 from app.services.settings import names
 from app.services.tasks import database
 from app.theme import Colors
@@ -51,14 +51,28 @@ def capability(cap_id: str) -> Capability:
     return found
 
 
+def _with_a_folder() -> Capability:
+    """Return an action whose first step takes a written folder."""
+    folder = AxisDef("folder", ["sdk"], "field", needs_step="install")
+    steps = [Step("install", "Instalar"), Step("check", "Comprobar")]
+    return Capability(
+        id="with_a_folder", name="Prueba", group="Equipo", kind="once", axes=[folder], steps=steps
+    )
+
+
 def opened(cap_id: str, tmp_path: Path, qtbot: QtBot) -> ParamsPanel:
     """Return the panel of an action, on an empty repo."""
+    return shown(capability(cap_id), tmp_path, qtbot)
+
+
+def shown(cap: Capability, tmp_path: Path, qtbot: QtBot) -> ParamsPanel:
+    """Return the panel of any capability, on an empty repo."""
     repo = tmp_path / "demo"
     repo.mkdir(exist_ok=True)
     project = Project("demo", str(repo), next(iter(palettes.THEMES)))
     env_panel = EnvPanel(project)
     qtbot.addWidget(env_panel)
-    panel = ParamsPanel(capability(cap_id), project, env_panel.label_width, env_panel.fields)
+    panel = ParamsPanel(cap, project, env_panel.label_width, env_panel.fields)
     qtbot.addWidget(panel)
     qtbot.waitUntil(lambda: not panel._loading, timeout=10000)
     return panel
@@ -90,16 +104,14 @@ def test_a_written_default_is_a_watermark_and_empty_runs_it(tmp_path: Path, qtbo
     A default saved when it was written in the field goes back to the
     watermark.
     """
-    panel = opened("install_android_sdk", tmp_path, qtbot)
-    folder = panel._fields["install_dir"]
+    panel = shown(_with_a_folder(), tmp_path, qtbot)
+    folder = panel._fields["folder"]
     assert isinstance(folder, QLineEdit)
-    default = HOST.android_dir_default
-    assert (folder.text(), folder.placeholderText()) == ("", default)
-    kwargs = panel.capability.kwargs_from(panel.payload())
-    assert (kwargs["install_dir"], kwargs["api_level"]) == (default, "36")
-    folder.setText(r"E:\sdk")
-    assert panel.capability.kwargs_from(panel.payload())["install_dir"] == r"E:\sdk"
-    panel.apply_state({"fields": {"install_dir": default}})
+    assert (folder.text(), folder.placeholderText()) == ("", "sdk")
+    assert panel.capability.kwargs_from(panel.payload())["folder"] == "sdk"
+    folder.setText("otra")
+    assert panel.capability.kwargs_from(panel.payload())["folder"] == "otra"
+    panel.apply_state({"fields": {"folder": "sdk"}})
     assert folder.text() == ""
     params_store.flush()
 
@@ -637,19 +649,15 @@ def test_the_lists_of_a_step_go_off_and_ask_for_nothing(tmp_path: Path, qtbot: Q
 
 
 def test_a_field_of_a_step_goes_off_and_runs_empty(tmp_path: Path, qtbot: QtBot) -> None:
-    """«Instalar SDK de Android»: the folder is of the tools."""
-    panel = opened("install_android_sdk", tmp_path, qtbot)
-    folder, level = panel._fields["install_dir"], panel._fields["api_level"]
+    """What is written stays, and the function does not get it."""
+    panel = shown(_with_a_folder(), tmp_path, qtbot)
+    folder = panel._fields["folder"]
     assert isinstance(folder, QLineEdit)
-    folder.setText(r"E:\Android")
-    panel._step_checks["tools"].setChecked(False)
+    folder.setText("otra")
+    panel._step_checks["install"].setChecked(False)
     assert not folder.isEnabled()
-    assert level.isEnabled()
-    assert panel.payload()["fields"]["install_dir"] == ""
-    assert panel.state()["fields"]["install_dir"] == r"E:\Android"
-    panel._step_checks["packages"].setChecked(False)
-    assert not level.isEnabled()
-    assert not panel._checks["components"]["emulator"].isEnabled()
+    assert panel.payload()["fields"]["folder"] == ""
+    assert panel.state()["fields"]["folder"] == "otra"
     params_store.flush()
 
 

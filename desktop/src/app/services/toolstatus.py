@@ -38,7 +38,6 @@ class Tool:
     key: str
     label: str
     path: str = ""  # empty = not found
-    hint: str = ""  # what to do about it, for the tooltip
 
     @property
     def found(self) -> bool:
@@ -47,11 +46,9 @@ class Tool:
 
     @property
     def detail(self) -> str:
-        """Return the path or the hint, for the tooltip."""
-        return (
-            self.path
-            if self.found
-            else (self.hint or QCoreApplication.translate("Tool", "No encontrado."))
+        """Return the path or what to do about it, for the tooltip."""
+        return self.path or QCoreApplication.translate(
+            "Tool", "No encontrado: instálalo con «Preparar este equipo»."
         )
 
 
@@ -83,9 +80,6 @@ def _java() -> Tool:
         "java",
         QCoreApplication.translate("toolstatus", "Java"),
         path,
-        hint=QCoreApplication.translate(
-            "toolstatus", "Instala un JDK 17 o superior: sdkmanager no corre sin el."
-        ),
     )
 
 
@@ -100,22 +94,18 @@ def _git() -> Tool:
         "git",
         QCoreApplication.translate("toolstatus", "Git"),
         which_any(_binary("git")) or "",
-        hint=QCoreApplication.translate("toolstatus", "Flutter necesita Git para actualizarse."),
     )
 
 
 def _android() -> Tool:
     try:
-        path = android.resolve_sdk().tool("sdkmanager")
+        path = android.resolve_sdk().tool("android")
     except TaskError:
         path = ""
     return Tool(
         "android",
         QCoreApplication.translate("toolstatus", "SDK Android"),
         path,
-        hint=QCoreApplication.translate(
-            "toolstatus", 'Corre "Instalar SDK de Android" para instalarlo.'
-        ),
     )
 
 
@@ -125,15 +115,12 @@ def _flutter() -> Tool:
         "flutter",
         QCoreApplication.translate("toolstatus", "Flutter"),
         path,
-        hint=QCoreApplication.translate(
-            "toolstatus", 'Corre "Instalar SDK de Flutter" para instalarlo.'
-        ),
     )
 
 
-def _on_path(key: str, label: str, names: list[str], hint: str) -> Tool:
+def _on_path(key: str, label: str, names: list[str]) -> Tool:
     """Return a tool looked for only on the PATH."""
-    return Tool(key, label, which_any(names) or "", hint=hint)
+    return Tool(key, label, which_any(names) or "")
 
 
 def _gh() -> Tool:
@@ -141,7 +128,6 @@ def _gh() -> Tool:
         "gh",
         QCoreApplication.translate("toolstatus", "GitHub CLI"),
         _binary("gh"),
-        QCoreApplication.translate("toolstatus", "Instálalo y corre gh auth login."),
     )
 
 
@@ -150,7 +136,6 @@ def _python() -> Tool:
         "python",
         QCoreApplication.translate("toolstatus", "Python"),
         [*_binary("python"), *_binary("python3")],
-        QCoreApplication.translate("toolstatus", "Agrega Python al PATH."),
     )
 
 
@@ -159,7 +144,6 @@ def _pnpm() -> Tool:
         "pnpm",
         "pnpm",
         _binary("pnpm"),
-        QCoreApplication.translate("toolstatus", "Instálalo con corepack enable pnpm."),
     )
 
 
@@ -168,7 +152,6 @@ def _ssh() -> Tool:
         "ssh",
         QCoreApplication.translate("toolstatus", "SSH"),
         _binary("ssh"),
-        QCoreApplication.translate("toolstatus", "Instala el cliente de OpenSSH."),
     )
 
 
@@ -181,7 +164,6 @@ def _postgres() -> Tool:
         "postgres",
         QCoreApplication.translate("toolstatus", "PostgreSQL"),
         path,
-        hint=QCoreApplication.translate("toolstatus", "Instala PostgreSQL en este equipo."),
     )
 
 
@@ -190,7 +172,6 @@ def _wsl() -> Tool:
         "wsl",
         QCoreApplication.translate("toolstatus", "WSL"),
         ["wsl.exe"],
-        QCoreApplication.translate("toolstatus", "Instálalo con wsl --install."),
     )
 
 
@@ -229,7 +210,7 @@ def detect() -> list[Tool]:
 
 
 # What a click on an indicator runs: the tool itself, to see that it
-# works and not only that it is on the disk. `sdkmanager` runs on Java,
+# works and not only that it is on the disk. `android` runs on Java,
 # so its check also proves the JDK it takes. The version and not
 # `flutter doctor`: the doctor fails for what is missing in other tools,
 # and the indicator speaks of Flutter.

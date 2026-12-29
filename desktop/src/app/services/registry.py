@@ -753,7 +753,7 @@ GROUP_ICONS = {
     "Runners": "🏃",
     "Pruebas": "🧪",
     "Emuladores": "📱",
-    "SDKs": "🧰",
+    "Equipo": "🧰",
     "Configuración": "💾",
 }
 

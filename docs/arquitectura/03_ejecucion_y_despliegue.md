@@ -65,9 +65,9 @@ Detalle de cada formato en [20](20_referencia_datos.md); el reparto entre repo y
 | VPS | `ssh`, `scp`, túneles `-L` | Lo que instalan `packages.py`, `swap.py`, `uv.py`, `install.py` y `credentials.py`, y el ejecutable de «Compilar ejecutable» con sus manifiestos bajo `VPS_DEPLOY_DIR`. No escribe configuración de servicios ([ADR-0059](../adr/0059-desplegar-con-los-programas-de-canone.md)) |
 | GitHub | `git` | Empuja ramas y clona repos |
 | Cloudflare | API v4 | El registro A de cada host de la app, sin proxy |
-| Esta máquina | `~/.ssh`, entorno del usuario | Pares de llaves, `known_hosts`, `HKCU\Environment` o el perfil del shell |
+| Esta máquina | `~/.ssh`, entorno del usuario | Pares de llaves y `known_hosts`. «Preparar este equipo» instala las herramientas con `setup.ps1` de canone, que escribe el entorno del usuario |
 
-Consola nunca escribe a nivel sistema en la máquina local: el PATH y las variables de los SDK van al usuario ([ADR-0029](../adr/0029-entorno-a-nivel-usuario.md)).
+Consola nunca corre como administrador. «Preparar este equipo» lo pide una vez, para lo que `setup.ps1` instala en toda la máquina ([ADR-0163](../adr/0163-un-solo-boton-prepara-este-equipo-con-el-programa-de-canone.md)).
 
 ## 6. Requisitos según lo que se use
 

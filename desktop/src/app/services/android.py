@@ -22,7 +22,7 @@ _TOOLS = {
     "adb": ("platform-tools",),
     "emulator": ("emulator",),
     "avdmanager": ("cmdline-tools", "latest", "bin"),
-    "sdkmanager": ("cmdline-tools", "latest", "bin"),
+    "android": ("cmdline-tools", "latest", "bin"),
 }
 
 
@@ -74,8 +74,7 @@ class Sdk:
         raise TaskError(
             QCoreApplication.translate(
                 "Sdk",
-                'No se encontro "{0}". Define ANDROID_SDK_ROOT o instala el SDK con la '
-                "capacidad SDK Android.",
+                'No se encontro "{0}". Instala el SDK de Android con «Preparar este equipo».',
             ).format(name)
         )
 
@@ -181,7 +180,7 @@ class Device:
 class Image:
     """A system image: the virtual machine the AVD will run.
 
-    `package` is the id sdkmanager understands
+    `package` is the id avdmanager understands
     (`system-images;android-36;google_apis;x86_64`); the rest are its
     three parts already split, which is how it reads when choosing.
     """
@@ -349,13 +348,27 @@ def image_catalog(sdk: Sdk, *, refresh: bool = False) -> list[Image]:
 
 
 def _read_image_catalog(sdk: Sdk) -> list[str]:
-    output = capture([sdk.tool("sdkmanager"), "--list"], timeout=600, check=False)
-    seen: list[str] = []
-    for line in output.splitlines():
-        package = line.split("|")[0].strip()
-        if package.startswith("system-images;") and package not in seen:
-            seen.append(package)
-    return seen
+    return _read_images(sdk, "--all", timeout=600)
+
+
+def _read_images(sdk: Sdk, *options: str, timeout: float) -> list[str]:
+    """Return the system images `android sdk list` prints.
+
+    The Android CLI, which replaced `sdkmanager`, writes them with
+    slashes (`system-images/android-36/google_apis/x86_64`) and still
+    without its version and description; `avdmanager` only takes them
+    with semicolons. An installed one is in both of its lists.
+    """
+    output = capture([*_cli(sdk), "sdk", "list", *options], timeout=timeout)
+    firsts = [line.split()[0] for line in output.splitlines() if line.strip()]
+    images = [first.replace("/", ";") for first in firsts if first.startswith("system-images/")]
+    return list(dict.fromkeys(images))
+
+
+def _cli(sdk: Sdk) -> list[str]:
+    """Return the Android CLI on this SDK, without usage metrics."""
+    where = [f"--sdk={sdk.root}"] if sdk.root else []
+    return [sdk.tool("android"), "--no-metrics", *where]
 
 
 def parse_image(package: str) -> Image:
@@ -398,18 +411,13 @@ def list_avds(sdk: Sdk) -> list[str]:
 
 
 def list_images(sdk: Sdk) -> list[str]:
-    """Return the installed system images, according to sdkmanager.
+    """Return the installed system images, according to the CLI.
 
     Uncached, unlike the catalog: this changes each time one installs or
     uninstalls, and an old list would make «Crear AVD» offer an image
     that is gone.
     """
-    output = capture([sdk.tool("sdkmanager"), "--list_installed"], timeout=180, check=False)
-    return [
-        line.split("|")[0].strip()
-        for line in output.splitlines()
-        if line.strip().startswith("system-images;")
-    ]
+    return _read_images(sdk, timeout=180)
 
 
 def list_devices(sdk: Sdk) -> list[str]:
@@ -472,7 +480,7 @@ def ensure_image(ctx: TaskContext, sdk: Sdk, image: str) -> None:
         )
         return
     ctx.info(QCoreApplication.translate("android", "Instalando system image: {0}").format(image))
-    ctx.run([sdk.tool("sdkmanager"), image])
+    ctx.run([*_cli(sdk), "sdk", "install", image.replace(";", "/")])
 
 
 def ensure_avd(ctx: TaskContext, sdk: Sdk, spec: AvdSpec) -> str:
@@ -655,4 +663,4 @@ def remove_avd(ctx: TaskContext, sdk: Sdk, name: str) -> None:
 
 def remove_image(ctx: TaskContext, sdk: Sdk, image: str) -> None:
     """Uninstall a system image."""
-    ctx.run([sdk.tool("sdkmanager"), "--uninstall", image], check=False)
+    ctx.run([*_cli(sdk), "sdk", "remove", image.replace(";", "/")], check=False)

@@ -6,15 +6,11 @@ import filecmp
 import hashlib
 import shutil
 import stat
-import tarfile
-import zipfile
 from collections.abc import Callable, Generator, Iterable
 from contextlib import contextmanager
 from pathlib import Path
 
 from PySide6.QtCore import QLocale
-
-from app.services.host import HOST
 
 
 @contextmanager
@@ -128,42 +124,6 @@ def digest(path: Path) -> str:
         for chunk in iter(lambda: handle.read(1024 * 1024), b""):
             accumulator.update(chunk)
     return accumulator.hexdigest()
-
-
-def extract(archive: Path, target: Path) -> Path:
-    """Extract a .zip or a .tar.*, keeping the execute bit.
-
-    Both formats are truly needed: Flutter publishes .zip for Windows
-    and .tar.xz for Linux.
-    """
-    if archive.name.lower().endswith((".tar.xz", ".tar.gz", ".tgz", ".tar.bz2")):
-        target.mkdir(parents=True, exist_ok=True)
-        with tarfile.open(archive) as bundle:
-            try:
-                bundle.extractall(target, filter="data")
-            # a Python older than the extraction filter
-            except TypeError:
-                bundle.extractall(target)
-        return target
-    return extract_zip(archive, target)
-
-
-def extract_zip(archive: Path, target: Path) -> Path:
-    """Extract a zip, keeping each entry's Unix permissions.
-
-    `ZipFile.extractall` discards them, and on Linux that leaves
-    `sdkmanager` and `flutter` unable to execute: the zip extracts fine
-    and then nothing starts. The modes travel in the 16 high bits of
-    `external_attr`.
-    """
-    target.mkdir(parents=True, exist_ok=True)
-    with zipfile.ZipFile(archive) as bundle:
-        for info in bundle.infolist():
-            extracted = Path(bundle.extract(info, target))
-            mode = info.external_attr >> 16 & 0o7777
-            if mode and HOST.unix_modes:
-                extracted.chmod(mode)
-    return target
 
 
 def human_size(size: int, locale: QLocale) -> str:

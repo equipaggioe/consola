@@ -2,7 +2,8 @@
 
 - **Estado:** Aceptada. El usuario eligió lo recomendado: un solo manager en el hilo principal, con
   las tareas bloqueando su hilo; los reintentos también con un servicio externo, y una descarga
-  cortada que empieza de nuevo (2026-11-18)
+  cortada que empieza de nuevo (2026-11-18). Lo que dice de `download` lo
+  saca el [ADR-0163](0163-un-solo-boton-prepara-este-equipo-con-el-programa-de-canone.md)
 - **Fecha:** 2026-11-18
 - **Alcance:** `core/http.py`, `core/tasks/utils.py`, `main.py`
 

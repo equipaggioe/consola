@@ -21,7 +21,7 @@ flowchart TD
 | **1 — atómicas** | Una responsabilidad, construida sobre el nivel 0. Casi todas son de tres a diez líneas | Sí, si alguien la pide sola | `services/tasks/*.py` |
 | **2 — compuestas** | Encadenan atómicas en un orden fijo. No reimplementan nada: llaman | Sí, además del botón de cada paso | `services/tasks/*.py` |
 
-`api/` es todo lo que habla HTTP, y no importa nada de Consola fuera de sí mismo. `http.py` lo hace con el único `QNetworkAccessManager`, en el hilo de la interfaz, bloqueando el hilo de la tarea que llama, con reintentos; también descarga los SDK, y `fetch` da además el estado y las cabeceras de la respuesta. Cada servicio tiene su módulo, con sus llamadas y los modelos de Pydantic de lo que se lee: `cloudflare.py`, `flutter.py` (el índice de releases), `android_studio.py` (la página de las herramientas de línea de comandos), `ip.py` (los servicios de la IP pública) y `github.py` (lo que la barra de estado le pregunta a GitHub, con la `ETag` de cada respuesta para que lo que no cambió no gaste cuota). Los usa `services/tasks/utils.py`, que convierte sus errores en `TaskError`: una respuesta que no coincide con su modelo detiene la tarea. `github.py` lo usan `services/runner_status.py` y `services/job_progress.py`, que le dan el token de `gh`.
+`api/` es todo lo que habla HTTP, y no importa nada de Consola fuera de sí mismo. `http.py` lo hace con el único `QNetworkAccessManager`, en el hilo de la interfaz, bloqueando el hilo de la tarea que llama, con reintentos, y `fetch` da además el estado y las cabeceras de la respuesta. Cada servicio tiene su módulo, con sus llamadas y los modelos de Pydantic de lo que se lee: `cloudflare.py`, `ip.py` (los servicios de la IP pública) y `github.py` (lo que la barra de estado le pregunta a GitHub, con la `ETag` de cada respuesta para que lo que no cambió no gaste cuota). Los usa `services/tasks/utils.py`, que convierte sus errores en `TaskError`: una respuesta que no coincide con su modelo detiene la tarea. `github.py` lo usan `services/runner_status.py` y `services/job_progress.py`, que le dan el token de `gh`.
 
 La dirección es estricta: la interfaz (`windows/`, `dialogs/`, `widgets/` y `models/`) importa de `services/` y de `api/`, `services/tasks/` importa de `services/` y de `api/`, y `services/` no importa ni de la interfaz ni de `services/tasks/`. La excepción es una importación diferida dentro de una función, no de módulo: `services/context.py` pide el registro para traducir el id de un paso a su etiqueta. `theme.py` nombra `services/palettes.py` solo en sus anotaciones, porque `palettes.py` importa `theme.py`.
 
@@ -63,7 +63,8 @@ La dirección es estricta: la interfaz (`windows/`, `dialogs/`, `widgets/` y `mo
 | `play.py` | Los certificados con que Play firma cada app de Android: qué apps tiene el repo, y los orígenes, los hashes de SMS y las huellas que salen de ellos |
 | `shots.py` | Capturas: argumentos de la cámara, nombre y validación de los crudos, revelado (`shots_presets.json`) |
 | `icons.py` | Íconos: qué apps toman el suyo del logo y qué capa va a cada archivo que declaran (pubspec, `icon.png` de Flet, `<link>` y manifest de PWA de una SPA) |
-| `userenv.py` | Variables y PATH persistentes a nivel usuario, sin administrador |
+| `workstation.py` | Las herramientas de este equipo, como las dice `setup.ps1` de canone |
+| `userenv.py` | Vuelve a leer el PATH y las variables de Windows después de instalar, sin reiniciar Consola |
 | `host.py` | Lo que cambia entre Windows y Linux en este equipo: nombres de ejecutables, venv, procesos, terminal, Postgres local, entorno, caché |
 | `toolstatus.py`, `sysinfo.py`, `runner_status.py` | Qué herramientas hay en la máquina, cuánta RAM y espacio en disco le quedan al VPS del repo activo o a este equipo, y dónde corren los jobs del repo activo, para la barra de estado |
 | `cache.py` | Caché en disco de los catálogos caros |
@@ -93,7 +94,8 @@ Un módulo por grupo del catálogo. `bind_all()` recorre los doce y reemplaza ca
 | `runners.py` | `runner_machines`, `runner_jobs`, `runners_status`, `manage_runs` |
 | `testing.py` | `manage_test_distro` |
 | `database.py` | Los doce del grupo Base de datos |
-| `utils.py` | Limpieza, Cloudflare, `verify_canone`, `read_conventions`, `verify_repos`, `update_copies`, sincronización y los dos de SDK |
+| `utils.py` | Limpieza, Cloudflare, `verify_canone`, `read_conventions`, `verify_repos`, `update_copies` y sincronización |
+| `workstation.py` | «Preparar este equipo» |
 | `payloads.py` | La excepción deliberada: programas Python que viajan por `-c` al intérprete del proyecto |
 
 ## 4. La interfaz: `windows/`, `dialogs/`, `widgets/` y `models/`

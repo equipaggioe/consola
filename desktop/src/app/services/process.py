@@ -299,40 +299,6 @@ def capture(
     return (result.stdout or "").strip()
 
 
-def feed(argv: Argv, *, stdin_text: str, timeout: float | None = None) -> str:
-    """Run a process writing to its stdin, and return all it printed.
-
-    `stream` and `capture` close stdin on purpose: a background task
-    waiting for a keyboard is a silent hang. The exception is
-    `sdkmanager --licenses`, which asks one by one and has no flag to
-    accept; without an answer it reads EOF and accepts none.
-    """
-    try:
-        result = subprocess.run(
-            list(argv),
-            input=stdin_text,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            timeout=timeout,
-            **HOST.run_options(),
-        )
-    except FileNotFoundError as exc:
-        raise TaskError(
-            QCoreApplication.translate("process", "No se encontro el ejecutable: {0}").format(
-                argv[0]
-            )
-        ) from exc
-    except subprocess.TimeoutExpired as exc:
-        raise TaskError(
-            QCoreApplication.translate("process", "El comando excedio {0}s: {1}").format(
-                timeout, format_argv(argv)
-            )
-        ) from exc
-    return ((result.stdout or "") + (result.stderr or "")).strip()
-
-
 def kill_tree(proc: subprocess.Popen[str], *, grace: float = 5.0) -> None:
     """End the process and its children, bottom up (ADR-0005).
 

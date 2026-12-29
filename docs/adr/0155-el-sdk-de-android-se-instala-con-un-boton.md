@@ -1,6 +1,6 @@
 # ADR-0155 · El SDK de Android se instala con un botón
 
-- **Estado:** Aceptada. El 2026-12-27 el desarrollador pidió aplicar la recomendación de dejar un solo botón.
+- **Estado:** Reemplazada por [ADR-0163](0163-un-solo-boton-prepara-este-equipo-con-el-programa-de-canone.md)
 - **Fecha:** 2026-12-27
 - **Alcance:** desktop: `services/catalog.py`, `services/tasks/utils.py`
 

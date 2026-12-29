@@ -170,3 +170,4 @@ La serie se escribió de una vez, al reconstruir la documentación desde el cód
 | [0160](0160-la-distro-de-pruebas-va-en-un-boton.md) | La distro de pruebas va en un botón |
 | [0161](0161-el-mapa-de-repos-tiene-su-boton.md) | El mapa de repos tiene su botón |
 | [0162](0162-los-datos-de-play-salen-de-sus-certificados-al-cargar-las-credenciales.md) | Los datos de Play salen de sus certificados al cargar las credenciales |
+| [0163](0163-un-solo-boton-prepara-este-equipo-con-el-programa-de-canone.md) | Un solo botón prepara este equipo, con el programa de canone |

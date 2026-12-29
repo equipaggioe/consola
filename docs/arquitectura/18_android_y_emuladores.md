@@ -19,8 +19,8 @@ Antes eran tres constantes escritas a mano (`pixel_4`, `pixel_8`, `resizable`) e
 | Fuente | Qué da | Caché |
 |---|---|---|
 | `avdmanager list device` | Perfiles de dispositivo | Un mes |
-| `sdkmanager --list` | System images publicadas | Un mes |
-| `sdkmanager --list_installed` | Imágenes ya bajadas | Nunca |
+| `android sdk list --all` | System images publicadas | Un mes |
+| `android sdk list` | Imágenes ya bajadas | Nunca |
 | `avdmanager list avd` | AVD creados | Nunca |
 | `adb devices` + consola del emulador | Emuladores vivos | **Nunca** |
 
@@ -79,27 +79,24 @@ Un solo botón para las dos cosas que ocupan: el AVD pesa cientos de MB y la ima
 
 Es el único destructivo que no entra en el seguro por repo, porque no es de ningún repo ([14](14_seguro_de_destructivos.md) §3).
 
-## 7. Instalar el SDK
+## 7. Preparar este equipo
 
-«Instalar SDK de Android» tiene dos pasos, y cada uno corre solo si se desmarca el otro ([ADR-0155](../adr/0155-el-sdk-de-android-se-instala-con-un-boton.md)):
+«Preparar este equipo» (`prepare_machine`) es el único botón que instala herramientas en este equipo: Git, GitHub CLI, Python, Node, el JDK, PostgreSQL con PostGIS, OpenSSH, WSL, uv, pnpm, el SDK de Android, Flutter, restic y rest-server ([ADR-0163](../adr/0163-un-solo-boton-prepara-este-equipo-con-el-programa-de-canone.md)). Corre `plantilla/equipo/setup.ps1` de `CANONE_DIR`: qué instala, en qué versión y cómo está en [`equipo.md` de canone](https://github.com/equipaggioe/canone/blob/main/plataformas/equipo.md).
 
-| Paso | Qué hace |
+| Parte | Qué hace |
 |---|---|
-| Instalar herramientas de línea de comandos | Baja las command-line tools y escribe el entorno. Pasa una vez |
-| Instalar paquetes del SDK | Es lo que se repite: una API nueva, otro build-tools. No descarga las herramientas ni toca el PATH |
+| Casillas | `workstation.tools` corre `setup.ps1 status` cada vez que se muestra el panel. Lo que falta o tiene otra versión sale marcado, con «falta» o «tiene …» al lado. Lo que está bien sale deshabilitado, y su tooltip dice la versión |
+| Carpetas | Las del SDK de Android y de Flutter: por defecto, donde están (`ANDROID_HOME`, `FLUTTER_HOME`), y si no hay, en `%LOCALAPPDATA%` |
+| Correr | `setup.ps1 install` con lo marcado. Windows pide el administrador una sola vez. Se detiene en la primera que falla, y repetir sigue desde ahí |
+| Entorno | `userenv.reload` vuelve a leer del registro el PATH y las variables, también si falló: los indicadores de la barra y la tarea que sigue ven lo nuevo sin reiniciar Consola |
 
-La URL y el hash de las cmdline-tools **no** son constantes: se leen de la página oficial, porque Google le cambia el número de build a cada versión y una constante vieja falla con un 404 que no explica nada. Flutter instala la versión de `stack.md` de canone (`canone.flutter_version`), del canal stable de su índice de releases, siempre en la misma carpeta: si tiene otra versión, la reemplaza. Así cambiar de versión no cambia el entorno ni el IDE, y no quedan versiones viejas olvidadas ([ADR-0114](../adr/0114-flutter-se-instala-en-una-carpeta-fija-con-la-version-de-stack.md)). Las dos descargas informan el avance, atienden a Detener y verifican la huella publicada antes de descomprimir.
+En Linux el panel dice que canone todavía no tiene el programa ([30](30_riesgos_y_pendientes.md)).
+
+## 8. La CLI de Android
+
+Las imágenes de sistema se listan, instalan y borran con `android`, la CLI de las herramientas de línea de comandos 23.0, que reemplazó a `sdkmanager`. Escribe un paquete con `/` (`system-images/android-36/google_apis/x86_64`) y `avdmanager` lo pide con `;`: Consola guarda el de `;` y lo convierte al llamar a `android` (`android._read_images`). Va siempre con `--no-metrics`.
 
 La aceleración del emulador no se instala: la comprueba «Abrir emulador» (§4).
-
-## 8. El entorno del usuario
-
-`services/userenv.py` escribe `ANDROID_SDK_ROOT`, `ANDROID_HOME`, `ANDROID_AVD_HOME` y el PATH a nivel **usuario**: un bloque delimitado dentro del perfil del shell en POSIX, `HKCU\Environment` en Windows. Nunca a nivel sistema ([ADR-0029](../adr/0029-entorno-a-nivel-usuario.md)).
-
-- El bloque se reescribe entero cada vez, así que reinstalar no deja exports duplicados ni rutas viejas colgando. Se lee antes de escribir porque el bloque es compartido: si Android lo reescribiera sin mirar, borraría lo que dejó Flutter.
-- `path_drop` descarta las entradas de una instalación anterior, para poder reinstalar en otro directorio.
-- Se aplican también al proceso vivo, así los indicadores de la barra de estado se ponen en verde al terminar y no al siguiente arranque.
-- En Windows se avisa si el PATH **del sistema** tiene rutas viejas que le ganan a las nuevas: Windows lo pone primero, así que una entrada dejada por un `setx /M` de antes se impone sobre la que se acaba de escribir.
 
 ## 9. Correr la app móvil
 

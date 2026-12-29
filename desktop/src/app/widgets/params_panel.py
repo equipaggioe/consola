@@ -572,7 +572,7 @@ class ParamsPanel(QWidget):
         Here each list offers *only what exists given the rest chosen*
         (`AxisDef.facet_values`), and changing one recomposes the others
         (`AxisDef.resolve_facets`). What saves does not change: it is
-        still the whole package sdkmanager understands.
+        still the whole package avdmanager understands.
         """
         box = QWidget()
         lay = QVBoxLayout(box)

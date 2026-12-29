@@ -53,7 +53,6 @@ La distinción entre cancelar y responder vacío importa: en `create_avd` el vac
 |---|---|
 | `stream` | Un proceso largo, línea a línea, cancelable |
 | `capture` | Una consulta corta; no toca el log |
-| `feed` | La excepción: `sdkmanager --licenses` pregunta una por una y no tiene bandera para aceptar |
 | `spawn` + `bind_to_app` | Un proceso que sobrevive a su `ctx.run` pero no a la aplicación |
 | `kill_tree` | Terminar el árbol de abajo hacia arriba |
 
