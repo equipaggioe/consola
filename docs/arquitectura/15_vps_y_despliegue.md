@@ -66,6 +66,18 @@ El DNS tiene que apuntar al VPS antes de correrla: «Actualizar Cloudflare» dej
 
 Los programas salen de `plantilla/infra/` de la copia local de canone (`CANONE_DIR`), que se sube a `/tmp/consola-canone` y se borra al terminar. `<app>` y `--owner` salen de `git remote get-url origin`.
 
+### Datos que salen de los certificados de Play
+
+Play firma cada app con tres llaves suyas: una para Android 16 o anterior, y dos para la firma híbrida de Android 17. «Cargar credenciales» calcula de `PLAY_CERTIFICATES` lo que declare `Settings`, siempre y sin una casilla, porque del mismo certificado sale siempre lo mismo (`services/tasks/play.py`, [ADR-0162](../adr/0162-los-datos-de-play-salen-de-sus-certificados-al-cargar-las-credenciales.md)):
+
+| Dato | De dónde sale |
+|---|---|
+| `app_origins` | La llave de subida, y los tres certificados de cada app |
+| `sms_hashes` | El primer certificado de cada app, `deployment_cert.der`. El SMS lleva un solo hash: una app que no se instaló desde Play no completa el código sola |
+| `landing/static/.well-known/assetlinks.json`, si existe | Las mismas huellas que `app_origins`, por app. Va con la web: si cambia, el log pide hacer commit y publicar una versión |
+
+El certificado de la llave de subida lo lee `keytool` de `UPLOAD_KEYSTORE`. Una app sin certificados usa la llave de subida, con un aviso; si tampoco la hay, corta antes de cambiar nada. Sin certificados de ninguna app, los campos van como están escritos.
+
 ### Secretos que da Equipaggio
 
 En un producto, los tres que Equipaggio también tiene que conocer los da él ([ADR-0139](../adr/0139-consola-pide-a-equipaggio-las-credenciales-que-el-da-y-renueva-todas-con-una-casilla.md)). Los demás son bytes al azar que genera Consola (`canone.GENERATED`), y en el repo de Equipaggio, que no declara `equipaggio_key`, también esos.

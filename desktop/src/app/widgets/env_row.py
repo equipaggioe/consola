@@ -68,25 +68,30 @@ class EnvRow(QWidget):
         super().__init__(parent)
         self.setting = setting
         self.pal = pal
+        self._build(value, default_display, label_width)
 
+    def _make_field(self, value: str) -> QLineEdit | QPlainTextEdit:
+        if self.setting.kind != "list":
+            return LineField(value)
+        # A list is written over several lines: three certificate paths
+        # in a QLineEdit do not show where one ends and the next begins.
+        # It saves separated by commas; see `Setting.kind`. It grows
+        # with what is written, one empty line over.
+        field = GrowField(_to_lines(value))
+        # Tab goes to the next field, as in a QLineEdit: a list has one
+        # value per line, and a tab inside one is never wanted.
+        field.setTabChangesFocus(True)
+        field.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+        field.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        return field
+
+    def _build(self, value: str, default_display: str, label_width: int) -> None:
+        setting = self.setting
         lay = QHBoxLayout(self)
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setSpacing(8)
 
-        # A list is written over several lines: three certificate paths
-        # in a QLineEdit do not show where one ends and the next begins.
-        # It saves separated by commas; see `Setting.kind`.
-        if setting.kind == "list":
-            # It grows with what is written, one empty line over.
-            self.field = GrowField(_to_lines(value))
-            # Tab goes to the next field, as in a QLineEdit: a list has
-            # one value per line, and a tab inside one is never wanted.
-            self.field.setTabChangesFocus(True)
-            self.field.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
-            self.field.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        else:
-            self.field = LineField(value)
-
+        self.field = self._make_field(value)
         self.label = _ClickToSelectLabel(setting.display, self.field)
         # The label names the field for assistive technology.
         self.label.setBuddy(self.field)

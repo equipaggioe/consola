@@ -572,6 +572,28 @@ def chevrons(color: QColor) -> QIcon:
     return QIcon(pixmap)
 
 
+def folder(color: QColor) -> QIcon:
+    """Return an open folder drawn in strokes of `color`."""
+    side, ratio = Metrics.FIELD_ICON, 2
+    pixmap = QPixmap(side * ratio, side * ratio)
+    pixmap.setDevicePixelRatio(ratio)
+    pixmap.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(pixmap)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    pen = QPen(color, 1.4)
+    pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+    pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
+    painter.setPen(pen)
+    # Drawn in a box of 14 by 11, centered.
+    painter.translate((side - 14) / 2, (side - 11) / 2)
+    back = [(1, 10), (1, 1), (5, 1), (6.5, 3), (11, 3), (11, 5)]
+    front = [(1, 10), (3.5, 5), (13.5, 5), (11, 10), (1, 10)]
+    for stroke in (back, front):
+        painter.drawPolyline([QPointF(x, y) for x, y in stroke])
+    painter.end()
+    return QIcon(pixmap)
+
+
 def has(option: QStyleOption, flag: QStyle.StateFlag) -> bool:
     """Return whether the state of a style option has that flag."""
     # PySide types the fields of a style option as an ellipsis.

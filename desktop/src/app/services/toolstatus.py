@@ -89,6 +89,12 @@ def _java() -> Tool:
     )
 
 
+def keytool() -> str:
+    """Return the path of the JDK's `keytool`, or empty."""
+    names = _binary("keytool")
+    return _under("JAVA_HOME", "bin", "keytool") or (which_any(names) or "")
+
+
 def _git() -> Tool:
     return Tool(
         "git",

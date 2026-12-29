@@ -17,13 +17,25 @@ from PySide6.QtWidgets import (
 )
 
 from app import theme
-from app.services import canone, envfile, fields, palettes, params_store, targets, toolchain
+from app.services import (
+    canone,
+    envfile,
+    fields,
+    palettes,
+    params_store,
+    play,
+    targets,
+    toolchain,
+)
 from app.services.errors import TaskError
 from app.services.palettes import Palette
 from app.services.projects import Project
 from app.services.settings import Setting, settings_by_group
 from app.theme import Fonts, Spacing
 from app.widgets.env_row import EnvRow
+from app.widgets.file_row import FileRow
+from app.widgets.files_row import FilesRow
+from app.widgets.load_row import LoadRow
 
 
 def label_width_for(repo_fields: tuple[Setting, ...]) -> int:
@@ -64,7 +76,8 @@ class EnvPanel(QWidget):
 
     A key with `needs` shows only if the repo's `Settings` declares that
     field, or if it already holds a value: hidden, a leftover value
-    could not be erased from here.
+    could not be erased from here. Those of «Firma de Android», only if
+    the repo has an Android app.
 
     The «Credenciales» group adds the repo's `Settings` fields
     (`services/fields.py`), read on opening the panel: a new field in
@@ -109,6 +122,8 @@ class EnvPanel(QWidget):
         self._saved: dict[str, str] = {}
         self.declared: set[str] = set()  # `_read_fields` fills it
         self.fields, self.fields_error = self._read_fields()
+        # The Android apps of the repo: each has its certificates.
+        self._android = list(play.apps(Path(project.path)))
         root = QVBoxLayout(self)
         root.setContentsMargins(0, 0, 0, 0)
         root.setSpacing(0)
@@ -249,7 +264,7 @@ class EnvPanel(QWidget):
             theme.HINT.on(self.pal).dress(header)
             block.addWidget(header)
             for setting in settings:
-                row = EnvRow(setting, "", self.pal, label_width=label_width)
+                row = self._make_row(setting, label_width)
                 row.changed.connect(self._on_row_changed)
                 self.rows[setting.key] = row
                 self._row_group[setting.key] = block_widget
@@ -257,6 +272,23 @@ class EnvPanel(QWidget):
             lay.addWidget(block_widget)
 
         return content
+
+    def _make_row(self, setting: Setting, label_width: int) -> EnvRow:
+        """Return the row of a key: one that holds a file loads it."""
+        if setting.kind == "files":
+            files = FilesRow(setting, self._android, self.pal, label_width=label_width)
+            files.failed.connect(self._on_load_failed)
+            return files
+        if setting.kind in ("file", "json"):
+            kind = FileRow if setting.kind == "file" else LoadRow
+            row = kind(setting, "", self.pal, label_width=label_width)
+            row.failed.connect(self._on_load_failed)
+            return row
+        return EnvRow(setting, "", self.pal, label_width=label_width)
+
+    @Slot(str)
+    def _on_load_failed(self, text: str) -> None:
+        self.notice.emit(text, "error")
 
     # --- API ---
     def values(self) -> dict[str, str]:
@@ -582,7 +614,10 @@ class EnvPanel(QWidget):
         for key, block in self._row_group.items():
             row = self.rows[key]
             needs = row.setting.needs
-            applies = not needs or needs in self.declared or bool(row.value())
+            applies = not needs or needs in self.declared
+            # Without an Android app there is nothing to sign.
+            applies = applies and (row.setting.group != play.GROUP or bool(self._android))
+            applies = applies or bool(row.value())
             visible = applies and (keys is None or key in keys)
             row.setVisible(visible)
             if visible:

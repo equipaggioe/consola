@@ -1097,6 +1097,18 @@ DOCS: dict[str, CommandDoc] = {
             ),
             QT_TRANSLATE_NOOP(
                 "command_docs",
+                "Con certificados de Play en PLAY_CERTIFICATES, calcula de ellos y de la llave de "
+                "subida app_origins y sms_hashes, los que declare Settings, y los guarda en "
+                "config.env si cambian. Una app sin el suyo usa la llave de subida, y corta si "
+                "tampoco la hay. Sin ninguno, quedan como están escritos.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Pone las huellas en landing/static/.well-known/assetlinks.json, si existe: si "
+                "cambia, falta hacer commit y publicar una versión.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
                 "Guarda los nuevos en config.env justo antes de cargarlos, cuando ya se "
                 "comprobó todo lo demás.",
             ),

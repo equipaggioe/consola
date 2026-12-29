@@ -75,6 +75,10 @@ LABELS = {
 }
 
 
+# The fields whose value is a JSON file: how the form loads it.
+FILES = {"firebase_credentials": "*.json"}
+
+
 def label(field: str) -> str:
     """Return how the field reads, in the interface language."""
     text = LABELS.get(field)
@@ -122,5 +126,8 @@ def field_settings(server: Path) -> tuple[Setting, ...]:
                     "fields", "El campo {0} de Settings choca con la clave {1} de Consola."
                 ).format(field, key)
             )
-        keys.append(Setting(key, GROUP, LABELS.get(field, field), secret=True))
+        accepts = FILES.get(field, "")
+        kind = "json" if accepts else "text"
+        text = LABELS.get(field, field)
+        keys.append(Setting(key, GROUP, text, secret=True, kind=kind, accepts=accepts))
     return tuple(keys)

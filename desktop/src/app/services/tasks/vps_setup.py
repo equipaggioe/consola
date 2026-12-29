@@ -32,7 +32,7 @@ from app.services.context import TaskContext
 from app.services.errors import TaskError
 from app.services.registry import registry
 from app.services.settings import names
-from app.services.tasks import issue
+from app.services.tasks import issue, play
 
 # Where canone's programs are uploaded. Deleted at the end.
 REMOTE_DIR = "/tmp/consola-canone"
@@ -453,7 +453,8 @@ def load_credentials(
     replaces the one in use at once. Of those whose change breaks
     something, the previous value is kept (ADR-0142). What another
     provider gives is asked before Equipaggio, and its old one is
-    retired once the VPS has the new (ADR-0143).
+    retired once the VPS has the new (ADR-0143). What comes from the
+    certificates of Play is computed each time (ADR-0162).
     """
     _, app = canone.origin(ctx.root)
     offered = canone.renewable_secrets(ctx.root, ctx.config)
@@ -481,12 +482,22 @@ def load_credentials(
         setup_code(ctx)
     if canone.MIN_VERSIONS in declared:
         check_minimums(ctx, canone.min_versions(ctx.config.get("MIN_CLIENT_VERSIONS")))
+    signed, signing = play.derive(ctx, declared)
+    ctx.config.values.update(signed)
     # What Equipaggio and the others give comes after this check, which
     # only has to know that it will have a value.
     checked = {**ctx.config.values, **{f.upper(): f for f in (*given, *asked)}}
     lines = canone.credential_lines(
         ctx.root, envfile.Config(checked, repo_name=ctx.config.repo_name)
     )
+    if signed:
+        _keep(ctx, signed)
+        ctx.ok(
+            QCoreApplication.translate(
+                "vps_setup", "Calculados de los certificados de Play: {0}."
+            ).format(names(list(signed)))
+        )
+    play.write_assetlinks(ctx, signing)
     entry = entry or admin(ctx)
     destination = _upload(ctx, entry)
     issues = issue.Issue()

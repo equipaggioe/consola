@@ -29,9 +29,14 @@ class Setting:
     # written in the field, never a phrase that describes it
     # (12_interfaz.md §5).
     default: str = ""
-    # 'text' | 'list'. 'list' is a multi-line field: one entry per line,
-    # saved separated by commas.
+    # 'text' | 'list' | 'json' | 'file' | 'files'. 'list' is a
+    # multi-line field: one entry per line, saved separated by commas.
+    # The others hold files (README of canone, «Configuración de cada
+    # despliegue»): 'json', one saved on one line; 'file', any other, in
+    # base64; 'files', one per Android app, as a JSON object of base64.
     kind: str = "text"
+    # The files its dialog offers, as in `*.jks *.keystore`.
+    accepts: str = ""
     # 'repo' = goes to `.consola/config.env`, because the value is the
     # project's. 'machine' = goes to QSettings, because the value is
     # THIS machine's and writing it in each repo would be writing the
@@ -111,6 +116,9 @@ _DB_FIXED = (
 # Those that run SQL as the local superuser. «Reconstruir base» asks for
 # them in its «Borrar tablas» step, which exists only locally.
 _PG_FIXED = ("bootstrap_db", "teardown_db", "enable_extensions", "reinit_migrations")
+
+# Those that load the credentials on the VPS.
+_LOADS = ("load_credentials", "bootstrap_vps")
 
 SETTINGS: tuple[Setting, ...] = (
     # --- Server ---
@@ -476,9 +484,11 @@ SETTINGS: tuple[Setting, ...] = (
     Setting(
         "UPLOAD_KEYSTORE",
         QT_TRANSLATE_NOOP("settings", "Firma de Android"),
-        QT_TRANSLATE_NOOP("settings", "Llave de subida (.jks en base64)"),
+        QT_TRANSLATE_NOOP("settings", "Llave de subida"),
         secret=True,
-        used_by=("build_flutter",),
+        kind="file",
+        accepts="*.jks *.keystore",
+        used_by=("build_flutter", *_LOADS),
         required_by=("upload_signing",),
     ),
     Setting(
@@ -486,14 +496,14 @@ SETTINGS: tuple[Setting, ...] = (
         QT_TRANSLATE_NOOP("settings", "Firma de Android"),
         QT_TRANSLATE_NOOP("settings", "Contraseña del almacén"),
         secret=True,
-        used_by=("build_flutter",),
+        used_by=("build_flutter", *_LOADS),
         required_by=("upload_signing",),
     ),
     Setting(
         "UPLOAD_KEY_ALIAS",
         QT_TRANSLATE_NOOP("settings", "Firma de Android"),
         QT_TRANSLATE_NOOP("settings", "Alias de la llave"),
-        used_by=("build_flutter",),
+        used_by=("build_flutter", *_LOADS),
         required_by=("upload_signing",),
     ),
     Setting(
@@ -501,8 +511,19 @@ SETTINGS: tuple[Setting, ...] = (
         QT_TRANSLATE_NOOP("settings", "Firma de Android"),
         QT_TRANSLATE_NOOP("settings", "Contraseña de la llave"),
         secret=True,
-        used_by=("build_flutter",),
+        used_by=("build_flutter", *_LOADS),
         required_by=("upload_signing",),
+    ),
+    # The certificates Play signs each app with, as it gives them: a zip
+    # per app. «Cargar credenciales» takes from them the origins, the
+    # SMS hashes and assetlinks.json (`services/play.py`, ADR-0162).
+    Setting(
+        "PLAY_CERTIFICATES",
+        QT_TRANSLATE_NOOP("settings", "Firma de Android"),
+        QT_TRANSLATE_NOOP("settings", "Certificados de Play"),
+        kind="files",
+        accepts="*.zip",
+        used_by=_LOADS,
     ),
     # --- Server ---
     Setting(

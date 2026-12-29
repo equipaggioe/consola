@@ -169,3 +169,4 @@ La serie se escribió de una vez, al reconstruir la documentación desde el cód
 | [0159](0159-el-modo-de-los-runners-va-en-maquinas-de-runners.md) | El modo de los runners va en «Máquinas de runners» |
 | [0160](0160-la-distro-de-pruebas-va-en-un-boton.md) | La distro de pruebas va en un botón |
 | [0161](0161-el-mapa-de-repos-tiene-su-boton.md) | El mapa de repos tiene su botón |
+| [0162](0162-los-datos-de-play-salen-de-sus-certificados-al-cargar-las-credenciales.md) | Los datos de Play salen de sus certificados al cargar las credenciales |

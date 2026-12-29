@@ -44,6 +44,11 @@ Formatos, claves y archivos. Lo que **significa** cada uno está en el documento
 | `SETUP_CODE` | Credenciales | Código de instalación | | si está vacío, Consola genera uno al cargarlo | usa |
 | `RESTIC_PASSWORD` | Credenciales | Contraseña de restic | secreto. La exige el paso «Cargar credenciales» de «Configurar VPS»; el botón la puede generar | | usa |
 | `GITHUB_TOKEN` | Credenciales | Token de GitHub | secreto | | exige |
+| `UPLOAD_KEYSTORE` | Firma de Android | Llave de subida | secreto; `kind='file'`: el `.jks` en base64 | | exige |
+| `UPLOAD_STORE_PASSWORD` | Firma de Android | Contraseña del almacén | secreto | | exige |
+| `UPLOAD_KEY_ALIAS` | Firma de Android | Alias de la llave | | | exige |
+| `UPLOAD_KEY_PASSWORD` | Firma de Android | Contraseña de la llave | secreto | | exige |
+| `PLAY_CERTIFICATES` | Firma de Android | Certificados de Play | `kind='files'`: un objeto JSON con el zip de Play en base64 de cada app, por su carpeta | | usa |
 | `BUILD_OUT_APK` | Builds | Carpeta del build APK | Relativa a la app. La marca de agua es la carpeta del framework de las apps del repo, como `build/app/outputs/flutter-apk`, y nada si no es una sola | donde lo deja el framework | usa |
 | `BUILD_OUT_AAB` | Builds | Carpeta del build AAB | ídem | ídem | usa |
 | `BUILD_OUT_WEB` | Builds | Carpeta del build web | ídem | ídem | usa |
@@ -87,6 +92,8 @@ Formatos, claves y archivos. Lo que **significa** cada uno está en el documento
 | `TEST_COPY_DIR` | Pruebas | Carpeta de la copia de pruebas | `scope='machine'`; donde va `clean.tar.gz`, por ejemplo en otro disco. Vacía, en «Carpeta de pruebas» | | usa |
 
 Una clave `kind='list'` se edita multilínea y se guarda separada por comas; al leerla, `envfile.split_list` acepta comas y saltos de línea.
+
+Una clave que es un archivo se guarda por su contenido, como fija el README de canone («Configuración de cada despliegue»): `kind='json'`, en una línea, que es `FIREBASE_CREDENTIALS`; `kind='file'`, cualquier otro, en base64; y `kind='files'`, uno por app de Android, en un objeto JSON. `Setting.accepts` dice qué archivos ofrece su diálogo.
 
 Un valor envuelto en comillas las pierde al leerse, pero solo si el **par** envuelve todo el valor: `strip("'")` se comía la última de `… frame-ancestors 'none'`.
 
