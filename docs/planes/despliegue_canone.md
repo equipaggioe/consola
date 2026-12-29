@@ -6,9 +6,10 @@
 > porqué está en los ADR desde el [0059](../adr/0059-desplegar-con-los-programas-de-canone.md).
 > `equipaggio`, `banditore` y `percorso` están desplegados: `/api/health` responde 204 en los tres.
 >
-> **Falta la fase 6, el respaldo:** «Respaldos del VPS» no existe, y ninguno de
-> los tres VPS tiene un respaldo. «Ver eventos» dice «último respaldo: ninguno» en cada uno. También
-> falta sacar PyInstaller y la subida al VPS de «Compilar ejecutable» (§3).
+> **Falta usar la fase 6, el respaldo:** «Respaldos del VPS» está construido y apagado
+> ([15](../arquitectura/15_vps_y_despliegue.md) §7c), y ninguno de los tres VPS tiene un respaldo.
+> «Ver eventos» dice «último respaldo: ninguno» en cada uno. También falta sacar PyInstaller y la
+> subida al VPS de «Compilar ejecutable» (§3).
 >
 > El plan completo de las fases construidas está en git:
 > `git show dd9f056:docs/planes/despliegue_canone.md`.
@@ -17,7 +18,7 @@
 
 | # | Qué | Espera |
 |---|---|---|
-| 1 | Fase 6: «Respaldos del VPS» (§2) | Construirlo, con un cambio en canone. Sigue a «Preparar este equipo» ([18](../arquitectura/18_android_y_emuladores.md) §7), que ya instala restic y rest-server |
+| 1 | Fase 6: el primer respaldo de un VPS real, y restaurarlo en una máquina de prueba (§2) | Que el desarrollador tenga espacio y encienda los respaldos |
 | 2 | Restaurar en un VPS desde la receptora | Un programa en canone: `despliegue.md` describe los pasos, y ninguno de sus programas los corre |
 | 3 | «Compilar ejecutable» sin PyInstaller y sin subir al VPS (§3) | Construirlo |
 | 4 | `BUILD_OUT_WEB` | La pregunta del §5 |
@@ -26,51 +27,27 @@ Llevar los demás repos a la plantilla (§4) es trabajo de cada repo, y no de Co
 
 ## 2. Fase 6: el respaldo
 
-### Qué fija canone
+Construido el 2026-12-29 ([ADR-0164](../adr/0164-los-respaldos-del-vps-van-en-un-boton-que-empieza-apagado.md)
+y ADR-0347 de canone). Para el primer respaldo de un repo:
 
-«Respaldos» de [`despliegue.md`](../../../canone/plataformas/despliegue.md#respaldos):
+1. «Preparar este equipo», con restic y rest-server.
+2. «Respaldos del VPS» → «Configurar», con «Manual» y una carpeta.
+3. «Configurar VPS», con «Instalar infraestructura» y nada más, que autoriza a este equipo.
+4. «Respaldos del VPS» → «Respaldar ahora».
 
-| Pieza | Qué hace |
-|---|---|
-| `install.py` | Crea la cuenta `<app>-receiver` y `/etc/<app>/receivers` vacío. No recibe la llave de la receptora |
-| `plantilla/receiver/backup.ps1` y `backup.sh` | Abren `rest-server` en el 8001 de la receptora y el túnel, piden el respaldo, borran lo que pasó la retención y revisan la copia. Reciben el producto, el servidor, la carpeta y el archivo con la contraseña |
-| Receptora | Tiene en el `PATH` `ssh`, restic 0.18.0 y rest-server 0.15.0 |
-
-### Decidido
-
-- La receptora es esta máquina. Equipaggio no puede serlo (ADR-0078 de canone).
-- Los respaldos y `RESTIC_PASSWORD` quedan en el mismo disco: perder la máquina pierde las dos
-  cosas, así que una copia de la contraseña va fuera de ella.
-
-Decidido el 2026-12-29:
-
-- Los respaldos van en esta máquina. Pasar a un VPS solo para respaldos se ve cuando haya usuarios.
-- Un solo botón, «Respaldos del VPS», con una acción a elegir, como «Distro de pruebas».
-- Tiene un modo, y empieza en «Apagado», que no deja respaldar.
-
-### El botón
-
-| Acción | Qué hace |
-|---|---|
-| **Respaldar ahora** | Corre `backup.ps1` de canone para el repo abierto. *(Propuesta)* Escribe `RESTIC_PASSWORD` en un archivo temporal para esa corrida y lo borra al terminar. Si falta restic o rest-server, corta y manda a «Preparar este equipo» |
-| **Configurar** | La carpeta de los respaldos y el modo: «Apagado» o «Manual». Después, «Solo con Consola abierta» y «Con horario» |
-| **Restaurar** | Después: espera el programa de canone (§1) |
-
-*(Propuesta, sin objeción del desarrollador)* «Configurar VPS» autoriza a esta máquina con
-`install.py --receiver <llave>`, un argumento nuevo de canone que agrega la llave como `--key` y
-`--signer`. La llave es una sola, solo para respaldos: si la roban, solo pide un respaldo.
+Una copia de `RESTIC_PASSWORD` va fuera de este equipo: los respaldos y la contraseña están en el
+mismo disco, y perderlo pierde las dos cosas.
 
 Medido el 2026-12-29: las bases de los tres repos desplegados pesan 19, 11 y 9 MB, y ninguno tiene
 archivos de usuarios.
 
-### Lo que lo impide hoy
+Después, sin decidir cuándo:
 
-| Qué | Cómo se vio |
+| Qué | Espera |
 |---|---|
-| `backup.ps1` y `backup.sh` llaman a `ssh` sin llave ni puerto: usan la llave por defecto y el 22. No sirven con una llave propia, ni en `percorso`, que entra por el puerto 3338 | Leído en canone el 2026-12-29, *sin confirmar* con una corrida |
-| restic y rest-server faltan en esta máquina: los instala «Preparar este equipo» | Comprobado el 2026-12-29 |
-
-`RESTIC_PASSWORD` ya tiene valor en el `config.env` de los tres repos desplegados.
+| Los modos «Solo con Consola abierta» y «Con horario» | Que el desarrollador los pida |
+| La acción «Restaurar» | El programa de canone (§1) |
+| Un VPS solo para respaldos | Que haya usuarios |
 
 La fase termina cuando «Respaldar ahora» corrió contra un VPS y «Ver eventos» da su fecha, y cuando
 un respaldo se restauró en una máquina de prueba.

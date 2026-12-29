@@ -72,12 +72,21 @@ def test_install_args_come_from_the_repo_and_the_configuration(tmp_path: Path) -
     ]
     assert args.count("--key") == 2
     assert args.count("--signer") == 2
+    assert "--receiver" not in args
     assert "--private" in args
     # It has panel/, and no landing/.
     assert args[args.index("--without") :][:2] == ["--without", "landing"]
     assert "--turn" not in args
     assert "--logs" not in args
     assert "--development" in args
+
+
+def test_with_the_backups_on_this_machine_goes_as_receiver(tmp_path: Path) -> None:
+    """Its key asks for the backup, and is of no account."""
+    root, config = repo(tmp_path)
+    args = canone.install_args(root, config, "demo", "equipaggio", KEYS, "256mb", "ssh-ed25519 R")
+    assert args[args.index("--receiver") :][:2] == ["--receiver", "ssh-ed25519 R"]
+    assert args.count("ssh-ed25519 R") == 1
 
 
 def test_each_piece_in_java_goes_to_packages(tmp_path: Path) -> None:

@@ -984,7 +984,8 @@ DOCS: dict[str, CommandDoc] = {
                 "como --key y --signer, --private, --without landing si el repo no la "
                 "tiene, --extension, --turn si Settings declara turn_secret, "
                 "--mail si declara mail_secret, con un --mail-domain por cada uno de "
-                "MAIL_DOMAINS, y --central si el repo es equipaggio, o si no --logs.",
+                "MAIL_DOMAINS, --receiver con los respaldos encendidos, y --central si el "
+                "repo es equipaggio, o si no --logs.",
             ),
             QT_TRANSLATE_NOOP(
                 "command_docs", "Sube plantilla/infra/ de CANONE_DIR a /tmp/consola-canone."
@@ -2037,6 +2038,44 @@ DOCS: dict[str, CommandDoc] = {
             QT_TRANSLATE_NOOP(
                 "command_docs",
                 "Con «Abrir en GitHub», abre la página de cada run marcado en el navegador.",
+            ),
+        ],
+    ),
+    "vps_backups": CommandDoc(
+        details=QT_TRANSLATE_NOOP(
+            "command_docs",
+            "El respaldo lleva el dump de la base, los archivos de los usuarios y, con landing, "
+            "sus estadísticas, cifrado. El modo y la carpeta valen para todos los repos.",
+        ),
+        steps=[
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Configurar: guarda el modo y la carpeta. En «Apagado», el inicial, no se puede "
+                "respaldar.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Respaldar ahora: corta si los respaldos están apagados, si falta restic o "
+                "rest-server, o si este equipo no tiene la llave consola_backups, que crea "
+                "«Configurar VPS».",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Escribe RESTIC_PASSWORD en un archivo temporal, que borra al terminar.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Corre backup.ps1 de CANONE_DIR, o backup.sh en Linux: abre rest-server en el "
+                "puerto 8001 de este equipo y un túnel, y pide el respaldo al VPS.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Lo guarda en esa carpeta, en un repositorio de restic por app.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Conserva uno por día de la última semana, uno por semana del último mes y uno "
+                "por mes del último año, y revisa la copia.",
             ),
         ],
     ),

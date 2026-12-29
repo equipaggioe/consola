@@ -177,6 +177,8 @@ Archivo INI: `%APPDATA%\Equipaggio\Consola.ini` en Windows y `~/.config/Equipagg
 | Ruta | Quién |
 |---|---|
 | `~/.ssh/<VPS_KEY_NAME>` y su `.pub` | `ensure_local_keypair` |
+| `~/.ssh/consola_backups` y su `.pub` | `install_infra`, con los respaldos encendidos |
+| `<carpeta de los respaldos>/<app>`, un repositorio de restic | `vps_backups`, con `backup.ps1` o `backup.sh` de canone |
 | `~/.ssh/known_hosts` | `refresh_known_host` (solo borra la entrada vieja) |
 | Las herramientas de este equipo, `HKCU\Environment` y `~/.local/bin` | `prepare_machine`, con `setup.ps1` de canone |
 | `conventions_read.json`, `conventions_doubtful.json` y `conventions_discuss.json`, junto a `Consola.ini` | `services/readings.py`: lista de `[página, sección, texto marcado]` |
@@ -259,6 +261,7 @@ Archivo INI: `%APPDATA%\Equipaggio\Consola.ini` en Windows y `~/.config/Equipagg
 |  | `update_cloudflare` | Actualizar Cloudflare | A |  |
 |  | `health_check` | Health check | A |  |
 |  | `view_events` | Ver eventos | A |  |
+|  | `vps_backups` | Respaldos del VPS | A |  |
 |  | `run_command` | Ejecutar comando | A |  |
 |  | `ssh_login` | Abrir sesión SSH | A | interactiva |
 |  | `revoke_ssh` | Quitar acceso SSH | C | destructiva |

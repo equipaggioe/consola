@@ -13,6 +13,7 @@ from PySide6.QtCore import QCoreApplication, QDateTime, QLocale
 
 from app.services import (
     android,
+    backups,
     canone,
     fields,
     files,
@@ -297,6 +298,14 @@ PC_RUNNERS_WSL = "pc_runners_wsl"
 MACHINE_TOOLS = "machine_tools"
 # what is done with the testing distro
 TEST_ACTIONS = "test_actions"
+# what is done with the backups of the VPS, and when they can run
+BACKUP_ACTIONS = "backup_actions"
+BACKUP_MODES = "backup_modes"
+BACKUP_FOLDER = "backup_folder"
+_BACKUP_ACTION_LABELS = {
+    "now": QT_TRANSLATE_NOOP("catalog", "Respaldar ahora"),
+    "configure": QT_TRANSLATE_NOOP("catalog", "Configurar"),
+}
 _TEST_ACTION_LABELS = {
     "prepare": QT_TRANSLATE_NOOP("catalog", "Preparar"),
     "restore": QT_TRANSLATE_NOOP("catalog", "Restaurar desde la copia"),
@@ -456,6 +465,12 @@ def queried_values(
         return _in_language(own_runners.MODE_LABELS)
     if source == TEST_ACTIONS:
         return _in_language(_TEST_ACTION_LABELS)
+    if source == BACKUP_ACTIONS:
+        return _in_language(_BACKUP_ACTION_LABELS)
+    if source == BACKUP_MODES:
+        return _in_language(backups.MODE_LABELS)
+    if source == BACKUP_FOLDER:
+        return [backups.saved_folder()], {}
     if source == MACHINE_TOOLS:
         found = _machine_tools(config)
         return [tool.key for tool in found], {tool.key: tool.label for tool in found}
@@ -729,6 +744,7 @@ def queried_marks(
     what replacing it breaks. «Gestionar jobs»: in the tooltip, since
     when each run is. «Distro de pruebas»: why it cannot be restored.
     «Preparar este equipo»: what is missing or has another version.
+    «Respaldos del VPS»: the mode, and with them off, only configuring.
     """
     if source in RUN_LISTS:
         # circular: tasks imports the registry
@@ -744,6 +760,17 @@ def queried_marks(
         if not missing:
             return None
         return Marks(disabled=frozenset({"restore"}), reasons={"restore": missing}, keeps=True)
+    if source == BACKUP_MODES:
+        return Marks(checked=frozenset({backups.mode()}))
+    if source == BACKUP_ACTIONS:
+        off = backups.off_reason()
+        if not off:
+            return Marks(checked=frozenset({"now"}))
+        return Marks(
+            checked=frozenset({"configure"}),
+            disabled=frozenset({"now"}),
+            reasons={"now": off},
+        )
     if source in (SECRETS, MASTER_SECRETS):
         if config is None or not root:
             return None
@@ -2738,6 +2765,57 @@ def load_catalog() -> None:
                 "Muestra el último evento, el último crítico, el último respaldo y "
                 "el disco del servidor.",
             ),
+            stub=True,
+        )
+    )
+    # The backups that this machine asks the VPS for, off at the start:
+    # one button, as «Distro de pruebas» (ADR-0164). The mode and the
+    # folder are of the machine, for every repo.
+    registry.register(
+        Capability(
+            id="vps_backups",
+            tools=("ssh",),
+            name=QT_TRANSLATE_NOOP("catalog", "Respaldos del VPS"),
+            group=QT_TRANSLATE_NOOP("catalog", "VPS"),
+            kind="once",
+            icon="🗄",
+            description=QT_TRANSLATE_NOOP(
+                "catalog",
+                "Guarda en este equipo un respaldo de la base y los archivos del VPS.",
+            ),
+            axes=[
+                AxisDef(
+                    "action",
+                    [],
+                    "buttons",
+                    label=QT_TRANSLATE_NOOP("catalog", "Acción"),
+                    source=BACKUP_ACTIONS,
+                    default="configure",
+                    remembered=False,
+                    requires_env={"now": {"CANONE_DIR", "VPS_IP", backups.PASSWORD_KEY}},
+                    uses_env={"now": {"VPS_SSH_PORT"}},
+                ),
+                AxisDef(
+                    "mode",
+                    [],
+                    "buttons",
+                    label=QT_TRANSLATE_NOOP("catalog", "Modo"),
+                    source=BACKUP_MODES,
+                    default=backups.OFF,
+                    remembered=False,
+                    needs_option=("action", "configure"),
+                ),
+                # The one chosen is its watermark, and empty, it stays.
+                AxisDef(
+                    "folder",
+                    [],
+                    "field",
+                    label=QT_TRANSLATE_NOOP("catalog", "Carpeta de los respaldos"),
+                    source=BACKUP_FOLDER,
+                    remembered=False,
+                    needs_option=("action", "configure"),
+                ),
+            ],
             stub=True,
         )
     )

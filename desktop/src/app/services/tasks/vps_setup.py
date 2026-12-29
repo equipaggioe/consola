@@ -27,7 +27,7 @@ from pydantic import ValidationError
 from PySide6.QtCore import QCoreApplication
 
 from app.api import equipaggio
-from app.services import canone, envfile, fields, issued, session, ssh
+from app.services import backups, canone, envfile, fields, issued, session, ssh
 from app.services.context import TaskContext
 from app.services.errors import TaskError
 from app.services.registry import registry
@@ -377,6 +377,16 @@ def measure_proxy(ctx: TaskContext) -> None:
         )
 
 
+def receiver_key(ctx: TaskContext) -> str:
+    """Return the public key that asks for the backups, empty if off.
+
+    It is created the first time.
+    """
+    if backups.mode() == backups.OFF:
+        return ""
+    return ssh.public_key(ssh.ensure_local_keypair(ctx, backups.KEY_NAME))
+
+
 def install_infra(ctx: TaskContext) -> None:
     """Upload canone's `plantilla/infra/` and run `install.py`.
 
@@ -384,7 +394,8 @@ def install_infra(ctx: TaskContext) -> None:
     new account's password: it is written into an `ssh -tt` only as each
     question appears, because written earlier the remote terminal echoes
     it in the log (`ctx.converse`). Later it runs with `sudo` from that
-    account, and keys it already has are not added again.
+    account, and keys it already has are not added again. With the
+    backups on, it also authorizes this machine to ask for them.
     """
     owner, app = canone.origin(ctx.root)
     key = ssh.public_key(
@@ -400,7 +411,9 @@ def install_infra(ctx: TaskContext) -> None:
         )
     entry = access(ctx)
     memory = _valkey_memory(ctx, entry)
-    arguments = canone.install_args(ctx.root, ctx.config, app, owner, (key, outside), memory)
+    arguments = canone.install_args(
+        ctx.root, ctx.config, app, owner, (key, outside), memory, receiver_key(ctx)
+    )
     # `nat.md` of canone: behind a NAT, TURN has no way in. It warns and
     # goes on: whoever deploys decides.
     if "--proxy" in arguments and "--turn" in arguments:

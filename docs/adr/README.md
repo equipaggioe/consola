@@ -171,3 +171,4 @@ La serie se escribió de una vez, al reconstruir la documentación desde el cód
 | [0161](0161-el-mapa-de-repos-tiene-su-boton.md) | El mapa de repos tiene su botón |
 | [0162](0162-los-datos-de-play-salen-de-sus-certificados-al-cargar-las-credenciales.md) | Los datos de Play salen de sus certificados al cargar las credenciales |
 | [0163](0163-un-solo-boton-prepara-este-equipo-con-el-programa-de-canone.md) | Un solo botón prepara este equipo, con el programa de canone |
+| [0164](0164-los-respaldos-del-vps-van-en-un-boton-que-empieza-apagado.md) | Los respaldos del VPS van en un botón que empieza apagado |

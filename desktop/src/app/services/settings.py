@@ -467,7 +467,7 @@ SETTINGS: tuple[Setting, ...] = (
         secret=True,
         # Empty, it does not block: «Cargar credenciales» can generate
         # it, and stops if it is not chosen.
-        used_by=("load_credentials",),
+        used_by=("load_credentials", "vps_backups"),
     ),
     # The read-only token the VPS downloads a private repo's release
     # with, and CI installs Equipaggio's packages with (ADR-0105).

@@ -12,6 +12,7 @@ Nothing here reimplements plumbing: it all rests on `services/` (level
 from __future__ import annotations
 
 from app.services.tasks import (
+    backups,
     builders,
     consola,
     database,
@@ -38,6 +39,7 @@ MODULES = (
     emulators,
     git,
     vps_ops,
+    backups,
     vps_server,
     vps_setup,
     vps_release,
@@ -51,6 +53,7 @@ MODULES = (
 
 __all__ = [
     "MODULES",
+    "backups",
     "bind_all",
     "builders",
     "consola",

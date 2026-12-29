@@ -303,6 +303,19 @@ Probado con WSL 3.0.5: el disco de `Testing` pasó de 16.4 a 11.7 GB, con 11 GB 
 
 Borrar no es una casilla de «Preparar»: un destructivo va en su propio botón, con el nombre escrito para confirmar.
 
+## 7c. Respaldos
+
+«Respaldos del VPS» (`vps_backups`) hace de este equipo la receptora de «Respaldos» de [`despliegue.md` de canone](https://github.com/equipaggioe/canone/blob/main/plataformas/despliegue.md#respaldos) ([ADR-0164](../adr/0164-los-respaldos-del-vps-van-en-un-boton-que-empieza-apagado.md)). El modo y la carpeta valen para todos los repos (`services/backups.py`), y el modo empieza en «Apagado»:
+
+| Acción | Qué hace |
+|---|---|
+| «Respaldar ahora» | Deshabilitada en «Apagado», y la tarea también corta. Corre `backup.ps1` de `plantilla/receiver/` de canone, o `backup.sh` en Linux: pide el respaldo del repo abierto, lo guarda en `<carpeta>/<app>`, olvida lo que pasó la retención y revisa la copia. `RESTIC_PASSWORD` va en un archivo temporal que se borra al terminar |
+| «Configurar» | Guarda el modo, «Apagado» o «Manual», y la carpeta. Vacía, queda la que había. Apagarlos no borra los respaldos |
+
+Este equipo entra como `<app>-receiver` con `~/.ssh/consola_backups`, una llave que solo pide respaldos. Con los respaldos encendidos, «Instalar infraestructura» de «Configurar VPS» la crea si falta y la autoriza con `install.py --receiver`. Si el VPS no la acepta, el error lo dice. restic y rest-server los instala «Preparar este equipo» ([18](18_android_y_emuladores.md) §7).
+
+Probado el 2026-12-29 desde Windows contra un Debian 13 de `systemd-nspawn` instalado con `install.py`, por el puerto 3338. Contra un VPS real no corrió todavía.
+
 ## 8. Diagnóstico
 
 «Health check» (`health_check`) entra con `vps_setup.access`, que corta si no se llega por SSH. Muestra el estado de `<app>`, `GET /api/health`, el uptime, la carga, el disco y la memoria, y después los 10 últimos errores del servidor en 7 días, con el mismo lector y el mismo criterio de nivel que «Ver logs del servicio» (`journal.last_errors`): cada uno con su fecha, o una línea que dice que no hay. Falla al final si la API no responde 204, para que el resumen y los errores queden a la vista.

@@ -721,6 +721,7 @@ def install_args(
     owner: str,
     keys: tuple[str, str],
     memory: str,
+    receiver: str = "",
 ) -> list[str]:
     """Return the arguments of `install.py`, without the program.
 
@@ -730,6 +731,9 @@ def install_args(
     `keys` are the two public keys: `VPS_KEY_NAME`'s and the one kept
     elsewhere. They are the account's two `--key` and the releases' two
     `--signer`. On a machine that has them, `install.py` adds nothing.
+
+    `receiver` is the public key this machine asks for the backup with
+    (`services/backups.py`), empty with the backups off.
 
     Only what belongs to the machine: what each version declares, its
     tasks, its pieces or its largest upload, comes in its `release.json`
@@ -752,6 +756,8 @@ def install_args(
         args += ["--key", key]
     for key in keys:
         args += ["--signer", key]
+    if receiver:
+        args += ["--receiver", receiver]
     if config.flag("PRIVATE"):
         args.append("--private")
     if state(root) == DEVELOPMENT:
