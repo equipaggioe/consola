@@ -6,7 +6,7 @@ import pytest
 
 from app.services import envfile
 from app.services.errors import TaskError
-from app.services.settings import Setting
+from app.services.settings import Setting, repo_settings
 
 FIELD = (Setting("HEALTH_TOKEN", "Credenciales", "health_token", secret=True),)
 
@@ -31,6 +31,12 @@ def test_foreign_and_machine_keys_are_removed() -> None:
     assert "OLD_KEY" not in text
     assert "CANONE_DIR" not in text
     assert "VPS_IP=203.0.113.5" in text
+
+
+def test_every_repo_key_is_written() -> None:
+    """Saving erases no key of the schema, whatever its group."""
+    values = {s.key: "x" for s in repo_settings()}
+    assert envfile.parse_env(envfile.render_config(values)) == values
 
 
 def test_the_repo_fields_are_not_removed() -> None:

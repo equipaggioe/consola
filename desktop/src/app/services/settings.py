@@ -880,6 +880,7 @@ GROUP_ORDER = (
     QT_TRANSLATE_NOOP("settings", "Base de datos"),
     QT_TRANSLATE_NOOP("settings", "GitHub"),
     QT_TRANSLATE_NOOP("settings", "Credenciales"),
+    QT_TRANSLATE_NOOP("settings", "Firma de Android"),
     QT_TRANSLATE_NOOP("settings", "Builds"),
     QT_TRANSLATE_NOOP("settings", "Marca"),
     QT_TRANSLATE_NOOP("settings", "Capturas"),
