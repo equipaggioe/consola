@@ -93,7 +93,7 @@ Un solo archivo por repo, con tres clases de entrada:
   "@tabs":      { "open": ["build_vite", "backend"], "active": "backend" },
   "@protection":{ "vps": true, "db": true, "local": false },
   "build_vite": { "variants": {...}, "options": {...},
-                     "fields": {...}, "picks": {...}, "steps": [...] }
+                     "fields": {...}, "picks": {...}, "newest": {...}, "steps": [...] }
 }
 ```
 
@@ -106,6 +106,8 @@ Un archivo roto a mano se trata como si no hubiera nada, y el primer guardado lo
 ## 7. Reponer lo guardado
 
 `ParamsPanel.apply_state` tolera un catálogo que cambió: los valores que ya no existen se ignoran y los ejes nuevos se quedan con su default. Un AVD borrado no fuerza una selección imposible; una cadena vacía guardada en un campo **sí** es una elección válida (significa «el default de la función»), y por eso se distingue de un eje que nunca existió.
+
+Con `follows_newest` ([10](10_catalogo_de_capacidades.md)), lo elegido se guarda junto con el primer valor que tenía la lista (`newest`). Si al leerla el primero es otro, salió uno más nuevo y se elige ese; si es el mismo, se repone lo elegido.
 
 ## 8. Cachés
 

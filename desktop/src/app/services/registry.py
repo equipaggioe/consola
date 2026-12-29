@@ -98,9 +98,13 @@ class AxisDef:
     # what is checked saves for the next run. Not for what one wants
     # once: the secrets to generate, checked again on a later run, would
     # replace those in use. Also what is written: the folder of a new
-    # piece, which would start the next run with one that exists. And a
-    # version: the one saved goes stale when a newer one comes out.
+    # piece, which would start the next run with one that exists.
     remembered: bool = True
+    # only expand='pick' with a `source` that lists the newest first:
+    # what is chosen is remembered until the list has a newer first
+    # value, which is then chosen. A version: the one saved would stay
+    # after a newer one comes out.
+    follows_newest: bool = False
     # types of `services/targets.py` whose names are the values
     discover: tuple[str, ...] = ()
     # QUERIED catalog that fills this axis

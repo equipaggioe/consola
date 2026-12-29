@@ -280,21 +280,40 @@ def test_a_failed_run_leaves_no_executable(
     assert not (tmp_path / "out").exists()
 
 
-def test_the_version_starts_on_the_newest(tmp_path: Path, qtbot: QtBot) -> None:
-    """A saved version is not restored, and a newer one is taken."""
+def test_the_version_is_remembered_until_a_newer_one(tmp_path: Path, qtbot: QtBot) -> None:
+    """An older choice stays, and a new version takes its place."""
     root = _repo(tmp_path)
-    params_store.save(str(root), "build_tailored", {"picks": {"version": "v0.1.1"}})
     _git(root, "tag", "v0.1.2")
+    # Saved without the newest of then: it is not known to be a choice.
+    params_store.save(str(root), "build_tailored", {"picks": {"version": "v0.1.1"}})
     panel = _panel(root, qtbot)
     assert panel.pick_value("version") == "v0.1.2"
-    assert "version" not in panel.state()["picks"]
-    _git(root, "tag", "v0.1.10")
-    panel.reload_catalogs()
-    qtbot.waitUntil(lambda: panel.pick_value("version") == "v0.1.10", timeout=10000)
     combo = panel._picks["version"]
-    combo.setCurrentIndex(combo.findData("v0.1.2"))
-    _git(root, "tag", "v0.2.0")
-    panel.reload_catalogs()
-    qtbot.waitUntil(lambda: combo.findData("v0.2.0") == 0, timeout=10000)
-    assert panel.pick_value("version") == "v0.1.2"
+    combo.setCurrentIndex(combo.findData("v0.1.1"))
+
+    # With no newer version, another panel starts on the chosen one.
+    again = _panel(root, qtbot)
+    assert again.pick_value("version") == "v0.1.1"
+
+    # One came out: with the panel open, and on opening another.
+    _git(root, "tag", "v0.1.10")
+    again.reload_catalogs()
+    qtbot.waitUntil(lambda: again.pick_value("version") == "v0.1.10", timeout=10000)
+    assert _panel(root, qtbot).pick_value("version") == "v0.1.10"
+    params_store.flush()
+
+
+def test_a_failed_query_keeps_the_chosen_version(tmp_path: Path, qtbot: QtBot) -> None:
+    """With no list to compare, what is saved is not touched."""
+    root = _repo(tmp_path)
+    _git(root, "tag", "v0.1.2")
+    saved = {"picks": {"version": "v0.1.1"}, "newest": {"version": "v0.1.2"}}
+    params_store.save(str(root), "build_tailored", saved)
+    panel = _panel(root, qtbot)
+    version = next(a for a in panel.capability.axes if a.name == "version")
+    version.values = []
+    panel._persist()
+    kept = params_store.load(str(root), "build_tailored") or {}
+    assert kept["picks"]["version"] == "v0.1.1"
+    assert kept["newest"]["version"] == "v0.1.2"
     params_store.flush()

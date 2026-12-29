@@ -108,6 +108,7 @@ Lista plana de nombres de extensión.
     "options":  { "<eje one>": "valor" },
     "fields":   { "<eje field>": "texto" },
     "picks":    { "<eje pick>": "valor" },
+    "newest":   { "<eje pick>": "el primero de la lista al guardar" },
     "steps":    ["<step id>", "..."]
   }
 }
