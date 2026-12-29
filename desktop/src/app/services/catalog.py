@@ -1654,6 +1654,7 @@ def load_catalog() -> None:
                     "pick",
                     label=QT_TRANSLATE_NOOP("catalog", "Versión"),
                     source=TAILOR_VERSIONS,
+                    remembered=False,
                 ),
                 AxisDef(
                     "system",
@@ -2413,6 +2414,7 @@ def load_catalog() -> None:
                     "pick",
                     label=QT_TRANSLATE_NOOP("catalog", "Versión"),
                     source=RELEASES,
+                    remembered=False,
                 )
             ],
             stub=True,
@@ -2617,6 +2619,7 @@ def load_catalog() -> None:
                     "pick",
                     label=QT_TRANSLATE_NOOP("catalog", "Versión"),
                     source=RELEASES,
+                    remembered=False,
                 ),
             ],
             writes_config=True,

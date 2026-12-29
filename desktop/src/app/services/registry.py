@@ -98,7 +98,8 @@ class AxisDef:
     # what is checked saves for the next run. Not for what one wants
     # once: the secrets to generate, checked again on a later run, would
     # replace those in use. Also what is written: the folder of a new
-    # piece, which would start the next run with one that exists.
+    # piece, which would start the next run with one that exists. And a
+    # version: the one saved goes stale when a newer one comes out.
     remembered: bool = True
     # types of `services/targets.py` whose names are the values
     discover: tuple[str, ...] = ()

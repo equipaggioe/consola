@@ -638,6 +638,9 @@ class ParamsPanel(QWidget):
         if combo is None:
             return
         previous = self.pick_value(axis.name)
+        # A list that is not remembered and stands on its first value
+        # stays on the first: a newer version goes to the top.
+        follows = not axis.remembered and combo.currentIndex() <= 0
         combo.blockSignals(True)
         combo.clear()
         if axis.allow_empty:
@@ -660,7 +663,7 @@ class ParamsPanel(QWidget):
                     axis.query_place
                 )
             )
-        index = combo.findData(previous)
+        index = 0 if follows else combo.findData(previous)
         combo.setCurrentIndex(index if index >= 0 else 0)
         combo.blockSignals(False)
 
@@ -1703,7 +1706,9 @@ class ParamsPanel(QWidget):
                     if name in remembered
                 },
             },
-            "picks": {name: self.pick_value(name) for name in self._pick_names()},
+            "picks": {
+                name: self.pick_value(name) for name in self._pick_names() if name in remembered
+            },
         }
 
     def apply_state(self, state: dict[str, Any] | None) -> None:
@@ -1755,7 +1760,11 @@ class ParamsPanel(QWidget):
                         # the exclusive group unchecks the rest
                         check.setChecked(True)
 
-            picks = state.get("picks") or {}
+            # What an earlier save kept of a list that is no longer
+            # remembered is not restored.
+            remembered = {a.name for a in self.capability.axes if a.remembered}
+            saved_picks = state.get("picks") or {}
+            picks = {name: v for name, v in saved_picks.items() if name in remembered}
             for axis_name, combo in self._picks.items():
                 chosen = picks.get(axis_name)
                 if not chosen:
@@ -1833,7 +1842,7 @@ class ParamsPanel(QWidget):
         # was restored.
         saved = params_store.load(self.root, self.capability.id) or {}
         for axis in self.capability.axes:
-            if not (axis.is_queried and not axis.values):
+            if not (axis.remembered and axis.is_queried and not axis.values):
                 continue
             for bucket in ("variants", "picks", "fields"):
                 previous = saved.get(bucket) or {}

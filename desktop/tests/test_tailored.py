@@ -278,3 +278,23 @@ def test_a_failed_run_leaves_no_executable(
             ctx, version="v0.1.1", system="windows", folder=str(tmp_path / "out")
         )
     assert not (tmp_path / "out").exists()
+
+
+def test_the_version_starts_on_the_newest(tmp_path: Path, qtbot: QtBot) -> None:
+    """A saved version is not restored, and a newer one is taken."""
+    root = _repo(tmp_path)
+    params_store.save(str(root), "build_tailored", {"picks": {"version": "v0.1.1"}})
+    _git(root, "tag", "v0.1.2")
+    panel = _panel(root, qtbot)
+    assert panel.pick_value("version") == "v0.1.2"
+    assert "version" not in panel.state()["picks"]
+    _git(root, "tag", "v0.1.10")
+    panel.reload_catalogs()
+    qtbot.waitUntil(lambda: panel.pick_value("version") == "v0.1.10", timeout=10000)
+    combo = panel._picks["version"]
+    combo.setCurrentIndex(combo.findData("v0.1.2"))
+    _git(root, "tag", "v0.2.0")
+    panel.reload_catalogs()
+    qtbot.waitUntil(lambda: combo.findData("v0.2.0") == 0, timeout=10000)
+    assert panel.pick_value("version") == "v0.1.2"
+    params_store.flush()
