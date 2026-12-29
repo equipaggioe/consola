@@ -109,7 +109,7 @@ El contrato con el repo lo documenta Consola mientras lo use uno solo, percorso;
 | «Funciones» | Una casilla por `checkbox`, con su `name`, todas marcadas al empezar. La que no se ofrece en el sistema elegido queda deshabilitada y desmarcada, con «Solo con «Windows».» en el tooltip (`catalog.queried_needs`) |
 | Un campo por `text` | Con su `name`: «Sitio fijo» (`expand='fields'`, [10](10_catalogo_de_capacidades.md) §3). El que no se ofrece en el sistema elegido queda deshabilitado y no se manda |
 | «Nombre del archivo» | Vacío, el del repo, con `.exe` en Windows: la marca de agua sigue al sistema elegido, `percorso.exe` o `percorso` |
-| «Carpeta de salida» | Vacía, `Downloads` de la cuenta |
+| «Carpeta de salida» | La escribe quien construye: es obligatoria y no tiene valor por omisión |
 
 El panel dibuja el catálogo del disco, pero la corrida arma las opciones con el del tag, que es contra el que comprueba el workflow: una casilla que el disco ofrece en ese sistema y el tag no, y se desmarcó, o un texto así escrito, no cambia el ejecutable y se avisa; una casilla del tag que el disco ya no tiene va marcada.
 

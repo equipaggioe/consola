@@ -1685,9 +1685,12 @@ def load_catalog() -> None:
                 ),
                 AxisDef(
                     "folder",
-                    [str(Path.home() / "Downloads")],
+                    # No default: whoever builds says where the
+                    # executable goes.
+                    [""],
                     "field",
                     label=QT_TRANSLATE_NOOP("catalog", "Carpeta de salida"),
+                    required=True,
                 ),
             ],
             stub=True,

@@ -41,7 +41,7 @@ segundo, pasa a canone *(propuesta)*.
 | Sistema | Los del catálogo |
 | Funciones y valores | El catálogo: una casilla o un campo por opción |
 | Nombre del archivo | Un campo, con el nombre del repositorio por omisión (2026-12-16): `percorso.exe` |
-| Carpeta de salida | La elige quien construye |
+| Carpeta de salida | La elige quien construye: es obligatoria, sin valor por omisión (2026-12-29) |
 
 Al apretarlo, Consola:
 

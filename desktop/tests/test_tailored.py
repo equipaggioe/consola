@@ -157,6 +157,11 @@ def test_the_panel_draws_the_functions_of_the_repo(tmp_path: Path, qtbot: QtBot)
     assert kwargs["functions"] == ["captcha"]
     assert kwargs["texts"] == {"site": "https://citas.example/"}
     assert kwargs["name"] == ""
+    folder = panel._fields["folder"]
+    assert isinstance(folder, QLineEdit)
+    assert folder.text() == ""
+    assert panel.blockers() == ["escribe carpeta de salida"]
+    folder.setText(str(tmp_path / "out"))
     assert panel.blockers() == []
     params_store.flush()
 
