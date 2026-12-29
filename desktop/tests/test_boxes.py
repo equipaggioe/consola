@@ -25,6 +25,7 @@ from app.services.host import HOST
 from app.services.projects import Project
 from app.services.registry import Capability, Marks, registry
 from app.services.settings import names
+from app.services.tasks import database
 from app.theme import Colors
 from app.widgets.elided_label import ElidedLabel
 from app.widgets.env_panel import EnvPanel
@@ -738,6 +739,67 @@ def test_the_logs_offered_are_of_the_avd_checked(
     assert offered() == ["tablet/emulator-5554"]
     assert panel.pick_value("log") == "tablet/emulator-5554"
     assert panel.blockers() == []
+    params_store.flush()
+
+
+def test_a_chosen_log_stays_until_the_avd_has_a_newer_one(
+    tmp_path: Path, qtbot: QtBot, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A newer log of another AVD does not move the one chosen."""
+    logs = tmp_path / "logs"
+
+    def write(name: str, when: int) -> None:
+        path = logs / f"{name}.log"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("", encoding="utf-8")
+        os.utime(path, (1_700_000_000 + when, 1_700_000_000 + when))
+
+    write("pixel/emulator-5554", 2)
+    write("pixel/emulator-5556", 1)
+    monkeypatch.setattr(catalog_module.android, "logs_folder", lambda: logs)
+    panel = opened("view_emulator_log", tmp_path, qtbot)
+    combo = panel._picks["log"]
+    combo.setCurrentIndex(combo.findData("pixel/emulator-5556"))
+    write("tablet/emulator-5554", 3)
+    panel = opened("view_emulator_log", tmp_path, qtbot)
+    assert panel.option_value("avd") == "pixel"
+    assert panel.pick_value("log") == "pixel/emulator-5556"
+    write("pixel/emulator-5558", 4)
+    panel = opened("view_emulator_log", tmp_path, qtbot)
+    assert panel.pick_value("log") == "pixel/emulator-5558"
+    params_store.flush()
+
+
+def test_a_chosen_backup_stays_until_a_newer_one(
+    tmp_path: Path, qtbot: QtBot, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """An old backup is not restored by mistake after a new one."""
+    backups = [tmp_path / "demo-2.dump", tmp_path / "demo-1.dump"]
+    for path in backups:
+        path.touch()
+    monkeypatch.setattr(database, "list_backups", returns(backups))
+    panel = opened("restore_db", tmp_path, qtbot)
+    combo = panel._picks["dump"]
+    combo.setCurrentIndex(combo.findData("demo-1.dump"))
+    assert opened("restore_db", tmp_path, qtbot).pick_value("dump") == "demo-1.dump"
+    backups.insert(0, tmp_path / "demo-3.dump")
+    backups[0].touch()
+    assert opened("restore_db", tmp_path, qtbot).pick_value("dump") == "demo-3.dump"
+    params_store.flush()
+
+
+def test_the_minimum_version_stays_the_one_chosen(
+    tmp_path: Path, qtbot: QtBot, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A new release does not raise it: it would shut clients out."""
+    found = ["v0.1.2", "v0.1.1"]
+    monkeypatch.setattr(catalog_module, "_releases", returns((found, {})))
+    monkeypatch.setattr(catalog_module, "_published_pieces", returns((["desktop"], {})))
+    panel = opened("load_min_version", tmp_path, qtbot)
+    combo = panel._picks["version"]
+    combo.setCurrentIndex(combo.findData("v0.1.1"))
+    found.insert(0, "v0.1.3")
+    assert opened("load_min_version", tmp_path, qtbot).pick_value("version") == "v0.1.1"
     params_store.flush()
 
 

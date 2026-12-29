@@ -1706,7 +1706,9 @@ class ParamsPanel(QWidget):
             "picks": {name: self.pick_value(name) for name in self._pick_names()},
             # The first value each list had when its pick was saved.
             "newest": {
-                a.name: a.values[0] for a in self.capability.axes if a.follows_newest and a.values
+                a.name: offered[0]
+                for a in self.capability.axes
+                if a.follows_newest and (offered := self._offered(a))
             },
         }
 
@@ -1764,11 +1766,12 @@ class ParamsPanel(QWidget):
             for axis_name, combo in self._picks.items():
                 chosen = picks.get(axis_name)
                 axis = self._axis(axis_name)
-                if axis is not None and axis.follows_newest and axis.values:
-                    first = axis.values[0]
+                if axis is not None and axis.follows_newest:
+                    # The options above are restored: it is trimmed.
+                    offered = self._offered(axis)
                     # A newer one came out since it was chosen.
-                    if newest.get(axis_name) != first:
-                        chosen = first
+                    if offered and newest.get(axis_name) != offered[0]:
+                        chosen = offered[0]
                 if not chosen:
                     continue
                 index = combo.findData(chosen)
@@ -1846,7 +1849,7 @@ class ParamsPanel(QWidget):
         for axis in self.capability.axes:
             if not (axis.is_queried and not axis.values):
                 continue
-            for bucket in ("variants", "picks", "newest", "fields"):
+            for bucket in ("variants", "options", "picks", "newest", "fields"):
                 previous = saved.get(bucket) or {}
                 if axis.name in previous:
                     state[bucket][axis.name] = previous[axis.name]

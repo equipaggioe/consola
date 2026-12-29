@@ -2222,6 +2222,7 @@ def load_catalog() -> None:
                     "pick",
                     label=QT_TRANSLATE_NOOP("catalog", "Respaldo"),
                     source=BACKUP_FILES,
+                    follows_newest=True,
                 )
             ],
             stub=True,
@@ -2619,7 +2620,6 @@ def load_catalog() -> None:
                     "pick",
                     label=QT_TRANSLATE_NOOP("catalog", "Versión"),
                     source=RELEASES,
-                    follows_newest=True,
                 ),
             ],
             writes_config=True,
@@ -3318,6 +3318,7 @@ def load_catalog() -> None:
                     "pick",
                     label=QT_TRANSLATE_NOOP("catalog", "Log"),
                     source=EMULATOR_LOGS,
+                    follows_newest=True,
                     needs_option=("avd", ""),
                 ),
             ],

@@ -102,8 +102,9 @@ class AxisDef:
     remembered: bool = True
     # only expand='pick' with a `source` that lists the newest first:
     # what is chosen is remembered until the list has a newer first
-    # value, which is then chosen. A version: the one saved would stay
-    # after a newer one comes out.
+    # value, which is then chosen: the version to deploy, the backup to
+    # restore. Of those offered, if another option trims the list: the
+    # logs of the AVD chosen.
     follows_newest: bool = False
     # types of `services/targets.py` whose names are the values
     discover: tuple[str, ...] = ()
