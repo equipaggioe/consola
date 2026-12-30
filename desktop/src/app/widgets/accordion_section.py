@@ -23,6 +23,7 @@ from PySide6.QtWidgets import QAccessibleWidget, QHBoxLayout, QLabel, QVBoxLayou
 from app import theme
 from app.services.palettes import NEUTRAL, Palette
 from app.theme import Fonts
+from app.widgets.elided_label import ElidedLabel
 from app.widgets.reorderable_tab import pressed
 
 
@@ -61,8 +62,8 @@ class _AccordionHeader(QWidget):
 
         # What the section has to say without opening it («3 de 5
         # protegidos»). Empty by default: not every section has a useful
-        # summary.
-        self.summary = QLabel("")
+        # summary. It shortens before it holds its column wider.
+        self.summary = ElidedLabel(keep=0)
         self.summary.setFont(theme.font(Fonts.SIZE_XS))
         self.chevron.setFont(theme.font(Fonts.SIZE_XS))
         self.title.setFont(theme.caption())
@@ -205,9 +206,7 @@ class AccordionSection(QWidget):
         the state of «Configuración del repo» when the file is not
         ready, whose detail reads in the tooltip.
         """
-        summary = self.header.summary
-        summary.setText(text)
-        summary.setToolTip(detail)
+        self.header.summary.set_full(text, detail)
         self.header.warn = warn
         self.header.set_palette(self.header.pal)
 

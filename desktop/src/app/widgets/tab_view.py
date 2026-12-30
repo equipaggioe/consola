@@ -699,7 +699,6 @@ class TabView(QWidget):
             )
             section.set_palette(self.pal)
             self.conventions.said.connect(section.set_summary)
-            section.header.summary.setMinimumWidth(1)
             self.conventions.verify_requested.connect(self.verify_requested)
             self.conventions_section = section
             self._add_section(section, 1)
@@ -730,7 +729,6 @@ class TabView(QWidget):
             section.set_palette(self.pal)
             self.compliance.said.connect(section.set_summary)
             self.compliance.read_requested.connect(self._on_read)
-            section.header.summary.setMinimumWidth(1)
             self.compliance_section = section
             self._add_section(section, 1)
         if isinstance(answer, Answers):
@@ -754,7 +752,6 @@ class TabView(QWidget):
             )
             section.set_palette(self.pal)
             self.journal.said.connect(section.set_summary)
-            section.header.summary.setMinimumWidth(1)
             lay = section.header.layout()
             assert isinstance(lay, QHBoxLayout)
             lay.insertSpacing(2, 8)

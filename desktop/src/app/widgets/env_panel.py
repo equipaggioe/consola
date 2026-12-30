@@ -471,7 +471,8 @@ class EnvPanel(QWidget):
                 "EnvPanel", "No se escribe {0} mientras config.py tenga el error de arriba."
             ).format(rel)
 
-        self.file_status = f"{rel} — {state}"
+        # The state first: a narrow header shortens the end.
+        self.file_status = f"{state} — {rel}"
         self.file_detail = detail
         self.file_warn = bool(detail)
         self.file_status_changed.emit()

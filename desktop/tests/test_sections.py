@@ -3,9 +3,11 @@
 import itertools
 from typing import Protocol
 
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QWidget
+from pytestqt.qtbot import QtBot
 
 from app.services import section_visibility
+from app.widgets.accordion_section import AccordionSection
 from app.widgets.tab_panel import TabPanel
 from app.windows.main_window import MainWindow
 
@@ -71,3 +73,20 @@ def test_hiding_a_section_keeps_the_column_filled(screen: _Screen) -> None:
         section_visibility.set_section_hidden(sid, False)
         panel.apply_section_visibility()
         _check(panel, f"vuelve {sid}")
+
+
+def test_a_long_summary_shortens_instead_of_widening(qtbot: QtBot) -> None:
+    """Its section asks for no more; the tooltip keeps all it said."""
+    section = AccordionSection("Datos", QWidget())
+    qtbot.addWidget(section)
+    before = section.minimumSizeHint().width()
+    text = "no existe — " + "carpeta/" * 20
+    section.set_summary(text, "Créalo.")
+    label = section.header.summary
+    assert section.minimumSizeHint().width() < before + label.fontMetrics().horizontalAdvance("no")
+    section.resize(200, 60)
+    section.show()
+    assert label.text().endswith("…")
+    assert label.toolTip() == f"{text}\n\nCréalo."
+    section.resize(label.sizeHint().width() + 300, 60)
+    assert (label.text(), label.toolTip()) == (text, "Créalo.")
