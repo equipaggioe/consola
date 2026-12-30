@@ -43,7 +43,7 @@ Hoy están vinculadas todas. `dev_env` no se vincula: declara `stub=False` a man
 | `scope` / `buttons` / `menu` | Segmentado | `select='one'`: pedir dos es un absurdo (start + stop) |
 | `field` | Campo de texto | El valor se escribe: una ruta, un puerto, una URL. `values[0]` es el default, que el campo vacío muestra como marca de agua y con el que corre ([12](12_interfaz.md) §5) |
 | `pick` | Lista larga con búsqueda | Catálogo cerrado de cientos de valores: dispositivos, system images, AVD |
-| `fields` | Un campo de texto por valor, con la etiqueta del valor | Los valores los declara el repo y se consultan (`source=`): los textos de «Construir ejecutable a medida», como «Sitio fijo» ([17](17_builds_y_artefactos.md) §9). La función recibe `{valor: texto}`, y lo escrito se guarda bajo el eje en el balde `fields` |
+| `fields` | Un campo de texto por valor, con la etiqueta del valor | Los valores los declara el repo y se consultan (`source=`): los textos de «Construir ejecutable a medida», como «Sitio fijo» ([17](17_builds_y_artefactos.md) §6). La función recibe `{valor: texto}`, y lo escrito se guarda bajo el eje en el balde `fields` |
 
 Modificadores que resuelven casos concretos:
 
@@ -60,7 +60,6 @@ Modificadores que resuelven casos concretos:
 | `needs_option` | `(eje, valor)`: la opción del panel de la que el eje es parámetro, con el mismo efecto que `needs_step`. Sin valor, cualquiera marcada en ese eje: «Otra IP» sigue a «Otra». En una lista por partes (`facets`) se apagan todas sus listas. Una lista, desplegable o de casillas, se dibuja debajo de las opciones: «Log» bajo «AVD» en «Ver log del emulador» |
 | `value_needs` | Solo en un eje con `source`: valor → (eje del panel, sus valores con los que va), como lo dice la fuente (`catalog.queried_needs`, que el panel recibe en `NEEDS`). Con otro elegido, ese valor se deshabilita: cada función de «Construir ejecutable a medida» sigue a los sistemas que la ofrecen. Una lista desplegable (`pick`) no lo ofrece: los logs de otro AVD |
 | `value_requires` | Valor → característica del repo sin la que ese valor no existe (`services/targets.py`), como `Step.requires_repo`: `catalog.for_project` lo saca de la copia del panel. «Remoto» de «Levantar backend» pide `URL_SERVER`, un servidor FastAPI sin el `config.py` de canone |
-| `Step.needs` | Otro paso del botón sin el que este no hace nada: desmarcado aquel, este queda deshabilitado y desmarcado, con lo que tenía, y no corre. «Subir número de versión» de «Compilar ejecutable» sigue a «Compilar binario» |
 | `Capability.any_of` | Listas de casillas que pueden quedar vacías de a una, pero no todas: Ejecutar espera un valor marcado en cualquiera. «Corriendo» y «En espera» de «Gestionar jobs» |
 | `required` | Solo en `field`: vacío **no** es una elección (la URL a clonar) |
 | `source` en un `field` | El default del campo se consulta: su `values[0]` llega con lo consultado y se muestra como marca de agua. Con `default_from` y sin mapa, el mapa son las etiquetas consultadas, una por valor de la otra opción: «Nombre del archivo» de «Construir ejecutable a medida», con `.exe` solo en Windows. Vacío, la función recibe vacío y calcula el mismo default: «Nombre del archivo» de «Construir ejecutable a medida» es el nombre del repo |

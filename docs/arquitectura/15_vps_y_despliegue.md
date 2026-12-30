@@ -28,16 +28,6 @@ El despliegue lo hacen los programas de canone ([ADR-0059](../adr/0059-desplegar
 
 Este documento describe los botones que siguen alcanzando el VPS.
 
-## 3. Rutas del repo desplegado
-
-| Función | Qué da |
-|---|---|
-| `vps.repo_name(config)` | El nombre del repo, derivado de `GIT_REPO_URL`. La carpeta local puede no coincidir, y por eso no se usa como default silencioso |
-| `vps.deploy_root` | `<VPS_DEPLOY_DIR>/<repo>` |
-| `vps.remote_path(config, *partes)` | La misma jerarquía relativa que en el repo local |
-
-Las lee la subida de «Compilar ejecutable» ([17](17_builds_y_artefactos.md)).
-
 ## 4. Configurar VPS
 
 «Configurar VPS» (`bootstrap_vps`) encadena siete pasos, que se pueden volver a correr porque cada uno detecta lo que ya está ([ADR-0066](../adr/0066-configurar-vps-prepara-la-maquina-y-corre-install-py.md)):

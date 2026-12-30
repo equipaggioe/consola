@@ -1,6 +1,6 @@
 # ADR-0024 · Un artefacto nunca se sube solo: va con su manifiesto de versión y con un manifiesto de release
 
-- **Estado:** Aceptada
+- **Estado:** Reemplazada por [ADR-0166](0166-consola-no-empaqueta-ejecutables-los-construye-el-ci.md)
 - **Fecha:** 2026-09-21
 - **Alcance:** core/tasks/builders.py
 

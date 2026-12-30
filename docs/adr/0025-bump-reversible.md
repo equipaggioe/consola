@@ -1,6 +1,6 @@
 # ADR-0025 · Si el build falla, la versión vuelve a lo que era
 
-- **Estado:** Aceptada
+- **Estado:** Reemplazada por [ADR-0166](0166-consola-no-empaqueta-ejecutables-los-construye-el-ci.md)
 - **Fecha:** 2026-09-21
 - **Alcance:** core/files.py, core/tasks/builders.py
 

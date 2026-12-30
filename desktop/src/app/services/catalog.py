@@ -35,7 +35,7 @@ from app.services.host import HOST
 from app.services.language import QT_TRANSLATE_NOOP
 from app.services.registry import AxisDef, Capability, Facet, Marks, Step, registry
 
-_VPS_KEYS = {"VPS_IP", "VPS_USER", "VPS_KEY_NAME", "VPS_DEPLOY_DIR"}
+_VPS_KEYS = {"VPS_IP", "VPS_USER", "VPS_KEY_NAME"}
 
 # The three things truly chosen of a system image. The SDK's id brings
 # them permuted in one package
@@ -1035,20 +1035,6 @@ HEAVY_AXIS_LABELS = {
     "dart_tool": QT_TRANSLATE_NOOP("catalog", ".dart_tool"),
 }
 
-# Only the executable bumps the manifest's version (ADR-0059). They show
-# from major to minor, and the real default is `patch`.
-SEMVER_MODES = ["major", "minor", "patch", "none"]
-
-
-def _semver_axis() -> AxisDef:
-    return AxisDef(
-        "bump_mode",
-        SEMVER_MODES,
-        "scope",
-        label=QT_TRANSLATE_NOOP("catalog", "Bump"),
-        default="patch",
-    )
-
 
 # Only those this machine can compile: offering Windows on Linux would
 # be offering a checkbox that always ends in error. Each brings its
@@ -1063,28 +1049,9 @@ def _platforms_axis() -> AxisDef:
         label=QT_TRANSLATE_NOOP("catalog", "Plataformas"),
         defaults={"apk"},
         labels={k: p.label for k, p in toolchain.BUILD_PLATFORMS.items()},
-        uses_env={k: {toolchain.out_key(k)} for k in toolchain.BUILD_PLATFORMS},
+        uses_env={k: {key} for k in toolchain.BUILD_PLATFORMS if (key := toolchain.out_key(k))},
     )
 
-
-# «Compilar binario» is not required: uploading the executable already
-# in `dist/` without packaging again resumes a cut `scp`. «Checksum
-# SHA-256» belongs to the binary: a downloaded executable cannot be
-# looked into, and the hash is all that lets one check that what was
-# downloaded is what was published.
-# Bumping without compiling does nothing: the binary on disk keeps the
-# version it was packaged with (`builders.build_binary`).
-BUILD_BINARY_STEPS = [
-    Step("bump", QT_TRANSLATE_NOOP("catalog", "Subir número de versión"), needs="build"),
-    Step("build", QT_TRANSLATE_NOOP("catalog", "Compilar binario")),
-    Step("checksum", QT_TRANSLATE_NOOP("catalog", "Calcular checksum")),
-    Step(
-        "upload",
-        QT_TRANSLATE_NOOP("catalog", "Subir al VPS"),
-        default=False,
-        requires_env=_VPS_KEYS,
-    ),
-]
 
 # The eight steps of `database.bootstrap_db` are its eight booleans: it
 # ends in a usable database, with partitions and data, not only the
@@ -1202,7 +1169,7 @@ PUBLISH_RELEASE_STEPS = [
     Step(
         "deploy",
         QT_TRANSLATE_NOOP("catalog", "Desplegar"),
-        requires_env=_VPS_KEYS - {"VPS_DEPLOY_DIR"},
+        requires_env=_VPS_KEYS,
     ),
 ]
 
@@ -1587,9 +1554,7 @@ def load_catalog() -> None:
     )
     # `app` is discovered: one value per mobile app of the repo, Flutter
     # or Flet. The framework is not asked apart because it travels
-    # inside the chosen target. `bump_mode` is a closed list, not text:
-    # it goes as an exclusive option (like `dry_run` in clean_artifacts)
-    # and not a written field.
+    # inside the chosen target.
     registry.register(
         Capability(
             id="build_flutter",
@@ -1637,71 +1602,6 @@ def load_catalog() -> None:
                     discover=(targets.SPA_VITE,),
                 )
             ],
-            stub=True,
-        )
-    )
-    # The third builder, and the only one that bumps the version and
-    # publishes on the VPS. Its axes are fields and not a discovered
-    # list: *any* path of the repo can package (`server/main.py`,
-    # `tools/cli.py`), and an empty discovered `app` axis would leave
-    # amber the repo packaging from its root (ADR-0007). Empty is not a
-    # missing datum: `resolve_entrypoint` deduces `src/main.py` from the
-    # repo's only Python app, as the App Python launcher does.
-    registry.register(
-        Capability(
-            id="build_binary",
-            tools=("python",),
-            name=QT_TRANSLATE_NOOP("catalog", "Compilar ejecutable"),
-            group=QT_TRANSLATE_NOOP("catalog", "Compilar"),
-            kind="once",
-            icon="⚡",
-            description=QT_TRANSLATE_NOOP(
-                "catalog",
-                "Empaqueta una app Python como ejecutable con PyInstaller y lo publica en el VPS.",
-            ),
-            composed_of=["bump_version", "upload_to_vps"],
-            axes=[
-                AxisDef(
-                    "entrypoint",
-                    [""],
-                    "field",
-                    label=QT_TRANSLATE_NOOP("catalog", "Punto de entrada"),
-                ),
-                AxisDef(
-                    "name",
-                    [""],
-                    "field",
-                    label=QT_TRANSLATE_NOOP("catalog", "Nombre del ejecutable"),
-                ),
-                # PyInstaller's two decisions changing *what* gets
-                # delivered: a loose file or a folder, and with or
-                # without a console behind.
-                AxisDef(
-                    "packaging",
-                    ["single_file", "folder"],
-                    "scope",
-                    label=QT_TRANSLATE_NOOP("catalog", "Empaquetado"),
-                    labels={
-                        "single_file": QT_TRANSLATE_NOOP("catalog", "Archivo"),
-                        "folder": QT_TRANSLATE_NOOP("catalog", "Carpeta"),
-                    },
-                ),
-                # Only compiling reads it; the packaging, also uploading
-                # what is on disk, to find it.
-                AxisDef(
-                    "runs_in",
-                    ["console", "window"],
-                    "scope",
-                    label=QT_TRANSLATE_NOOP("catalog", "Al ejecutarse"),
-                    labels={
-                        "console": QT_TRANSLATE_NOOP("catalog", "Consola"),
-                        "window": QT_TRANSLATE_NOOP("catalog", "Ventana"),
-                    },
-                    needs_step="build",
-                ),
-                replace(_semver_axis(), needs_step="bump"),
-            ],
-            steps=BUILD_BINARY_STEPS,
             stub=True,
         )
     )
@@ -1769,18 +1669,6 @@ def load_catalog() -> None:
                     required=True,
                 ),
             ],
-            stub=True,
-        )
-    )
-    registry.register(
-        Capability(
-            id="bump_version",
-            name=QT_TRANSLATE_NOOP("catalog", "Subir número de versión"),
-            group=QT_TRANSLATE_NOOP("catalog", "Compilar"),
-            kind="once",
-            icon="🏷️",
-            description=QT_TRANSLATE_NOOP("catalog", "Sube el número de versión del repo."),
-            hidden=True,
             stub=True,
         )
     )
@@ -2493,19 +2381,6 @@ def load_catalog() -> None:
                     follows_newest=True,
                 )
             ],
-            stub=True,
-        )
-    )
-    registry.register(
-        Capability(
-            id="upload_to_vps",
-            tools=("ssh",),
-            name=QT_TRANSLATE_NOOP("catalog", "Subir artefacto al VPS"),
-            group=QT_TRANSLATE_NOOP("catalog", "Despliegue"),
-            kind="once",
-            icon="📤",
-            description=QT_TRANSLATE_NOOP("catalog", "Copia el artefacto compilado al VPS."),
-            hidden=True,
             stub=True,
         )
     )

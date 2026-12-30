@@ -1590,7 +1590,7 @@ class ParamsPanel(QWidget):
     def active_steps(self) -> list[Step]:
         """Return the steps that run: checked, of this scope, and on.
 
-        A step held off by another (`Step.needs`) does not run.
+        A step the scope holds off (`Step.scopes`) does not run.
         """
         scope = self.option_value("scope")
         held = {step_id for step_id, check in self._step_checks.items() if check in self._held}
@@ -2138,19 +2138,16 @@ class ParamsPanel(QWidget):
         for step in self.steps:
             check = self._step_checks.get(step.id)
             row = self._step_rows.get(step.id)
-            if check is None or row is None or not (step.scopes or step.needs):
+            if check is None or row is None or not step.scopes:
                 continue
             why = ""
-            if step.scopes and scopes is not None:
+            if scopes is not None:
                 # With one scope to choose, the other is not chosen
                 # here: its steps do not show (12_interfaz.md, §5).
                 row.setVisible(len(scopes.values) > 1 or step.applies(scope))
                 if not step.applies(scope):
                     names = ", ".join(scopes.text_of(s) for s in sorted(step.scopes))
                     why = _only_with(names)
-            needed = self._step_checks.get(step.needs) if step.needs else None
-            if not why and needed is not None and not self._runs(needed):
-                why = _only_with(needed.text())
             self._hold(check, why)
         self._sync_needs()
         self._follow_defaults()

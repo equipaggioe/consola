@@ -1,32 +1,14 @@
-"""Compare, copy, delete and revert files."""
+"""Compare, copy and delete files."""
 
 from __future__ import annotations
 
 import filecmp
-import hashlib
 import shutil
 import stat
-from collections.abc import Callable, Generator, Iterable
-from contextlib import contextmanager
+from collections.abc import Callable, Iterable
 from pathlib import Path
 
 from PySide6.QtCore import QLocale
-
-
-@contextmanager
-def reversible(path: Path) -> Generator[None]:
-    """Leave the file as it was if the block fails or is cancelled.
-
-    It is the version bump's rollback: if the build dies after touching
-    `pubspec.yaml`, the repo does not stay with a version that was never
-    published.
-    """
-    original = path.read_text(encoding="utf-8")
-    try:
-        yield
-    except BaseException:
-        path.write_text(original, encoding="utf-8", newline="\n")
-        raise
 
 
 def write_text(path: Path, content: str) -> None:
@@ -115,15 +97,6 @@ def remove_tree(path: Path) -> None:
         function(target)
 
     shutil.rmtree(path, onexc=writable)
-
-
-def digest(path: Path) -> str:
-    """Return the file's SHA-256, reading it by blocks."""
-    accumulator = hashlib.sha256()
-    with path.open("rb") as handle:
-        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
-            accumulator.update(chunk)
-    return accumulator.hexdigest()
 
 
 def human_size(size: int, locale: QLocale) -> str:

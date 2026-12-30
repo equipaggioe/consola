@@ -328,7 +328,6 @@ def upload(
     local: Path,
     remote_path: str,
     *,
-    chmod: str = "",
     make_parent: bool = True,
 ) -> str:
     """Upload a file or folder and return the resulting remote path.
@@ -358,8 +357,6 @@ def upload(
 
     destination = parent if local.is_dir() else remote_path
     ctx.run(remote.scp_argv(local, destination, recursive=local.is_dir()))
-    if chmod:
-        capture(remote, f"chmod {chmod} {quote(remote_path)}")
     return remote_path
 
 

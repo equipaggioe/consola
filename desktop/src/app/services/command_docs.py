@@ -259,62 +259,6 @@ DOCS: dict[str, CommandDoc] = {
             ),
         ],
     ),
-    "build_binary": CommandDoc(
-        details=QT_TRANSLATE_NOOP(
-            "command_docs",
-            "Antes sube la versión del manifiesto, y después calcula la huella SHA-256 y "
-            "copia el ejecutable y su huella al VPS por scp.",
-        ),
-        steps=[
-            QT_TRANSLATE_NOOP(
-                "command_docs",
-                "Resuelve el punto de entrada: el escrito, o src/main.py de la única app "
-                "Python del repo, o un main.py en la raíz.",
-            ),
-            QT_TRANSLATE_NOOP(
-                "command_docs",
-                "Sube desde el entrypoint hasta la primera carpeta con manifiesto, y "
-                "escribe ahí un pyproject.toml en 0.0.0 si no hay ninguno.",
-            ),
-            QT_TRANSLATE_NOOP(
-                "command_docs",
-                "Si el paso de compilar está desmarcado, toma el binario que ya está en "
-                "dist/ y salta al checksum y la subida.",
-            ),
-            QT_TRANSLATE_NOOP("command_docs", "Abre una copia reversible del manifiesto."),
-            QT_TRANSLATE_NOOP(
-                "command_docs", "Escribe la versión nueva en el manifiesto, según el modo elegido."
-            ),
-            QT_TRANSLATE_NOOP(
-                "command_docs",
-                "Arma la etiqueta del ejecutable: el nombre escrito o el de la app, más "
-                "sistema y arquitectura.",
-            ),
-            QT_TRANSLATE_NOOP(
-                "command_docs",
-                "Si hay BRAND_ICON, lo rasteriza como build/icon.ico con los lados de 16 a 256.",
-            ),
-            QT_TRANSLATE_NOOP(
-                "command_docs",
-                "Corre pyinstaller con --noconfirm, --name, --specpath build, --onefile "
-                "y --windowed según los ejes, e --icon si hay BRAND_ICON, desde la "
-                "carpeta de la app.",
-            ),
-            QT_TRANSLATE_NOOP(
-                "command_docs",
-                "Comprueba que el artefacto haya quedado en dist/ y corta si no está.",
-            ),
-            QT_TRANSLATE_NOOP(
-                "command_docs",
-                "Calcula su SHA-256 y lo escribe al lado como .sha256, en formato sha256sum.",
-            ),
-            QT_TRANSLATE_NOOP(
-                "command_docs",
-                "Copia por scp el binario con chmod 755, después el manifiesto y después "
-                "el checksum.",
-            ),
-        ],
-    ),
     # --- Images ---
     "build_tailored": CommandDoc(
         details=QT_TRANSLATE_NOOP(

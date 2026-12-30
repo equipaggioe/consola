@@ -18,7 +18,6 @@ Formatos, claves y archivos. Lo que **significa** cada uno está en el documento
 | `VPS_USER` | VPS | Usuario de despliegue | | | exige |
 | `SUDO_PASSWORD` | VPS | Contraseña de sudo | secreto | se pide una vez por sesión | usa |
 | `VPS_KEY_NAME` | VPS | Nombre de la llave SSH | | | exige |
-| `VPS_DEPLOY_DIR` | VPS | Directorio de despliegue | | | exige |
 | `DOMAIN` | VPS | Dominio | | `CF_DOMAIN_NAME` | exige |
 | `VALKEY_MEMORY` | VPS | Memoria de Valkey | La marca de agua es ese cálculo con la RAM que leyó la barra de estado, como `512mb`, y nada mientras no la sabe | el `VALKEY_PERCENT` de la RAM del VPS, calculado al configurar | usa |
 | `VALKEY_PERCENT` | VPS | % de RAM para Valkey | | `12.5` | usa |
@@ -35,7 +34,6 @@ Formatos, claves y archivos. Lo que **significa** cada uno está en el documento
 | `PG_SUPERUSER` | Base de datos | Superusuario Postgres | | `postgres` | exige |
 | `PG_PASSWORD` | Base de datos | Password del superusuario | secreto | | exige |
 | `DB_EXTENSIONS` | Base de datos | Extensiones de Postgres | lista | | usa |
-| `GIT_REPO_URL` | GitHub | URL del repositorio | | | usa |
 | `PRIVATE` | GitHub | Repo privado | sí/no | | usa |
 | `DATABASE_URL` | Credenciales | Base de desarrollo | secreto | | usa |
 | `VALKEY_URL` | Credenciales | Valkey de desarrollo | secreto | | usa |
@@ -51,7 +49,6 @@ Formatos, claves y archivos. Lo que **significa** cada uno está en el documento
 | `PLAY_CERTIFICATES` | Firma de Android | Certificados de Play | `kind='files'`: un objeto JSON con el zip de Play en base64 de cada app, por su carpeta | | usa |
 | `BUILD_OUT_APK` | Builds | Carpeta del build APK | Relativa a la app. La marca de agua es la carpeta del framework de las apps del repo, como `build/app/outputs/flutter-apk`, y nada si no es una sola | donde lo deja el framework | usa |
 | `BUILD_OUT_AAB` | Builds | Carpeta del build AAB | ídem | ídem | usa |
-| `BUILD_OUT_WEB` | Builds | Carpeta del build web | ídem | ídem | usa |
 | `BUILD_OUT_WINDOWS` | Builds | Carpeta del build Windows | ídem | ídem | usa |
 | `BUILD_OUT_LINUX` | Builds | Carpeta del build Linux | ídem | ídem | usa |
 | `BUILD_OUT_MACOS` | Builds | Carpeta del build macOS | ídem | ídem | usa |
@@ -155,17 +152,14 @@ Archivo INI: `%APPDATA%\Equipaggio\Consola.ini` en Windows y `~/.config/Equipagg
 | `.consola/params.json` | `services/params_store.py` | Parámetros, seguros y pestañas |
 | `.consola/config.previous.env` | `envfile.keep_previous` | Los valores anteriores de los secretos que rompen algo al reemplazarse, con su fecha, el más nuevo al final |
 | `.consola/.gitignore` | `envfile.ensure_ignored` | Ignora `config.env`, `params.json`, `screenshots/` y `publishable/`; `camera/` se versiona |
-| `releases/<app>/<plataforma>.json` | `build_binary` | Manifiesto de release |
-| `<app>/pyproject.toml` | `build_binary` | Solo si no había manifiesto: se crea en `0.0.0` |
 | `<BACKUP_DIR>/<base>-<sello>.dump` | `backup_db` | Volcado `pg_dump -Fc`, rotado. `BACKUP_DIR` por omisión `.backups`, y puede ser absoluta: entonces no está en el repo |
-| El manifiesto de versión | `bump_version` | Solo la línea de la versión |
+| El manifiesto de versión de cada pieza, y su `uv.lock` | `publish_release` | Solo la versión y el número de build |
 | La carpeta de una pieza nueva, entera | `create_skeleton` | El esqueleto de una pieza |
 
 ### En el VPS
 
 | Ruta | Quién |
 |---|---|
-| `<VPS_DEPLOY_DIR>/<repo>/…` | `build_binary`: el ejecutable, su manifiesto, su checksum y su manifiesto de release |
 | Los paquetes de `packages.py` y `/usr/local/bin/uv` | `install_software` |
 | `/swapfile` y su línea de `/etc/fstab`, de `swap.py` | `create_swap` |
 | Lo que instalan `install.py` y `credentials.py` | `install_infra`, `load_credentials`, `load_setup_code`, `load_min_version` |
@@ -216,9 +210,7 @@ Archivo INI: `%APPDATA%\Equipaggio\Consola.ini` en Windows y `~/.config/Equipagg
 | Compilar | `create_skeleton` | Crear esqueleto | A |  |
 |  | `build_flutter` | Compilar app Flutter | A |  |
 |  | `build_vite` | Compilar SPA | A |  |
-|  | `build_binary` | Compilar ejecutable | C |  |
 |  | `build_tailored` | Construir ejecutable a medida | A | `requires_repo: tailored` |
-|  | `bump_version` | Subir número de versión | A | oculta |
 |  | `clean_artifacts` | Borrar artefactos de build | A | destructiva |
 | Imágenes | `generate_icons` | Generar íconos | A |  |
 |  | `shoot_screens` | Sacar capturas | A |  |
@@ -248,7 +240,6 @@ Archivo INI: `%APPDATA%\Equipaggio\Consola.ini` en Windows y `~/.config/Equipagg
 |  | `deploy_version` | Desplegar versión | A |  |
 |  | `systemd_action` | Control del servicio | A |  |
 |  | `view_logs` | Ver logs del servicio | A | `live` |
-|  | `upload_to_vps` | Subir artefacto al VPS | A | oculta |
 |  | `upload_signing` | Subir firma a GitHub | A |  |
 |  | `upload_token` | Subir token de Equipaggio a GitHub | A |  |
 | VPS | `bootstrap_vps` | Configurar VPS | C | `writes_config` |

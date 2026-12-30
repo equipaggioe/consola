@@ -83,7 +83,6 @@ _VPS_REACH = (
     "ssh_login",
     "health_check",
     "run_command",
-    "upload_to_vps",
     "install_software",
     "bootstrap_vps",
     "load_credentials",
@@ -211,12 +210,6 @@ SETTINGS: tuple[Setting, ...] = (
         QT_TRANSLATE_NOOP("settings", "Nombre de la llave SSH"),
         required_by=_VPS_REACH,
         used_by=_VPS_STEPS,
-    ),
-    Setting(
-        "VPS_DEPLOY_DIR",
-        QT_TRANSLATE_NOOP("settings", "VPS"),
-        QT_TRANSLATE_NOOP("settings", "Directorio de despliegue"),
-        required_by=("upload_to_vps",),
     ),
     # The arguments of `install.py` that change between deployments
     # (ADR-0063). The domain is the landing's; the other pieces hang
@@ -386,14 +379,6 @@ SETTINGS: tuple[Setting, ...] = (
         used_by=("bootstrap_db", "enable_extensions", "install_software", "bootstrap_vps"),
     ),
     # --- GitHub ---
-    #
-    # The repo's name on the VPS comes from it (`vps.repo_name`).
-    Setting(
-        "GIT_REPO_URL",
-        QT_TRANSLATE_NOOP("settings", "GitHub"),
-        QT_TRANSLATE_NOOP("settings", "URL del repositorio"),
-        used_by=("upload_to_vps",),
-    ),
     # `--private`: the VPS downloads the release with a token. `si` or
     # `no`.
     Setting(
@@ -540,13 +525,12 @@ SETTINGS: tuple[Setting, ...] = (
     # that folder (`EnvPanel._build_folder`). With a value, the build
     # copies there. No `used_by`: each platform's checkbox claims them
     # (`AxisDef.uses_env` of the catalog), and only those of the checked
-    # platforms show.
+    # platforms show. The web has none: the CI builds the published one.
     *(
         Setting(f"BUILD_OUT_{key}", QT_TRANSLATE_NOOP("settings", "Builds"), label)
         for key, label in (
             ("APK", QT_TRANSLATE_NOOP("settings", "Carpeta del build APK")),
             ("AAB", QT_TRANSLATE_NOOP("settings", "Carpeta del build AAB")),
-            ("WEB", QT_TRANSLATE_NOOP("settings", "Carpeta del build web")),
             ("WINDOWS", QT_TRANSLATE_NOOP("settings", "Carpeta del build Windows")),
             ("LINUX", QT_TRANSLATE_NOOP("settings", "Carpeta del build Linux")),
             ("MACOS", QT_TRANSLATE_NOOP("settings", "Carpeta del build macOS")),
@@ -556,7 +540,7 @@ SETTINGS: tuple[Setting, ...] = (
     # --- Brand ---
     #
     # The logo belongs to the repo and Consola rasterizes it for each
-    # app and the executable. No default: a repo without a logo has no
+    # app. No default: a repo without a logo has no
     # icons to generate. By convention the three SVGs live in `brand/`
     # (ADR-0056).
     Setting(
@@ -564,7 +548,6 @@ SETTINGS: tuple[Setting, ...] = (
         QT_TRANSLATE_NOOP("settings", "Marca"),
         QT_TRANSLATE_NOOP("settings", "Logo (SVG)"),
         required_by=("generate_icons",),
-        used_by=("build_binary",),
     ),
     # The front layer of Android's adaptive icon: the same logo, with
     # the margin the system's crop demands. Only the Flutter app whose

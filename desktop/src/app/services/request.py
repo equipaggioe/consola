@@ -208,8 +208,6 @@ class _Request:
         scope = next(iter(self.chosen.get("scope", [])), "")
         for step in self.cap.steps:
             on = wanted[step.id] and step.applies(scope)
-            if on and step.needs and not wanted.get(step.needs, True):
-                on = False
             if wanted[step.id] and not on and step.id in self.given:
                 self._no(
                     QCoreApplication.translate(

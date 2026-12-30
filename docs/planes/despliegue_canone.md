@@ -8,8 +8,7 @@
 >
 > **Falta usar la fase 6, el respaldo:** «Respaldos del VPS» está construido y apagado
 > ([15](../arquitectura/15_vps_y_despliegue.md) §7c), y ninguno de los tres VPS tiene un respaldo.
-> «Ver eventos» dice «último respaldo: ninguno» en cada uno. También falta sacar PyInstaller y la
-> subida al VPS de «Compilar ejecutable» (§3).
+> «Ver eventos» dice «último respaldo: ninguno» en cada uno.
 >
 > El plan completo de las fases construidas está en git:
 > `git show dd9f056:docs/planes/despliegue_canone.md`.
@@ -19,10 +18,8 @@
 | # | Qué | Espera |
 |---|---|---|
 | 1 | Fase 6: el primer respaldo de un VPS real, y restaurarlo en una máquina de prueba (§2) | Que el desarrollador tenga espacio y encienda los respaldos |
-| 2 | «Compilar ejecutable» sin PyInstaller y sin subir al VPS (§3) | Construirlo |
-| 3 | `BUILD_OUT_WEB` | La pregunta del §5 |
 
-Llevar los demás repos a la plantilla (§4) es trabajo de cada repo, y no de Consola.
+Llevar los demás repos a la plantilla (§3) es trabajo de cada repo, y no de Consola.
 
 ## 2. Fase 6: el respaldo
 
@@ -54,21 +51,7 @@ Después, sin decidir cuándo:
 La fase termina cuando «Respaldar ahora» corrió contra un VPS y «Ver eventos» da su fecha, y cuando
 un respaldo se restauró en una máquina de prueba.
 
-## 3. «Compilar ejecutable»
-
-Hoy empaqueta con PyInstaller, sube el número de versión, copia el ejecutable al VPS y escribe un
-manifiesto de release. Lo decidido está en el [30](../arquitectura/30_riesgos_y_pendientes.md):
-empaquetar solo en el CI, con `pyside6-deploy`. Al hacerlo:
-
-- Sale el [ADR-0024](../adr/0024-publicar-escribe-un-manifiesto-de-release.md), y cambian el 0025,
-  el 0026 y el punto 4 del 0056.
-- Salen `upload_to_vps` y `VPS_DEPLOY_DIR`. `GIT_REPO_URL` sale si nada más la lee.
-- Se actualizan [15](../arquitectura/15_vps_y_despliegue.md) §3 y
-  [17](../arquitectura/17_builds_y_artefactos.md).
-
-Un APK tampoco se sube al VPS (decidido el 2026-10-30): va por la tienda o a mano.
-
-## 4. Los repos
+## 3. Los repos
 
 Visto el 2026-12-29 en GitHub, en el dominio de cada uno y con `verificar.py` de canone.
 
@@ -89,9 +72,3 @@ Visto el 2026-12-29 en GitHub, en el dominio de cada uno y con `verificar.py` de
 
 Antes de un VPS real, `OFFLINE_KEY` tiene que ser una llave guardada fuera: hoy es la de prueba, y
 su privada está en esta máquina ([30](../arquitectura/30_riesgos_y_pendientes.md), «Sin decidir»).
-
-## 5. Preguntas abiertas
-
-| # | Pregunta | Propuesta |
-|---|---|---|
-| 1 | ¿Sale `BUILD_OUT_WEB`? | Sin propuesta: depende de si «Compilar app Flutter» sigue ofreciendo la web |

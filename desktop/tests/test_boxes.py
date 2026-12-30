@@ -142,17 +142,6 @@ def test_only_the_simulacro_button_asks_for_a_dry_run(tmp_path: Path, qtbot: QtB
     params_store.flush()
 
 
-def test_two_alternatives_stay_two_values() -> None:
-    """Build binario: a file or a folder, a console or a window."""
-    cap = capability("build_binary")
-    axes = {a.name: a for a in cap.axes}
-    assert axes["packaging"].values == ["single_file", "folder"]
-    assert axes["runs_in"].values == ["console", "window"]
-    chosen = cap.kwargs_from({"options": {"packaging": "folder", "runs_in": "window"}})
-    assert chosen["packaging"] == "folder"
-    assert chosen["runs_in"] == "window"
-
-
 def test_deleting_the_distro_waits_for_linux_on_another_machine(
     tmp_path: Path, qtbot: QtBot, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -501,7 +490,7 @@ def test_the_build_folders_show_where_the_framework_leaves_them(
     qtbot.addWidget(env)
     apk = env.rows["BUILD_OUT_APK"].field
     assert apk.placeholderText() == "build/app/outputs/flutter-apk"
-    assert env.rows["BUILD_OUT_WEB"].field.placeholderText() == "build/web"
+    assert "BUILD_OUT_WEB" not in env.rows
     _flet_app(repo, "desktop")
     env.reload()
     assert apk.placeholderText() == ""
@@ -598,32 +587,6 @@ def test_the_options_of_a_step_follow_its_box(tmp_path: Path, qtbot: QtBot) -> N
     assert ignore.isChecked()
     assert not unpushed.isChecked()
     assert ignore.toolTip() == ""
-    params_store.flush()
-
-
-def test_a_step_and_its_options_follow_the_step_they_need(tmp_path: Path, qtbot: QtBot) -> None:
-    """«Compilar ejecutable»: bumping needs compiling; options, steps.
-
-    The step held does not run, and what it had is what is saved.
-    """
-    panel = opened("build_binary", tmp_path, qtbot)
-    build, bump = panel._step_checks["build"], panel._step_checks["bump"]
-    assert bump.isChecked()
-    build.setChecked(False)
-    assert not bump.isEnabled()
-    assert not bump.isChecked()
-    assert build.text() in bump.toolTip()
-    assert "bump" not in [s.id for s in panel.active_steps()]
-    assert "bump" in panel.state()["steps"]
-    assert not panel._option_rows["runs_in"].isEnabled()
-    assert not panel._option_rows["bump_mode"].isEnabled()
-    build.setChecked(True)
-    assert bump.isChecked()
-    assert panel._option_rows["runs_in"].isEnabled()
-    bump.setChecked(False)
-    assert not panel._option_rows["bump_mode"].isEnabled()
-    assert bump.text() in panel._option_rows["bump_mode"].toolTip()
-    assert panel._option_rows["packaging"].isEnabled()
     params_store.flush()
 
 

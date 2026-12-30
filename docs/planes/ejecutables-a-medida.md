@@ -1,7 +1,7 @@
 # Plan: builder de ejecutables a medida
 
 > **Estado (verificado 2026-12-17).** Fases 1 y 2 construidas: «Construir ejecutable»
-> (`build_tailored`), que documenta [17](../arquitectura/17_builds_y_artefactos.md) §9 con el
+> (`build_tailored`), que documenta [17](../arquitectura/17_builds_y_artefactos.md) §6 con el
 > contrato. Falta la fase 3, «Leer código». El lado de percorso está en su
 > `docs/arquitectura/desktop/03_ejecucion.md` y sus ADR-0042 y ADR-0043.
 >

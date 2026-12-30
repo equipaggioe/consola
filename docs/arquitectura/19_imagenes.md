@@ -162,6 +162,4 @@ Una app de Flutter con `android/app/src/main/AndroidManifest.xml` recibe además
 - El nombre va en negrita, con la fuente sans-serif del sistema, del color del dibujo de la capa: el opaco más frecuente que se aleja del fondo. Empieza en 125 px y baja hasta caber en el ancho. Corta si la esquina de la capa no es opaca o si no tiene un dibujo que se distinga del fondo.
 - La fuente es la del sistema: el mismo gráfico sale con otros bytes en otra máquina.
 
-El ejecutable de «Compilar ejecutable» toma el mismo logo: con `BRAND_ICON`, `compile_binary` escribe `build/icon.ico` y lo pasa en `--icon` ([17](17_builds_y_artefactos.md)).
-
 La interfaz de Consola también lo muestra como logo del repo, en su pestaña y en su espacio de trabajo ([12](12_interfaz.md) §2).

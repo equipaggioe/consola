@@ -1,15 +1,16 @@
 # Plan — apps Python al estilo Vite
 
-> **Estado (verificado 2026-09-21).** Construido: la **pista A**, de otra forma que la que este
+> **Estado (verificado 2026-12-29).** Construido: la **pista A**, de otra forma que la que este
 > documento propone — sin tabla `[tool.consola]`, con la inferencia de `core/targets.py`, y con el
 > servidor en su propio botón (`backend`) en vez de fundido en `run_python`. `run_python` ya es un
 > launcher con eje descubierto, `fanout` y vigilante de fuentes
 > ([ADR-0010](../adr/0010-fanout-o-bucle-segun-kind.md)).
 >
-> Pendiente: la **pista B** —el eje `many` descubierto de `build_binary`, que hoy es un campo de
-> texto— y la atómica `install_python_deps`, que no existe. También sigue abierta la decisión del
-> §3.3 (el repo que es su propia app): hoy `resolve_entrypoint` cae en la raíz del repo, que es la
-> opción (b) sin haber elegido. Ver [arquitectura 30](../arquitectura/30_riesgos_y_pendientes.md).
+> Pendiente: la atómica `install_python_deps` (§4.3), que no existe. Ver
+> [arquitectura 30](../arquitectura/30_riesgos_y_pendientes.md).
+>
+> Ya no va: la **pista B** (§5) ni la decisión del §3.3. Los ejecutables los construye solo el CI, y
+> Consola no tiene botón que los empaquete ([ADR-0166](../adr/0166-consola-no-empaqueta-ejecutables-los-construye-el-ci.md)).
 >
 > Donde este plan y el código no coincidan, manda [`docs/arquitectura/`](../arquitectura/README.md).
 

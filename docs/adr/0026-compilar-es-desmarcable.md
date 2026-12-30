@@ -1,6 +1,6 @@
 # ADR-0026 · Se puede subir el artefacto que ya está en disco, sin volver a compilarlo
 
-- **Estado:** Aceptada
+- **Estado:** Reemplazada por [ADR-0166](0166-consola-no-empaqueta-ejecutables-los-construye-el-ci.md)
 - **Fecha:** 2026-09-21
 - **Alcance:** core/catalog.py, core/tasks/builders.py
 

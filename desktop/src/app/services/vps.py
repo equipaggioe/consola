@@ -1,4 +1,4 @@
-"""Deployment paths, systemd, journal and server health on the VPS."""
+"""Systemd, journal and server health on the VPS."""
 
 from __future__ import annotations
 
@@ -7,48 +7,11 @@ from collections.abc import Iterable
 
 from PySide6.QtCore import QCoreApplication
 
-from app.services.envfile import Config
 from app.services.errors import TaskError
 from app.services.language import QT_TRANSLATE_NOOP
-from app.services.settings import names
 from app.services.ssh import Remote, capture, quote, reachable, succeeds
 
 SUDO = "sudo -n"
-
-
-# --- deployment paths ---
-
-
-def repo_name(config: Config) -> str:
-    """Return the repo's name as it stays on the VPS.
-
-    It derives from GIT_REPO_URL, the only source that matches what `git
-    clone` creates on the other side; the local folder's name may
-    differ, so it is not used as a silent default.
-    """
-    url = config.get("GIT_REPO_URL")
-    if url:
-        return url.rstrip("/").rsplit("/", 1)[-1].removesuffix(".git")
-    if config.repo_name:
-        return config.repo_name
-    raise TaskError(
-        QCoreApplication.translate(
-            "vps", "No se puede deducir el nombre del repo: falta {0}."
-        ).format(names(["GIT_REPO_URL"]))
-    )
-
-
-def deploy_root(config: Config) -> str:
-    """Return `<VPS_DEPLOY_DIR>/<repo>`, its folder on the VPS."""
-    base = config.require("VPS_DEPLOY_DIR").rstrip("/")
-    return f"{base}/{repo_name(config)}"
-
-
-def remote_path(config: Config, *parts: str) -> str:
-    """Return a remote path with the local repo's hierarchy."""
-    tail = "/".join(p.strip("/").replace("\\", "/") for p in parts if p)
-    root = deploy_root(config)
-    return f"{root}/{tail}" if tail else root
 
 
 # --- systemd ---

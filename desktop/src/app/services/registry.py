@@ -147,8 +147,8 @@ class AxisDef:
     # not fixed in the function.
     cast: str = ""
     # only select='one': values checked apart from the exclusive group
-    # that stack with it ('build' in bump_mode: patch, minor, major and
-    # none are exclusive, 'build' adds)
+    # that stack with it (patch, minor and major are exclusive, and
+    # 'build' adds)
     combine: set[str] = field(default_factory=set)
     # only select='one': exclusive value checked at the start; empty =
     # the first not in `combine`. In a box, `truthy` here starts it
@@ -425,10 +425,8 @@ class AxisDef:
 class Step:
     """A step of a composite capability, with its own checkbox.
 
-    `optional=False` draws checked and disabled: a «Compilar ejecutable»
-    without a build is not a variant but an error. Builders that let one
-    uncheck compiling (APK, Vite) do so because a meaningful mode
-    remains without it: uploading the artifact already on disk.
+    `optional=False` draws checked and disabled: without that step the
+    button would not be a variant but an error.
     """
 
     id: str
@@ -449,11 +447,6 @@ class Step:
     # unchecked, keeping its value for when the scope comes back, and
     # does not run.
     scopes: frozenset[str] = frozenset()
-    # Another step of the button without which this one does nothing:
-    # with it unchecked, this one is disabled and unchecked, keeping its
-    # value (12_interfaz.md, §5). «Subir número de versión» of
-    # «Compilar ejecutable» without «Compilar binario».
-    needs: str = ""
 
     def applies(self, scope: str) -> bool:
         """Return whether the step exists with that scope."""

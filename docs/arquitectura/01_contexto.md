@@ -10,7 +10,7 @@ Reemplaza a una carpeta `scripts/` que cada repositorio arrastraba copiada. La l
 
 | Principio | Cómo se ve en el código |
 |---|---|
-| Un botón ejecuta una función Python, no un script | Nada invoca `python scripts/x/y.py`; el único `subprocess` es a binarios externos reales (`git`, `gh`, `ssh`, `ssh-keygen`, `flutter`, `pnpm`, `adb`, `psql`, `pyinstaller`) o a un programa de canone |
+| Un botón ejecuta una función Python, no un script | Nada invoca `python scripts/x/y.py`; el único `subprocess` es a binarios externos reales (`git`, `gh`, `ssh`, `ssh-keygen`, `flutter`, `pnpm`, `adb`, `psql`) o a un programa de canone |
 | La capacidad se declara y se implementa por separado | `services/catalog.py` declara la forma; `services/tasks/` le da cuerpo con `Registry.bind` ([ADR-0002](../adr/0002-catalogo-declara-tareas-implementan.md)) |
 | Lo que varía es un eje del panel, no otro botón | `systemd_action` tiene nueve acciones y un eje; no hay nueve botones ([ADR-0004](../adr/0004-un-boton-por-capacidad.md)) |
 | La forma del repo decide qué se ofrece | Las apps, las SPA y el servidor salen de mirar las carpetas (`services/targets.py`); un repo sin migraciones no tiene el botón «Migrar» |
@@ -19,7 +19,7 @@ Reemplaza a una carpeta `scripts/` que cada repositorio arrastraba copiada. La l
 
 ## 2. Qué no es
 
-- **No es un servidor ni un agente.** No corre nada propio en el VPS: lo que deja allá es lo que instalan `packages.py`, `swap.py`, `uv.py`, `install.py` y `credentials.py`, y el ejecutable que sube «Compilar ejecutable».
+- **No es un servidor ni un agente.** No corre nada propio en el VPS: lo que deja allá es lo que instalan `packages.py`, `swap.py`, `uv.py`, `install.py` y `credentials.py`.
 - **No es multiusuario ni remoto.** Corre en la máquina de una persona, con sus llaves SSH (`~/.ssh`) y sus SDK.
 - **No edita el código de los repos que administra.** La excepción son las páginas de canone, donde cambia la convención que el usuario edita o mueve ([ADR-0148](../adr/0148-una-convencion-se-cambia-desde-consola-y-el-commit-es-del-usuario.md)). En los demás, los únicos archivos que escribe son suyos: `.consola/`, `releases/<app>/<plataforma>.json` y el manifiesto de versión del ejecutable ([ADR-0059](../adr/0059-desplegar-con-los-programas-de-canone.md)). Aparte están las imágenes del grupo Imágenes: las capturas reveladas y los íconos de las apps ([19](19_imagenes.md)).
 
@@ -47,13 +47,13 @@ flowchart LR
     C -- "git clone/push/fetch · gh release · gh run" --> GH[GitHub]
     C -- "registro A" --> CF[API de Cloudflare]
     C -- "android · avdmanager · adb · emulator" --> SDK[SDK de Android]
-    C -- "flutter · flet · pnpm · pyinstaller · uvicorn" --> TOOLS[Cadenas de herramientas]
+    C -- "flutter · flet · pnpm · uvicorn" --> TOOLS[Cadenas de herramientas]
     C <--> PGL[(Postgres local)]
 ```
 
 ## 5. Alcance del catálogo
 
-71 capacidades registradas: 68 con botón y 3 ocultas (`stop_emulator`, `bump_version`, `upload_to_vps`), que existen como paso de otras o como acción de la interfaz. 59 atómicas y 12 compuestas (`Capability.is_composite`). Todas tienen cuerpo salvo `dev_env`, que por diseño no lo tiene: su cuerpo es el despachador de la interfaz ([ADR-0011](../adr/0011-compuesta-concurrente-sin-cuerpo.md)).
+69 capacidades registradas: 68 con botón y una oculta (`stop_emulator`), que existe como acción de la interfaz. 58 atómicas y 11 compuestas (`Capability.is_composite`). Todas tienen cuerpo salvo `dev_env`, que por diseño no lo tiene: su cuerpo es el despachador de la interfaz ([ADR-0011](../adr/0011-compuesta-concurrente-sin-cuerpo.md)).
 
 | Grupo | Botones | Qué resuelve |
 |---|---|---|

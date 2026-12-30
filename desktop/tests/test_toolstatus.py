@@ -21,7 +21,6 @@ def test_each_button_names_known_tools() -> None:
 # until one of the two is done, so it is never forgotten.
 NO_TOOLS = frozenset(
     {
-        "bump_version",
         "clean_artifacts",
         "dev_env",
         "export_settings",

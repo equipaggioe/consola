@@ -23,8 +23,6 @@ Con cada tag, `.github/workflows/release.yml` corre `ci.yml`, crea el release en
 
 El job `desktop` instala primero las dependencias, después compila las traducciones y `resources.qrc`, y al final instala la app, sin modo editable: Nuitka compila la copia instalada, y una instalada antes de compilar los recursos no tiene `rc_resources.py`. El binario lleva aparte `assets/shots_presets.json` y `assets/camera/index.mjs`, que se leen del disco. Lo que falta probar está en [30](30_riesgos_y_pendientes.md).
 
-Puede empaquetarse a sí misma con su botón «Build binario», que deduce `main.py` en la raíz cuando el repo no tiene ninguna app Python que descubrir (`services/tasks/builders.py::resolve_entrypoint`).
-
 ## 2. Hilos y procesos
 
 | Quién | Dónde corre | Por qué |
@@ -63,7 +61,7 @@ Detalle de cada formato en [20](20_referencia_datos.md); el reparto entre repo y
 
 | Destino | Con qué | Qué escribe |
 |---|---|---|
-| VPS | `ssh`, `scp`, túneles `-L` | Lo que instalan `packages.py`, `swap.py`, `uv.py`, `install.py` y `credentials.py`, y el ejecutable de «Compilar ejecutable» con sus manifiestos bajo `VPS_DEPLOY_DIR`. No escribe configuración de servicios ([ADR-0059](../adr/0059-desplegar-con-los-programas-de-canone.md)) |
+| VPS | `ssh`, `scp`, túneles `-L` | Lo que instalan `packages.py`, `swap.py`, `uv.py`, `install.py` y `credentials.py`. No escribe configuración de servicios ([ADR-0059](../adr/0059-desplegar-con-los-programas-de-canone.md)) |
 | GitHub | `git` | Empuja ramas y clona repos |
 | Cloudflare | API v4 | El registro A de cada host de la app, sin proxy |
 | Esta máquina | `~/.ssh`, entorno del usuario | Pares de llaves y `known_hosts`. «Preparar este equipo» instala las herramientas con `setup.ps1` de canone, que escribe el entorno del usuario |
@@ -78,7 +76,6 @@ Consola nunca corre como administrador. «Preparar este equipo» lo pide una vez
 | Backend, seeders, migraciones locales | El venv del servidor del repo (`<SERVER_DIR>/.venv`) |
 | SPA | Node y `pnpm` |
 | App móvil y builds | Flutter o Flet, y el SDK de Android para emular |
-| Binario | PyInstaller, preferido del venv de la app |
 | Todo lo del VPS | `ssh`/`scp` en el PATH y las claves `VPS_*` cargadas |
 | Base local, respaldo y restauración | Postgres instalado en este equipo: la versión más nueva bajo `C:\Program Files\PostgreSQL` en Windows o `/usr/lib/postgresql` en Linux (`services/host.py::pg_tool`) |
 | Sesión SSH interactiva | Windows Terminal (`wt.exe`) en Windows; `x-terminal-emulator` en Linux |

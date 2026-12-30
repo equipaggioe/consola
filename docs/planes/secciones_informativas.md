@@ -54,7 +54,6 @@ Una acción sin pasos muestra el plan, si tiene algo, y el resumen.
 | Dato | De dónde sale | Qué acciones lo usan | Recomendada *(propuesta)* |
 |---|---|---|---|
 | Nombre de la app y dueño | `canone.origin`, que lee `git remote get-url origin` | Muchas del VPS; no está declarado por acción | Solo en las que lo usan, declarado en la capacidad como hoy `preview` |
-| Carpeta de despliegue | `vps.deploy_root`: `<VPS_DEPLOY_DIR>/<repo>`, sin consultar nada | «Subir artefacto al VPS» y «Compilar ejecutable» con el paso «Subir» (`builders.upload_artifact`). El segundo deja de subir al VPS según lo decidido en el [30](../arquitectura/30_riesgos_y_pendientes.md) | En esas dos |
 | Memoria de Valkey | `VALKEY_MEMORY`, o `VALKEY_PERCENT` de la RAM del VPS | «Configurar VPS» (`vps_setup`) | `VALKEY_MEMORY` si está escrita; si no, el porcentaje y la cifra con la RAM total que ya leyó la barra de estado, sin otra consulta. Sin verificar que el panel pueda leer esa cifra |
 
 ## 3. Historial

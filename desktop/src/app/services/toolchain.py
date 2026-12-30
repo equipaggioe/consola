@@ -130,8 +130,12 @@ def host_platforms() -> list[str]:
 
 
 def out_key(platform_id: str) -> str:
-    """Return the `config.env` key of the build's folder."""
-    return f"BUILD_OUT_{platform_id.upper()}"
+    """Return the `config.env` key of the build's folder.
+
+    Empty for the web, which stays where the framework leaves it: the
+    published one is built by the CI.
+    """
+    return "" if platform_id == "web" else f"BUILD_OUT_{platform_id.upper()}"
 
 
 def flutter_cmd(override: str = "") -> list[str]:
@@ -192,39 +196,6 @@ def pnpm_cmd(override: str = "") -> list[str]:
         label="pnpm",
         hint=QCoreApplication.translate("toolchain", "Instálalo con corepack enable pnpm."),
     )
-
-
-def pyinstaller_cmd(app_dir: Path | None = None) -> list[str]:
-    """Return PyInstaller, preferring the venv of the app to package.
-
-    PyInstaller freezes the environment it runs from: the global one
-    does not see the project's dependencies and leaves a binary that
-    dies at the first import.
-
-    It looks at the same `.venv` the App Python launcher uses
-    (`services/tasks/launchers.py`), and prefers it only if PyInstaller
-    is really installed there; otherwise it goes to the PATH.
-    """
-    if app_dir is not None:
-        del_venv = _venv_tool(app_dir / ".venv", "pyinstaller")
-        if del_venv is not None:
-            return [str(del_venv)]
-    return resolve_executable(
-        ["pyinstaller", "pyinstaller.exe", "pyinstaller.cmd"],
-        label="PyInstaller",
-        hint=QCoreApplication.translate(
-            "toolchain", "Instálalo en el venv de la app: pip install pyinstaller."
-        ),
-    )
-
-
-def _venv_tool(venv_dir: Path, name: str) -> Path | None:
-    """Return an executable inside a venv, or None if it lacks it."""
-    for tool_name in HOST.executable_names(name):
-        path = HOST.venv_bin(venv_dir) / tool_name
-        if path.is_file():
-            return path
-    return None
 
 
 def app_cmd(kind: str) -> list[str]:

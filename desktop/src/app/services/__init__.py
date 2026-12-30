@@ -10,13 +10,13 @@ when it cannot go on (ADR-0005).
     process     run external binaries: stream, capture, kill
     envfile     .consola/config.env: read, write, typed access
     settings    schema of the configuration keys
-    files       compare, copy, delete and revert files
+    files       compare, copy and delete files
     ports       choose a free port
     ssh         Remote, remote commands, scp, tunnels, keys
-    vps         deployment paths, systemd, journal, packages
+    vps         systemd, journal, packages
     database    resolve the local base or the tunneled one
     runner      where project code runs: local or VPS venv
-    versioning  read and bump a manifest's version
+    versioning  read and write a manifest's version
     toolchain   flutter, flet, pnpm, venv, framework detection
     android     SDK, AVDs, system images and emulators
     targets     discover subprojects inside the open repo

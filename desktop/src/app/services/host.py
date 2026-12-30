@@ -85,11 +85,6 @@ class Host(ABC):
 
     # --- executables ---
 
-    @property
-    @abstractmethod
-    def executable_suffix(self) -> str:
-        """What PyInstaller adds to the `--onefile` executable."""
-
     @abstractmethod
     def executable_names(self, name: str) -> list[str]:
         """Return the names the executable `name` can have on disk."""
@@ -192,7 +187,6 @@ class WindowsHost(Host):
     _DRIVE_FIXED = 3  # what `GetDriveTypeW` says of a disk of the machine
     _NEW_PROCESS_GROUP = 0x00000200  # CREATE_NEW_PROCESS_GROUP
 
-    executable_suffix = ".exe"
     # Win32-OpenSSH's ControlMaster emulates Unix sockets with pipes and
     # fails to reuse the socket between invocations.
     ssh_multiplex = False
@@ -444,7 +438,6 @@ class PosixHost(Host):
     PG_CONF_ROOT = Path("/etc/postgresql")
     TERMINAL = "x-terminal-emulator"
 
-    executable_suffix = ""
     ssh_multiplex = True
 
     def executable_names(self, name: str) -> list[str]:
