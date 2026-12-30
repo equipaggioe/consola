@@ -33,6 +33,8 @@ def main() -> None:
     window = MainWindow(check_tools=True, defer_repos=True)
     window.show()
 
+    window.backup_schedule.start()
+
     # The runners of this PC as their mode says: those of `consola` run
     # only while Consola is open (`services/own_runners.py`).
     distro = Config(params_store.machine_env()).get("WSL_RUNNER_DISTRO")

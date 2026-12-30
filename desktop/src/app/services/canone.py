@@ -16,6 +16,7 @@ import base64
 import json
 import re
 import secrets
+import shlex
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
@@ -167,7 +168,24 @@ def database_command(app: str, command: str) -> str:
                 command
             )
         )
-    return f"/usr/local/sbin/{app}-database {command}"
+    return f"{_database_program(app)} {command}"
+
+
+def _database_program(app: str) -> str:
+    return f"/usr/local/sbin/{app}-database"
+
+
+def restore_command(app: str, archive: str) -> str:
+    """Return `database.py restore` with the tar of a backup."""
+    return f"{_database_program(app)} restore {shlex.quote(archive)}"
+
+
+def restores(app: str) -> str:
+    """Return the command that fails if that VPS cannot restore.
+
+    The `database.py` of an `install.py` from before does not know it.
+    """
+    return f"grep -q '^def restore(' {_database_program(app)}"
 
 
 def calls(root: Path, config: Config) -> bool:

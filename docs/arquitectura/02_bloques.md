@@ -63,7 +63,8 @@ La dirección es estricta: la interfaz (`windows/`, `dialogs/`, `widgets/` y `mo
 | `play.py` | Los certificados con que Play firma cada app de Android: qué apps tiene el repo, y los orígenes, los hashes de SMS y las huellas que salen de ellos |
 | `shots.py` | Capturas: argumentos de la cámara, nombre y validación de los crudos, revelado (`shots_presets.json`) |
 | `icons.py` | Íconos: qué apps toman el suyo del logo y qué capa va a cada archivo que declaran (pubspec, `icon.png` de Flet, `<link>` y manifest de PWA de una SPA) |
-| `backups.py` | El modo, la carpeta y la llave de los respaldos de los VPS, y el comando del programa de canone |
+| `backups.py` | El modo, la carpeta y la llave de los respaldos de los VPS, cuáles hay y desde cuándo, y el comando del programa de canone |
+| `backup_schedule.py` | Los respaldos que Consola pide sola mientras está abierta, uno por uno |
 | `workstation.py` | Las herramientas de este equipo, como las dice `setup.ps1` de canone |
 | `userenv.py` | Vuelve a leer el PATH y las variables de Windows después de instalar, sin reiniciar Consola |
 | `host.py` | Lo que cambia entre Windows y Linux en este equipo: nombres de ejecutables, venv, procesos, terminal, Postgres local, entorno, caché |

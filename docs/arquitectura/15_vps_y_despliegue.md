@@ -310,11 +310,18 @@ Borrar no es una casilla de «Preparar»: un destructivo va en su propio botón,
 | Acción | Qué hace |
 |---|---|
 | «Respaldar ahora» | Deshabilitada en «Apagado», y la tarea también corta. Corre `backup.ps1` de `plantilla/receiver/` de canone, o `backup.sh` en Linux: pide el respaldo del repo abierto, lo guarda en `<carpeta>/<app>`, olvida lo que pasó la retención y revisa la copia. `RESTIC_PASSWORD` va en un archivo temporal que se borra al terminar |
-| «Configurar» | Guarda el modo, «Apagado» o «Manual», y la carpeta. Vacía, queda la que había. Apagarlos no borra los respaldos |
+| «Restaurar en el VPS» | Reemplaza la base, los archivos y las estadísticas del VPS con los del respaldo elegido, el más nuevo si no se cambia. Funciona también en «Apagado», y está deshabilitada si este equipo no tiene respaldos del repo. La frenan los seguros del VPS y de la base ([14](14_seguro_de_destructivos.md)) |
+| «Configurar» | Guarda el modo, «Apagado», «Manual» o «Solo con Consola abierta», y la carpeta. Vacía, queda la que había. Apagarlos no borra los respaldos |
+
+En «Solo con Consola abierta», `services/backup_schedule.py` mira cada 10 minutos, y un minuto después de abrir, qué repos abiertos tienen su último respaldo con más de 24 horas, y los respalda uno por uno, sin abrir pestañas ([ADR-0165](../adr/0165-consola-abierta-respalda-una-vez-al-dia-y-restaura-en-el-vps.md)). Un repo sin ningún respaldo no entra: el primero se hace con «Respaldar ahora». Cuándo fue el último sale de la fecha de los archivos de `<carpeta>/<app>/snapshots`. Si uno falla, la barra de estado dice «Falló el respaldo: <repo>» en todas las pestañas, un clic abre «Respaldos del VPS» de ese repo con el registro, y se intenta otra vez una hora después. Con Consola cerrada no hay respaldos.
+
+Restaurar saca el respaldo con `restic dump` a un tar temporal, lo sube con `scp` a una carpeta de `VPS_USER` que solo él lee, y corre `<app>-database restore` de canone con `sudo`. Ese programa restaura junto a lo que está en uso, y si algo falla antes de que el servidor responda, el VPS sigue con lo que tenía. Los dos tar, que no van cifrados, se borran al terminar. Un VPS instalado antes de ese programa pide «Configurar VPS» con «Instalar infraestructura».
+
+Respaldar y restaurar van de a uno en todo Consola: el segundo espera (`tasks/backups.py::_turn`).
 
 Este equipo entra como `<app>-receiver` con `~/.ssh/consola_backups`, una llave que solo pide respaldos. Con los respaldos encendidos, «Instalar infraestructura» de «Configurar VPS» la crea si falta y la autoriza con `install.py --receiver`. Si el VPS no la acepta, el error lo dice. restic y rest-server los instala «Preparar este equipo» ([18](18_android_y_emuladores.md) §7).
 
-Probado el 2026-12-29 desde Windows contra un Debian 13 de `systemd-nspawn` instalado con `install.py`, por el puerto 3338. Contra un VPS real no corrió todavía.
+Respaldar y restaurar se probaron el 2026-12-29 desde Windows contra un Debian 13 de `systemd-nspawn` instalado con `install.py` y con una versión en línea, por el puerto 3338. Contra un VPS real no corrió todavía.
 
 ## 8. Diagnóstico
 

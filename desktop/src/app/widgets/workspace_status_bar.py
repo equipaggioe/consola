@@ -36,6 +36,7 @@ from app.services.envfile import Config
 from app.services.errors import TaskError
 from app.services.language import QT_TRANSLATE_NOOP
 from app.services.palettes import Palette
+from app.services.projects import Project
 from app.services.settings import names
 from app.services.toolstatus import Tool
 from app.theme import Colors, Fonts
@@ -927,6 +928,8 @@ class WorkspaceStatusBar(QFrame):
     # not known: the watermark of «Memoria de Valkey»
     # (`EnvPanel.set_vps_memory`)
     vps_memory = Signal(object)
+    # the notice of a backup that failed was clicked: its repo
+    backup_clicked = Signal(object)
 
     def __init__(self, pal: Palette, parent: QWidget | None = None) -> None:
         """Build the bar."""
@@ -939,6 +942,16 @@ class WorkspaceStatusBar(QFrame):
         layout = self._row = QHBoxLayout(self)
         layout.setContentsMargins(16, 0, 16, 0)
         layout.setSpacing(12)
+
+        # A backup that Consola asked for by itself and failed, of any
+        # open repo (`services/backup_schedule.py`): first and in every
+        # tab, since nobody was looking. It goes when that repo gets
+        # one.
+        self.backup_button = _TextButton()
+        self.backup_button.clicked.connect(self._on_backup_clicked)
+        self.backup_button.hide()
+        layout.addWidget(self.backup_button)
+        self._unsaved: list[Project] = []
 
         # --- the repo ---
         #
@@ -1074,6 +1087,33 @@ class WorkspaceStatusBar(QFrame):
         self._paint_runners()
 
         self._restyle()
+
+    def set_backup(self, project: Project, *, ok: bool) -> None:
+        """Show that a repo's backup failed, or no longer."""
+        self._unsaved = [p for p in self._unsaved if p.path != project.path]
+        if not ok:
+            self._unsaved.append(project)
+        self.backup_button.setVisible(bool(self._unsaved))
+        if self._unsaved:
+            text = QCoreApplication.translate(
+                "WorkspaceStatusBar", "Falló el respaldo: {0}"
+            ).format(", ".join(p.name for p in self._unsaved))
+            self.backup_button.setText(text)
+            tip = QCoreApplication.translate(
+                "WorkspaceStatusBar",
+                "Consola vuelve a intentarlo en una hora. Clic para ver el motivo.",
+            )
+            self.backup_button.setToolTip(tip)
+            self.backup_button.setAccessibleDescription(tip)
+            theme.glyph(self.backup_button, Colors.ERROR, "transparent")
+            self.backup_button.updateGeometry()
+            if not ok:
+                announce(self, text, urgent=True)
+        self._fit()
+
+    @Slot()
+    def _on_backup_clicked(self) -> None:
+        self.backup_clicked.emit(self._unsaved[-1])
 
     def _divider(self) -> QFrame:
         """Return a thin vertical line between two bar sections."""

@@ -38,6 +38,7 @@ from app.services import (
     readiness,
     section_visibility,
 )
+from app.services.backup_schedule import BackupSchedule
 from app.services.catalog import applicable_ids
 from app.services.envfile import Config
 from app.services.palettes import NEUTRAL, Palette
@@ -301,7 +302,17 @@ class MainWindow(QMainWindow):
         self.status_bar = WorkspaceStatusBar(NEUTRAL)
         self.status_bar.padlock_clicked.connect(self._on_padlock_clicked)
         self.status_bar.vps_memory.connect(self._on_vps_memory)
+        self.status_bar.backup_clicked.connect(self._on_backup_clicked)
         self.main_layout.addWidget(self.status_bar)
+
+        # The backups of «Solo con Consola abierta»: `main.py` starts
+        # it. The log of each one that failed, by its repo's folder.
+        self.backup_schedule = BackupSchedule(
+            lambda: [tab.project for tab in self.project_tabs.tabs], self
+        )
+        self.backup_schedule.failed.connect(self._on_backup_failed)
+        self.backup_schedule.succeeded.connect(self._on_backup_kept)
+        self._backup_logs: dict[str, list[tuple[str, str]]] = {}
 
         # Over all the content, so they are created last.
         edge = Qt.Edge
@@ -636,6 +647,7 @@ class MainWindow(QMainWindow):
         if workspace is not None:
             self.workspace_stack.removeWidget(workspace)
             workspace.deleteLater()
+        self._on_backup_kept(project)
         # What was chosen in its panels will not be looked at again this
         # session: what is pending goes down to the repo and the cache
         # is released.
@@ -659,6 +671,7 @@ class MainWindow(QMainWindow):
         settings = QSettings()
         settings.setValue(_GEOMETRY_KEY, self.saveGeometry())
         settings.setValue(_STATE_KEY, self.saveState())
+        self.backup_schedule.shutdown()
         for workspace in self._all_workspaces():
             workspace.shutdown()
         self.status_bar.shutdown()
@@ -766,6 +779,29 @@ class MainWindow(QMainWindow):
         workspace = None if capability is None else self._workspace_for(capability)
         if capability is not None and workspace is not None:
             workspace.quick_run(capability)
+
+    @Slot(object, list)
+    def _on_backup_failed(self, project: Project, lines: list[tuple[str, str]]) -> None:
+        """Say it on the bar, and keep its log for the click."""
+        self._backup_logs[project.path] = lines
+        self.status_bar.set_backup(project, ok=False)
+
+    @Slot(object)
+    def _on_backup_kept(self, project: Project) -> None:
+        self._backup_logs.pop(project.path, None)
+        self.status_bar.set_backup(project, ok=True)
+
+    @Slot(object)
+    def _on_backup_clicked(self, project: Project) -> None:
+        """Open the repo's «Respaldos del VPS» with why it failed."""
+        capability = registry.get_capability("vps_backups")
+        tab = self.project_tabs.find_tab(project.path)
+        if capability is None or tab is None:
+            return
+        self.project_tabs.select_tab(tab)
+        console = self._ensure_workspace(project).open_tab(capability)
+        for text, level in self._backup_logs.get(project.path, []):
+            console.append_log(text, level)
 
     def _refresh_applicable(self, project: Project) -> None:
         """Set which actions make sense in the repo just chosen.

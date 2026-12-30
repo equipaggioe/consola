@@ -33,6 +33,7 @@ Puede empaquetarse a sí misma con su botón «Build binario», que deduce `main
 | Una capacidad | `TaskRunner(QThread)`, uno por corrida | Un build o un `ssh` no pueden bloquear la ventana |
 | Catálogos consultados | `AxesLoader(QThread)`, uno por panel | Preguntarle al SDK tarda segundos; al VPS, una vuelta de SSH |
 | `verificar.py` de canone, al volver a la tabla de cumplimiento | `ComplianceProbe`, con cuatro a la vez | Veinte repos tardan de 8 a 12 s, y la vista sigue con el resultado anterior |
+| Respaldos de «Solo con Consola abierta» | `BackupSchedule`, con un `TaskRunner` a la vez y sin pestaña | Tardan, y nadie los pidió en ese momento |
 | Consultas del explorador | `DbWorker`, propio de cada vista | Una consulta lenta no congela el árbol |
 | Sondeo de un endpoint | Hilo suelto que lanza `ctx.serve()` | Quien sirvió sigue derecho a `ctx.run()`, que no vuelve hasta que el proceso muere |
 | Vigilante de fuentes | Hilo suelto de `run_python_app` | Mira las marcas de tiempo cada 0,5 s y mata al hijo cuando cambian |
@@ -42,7 +43,7 @@ Varias tareas conviven: cada pestaña de ejecución tiene la suya, y un repo pue
 
 ## 3. Qué pasa al cerrar
 
-`MainWindow.closeEvent` baja a disco los parámetros pendientes (`params_store.flush`) y llama a `TabPanel.shutdown()` de cada repo. Ese apagado cancela cada tarea como lo haría cerrar su pestaña —con sus ganchos limpios, por ejemplo `adb emu kill`— y espera hasta 5 s.
+`MainWindow.closeEvent` baja a disco los parámetros pendientes (`params_store.flush`) detiene el respaldo que Consola haya pedido sola (`BackupSchedule.shutdown`) y llama a `TabPanel.shutdown()` de cada repo. Ese apagado cancela cada tarea como lo haría cerrar su pestaña —con sus ganchos limpios, por ejemplo `adb emu kill`— y espera hasta 5 s.
 
 Lo que no alcance a cerrarse lo mata el sistema, solo en Windows: un túnel `ssh -L` entra en un **Job Object** con `KILL_ON_JOB_CLOSE` (`services/host.py::WindowsHost.bind_to_app`) y no sobrevive a la aplicación ni cuando esta se cae. En Linux no hay equivalente todavía: si Consola se cae de golpe, el túnel sigue vivo ([30](30_riesgos_y_pendientes.md)).
 

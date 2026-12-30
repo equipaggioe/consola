@@ -172,3 +172,4 @@ La serie se escribió de una vez, al reconstruir la documentación desde el cód
 | [0162](0162-los-datos-de-play-salen-de-sus-certificados-al-cargar-las-credenciales.md) | Los datos de Play salen de sus certificados al cargar las credenciales |
 | [0163](0163-un-solo-boton-prepara-este-equipo-con-el-programa-de-canone.md) | Un solo botón prepara este equipo, con el programa de canone |
 | [0164](0164-los-respaldos-del-vps-van-en-un-boton-que-empieza-apagado.md) | Los respaldos del VPS van en un botón que empieza apagado |
+| [0165](0165-consola-abierta-respalda-una-vez-al-dia-y-restaura-en-el-vps.md) | Consola abierta respalda una vez al día, y restaura en el VPS |

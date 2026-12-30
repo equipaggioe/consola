@@ -19,21 +19,24 @@
 | # | Qué | Espera |
 |---|---|---|
 | 1 | Fase 6: el primer respaldo de un VPS real, y restaurarlo en una máquina de prueba (§2) | Que el desarrollador tenga espacio y encienda los respaldos |
-| 2 | Restaurar en un VPS desde la receptora | Un programa en canone: `despliegue.md` describe los pasos, y ninguno de sus programas los corre |
-| 3 | «Compilar ejecutable» sin PyInstaller y sin subir al VPS (§3) | Construirlo |
-| 4 | `BUILD_OUT_WEB` | La pregunta del §5 |
+| 2 | «Compilar ejecutable» sin PyInstaller y sin subir al VPS (§3) | Construirlo |
+| 3 | `BUILD_OUT_WEB` | La pregunta del §5 |
 
 Llevar los demás repos a la plantilla (§4) es trabajo de cada repo, y no de Consola.
 
 ## 2. Fase 6: el respaldo
 
 Construido el 2026-12-29 ([ADR-0164](../adr/0164-los-respaldos-del-vps-van-en-un-boton-que-empieza-apagado.md)
-y ADR-0347 de canone). Para el primer respaldo de un repo:
+y ADR-0347 de canone). El modo «Solo con Consola abierta» y «Restaurar en el VPS», el mismo día
+([ADR-0165](../adr/0165-consola-abierta-respalda-una-vez-al-dia-y-restaura-en-el-vps.md)
+y ADR-0348 de canone). Para el primer respaldo de un repo:
 
 1. «Preparar este equipo», con restic y rest-server.
 2. «Respaldos del VPS» → «Configurar», con «Manual» y una carpeta.
-3. «Configurar VPS», con «Instalar infraestructura» y nada más, que autoriza a este equipo.
+3. «Configurar VPS», con «Instalar infraestructura» y nada más, que autoriza a este equipo y deja
+   el programa que restaura.
 4. «Respaldos del VPS» → «Respaldar ahora».
+5. Si se quiere uno por día, «Configurar» → «Solo con Consola abierta».
 
 Una copia de `RESTIC_PASSWORD` va fuera de este equipo: los respaldos y la contraseña están en el
 mismo disco, y perderlo pierde las dos cosas.
@@ -45,8 +48,7 @@ Después, sin decidir cuándo:
 
 | Qué | Espera |
 |---|---|
-| Los modos «Solo con Consola abierta» y «Con horario» | Que el desarrollador los pida |
-| La acción «Restaurar» | El programa de canone (§1) |
+| Respaldar con Consola cerrada, con una tarea del sistema | Que el desarrollador lo pida |
 | Un VPS solo para respaldos | Que haya usuarios |
 
 La fase termina cuando «Respaldar ahora» corrió contra un VPS y «Ver eventos» da su fecha, y cuando

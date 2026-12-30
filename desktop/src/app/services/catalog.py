@@ -302,8 +302,11 @@ TEST_ACTIONS = "test_actions"
 BACKUP_ACTIONS = "backup_actions"
 BACKUP_MODES = "backup_modes"
 BACKUP_FOLDER = "backup_folder"
+# the backups of the VPS that this machine has, the newest first
+BACKUP_SNAPSHOTS = "backup_snapshots"
 _BACKUP_ACTION_LABELS = {
     "now": QT_TRANSLATE_NOOP("catalog", "Respaldar ahora"),
+    "restore": QT_TRANSLATE_NOOP("catalog", "Restaurar en el VPS"),
     "configure": QT_TRANSLATE_NOOP("catalog", "Configurar"),
 }
 _TEST_ACTION_LABELS = {
@@ -471,6 +474,8 @@ def queried_values(
         return _in_language(backups.MODE_LABELS)
     if source == BACKUP_FOLDER:
         return [backups.saved_folder()], {}
+    if source == BACKUP_SNAPSHOTS:
+        return _backup_snapshots(config, root)
     if source == MACHINE_TOOLS:
         found = _machine_tools(config)
         return [tool.key for tool in found], {tool.key: tool.label for tool in found}
@@ -578,6 +583,27 @@ def _backup_files(
 
     values = list_backups(config, Path(root))
     return [p.name for p in values], {p.name: _backup_label(p) for p in values}
+
+
+def _backup_snapshots(
+    config: Config | None, root: Path | str | None
+) -> tuple[list[str], dict[str, str]]:
+    """Return the backups of this repo's VPS, newest first.
+
+    Uncached, like `BACKUP_FILES`. Without the password there is nothing
+    to read them with, and the action already asks for it.
+    """
+    if config is None or not root or not config.get(backups.PASSWORD_KEY):
+        return [], {}
+    _, app = canone.origin(Path(root))
+    found = backups.snapshots(config, app)
+    return list(found), {key: _moment(taken) for key, taken in found.items()}
+
+
+def _moment(taken: datetime) -> str:
+    """Return a moment in the time of this machine, as it is read."""
+    local = QDateTime.fromSecsSinceEpoch(int(taken.timestamp()))
+    return QLocale().toString(local, QLocale.FormatType.ShortFormat)
 
 
 def _releases(root: Path | str | None) -> tuple[list[str], dict[str, str]]:
@@ -732,6 +758,16 @@ def box_check(
     return ""
 
 
+def _nothing_to_restore(root: Path | str | None) -> str:
+    """Return why this repo has no backup to restore, or empty."""
+    try:
+        if root and backups.last(canone.origin(Path(root))[1]):
+            return ""
+    except TaskError as exc:
+        return str(exc)
+    return QCoreApplication.translate("catalog", "Este equipo no tiene respaldos de este repo.")
+
+
 def queried_marks(
     source: str, *, root: Path | str | None = None, config: Config | None = None
 ) -> Marks | None:
@@ -744,7 +780,8 @@ def queried_marks(
     what replacing it breaks. «Gestionar jobs»: in the tooltip, since
     when each run is. «Distro de pruebas»: why it cannot be restored.
     «Preparar este equipo»: what is missing or has another version.
-    «Respaldos del VPS»: the mode, and with them off, only configuring.
+    «Respaldos del VPS»: the mode; with them off, no new backup; and
+    with none kept, nothing to restore.
     """
     if source in RUN_LISTS:
         # circular: tasks imports the registry
@@ -763,13 +800,11 @@ def queried_marks(
     if source == BACKUP_MODES:
         return Marks(checked=frozenset({backups.mode()}))
     if source == BACKUP_ACTIONS:
-        off = backups.off_reason()
-        if not off:
-            return Marks(checked=frozenset({"now"}))
+        reasons = {"now": backups.off_reason(), "restore": _nothing_to_restore(root)}
         return Marks(
-            checked=frozenset({"configure"}),
-            disabled=frozenset({"now"}),
-            reasons={"now": off},
+            checked=frozenset({"configure" if reasons["now"] else "now"}),
+            disabled=frozenset(action for action, why in reasons.items() if why),
+            reasons={action: why for action, why in reasons.items() if why},
         )
     if source in (SECRETS, MASTER_SECRETS):
         if config is None or not root:
@@ -2770,7 +2805,8 @@ def load_catalog() -> None:
     )
     # The backups that this machine asks the VPS for, off at the start:
     # one button, as «Distro de pruebas» (ADR-0164). The mode and the
-    # folder are of the machine, for every repo.
+    # folder are of the machine, for every repo. Restoring replaces what
+    # the VPS has, and the repo's guards stop it (`protection.py`).
     registry.register(
         Capability(
             id="vps_backups",
@@ -2781,7 +2817,8 @@ def load_catalog() -> None:
             icon="🗄",
             description=QT_TRANSLATE_NOOP(
                 "catalog",
-                "Guarda en este equipo un respaldo de la base y los archivos del VPS.",
+                "Guarda en este equipo un respaldo de la base y los archivos del VPS, o lo "
+                "restaura en él.",
             ),
             axes=[
                 AxisDef(
@@ -2792,8 +2829,29 @@ def load_catalog() -> None:
                     source=BACKUP_ACTIONS,
                     default="configure",
                     remembered=False,
-                    requires_env={"now": {"CANONE_DIR", "VPS_IP", backups.PASSWORD_KEY}},
-                    uses_env={"now": {"VPS_SSH_PORT"}},
+                    danger={"restore"},
+                    requires_env={
+                        "now": {"CANONE_DIR", "VPS_IP", backups.PASSWORD_KEY},
+                        "restore": {
+                            "VPS_IP",
+                            "VPS_USER",
+                            "VPS_KEY_NAME",
+                            backups.PASSWORD_KEY,
+                        },
+                    },
+                    uses_env={
+                        "now": {"VPS_SSH_PORT"},
+                        "restore": {"VPS_SSH_PORT", "SUDO_PASSWORD"},
+                    },
+                ),
+                AxisDef(
+                    "snapshot",
+                    [],
+                    "pick",
+                    label=QT_TRANSLATE_NOOP("catalog", "Respaldo"),
+                    source=BACKUP_SNAPSHOTS,
+                    remembered=False,
+                    needs_option=("action", "restore"),
                 ),
                 AxisDef(
                     "mode",

@@ -121,7 +121,8 @@ def get(target_id: str) -> Target | None:
 
 # --- what each action breaks ---
 #
-# Only `kind='destructive'`. `purge_emulators` is not here: it is
+# `kind='destructive'`, and what has one action that is: `vps_backups`,
+# only on restoring. `purge_emulators` is not here: it is
 # `scope='machine'` (it deletes AVDs and SDK images, which belong to no
 # repo), so a per-repo switch would have no repo to belong to. It keeps
 # its own written confirmation.
@@ -141,6 +142,8 @@ RULES: dict[str, Rule] = {
     # It deletes rows of the VPS's database: the passkeys and the
     # sessions of an account.
     "reset_passkeys": Rule(always=("vps", "db")),
+    # What the VPS has goes, and the backup's takes its place.
+    "vps_backups": Rule(when={"action": {"restore": ("vps", "db")}}),
     # Every level drops the VPS's database.
     "clean_vps": Rule(always=("vps", "db")),
     "teardown_db": Rule(always=("db",)),

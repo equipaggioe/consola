@@ -48,7 +48,7 @@ Encontrados al leer el código para esta serie, **sin confirmar**. No se tratan 
 | Botón de Detener en la pestaña | — | — |
 | Capturas: marcos de dispositivo, y la landing leyendo el manifiesto (del repo) | [0049](../adr/0049-la-camara-de-capturas-es-un-script-del-repo.md) | [capturas.md](../planes/capturas.md) |
 | `build_binary` con eje `many` descubierto y `install_python_deps` | — | [apps-python.md](../planes/apps-python.md) |
-| Restaurar un respaldo en un VPS: espera el programa de canone. **Ningún VPS tiene un respaldo todavía:** «Respaldos del VPS» está apagado hasta que el desarrollador lo encienda, y no corrió contra un VPS real | [0164](../adr/0164-los-respaldos-del-vps-van-en-un-boton-que-empieza-apagado.md) | [despliegue_canone.md](../planes/despliegue_canone.md) |
+| **Ningún VPS tiene un respaldo todavía:** «Respaldos del VPS» está apagado hasta que el desarrollador lo encienda. Respaldar y restaurar no corrieron contra un VPS real | [0164](../adr/0164-los-respaldos-del-vps-van-en-un-boton-que-empieza-apagado.md), [0165](../adr/0165-consola-abierta-respalda-una-vez-al-dia-y-restaura-en-el-vps.md) | [despliegue_canone.md](../planes/despliegue_canone.md) |
 | Subir Pillow a 13.1.0 cuando salga, prevista para el 2027-01-02, y quitar `--ignore-vuln GHSA-rr9w-vmjp-9cg9` del `pip-audit` de `ci.yml`. El aviso, publicado el 2026-12-22, es un DoS en `ImageMath`, que Consola no usa, y afecta a toda versión hasta la 13.0.0: bajar de versión no sirve, porque la 12.3.0 tiene 45 avisos, 6 críticos | — | — |
 
 ### Sin decidir

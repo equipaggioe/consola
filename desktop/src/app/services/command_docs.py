@@ -2051,7 +2051,8 @@ DOCS: dict[str, CommandDoc] = {
             QT_TRANSLATE_NOOP(
                 "command_docs",
                 "Configurar: guarda el modo y la carpeta. En «Apagado», el inicial, no se puede "
-                "respaldar.",
+                "respaldar. En «Solo con Consola abierta», Consola respalda además una vez al "
+                "día cada repo abierto que ya tenga un respaldo, y avisa abajo si uno falla.",
             ),
             QT_TRANSLATE_NOOP(
                 "command_docs",
@@ -2076,6 +2077,23 @@ DOCS: dict[str, CommandDoc] = {
                 "command_docs",
                 "Conserva uno por día de la última semana, uno por semana del último mes y uno "
                 "por mes del último año, y revisa la copia.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Restaurar en el VPS: reemplaza su base, sus archivos y sus estadísticas con los "
+                "del respaldo elegido. Lo que entró después de ese respaldo se pierde. Funciona "
+                "también en «Apagado».",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Saca el respaldo con restic a un archivo temporal, lo sube con scp a una "
+                "carpeta que solo lee VPS_USER, y borra los dos al terminar.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Corre sudo /usr/local/sbin/<app>-database restore: restaura junto a lo que "
+                "está en uso, lo reemplaza, corre las migraciones de la versión activa y "
+                "arranca el servidor. Si algo falla antes, el VPS sigue con lo que tenía.",
             ),
         ],
     ),
