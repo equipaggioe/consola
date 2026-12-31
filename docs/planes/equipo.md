@@ -26,7 +26,7 @@
 | 3. Abrir Consola | `uv sync` y `uv run python -m app.main` en `desktop/`, y elegir en ella la carpeta de canone y los repos | Igual |
 | 4. Actualizar | Botón «Preparar este equipo» | El mismo botón |
 
-- **Los repos no se descargan.** Están en un disco SATA aparte (`E:` en Windows), que guarda lo que
+- **Los repos no se descargan.** Están en un disco SATA aparte, que guarda lo que
   sobrevive a un formateo: canone, Consola, `nixos` y los demás, con sus `.consola/config.env`. Al
   instalar el sistema, ese disco no se toca. Internet hace falta para NixOS y las herramientas.
 - El paso 2 instala **todas** las herramientas, incluidas las que Consola necesita para abrir.
@@ -123,6 +123,8 @@ Por probar:
 |---|---|---|
 | VS Code entra en `setup.ps1` y en `setup.nix` | Es de desarrollo, y hoy se instala a mano | 1 y 2 |
 | En NixOS, el botón tiene las mismas casillas que en Windows (2026-12-31). Reemplaza a mostrarlas sin poder elegir | Qué herramientas tiene el equipo sí se puede elegir, aunque NixOS las aplique juntas | 3 |
+| El `README.md` de Consola lleva los comandos del paso 2, en «Preparar un equipo nuevo» (2026-12-31) | Los programas siguen en `plantilla/equipo/` de canone, y así se encuentran | Hecho |
+| Los `.vscode/settings.json` de los repos nombran la carpeta `.venv`, y no su ejecutable (2026-12-31) | Sirve en los dos sistemas (ADR-0356 de canone) | Hecho |
 | El repo `nixos` pasa de NixOS 26.05 a 26.11 | canone está probado en 26.11 | 5, antes de la prueba |
 
 - VS Code no es software libre: `setup.nix` tiene que permitirlo en NixOS.
@@ -133,7 +135,5 @@ Por probar:
 
 | Qué | Propuesta |
 |---|---|
-| Dónde se prueba la fase 5 | Lo automático, en GitHub. Lo visual, en el equipo real, el día de la mudanza: una máquina virtual pide unos 25 GB, y en `E:` quedan 15 |
+| Dónde se prueba la fase 5 | Lo automático, en GitHub. Lo visual, en el equipo real, el día de la mudanza: una máquina virtual pide unos 25 GB, y en el disco no caben |
 | Formato del disco de los repos | Seguir en NTFS mientras haya un Windows que lo use: los proyectos funcionan ahí (§2). Windows no abre ext4 por sí solo, y pasarlo a ext4 obliga a vaciarlo: unos 880 GB |
-| Dónde se encuentran los programas del paso 2 | Siguen en `plantilla/equipo/` de canone, y el `README.md` de Consola lleva los comandos para copiar, en «Preparar un equipo nuevo» |
-| Los `.vscode/settings.json` de los repos apuntan a `.venv/Scripts/python.exe`, que solo existe en Windows | Una convención de canone para una ruta que sirva en los dos sistemas |
