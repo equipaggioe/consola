@@ -1,4 +1,7 @@
-"""`.consola/config.env`: read, write and typed access."""
+"""`.consola/config.env`: read, write and typed access.
+
+With `vault.CONNECTED` the same text goes encrypted, in `config.age`.
+"""
 
 from __future__ import annotations
 
@@ -9,6 +12,7 @@ from pathlib import Path
 
 from PySide6.QtCore import QCoreApplication
 
+from app.services import vault
 from app.services.errors import MissingConfig, TaskError
 from app.services.settings import (
     GROUP_ORDER,
@@ -20,16 +24,29 @@ from app.services.settings import (
 )
 
 CONSOLA_DIR = ".consola"
-CONFIG_NAME = "config.env"
-# The replaced secrets that had encrypted or signed something.
-PREVIOUS_NAME = "config.previous.env"
 
-HEADER = "# .consola/config.env - generado/editado por Consola, no a mano\n"
+
+def config_name() -> str:
+    """Return the name of the file with the repo's configuration."""
+    return "config.age" if vault.CONNECTED else "config.env"
+
+
+def previous_name() -> str:
+    """Return the name of the file with the replaced secrets.
+
+    Those that had encrypted or signed something.
+    """
+    return "config.previous.age" if vault.CONNECTED else "config.previous.env"
+
+
+def header() -> str:
+    """Return the first line of the file."""
+    return f"# .consola/{config_name()} - generado/editado por Consola, no a mano\n"
 
 
 def config_path(repo_path: str) -> str:
     """Return the path of the repo's `config.env`."""
-    return str(Path(repo_path) / CONSOLA_DIR / CONFIG_NAME)
+    return str(Path(repo_path) / CONSOLA_DIR / config_name())
 
 
 def split_list(value: str) -> list[str]:
@@ -77,7 +94,13 @@ def load_env(path: str) -> dict[str, str]:
 
 
 def load_config(repo_path: str) -> dict[str, str]:
-    """Return the repo's `config.env` as keys and values."""
+    """Return the repo's `config.env` as keys and values.
+
+    An encrypted one that does not open stops: it is never taken as an
+    empty one.
+    """
+    if vault.CONNECTED:
+        return parse_env(config_text(repo_path) or "")
     return load_env(config_path(repo_path))
 
 
@@ -93,6 +116,8 @@ def config_text(repo_path: str) -> str | None:
     save would write it back blank.
     """
     path = config_path(repo_path)
+    if vault.CONNECTED:
+        return vault.read(Path(path))
     try:
         return Path(path).read_text(encoding="utf-8")
     except FileNotFoundError:
@@ -147,7 +172,7 @@ def render_config(values: dict[str, str], fields: tuple[Setting, ...] = ()) -> s
     gone (`removed_keys` names them before saving).
     """
     groups = settings_by_group(fields)
-    out = [HEADER]
+    out = [header()]
     for group in GROUP_ORDER:
         items = [s for s in groups.get(group, []) if s.scope == "repo"]
         if not items:
@@ -178,8 +203,12 @@ def save_config(repo_path: str, values: dict[str, str], fields: tuple[Setting, .
     It creates the folder if needed.
     """
     path = config_path(repo_path)
-    Path(path).parent.mkdir(parents=True, exist_ok=True)
-    Path(path).write_text(render_config(values, fields), encoding="utf-8", newline="\n")
+    text = render_config(values, fields)
+    if vault.CONNECTED:
+        vault.write(Path(path), text)
+    else:
+        Path(path).parent.mkdir(parents=True, exist_ok=True)
+        Path(path).write_text(text, encoding="utf-8", newline="\n")
     ensure_ignored(repo_path)
     return path
 
@@ -187,7 +216,7 @@ def save_config(repo_path: str, values: dict[str, str], fields: tuple[Setting, .
 # What `.consola/.gitignore` keeps out of commits (ADR-0087): the data
 # and decisions of whoever runs Consola, and what the camera generates.
 # The camera itself, in `.consola/camera/`, is versioned.
-IGNORED = ("config.env", "params.json", "screenshots/", "publishable/")
+IGNORED = ("params.json", "screenshots/", "publishable/")
 
 
 def ensure_ignored(repo_path: str, *others: str) -> None:
@@ -197,10 +226,11 @@ def ensure_ignored(repo_path: str, *others: str) -> None:
 
     It goes inside the folder and not in the repo's `.gitignore`, which
     belongs to canone's template and not Consola. It adds the lines of
-    `IGNORED` and `others` that are missing and keeps the rest; a `*`
-    from before ADR-0087 goes, because it also ignores the camera. If it
-    cannot be written the exception rises: saving without that file
-    leaves `config.env`, with its secrets, ready to be committed.
+    the configuration, `IGNORED` and `others` that are missing and keeps
+    the rest; a `*` from before ADR-0087 goes, because it also ignores
+    the camera. If it cannot be written the exception rises: saving
+    without that file leaves `config.env`, with its secrets, ready to be
+    committed.
 
     Public because `services/params_store.py` also writes `params.json`
     there and needs the same guarantee.
@@ -210,7 +240,7 @@ def ensure_ignored(repo_path: str, *others: str) -> None:
     if path.is_file():
         current = path.read_text(encoding="utf-8")
     lines = [line for line in current.splitlines() if line.strip() != "*"]
-    lines += [entry for entry in (*IGNORED, *others) if entry not in lines]
+    lines += [entry for entry in (config_name(), *IGNORED, *others) if entry not in lines]
     wanted = "".join(f"{line}\n" for line in lines)
     if current == wanted:
         return
@@ -224,14 +254,18 @@ def keep_previous(repo_path: str, values: dict[str, str]) -> str:
     What they encrypted is read again by putting one back. Under the
     date, newest last. Returns the path.
     """
-    path = Path(repo_path) / CONSOLA_DIR / PREVIOUS_NAME
-    ensure_ignored(repo_path, PREVIOUS_NAME)
+    path = Path(repo_path) / CONSOLA_DIR / previous_name()
+    ensure_ignored(repo_path, previous_name())
     lines = [
         f"# {datetime.now().astimezone():%Y-%m-%d %H:%M:%S}",
         *(f"{k}={v}" for k, v in values.items()),
     ]
+    text = "".join(f"{line}\n" for line in lines)
+    if vault.CONNECTED:
+        vault.write(path, (vault.read(path) or "") + text)
+        return str(path)
     with path.open("a", encoding="utf-8", newline="\n") as file:
-        file.write("".join(f"{line}\n" for line in lines))
+        file.write(text)
     return str(path)
 
 
@@ -366,3 +400,13 @@ class Config:
     def missing(self, *keys: str) -> list[str]:
         """Return which of those keys have no value."""
         return [k for k in keys if not self.get(k)]
+
+
+def field_lines(config: Config, keys: Iterable[str]) -> str:
+    """Return those keys as a program reads them from its input.
+
+    One `field=value` per line, the field in lower case, as the
+    `credentials.py` of canone takes them. A program of a repo gets this
+    way only what it needs, and does not open the configuration.
+    """
+    return "".join(f"{key.lower()}={config.get(key)}\n" for key in keys)

@@ -9,7 +9,7 @@ from typing import Any, override
 from PySide6.QtCore import QCoreApplication, QObject, QThread, Signal
 
 from app.services import params_store
-from app.services.context import TaskContext
+from app.services.context import Level, TaskContext
 from app.services.errors import Cancelled, TaskError
 from app.services.projects import Project
 
@@ -118,10 +118,20 @@ class TaskRunner(QThread):
 
     @override
     def run(self) -> None:
+        try:
+            config = params_store.task_config(
+                None if self._project is None else self._project.path
+            )
+        except TaskError as exc:
+            # Without its configuration it does not run: an empty one
+            # would run something else.
+            self.logged.emit(str(exc), Level.ERROR)
+            self._done(False)
+            return
         ctx = TaskContext(
             capability_id=self._capability_id,
             project=self._project,
-            config=params_store.task_config(None if self._project is None else self._project.path),
+            config=config,
             log_sink=lambda msg, level: self.logged.emit(msg, level),
             ask_sink=self._ask,
             note_sink=lambda entry: self.noted.emit(entry),
@@ -159,4 +169,9 @@ class TaskRunner(QThread):
         """
         if self._ctx is not None:
             self._ctx.release_endpoints()
+            try:
+                self._ctx.end()
+            except TaskError as exc:
+                self._ctx.error(str(exc))
+                ok = False
         self.finished_ok.emit(ok)

@@ -35,7 +35,7 @@ from app.services.tasks import vps_setup
 from app.widgets.env_panel import EnvPanel
 from app.widgets.params_panel import ParamsPanel
 from app.widgets.workspace_status_bar import WorkspaceStatusBar
-from tests.stubs import returns
+from tests.stubs import returns, write_config
 
 PASSWORD = "clave-de-restic"
 
@@ -400,10 +400,7 @@ def test_the_panel_restores_only_what_there_is(
     if kept:
         _keep(tmp_path / "respaldos", "demo", 1)
     _Vps(monkeypatch)
-    (tmp_path / ".consola").mkdir()
-    (tmp_path / ".consola" / "config.env").write_text(
-        f"RESTIC_PASSWORD={PASSWORD}\n", encoding="utf-8"
-    )
+    write_config(tmp_path, f"RESTIC_PASSWORD={PASSWORD}\n")
     load_catalog()
     capability = registry.get_capability("vps_backups")
     assert capability is not None

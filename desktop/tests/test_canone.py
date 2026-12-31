@@ -6,16 +6,17 @@ fake repo on disk.
 """
 
 from pathlib import Path
-from typing import Any, cast
+from typing import Any
 
 import pytest
 
-from app.services import canone, envfile, fields, process, runner
+from app.services import canone, dev_credentials, envfile, fields, process
 from app.services.context import TaskContext
 from app.services.envfile import Config
 from app.services.errors import MissingConfig, TaskError
 from app.services.projects import Project
 from app.services.tasks import builders, launchers
+from tests.stubs import write_config
 
 KEYS = ("ssh-ed25519 AAAA uno", "sk-ssh-ed25519@openssh.com BBBB dos")
 CONFIG_PY = '''
@@ -423,8 +424,7 @@ def test_a_foreign_key_stops_before_sending(tmp_path: Path) -> None:
     """A key in no source stops before sending."""
     root, _ = repo(tmp_path, HEALTH_TOKEN="h", REFRESH_KEY="p", RESTIC_PASSWORD="r")
     # Written by hand: Consola's save writes no key without a source.
-    with Path(envfile.config_path(str(root))).open("a", encoding="utf-8") as fh:
-        fh.write("SECRET_FILES=viejo\n")
+    write_config(root, f"{envfile.config_text(str(root))}SECRET_FILES=viejo\n")
     config = Config.for_project(str(root))
     with pytest.raises(TaskError) as error:
         canone.credential_lines(root, config)
@@ -434,8 +434,7 @@ def test_a_foreign_key_stops_before_sending(tmp_path: Path) -> None:
 def test_the_config_it_receives_is_checked_not_the_file(tmp_path: Path) -> None:
     """The foreign keys are those of the config the task runs with."""
     root, config = repo(tmp_path, HEALTH_TOKEN="h", REFRESH_KEY="p", RESTIC_PASSWORD="r")
-    with Path(envfile.config_path(str(root))).open("a", encoding="utf-8") as fh:
-        fh.write("SECRET_FILES=viejo\n")
+    write_config(root, f"{envfile.config_text(str(root))}SECRET_FILES=viejo\n")
     assert "SECRET_FILES" not in canone.credential_lines(root, config)
     built = Config({**config.values, "SECRET_FILES": "viejo"})
     with pytest.raises(TaskError) as error:
@@ -571,11 +570,6 @@ def test_the_development_files_stop_if_a_field_is_missing(tmp_path: Path) -> Non
         canone.credential_files(_server(tmp_path), Config({"HEALTH_TOKEN": "t"}))
 
 
-class _GitContext:
-    def capture(self, argv: list[str], *, cwd: Path | str | None = None) -> str:
-        return process.capture(argv, cwd=cwd)
-
-
 def _repo_with_canone_gitignore(tmp_path: Path) -> Path:
     process.capture(["git", "init", "-q", str(tmp_path)])
     (tmp_path / ".gitignore").write_text("credentials/\n", encoding="utf-8")
@@ -587,10 +581,9 @@ def _repo_with_canone_gitignore(tmp_path: Path) -> Path:
 def test_the_owner_folder_only_needs_the_canone_gitignore(tmp_path: Path) -> None:
     """The owner's folder only needs canone's gitignore."""
     server = _repo_with_canone_gitignore(tmp_path)
-    folder = runner.write_credentials(
-        cast(TaskContext, _GitContext()),
+    folder = dev_credentials.write(
         server,
-        runner.MIGRATE_CREDENTIALS,
+        dev_credentials.MIGRATE_CREDENTIALS,
         {"app_database_url": "owner"},
     )
     assert folder == server / "credentials" / "migrate"
@@ -600,16 +593,14 @@ def test_the_owner_folder_only_needs_the_canone_gitignore(tmp_path: Path) -> Non
 def test_the_server_folder_keeps_the_owner_folder(tmp_path: Path) -> None:
     """The server's folder keeps the owner's folder."""
     server = _repo_with_canone_gitignore(tmp_path)
-    owner = runner.write_credentials(
-        cast(TaskContext, _GitContext()),
+    owner = dev_credentials.write(
         server,
-        runner.MIGRATE_CREDENTIALS,
+        dev_credentials.MIGRATE_CREDENTIALS,
         {"app_database_url": "owner"},
     )
-    runner.write_credentials(
-        cast(TaskContext, _GitContext()),
+    dev_credentials.write(
         server,
-        runner.CREDENTIALS,
+        dev_credentials.CREDENTIALS,
         {"app_database_url": "server"},
     )
     assert (owner / "app_database_url").is_file()

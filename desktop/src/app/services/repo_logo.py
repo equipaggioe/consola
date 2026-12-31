@@ -40,7 +40,10 @@ class RepoLogo:
 
 def resolve(repo_path: str) -> RepoLogo:
     """Return the repo's logo according to its current `config.env`."""
-    value = envfile.load_config(repo_path).get("BRAND_ICON", "")
+    try:
+        value = envfile.load_config(repo_path).get("BRAND_ICON", "")
+    except TaskError as e:
+        return RepoLogo(None, str(e))
     if not value:
         return RepoLogo(EQUIPAGGIO)
     try:

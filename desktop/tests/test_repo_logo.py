@@ -8,6 +8,7 @@ from PySide6.QtCore import QFile
 # The Equipaggio mark is in the compiled resources.
 import app.rc_resources  # noqa: F401
 from app.services import repo_logo
+from tests.stubs import write_config
 
 LOGO = (
     '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">'
@@ -24,8 +25,7 @@ def repo(tmp_path: Path) -> Path:
 
 
 def _config(repo: Path, value: str) -> None:
-    (repo / ".consola").mkdir(exist_ok=True)
-    (repo / ".consola" / "config.env").write_text(f"BRAND_ICON={value}\n", encoding="utf-8")
+    write_config(repo, f"BRAND_ICON={value}\n")
 
 
 def test_the_logo_is_brand_icon(repo: Path) -> None:

@@ -15,6 +15,7 @@ from app.services.tasks import (
     backups,
     builders,
     consola,
+    credentials,
     database,
     emulators,
     git,
@@ -33,6 +34,7 @@ from app.services.tasks import (
 
 MODULES = (
     launchers,
+    credentials,
     builders,
     tailored,
     images,
@@ -57,6 +59,7 @@ __all__ = [
     "bind_all",
     "builders",
     "consola",
+    "credentials",
     "database",
     "emulators",
     "git",

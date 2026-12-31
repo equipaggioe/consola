@@ -31,12 +31,16 @@ from PySide6.QtWidgets import (
 
 from app import theme
 from app.services import (
+    dev_credentials,
+    envfile,
     favorites,
     palettes,
     params_store,
     project_store,
     readiness,
+    repo_logo,
     section_visibility,
+    vault,
 )
 from app.services.backup_schedule import BackupSchedule
 from app.services.catalog import applicable_ids
@@ -45,9 +49,11 @@ from app.services.palettes import NEUTRAL, Palette
 from app.services.projects import Project
 from app.services.registry import Capability, registry
 from app.services.repo_logo import RepoLogo
+from app.services.vault import VaultError
 from app.theme import Fonts
 from app.widgets.action_menu_bar import ActionMenuBar
 from app.widgets.action_search import ActionSearch
+from app.widgets.locked_view import LockedView
 from app.widgets.project_tab_bar import ProjectTabBar
 from app.widgets.tab_panel import TabPanel
 from app.widgets.title_bar import TitleBar
@@ -374,6 +380,8 @@ class MainWindow(QMainWindow):
         for opening in self.workspace_stack.findChildren(_Opening):
             self.workspace_stack.removeWidget(opening)
             opening.deleteLater()
+        if vault.CONNECTED:
+            dev_credentials.start(tab.project.path for tab in self.project_tabs.tabs)
 
     @override
     def focusNextPrevChild(self, next: bool) -> bool:
@@ -460,11 +468,13 @@ class MainWindow(QMainWindow):
 
     def _press_run(self, *, dry_run: bool) -> None:
         # Press Run or Simulacro in the active workspace's active tab.
-        self.current_workspace.press_run(dry_run=dry_run)
+        if not self._locked:
+            self.current_workspace.press_run(dry_run=dry_run)
 
     def _cycle_tab(self, step: int) -> None:
         # Go to the next or previous action tab of the active workspace.
-        self.current_workspace.cycle_tab(step)
+        if not self._locked:
+            self.current_workspace.cycle_tab(step)
 
     def _select_nth(self, i: int) -> None:
         tabs = self.project_tabs.tabs
@@ -512,6 +522,72 @@ class MainWindow(QMainWindow):
             self.workspaces[key] = workspace
             self.workspace_stack.addWidget(workspace)
         return workspace
+
+    @property
+    def _locked(self) -> LockedView | None:
+        """Return what shows instead of a workspace, if it does."""
+        w = self.workspace_stack.currentWidget()
+        return w if isinstance(w, LockedView) else None
+
+    def _lock_error(self, project: Project) -> VaultError | None:
+        """Return why the repo's configuration does not open, or None.
+
+        Also with no file yet, if there is no key to save one with.
+        """
+        try:
+            vault.key()
+            envfile.config_text(project.path)
+        except VaultError as error:
+            return error
+        return None
+
+    def _show_locked(self, project: Project, error: VaultError) -> None:
+        """Show why the repo does not open, in place of its workspace.
+
+        One already built goes: a task of it would run, and its form
+        would save, over what cannot be read.
+        """
+        workspace = self.workspaces.pop(project_store.identity(project.path), None)
+        if workspace is not None:
+            workspace.shutdown()
+            self.workspace_stack.removeWidget(workspace)
+            workspace.deleteLater()
+        view = LockedView(project, error)
+        view.changed.connect(self._on_lock_changed)
+        self._drop_locked()
+        self.workspace_stack.addWidget(view)
+        self.workspace_stack.setCurrentWidget(view)
+        self.action_menu.set_applicable(set())
+        self.action_search.set_applicable(_machine_ids())
+        self._refresh_readiness()
+        self._apply_palette(palettes.get(project.theme))
+        self.status_bar.clear()
+        self.status_bar.set_vps(None)
+        self.status_bar.set_runners(Path(project.path))
+        self.setWindowTitle(
+            QCoreApplication.translate("MainWindow", "Consola — {0}").format(project.name)
+        )
+
+    def _drop_locked(self) -> None:
+        """Take away the view of a repo that did not open."""
+        for view in self.workspace_stack.findChildren(LockedView):
+            self.workspace_stack.removeWidget(view)
+            view.deleteLater()
+
+    @Slot()
+    def _on_lock_changed(self) -> None:
+        """Look again at the repo that did not open.
+
+        With the key there, each repo's logo can be read, and its
+        development credentials written.
+        """
+        project = self.project_tabs.active_project
+        if project is None:
+            return
+        self._on_project_selected(project)
+        for tab in self.project_tabs.tabs:
+            tab.set_logo(repo_logo.resolve(tab.project.path))
+        dev_credentials.start(tab.project.path for tab in self.project_tabs.tabs)
 
     def _all_workspaces(self) -> list[TabPanel]:
         """Return the brand's workspace and every repo's."""
@@ -623,8 +699,9 @@ class MainWindow(QMainWindow):
     # --- reactions ---
     @Slot(object)
     def _on_project_added(self, project: Project) -> None:
-        self._ensure_workspace(project)
         self._on_project_selected(project)
+        if vault.CONNECTED:
+            dev_credentials.start([project.path])
 
     @Slot(object)
     def _on_project_retinted(self, project: Project) -> None:
@@ -637,7 +714,12 @@ class MainWindow(QMainWindow):
         pal = palettes.get(project.theme)
         if workspace is not None:
             workspace.set_palette(pal)
-        if workspace is not None and workspace is self.current_workspace:
+        locked = self._locked
+        if locked is not None:
+            if locked.project.path == project.path:
+                locked.set_palette(pal)
+                self._apply_palette(pal)
+        elif workspace is not None and workspace is self.current_workspace:
             self._apply_palette(pal)
             self._refresh_protection(workspace)
 
@@ -652,6 +734,8 @@ class MainWindow(QMainWindow):
         # session: what is pending goes down to the repo and the cache
         # is released.
         params_store.forget(project.path)
+        if vault.CONNECTED:
+            dev_credentials.leave([project.path])
 
     @override
     def closeEvent(self, event: QCloseEvent) -> None:
@@ -675,12 +759,16 @@ class MainWindow(QMainWindow):
         for workspace in self._all_workspaces():
             workspace.shutdown()
         self.status_bar.shutdown()
+        if vault.CONNECTED:
+            # Once its tasks stopped: they read them.
+            dev_credentials.stop(tab.project.path for tab in self.project_tabs.tabs)
         super().closeEvent(event)
 
     @Slot()
     def _on_brand_selected(self) -> None:
         """Show the brand's tab: only the machine buttons (ADR-0107)."""
         self.workspace_stack.setCurrentWidget(self.brand_workspace)
+        self._drop_locked()
         machine = _machine_ids()
         self.action_menu.set_applicable(machine)
         self.action_search.set_applicable(machine)
@@ -695,6 +783,12 @@ class MainWindow(QMainWindow):
 
     @Slot(object)
     def _on_project_selected(self, project: Project) -> None:
+        if vault.CONNECTED:
+            error = self._lock_error(project)
+            if error is not None:
+                self._show_locked(project, error)
+                return
+            self._drop_locked()
         workspace = self._ensure_workspace(project)
         self.workspace_stack.setCurrentWidget(workspace)
 
@@ -724,7 +818,7 @@ class MainWindow(QMainWindow):
             self.status_bar.set_protection(state)
 
     def _on_protection_changed(self, workspace: TabPanel) -> None:
-        if workspace is self.current_workspace:
+        if not self._locked and workspace is self.current_workspace:
             self._refresh_protection(workspace)
 
     @Slot(str)
@@ -799,6 +893,8 @@ class MainWindow(QMainWindow):
         if capability is None or tab is None:
             return
         self.project_tabs.select_tab(tab)
+        if self._locked:
+            return
         console = self._ensure_workspace(project).open_tab(capability)
         for text, level in self._backup_logs.get(project.path, []):
             console.append_log(text, level)

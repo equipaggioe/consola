@@ -28,6 +28,8 @@ from app.services.projects import Project
 from app.services.settings import machine_settings
 from app.services.tasks import bind_all
 from app.windows.main_window import MainWindow
+from tests.stubs import use_keyring
+use_keyring()
 load_catalog()
 bind_all()
 """

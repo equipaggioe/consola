@@ -55,7 +55,7 @@ def test_an_unreadable_file_stops(tmp_path: Path) -> None:
     path = Path(envfile.config_path(str(tmp_path)))
     path.parent.mkdir()
     path.write_bytes(b"VPS_IP=\xff\n")
-    with pytest.raises(TaskError, match="No se puede leer"):
+    with pytest.raises(TaskError, match="No se puede leer|está dañado"):
         envfile.config_text(str(tmp_path))
 
 
@@ -67,7 +67,7 @@ def test_ensure_ignored_writes_the_data_and_the_captures(tmp_path: Path) -> None
     """A new .gitignore ignores data and captures, not the camera."""
     envfile.ensure_ignored(str(tmp_path))
     assert _gitignore(tmp_path).read_text(encoding="utf-8") == (
-        "config.env\nparams.json\nscreenshots/\npublishable/\n"
+        f"{envfile.config_name()}\nparams.json\nscreenshots/\npublishable/\n"
     )
 
 
@@ -82,10 +82,10 @@ def test_ensure_ignored_replaces_the_star_that_hid_the_camera(tmp_path: Path) ->
 def test_ensure_ignored_keeps_the_lines_the_repo_added(tmp_path: Path) -> None:
     """A line of the repo stays, and only the missing ones are added."""
     _gitignore(tmp_path).parent.mkdir()
-    _gitignore(tmp_path).write_text("config.env\nnotas.txt\n", encoding="utf-8")
+    _gitignore(tmp_path).write_text(f"{envfile.config_name()}\nnotas.txt\n", encoding="utf-8")
     envfile.ensure_ignored(str(tmp_path))
     assert _gitignore(tmp_path).read_text(encoding="utf-8") == (
-        "config.env\nnotas.txt\nparams.json\nscreenshots/\npublishable/\n"
+        f"{envfile.config_name()}\nnotas.txt\nparams.json\nscreenshots/\npublishable/\n"
     )
 
 

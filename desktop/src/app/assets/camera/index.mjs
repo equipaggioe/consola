@@ -15,7 +15,7 @@
 
 import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdirSync, writeSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { join } from 'node:path';
 
@@ -36,11 +36,14 @@ export const checkSupported = (supported) => {
 	const apps = Object.entries(supported ?? {});
 	if (apps.length === 0) problems.push('no declara ninguna app');
 	for (const [app, spec] of apps) {
-		const { themes, languages, mobile, ...rest } = spec ?? {};
+		const { themes, languages, mobile, config, ...rest } = spec ?? {};
 		if (!Array.isArray(themes) || themes.length === 0) problems.push(`${app}: falta themes`);
 		else for (const theme of themes.filter((t) => !(t in COLOR_SCHEMES))) problems.push(`${app}: ${theme} no es un tema del contrato`);
 		if (!Array.isArray(languages) || languages.length === 0) problems.push(`${app}: falta languages`);
 		if (mobile !== undefined && typeof mobile !== 'boolean') problems.push(`${app}: mobile tiene que ser true o false`);
+		if (config !== undefined && !(Array.isArray(config) && config.every((key) => /^[a-z][a-z0-9_]*$/.test(key)))) {
+			problems.push(`${app}: config tiene que ser una lista de claves en minúsculas`);
+		}
 		for (const key of Object.keys(rest)) problems.push(`${app}: clave desconocida ${key}`);
 	}
 	if (problems.length) throw new Error(`Lo que declara la cámara no es válido:\n  ${problems.join('\n  ')}`);
@@ -56,6 +59,10 @@ export const checkSupported = (supported) => {
  *
  *   { panel: { themes: ['dark'], languages: ['es'] },
  *     app: { themes: ['dark'], languages: ['es'], mobile: true } }
+ *
+ * `config: ['pg_password']` names the keys of the repo's configuration that an
+ * app's shots need. Consola passes their values by the input (`readConfig`):
+ * a camera never opens the configuration.
  *
  * Anything asked for that is not supported is an error, never skipped.
  *
@@ -103,6 +110,19 @@ export const parseArgs = (argv, supported) => {
 	if (problems.length) throw new Error(`No se puede capturar lo pedido:\n  ${[...new Set(problems)].join('\n  ')}`);
 	return args;
 };
+
+/**
+ * Reads from the input the values of the `config` keys, one `key=value` per
+ * line. Call it once, and only if some app declares them: at a terminal it
+ * waits for them to be typed.
+ */
+export const readConfig = (input = readFileSync(0, 'utf8')) =>
+	Object.fromEntries(
+		input
+			.split(/\r?\n/)
+			.filter((line) => line.includes('='))
+			.map((line) => [line.slice(0, line.indexOf('=')), line.slice(line.indexOf('=') + 1)])
+	);
 
 /** Every theme × language pair asked for, in a stable order. */
 export const combinations = (args) =>

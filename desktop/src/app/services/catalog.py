@@ -15,6 +15,7 @@ from app.services import (
     android,
     backups,
     canone,
+    dev_credentials,
     fields,
     files,
     icons,
@@ -26,6 +27,7 @@ from app.services import (
     tailor,
     targets,
     toolchain,
+    vault,
     vps,
     workstation,
 )
@@ -304,6 +306,15 @@ BACKUP_MODES = "backup_modes"
 BACKUP_FOLDER = "backup_folder"
 # the backups of the VPS that this machine has, the newest first
 BACKUP_SNAPSHOTS = "backup_snapshots"
+# what is done with the development credentials of a repo, and when they
+# exist
+CREDENTIAL_ACTIONS = "credential_actions"
+CREDENTIAL_MODES = "credential_modes"
+_CREDENTIAL_ACTION_LABELS = {
+    "create": QT_TRANSLATE_NOOP("catalog", "Crear"),
+    "drop": QT_TRANSLATE_NOOP("catalog", "Borrar"),
+    "configure": QT_TRANSLATE_NOOP("catalog", "Configurar"),
+}
 _BACKUP_ACTION_LABELS = {
     "now": QT_TRANSLATE_NOOP("catalog", "Respaldar ahora"),
     "restore": QT_TRANSLATE_NOOP("catalog", "Restaurar en el VPS"),
@@ -474,6 +485,10 @@ def queried_values(
         return _in_language(backups.MODE_LABELS)
     if source == BACKUP_FOLDER:
         return [backups.saved_folder()], {}
+    if source == CREDENTIAL_ACTIONS:
+        return _in_language(_CREDENTIAL_ACTION_LABELS)
+    if source == CREDENTIAL_MODES:
+        return _in_language(dev_credentials.MODE_LABELS)
     if source == BACKUP_SNAPSHOTS:
         return _backup_snapshots(config, root)
     if source == MACHINE_TOOLS:
@@ -781,7 +796,8 @@ def queried_marks(
     when each run is. «Distro de pruebas»: why it cannot be restored.
     «Preparar este equipo»: what is missing or has another version.
     «Respaldos del VPS»: the mode; with them off, no new backup; and
-    with none kept, nothing to restore.
+    with none kept, nothing to restore. «Credenciales de desarrollo»:
+    the mode, and what can be done with the folder there is, or is not.
     """
     if source in RUN_LISTS:
         # circular: tasks imports the registry
@@ -806,6 +822,10 @@ def queried_marks(
             disabled=frozenset(action for action, why in reasons.items() if why),
             reasons={action: why for action, why in reasons.items() if why},
         )
+    if source == CREDENTIAL_MODES:
+        return Marks(checked=frozenset({dev_credentials.mode()}))
+    if source == CREDENTIAL_ACTIONS:
+        return _credential_marks(root, config)
     if source in (SECRETS, MASTER_SECRETS):
         if config is None or not root:
             return None
@@ -858,6 +878,23 @@ def queried_marks(
     # of GitHub: the two axes ask for it one after the other.
     return _once(
         f"jobs:{root}", lambda: job_state(process.capture, Path(root), config or Config()).marks
+    )
+
+
+def _credential_marks(root: Path | str | None, config: Config | None) -> Marks | None:
+    """Return what can be done with the repo's credentials now."""
+    if not root:
+        return None
+    server = dev_credentials.server_of(Path(root), config or Config())
+    if server is not None and dev_credentials.exists(server):
+        return Marks(checked=frozenset({"drop"}))
+    why = QCoreApplication.translate("catalog", "Este repo no tiene las suyas escritas.")
+    problem = dev_credentials.problem(str(root))
+    return Marks(
+        checked=frozenset({"create"}),
+        disabled=frozenset({"drop"}),
+        reasons={"drop": why},
+        warnings={"create": problem} if problem else {},
     )
 
 
@@ -1495,6 +1532,44 @@ def load_catalog() -> None:
             stub=True,
         )
     )
+    if vault.CONNECTED:
+        registry.register(
+            Capability(
+                id="dev_credentials",
+                tools=("git",),
+                name=QT_TRANSLATE_NOOP("catalog", "Credenciales de desarrollo"),
+                group=QT_TRANSLATE_NOOP("catalog", "Ejecutar"),
+                kind="once",
+                icon="🗝",
+                requires_repo=targets.CREDENTIAL_SERVER,
+                description=QT_TRANSLATE_NOOP(
+                    "catalog",
+                    "Escribe o borra las credenciales que lee el servidor de desarrollo.",
+                ),
+                axes=[
+                    AxisDef(
+                        "action",
+                        [],
+                        "buttons",
+                        label=QT_TRANSLATE_NOOP("catalog", "Acción"),
+                        source=CREDENTIAL_ACTIONS,
+                        default="create",
+                        remembered=False,
+                    ),
+                    AxisDef(
+                        "mode",
+                        [],
+                        "buttons",
+                        label=QT_TRANSLATE_NOOP("catalog", "Modo"),
+                        source=CREDENTIAL_MODES,
+                        default=dev_credentials.CONSOLA,
+                        remembered=False,
+                        needs_option=("action", "configure"),
+                    ),
+                ],
+                stub=True,
+            )
+        )
     # The group's concurrent composite. It has no `func` or adapter: its
     # body is the dispatcher of `widgets/tab_panel.py`, because «one tab
     # per step, all alive at once» means nothing inside `services/`
@@ -3203,6 +3278,40 @@ def load_catalog() -> None:
             stub=True,
         )
     )
+
+    if vault.CONNECTED:
+        registry.register(
+            Capability(
+                id="test_server",
+                tools=("wsl",),
+                name=QT_TRANSLATE_NOOP("catalog", "Servidor de pruebas"),
+                group=QT_TRANSLATE_NOOP("catalog", "Pruebas"),
+                kind="once",
+                icon="📡",
+                requires_repo=targets.TEST_SERVER,
+                description=QT_TRANSLATE_NOOP(
+                    "catalog",
+                    "Levanta o detiene en la distro de pruebas el servidor de las de la app.",
+                ),
+                axes=[
+                    AxisDef(
+                        "action",
+                        ["start", "stop"],
+                        "buttons",
+                        label=QT_TRANSLATE_NOOP("catalog", "Acción"),
+                        default="start",
+                        labels={
+                            "start": QT_TRANSLATE_NOOP("catalog", "Levantar"),
+                            "stop": QT_TRANSLATE_NOOP("catalog", "Detener"),
+                        },
+                        remembered=False,
+                        requires_env={"start": {"TEST_DISTRO"}, "stop": {"TEST_DISTRO"}},
+                        uses_env={"start": {"FIREBASE_CREDENTIALS"}},
+                    ),
+                ],
+                stub=True,
+            )
+        )
 
     # --- Emulators ---
     #

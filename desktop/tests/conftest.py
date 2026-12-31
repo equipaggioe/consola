@@ -29,7 +29,13 @@ from app.services.tasks import bind_all
 from app.widgets.action_menu_bar import choose_language
 from app.widgets.tab_panel import TabPanel
 from app.windows.main_window import MainWindow
-from tests.stubs import make_canone, make_report, returns
+from tests.stubs import MemoryKeyring, make_canone, make_report, returns, use_keyring
+
+
+@pytest.fixture(autouse=True)
+def memory_keyring() -> MemoryKeyring:
+    """Keep every test out of the keyring of the system."""
+    return use_keyring()
 
 
 class ConsolaScreen:

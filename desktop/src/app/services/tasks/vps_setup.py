@@ -27,7 +27,17 @@ from pydantic import ValidationError
 from PySide6.QtCore import QCoreApplication
 
 from app.api import equipaggio
-from app.services import backups, canone, envfile, fields, issued, session, ssh
+from app.services import (
+    backups,
+    canone,
+    dev_credentials,
+    envfile,
+    fields,
+    issued,
+    session,
+    ssh,
+    vault,
+)
 from app.services.context import TaskContext
 from app.services.errors import TaskError
 from app.services.registry import registry
@@ -612,6 +622,16 @@ def _keep(ctx: TaskContext, new: dict[str, str]) -> None:
     values = envfile.load_config(str(ctx.root)) | new
     envfile.save_config(str(ctx.root), values, fields.field_settings(server))
     ctx.config.values.update(new)
+    if vault.CONNECTED:
+        try:
+            dev_credentials.follow(ctx.root)
+        except TaskError as error:
+            # The values are saved, and the run goes on with them.
+            ctx.warn(
+                QCoreApplication.translate(
+                    "vps_setup", "Las credenciales de desarrollo quedan como estaban: {0}"
+                ).format(error)
+            )
 
 
 def wanted_secrets(

@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
 from app import theme
 from app.services import (
     canone,
+    dev_credentials,
     envfile,
     fields,
     palettes,
@@ -26,11 +27,13 @@ from app.services import (
     play,
     targets,
     toolchain,
+    vault,
 )
 from app.services.errors import TaskError
 from app.services.palettes import Palette
 from app.services.projects import Project
 from app.services.settings import Setting, settings_by_group
+from app.services.vault import VaultError
 from app.theme import Fonts, Spacing
 from app.widgets.env_row import EnvRow
 from app.widgets.file_row import FileRow
@@ -449,7 +452,7 @@ class EnvPanel(QWidget):
         then would leave blank what could not be read, or erase the
         credentials.
         """
-        rel = f"{envfile.CONSOLA_DIR}/{envfile.CONFIG_NAME}"
+        rel = f"{envfile.CONSOLA_DIR}/{envfile.config_name()}"
         blocked = bool(self.read_error or self.fields_error)
         current = text is not None and not blocked and envfile.is_current(text, self.fields)
         if self.read_error:
@@ -580,7 +583,13 @@ class EnvPanel(QWidget):
             )
             return
         removed = envfile.removed_keys(envfile.parse_env(text or ""), self.fields)
-        path = envfile.save_config(self.project.path, self.values(), self.fields)
+        try:
+            path = envfile.save_config(self.project.path, self.values(), self.fields)
+        except VaultError as error:
+            self.notice.emit(
+                QCoreApplication.translate("EnvPanel", "No se guardó: {0}").format(error), "error"
+            )
+            return
         self._mark_saved()
         self._sync_file_bar(self._read_file())
         self.notice.emit(QCoreApplication.translate("EnvPanel", "Guardado {0}").format(path), "ok")
@@ -591,6 +600,16 @@ class EnvPanel(QWidget):
                 ),
                 "warn",
             )
+        if vault.CONNECTED:
+            try:
+                dev_credentials.follow(Path(self.project.path))
+            except TaskError as error:
+                self.notice.emit(
+                    QCoreApplication.translate(
+                        "EnvPanel", "Las credenciales de desarrollo quedan como estaban: {0}"
+                    ).format(error),
+                    "warn",
+                )
         self.saved.emit(self.values())
         self.values_changed.emit(self.values())
 

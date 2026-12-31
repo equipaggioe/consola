@@ -2,8 +2,13 @@
 
 from collections.abc import Callable
 from pathlib import Path
+from typing import override
 
-from app.services import compliance
+import keyring
+from keyring.backend import KeyringBackend
+from pyrage import x25519
+
+from app.services import compliance, envfile, vault
 from app.services.compliance import Cell, Detail, Report, Rule
 from app.services.conventions import BULLET, Convention
 
@@ -15,6 +20,57 @@ def returns[T](value: T) -> Callable[..., T]:
         return value
 
     return stub
+
+
+class MemoryKeyring(KeyringBackend):
+    """A keyring of the test: the one of the system is never touched."""
+
+    priority = 1.0  # pyrefly: ignore[bad-override]
+
+    def __init__(self) -> None:
+        """Start empty."""
+        super().__init__()
+        self.kept: dict[tuple[str, str], str] = {}
+
+    @override
+    def get_password(self, service: str, username: str) -> str | None:
+        return self.kept.get((service, username))
+
+    @override
+    def set_password(self, service: str, username: str, password: str) -> None:
+        self.kept[service, username] = password
+
+    @override
+    def delete_password(self, service: str, username: str) -> None:
+        del self.kept[service, username]
+
+
+def use_keyring(*, key: bool = True) -> MemoryKeyring:
+    """Give the process a keyring in memory, with a key of its own."""
+    memory = MemoryKeyring()
+    keyring.set_keyring(memory)
+    if key:
+        secret = str(x25519.Identity.generate())
+        memory.set_password(vault.SERVICE, vault.ACCOUNT, secret)
+    vault._key = None
+    return memory
+
+
+def write_config(repo: Path, text: str) -> None:
+    """Write the repo's configuration as is, encrypted if it goes so."""
+    path = Path(envfile.config_path(str(repo)))
+    path.parent.mkdir(exist_ok=True)
+    if vault.CONNECTED:
+        vault.write(path, text)
+    else:
+        path.write_text(text, encoding="utf-8")
+
+
+def read_config(path: Path) -> str:
+    """Return the text of a file `envfile` writes, encrypted or not."""
+    text = vault.read(path) if vault.CONNECTED else path.read_text(encoding="utf-8")
+    assert text is not None
+    return text
 
 
 QT_PAGE = """# Qt

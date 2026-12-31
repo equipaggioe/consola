@@ -10,7 +10,7 @@ import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { test } from 'node:test';
 
-import { checkSupported, combinations, parseArgs, reply, SCENARIO_PATH, shotPath, startFakeServer } from './index.mjs';
+import { checkSupported, combinations, parseArgs, readConfig, reply, SCENARIO_PATH, shotPath, startFakeServer } from './index.mjs';
 
 const supported = {
 	panel: { themes: ['dark'], languages: ['es'] },
@@ -51,6 +51,9 @@ test('con --supported imprime lo que captura y termina (ADR-0054)', () => {
 test('lo que declara la cámara se revisa antes de usarlo', () => {
 	assert.equal(checkSupported(supported), supported);
 	assert.throws(() => checkSupported({}), /no declara ninguna app/);
+	const spec = { themes: ['dark'], languages: ['es'] };
+	checkSupported({ app: { ...spec, config: ['pg_superuser', 'pg_password'] } });
+	assert.throws(() => checkSupported({ app: { ...spec, config: ['PG_PASSWORD'] } }), /app: config tiene que ser/);
 	assert.throws(() => checkSupported({ panel: { themes: ['sepia'], languages: ['es'] } }), /panel: sepia no es un tema del contrato/);
 	assert.throws(() => checkSupported({ panel: { themes: ['dark'], languages: [] } }), /panel: falta languages/);
 	assert.throws(() => checkSupported({ panel: { themes: ['dark'], languages: ['es'], movil: true } }), /clave desconocida movil/);
@@ -174,3 +177,8 @@ test('WebSocket: el protocolo de la app va por el repo, el marco por el kit', ()
 			assert.throws(() => server.assertComplete(), /WebSocket \/otro/);
 		}
 	));
+
+test('los valores de la configuración llegan por la entrada, uno por línea', () => {
+	assert.deepEqual(readConfig('pg_superuser=postgres\r\npg_password=a=b c\r\n'), { pg_superuser: 'postgres', pg_password: 'a=b c' });
+	assert.deepEqual(readConfig(''), {});
+});

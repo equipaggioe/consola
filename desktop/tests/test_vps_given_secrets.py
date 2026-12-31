@@ -18,6 +18,7 @@ from app.services.envfile import Config
 from app.services.errors import TaskError
 from app.services.projects import Project
 from app.services.tasks import vps_setup
+from tests.stubs import read_config
 
 FIELDS = ("contact", "equipaggio_key", "equipaggio_webhook_key", "health_token", "refresh_key")
 GIVEN = {
@@ -265,10 +266,10 @@ def test_what_encrypted_something_keeps_its_previous_value(
     sent = _sent(loaded)
     assert not {"image-old", "refresh-old", "restic"} & set(sent.values())
     folder = tmp_path / ".consola"
-    kept = (folder / envfile.PREVIOUS_NAME).read_text(encoding="utf-8").splitlines()
+    kept = read_config(folder / envfile.previous_name()).splitlines()
     assert kept[0].startswith("# ")
     assert set(kept[1:]) == {"BIOMETRIC_KEY=image-old", "RESTIC_PASSWORD=restic"}
-    assert envfile.PREVIOUS_NAME in (folder / ".gitignore").read_text(encoding="utf-8")
+    assert envfile.previous_name() in (folder / ".gitignore").read_text(encoding="utf-8")
 
 
 def test_replacing_keeps_the_master_ones_not_checked(
@@ -301,7 +302,7 @@ def test_an_empty_one_is_generated_and_keeps_nothing(
     sent = _sent(loaded)
     assert len(sent["restic_password"]) == 43
     assert envfile.load_config(str(tmp_path))["RESTIC_PASSWORD"] == sent["restic_password"]
-    assert not (tmp_path / ".consola" / envfile.PREVIOUS_NAME).exists()
+    assert not (tmp_path / ".consola" / envfile.previous_name()).exists()
 
 
 def test_the_password_of_the_backups_on_the_vps_stops(

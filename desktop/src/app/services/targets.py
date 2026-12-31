@@ -64,6 +64,12 @@ TAILORED = "tailored"
 # `config.py` of canone's template: only it runs against the VPS's base
 # (ADR-0069).
 URL_SERVER = "url_server"
+# A server with it: it reads its credentials from a folder.
+CREDENTIAL_SERVER = "credential_server"
+# An app has the server of its tests, which runs in the testing machine
+# (`services/tasks/testing.py`).
+TEST_SERVER = "test_server"
+SERVER_SCRIPT = "integration_test/server.sh"
 
 IGNORED = {
     "node_modules",
@@ -341,6 +347,11 @@ def has_migrations(root: Path) -> bool:
     )
 
 
+def server_scripts(root: Path) -> list[Path]:
+    """Return the scripts that start the server of an app's tests."""
+    return sorted(root.glob(f"*/{SERVER_SCRIPT}"))
+
+
 def features(root: Path) -> frozenset[str]:
     """Return the features this repo has, for what requires them."""
     found = {MIGRATIONS} if has_migrations(root) else set()
@@ -349,4 +360,8 @@ def features(root: Path) -> frozenset[str]:
     servers = [t.path for t in discover(root) if t.kind == FASTAPI]
     if any(not (server / CONFIG).is_file() for server in servers):
         found.add(URL_SERVER)
+    if any((server / CONFIG).is_file() for server in servers):
+        found.add(CREDENTIAL_SERVER)
+    if server_scripts(root):
+        found.add(TEST_SERVER)
     return frozenset(found)

@@ -8,6 +8,7 @@ import pytest
 from app.services.context import TaskContext
 from app.services.envfile import Config
 from app.services.errors import TaskError
+from app.services.projects import Project
 from app.services.tasks import testing
 from tests.stubs import returns
 
@@ -187,3 +188,48 @@ def test_a_failed_compaction_still_starts_the_runners(
     with pytest.raises(TaskError, match="diskpart"):
         testing.manage_test_distro(ctx, copy=False, compact=True)
     assert started == ["runner"]
+
+
+@pytest.mark.parametrize(("credential", "sent"), [("{}x", "firebase_credentials={}x\n"), ("", "")])
+def test_the_server_of_the_tests_gets_its_credential_by_the_input(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, credential: str, sent: str
+) -> None:
+    """Not in its arguments; without it, it starts and says so."""
+    script = tmp_path / "mobile" / "integration_test" / "server.sh"
+    script.parent.mkdir(parents=True)
+    script.write_text("", encoding="utf-8")
+    ctx, _ = _context(tmp_path, monkeypatch, alive={"Testing"})
+    ctx.project = Project("repo", str(tmp_path), "blue")
+    ctx.config.values["FIREBASE_CREDENTIALS"] = credential
+    said: list[str] = []
+    ctx.log_sink = lambda text, _level: said.append(text)
+    ran: list[tuple[list[str], object]] = []
+
+    def run(argv: Sequence[str], **kwargs: object) -> int:
+        ran.append((list(argv), kwargs.get("stdin_text")))
+        return 0
+
+    monkeypatch.setattr(ctx, "run", run)
+    monkeypatch.setattr(ctx, "capture", returns("/mnt/e/repo/server.sh\n"))
+    testing.run_test_server(ctx)
+    testing.run_test_server(ctx, "stop")
+    (started, given), (stopped, nothing) = ran
+    assert started[-2:] == ["bash", "/mnt/e/repo/server.sh"]
+    assert given == sent
+    assert stopped[-3:] == ["bash", "/mnt/e/repo/server.sh", "stop"]
+    assert nothing is None
+    assert any("no manda notificaciones" in line for line in said) is not bool(credential)
+
+
+def test_the_server_of_the_tests_needs_its_distro_and_one_script(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """It says which of the two is missing."""
+    ctx, ran = _context(tmp_path, monkeypatch)
+    ctx.project = Project("repo", str(tmp_path), "blue")
+    with pytest.raises(TaskError, match="No existe la distro Testing"):
+        testing.run_test_server(ctx)
+    monkeypatch.setattr(testing.own_runners, "exists", returns(True))
+    with pytest.raises(TaskError, match="hay 0"):
+        testing.run_test_server(ctx)
+    assert not ran

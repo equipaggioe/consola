@@ -166,9 +166,7 @@ def serve_backend(
                 "launchers", "Un repo de canone levanta su backend solo contra la base local."
             )
         )
-    folder = runner.write_credentials(
-        ctx, server, runner.CREDENTIALS, canone.credential_files(server, ctx.config)
-    )
+    folder = runner.use_credentials(ctx, server)
     # `.env` is the repo's: it says, for example, where
     # `STATE_DIRECTORY` is.
     start({**envfile.load_env(str(server / ".env")), "CREDENTIALS_DIRECTORY": str(folder)})

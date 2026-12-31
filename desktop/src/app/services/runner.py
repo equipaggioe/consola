@@ -13,17 +13,11 @@ from pathlib import Path
 
 from PySide6.QtCore import QCoreApplication
 
-from app.services import canone, fields
+from app.services import canone, dev_credentials, fields, vault
 from app.services import database as db
 from app.services.context import Level, TaskContext
 from app.services.errors import TaskError
 from app.services.toolchain import venv_python
-
-# Development credentials of a canone repo (ADR-0069). The owner's
-# folder lives inside the other one, which the canone .gitignore already
-# covers (ADR-0070).
-CREDENTIALS = "credentials"
-MIGRATE_CREDENTIALS = "credentials/migrate"
 
 
 def server_root(ctx: TaskContext) -> Path:
@@ -78,31 +72,18 @@ class Runner:
         ctx.log(f"{self.python} {summary}", Level.CMD)
 
 
-def write_credentials(ctx: TaskContext, server: Path, folder: str, files: dict[str, str]) -> Path:
-    """Write a development credentials folder and return its path.
+def use_credentials(ctx: TaskContext, server: Path, *, owner: bool = False) -> Path:
+    """Return the server's development credentials, for this task.
 
-    It stops if git does not ignore it: a secret committed through this
-    is not erased by another commit. An `app_*` that is no longer a
-    `Settings` field goes away, so the folder says the same as
-    `config.env`.
+    With `owner`, those that enter as the schema's owner (ADR-0069).
+    With `vault.CONNECTED`, the folder this task makes goes with it.
     """
-    credentials_folder = server / folder
-    try:
-        ctx.capture(["git", "check-ignore", "-q", f"{credentials_folder}/"], cwd=server)
-    except TaskError as exc:
-        raise TaskError(
-            QCoreApplication.translate(
-                "runner",
-                "git no ignora {0}: agrégala a .gitignore antes de escribir credenciales ahí.",
-            ).format(credentials_folder)
-        ) from exc
-    credentials_folder.mkdir(parents=True, exist_ok=True)
-    for old in credentials_folder.glob("app_*"):
-        if old.name not in files:
-            old.unlink()
-    for name, value in files.items():
-        (credentials_folder / name).write_text(value, encoding="utf-8")
-    return credentials_folder
+    folder = dev_credentials.MIGRATE_CREDENTIALS if owner else dev_credentials.CREDENTIALS
+    if vault.CONNECTED:
+        ctx.on_end(dev_credentials.hold(server, ctx.config))
+        return server / folder
+    files = canone.credential_files(server, ctx.config, owner=owner)
+    return dev_credentials.write(server, folder, files)
 
 
 def local(ctx: TaskContext) -> Runner:
@@ -114,9 +95,7 @@ def local(ctx: TaskContext) -> Runner:
     root = server_root(ctx)
     if not fields.settings_fields(root):
         return here(ctx, db.connect(ctx, db.LOCAL))
-    credentials_folder = write_credentials(
-        ctx, root, MIGRATE_CREDENTIALS, canone.credential_files(root, ctx.config, owner=True)
-    )
+    credentials_folder = use_credentials(ctx, root, owner=True)
     ctx.info(
         QCoreApplication.translate(
             "runner", "Base de datos LOCAL, como el dueño del esquema: {0}"

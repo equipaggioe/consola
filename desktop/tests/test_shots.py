@@ -12,8 +12,13 @@ import pytest
 from PIL import Image
 
 from app.services import shots
-from app.services.errors import TaskError
+from app.services.context import TaskContext
+from app.services.envfile import Config
+from app.services.errors import MissingConfig, TaskError
+from app.services.projects import Project
 from app.services.shots import Shot
+from app.services.tasks import images
+from tests.stubs import returns
 
 
 @pytest.fixture
@@ -277,3 +282,34 @@ def test_the_manifest_is_stable_and_says_what_changed_since_the_last_run(
         json.loads((tmp_path / shots.MANIFEST).read_text(encoding="utf-8"))["items"][0]["file"]
         == "panel/chat.dark.es.webp"
     )
+
+
+def test_the_camera_gets_only_the_keys_it_declares(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Those of the apps asked for, by its input, and off the log."""
+    declared = {
+        "panel": {"themes": ["dark"], "languages": ["es"]},
+        "app": {
+            "themes": ["dark"],
+            "languages": ["es"],
+            "config": ["pg_superuser", "pg_password"],
+        },
+    }
+    monkeypatch.setattr(images, "camera_supported", returns(declared))
+    said: list[str] = []
+    ctx = TaskContext(
+        "shoot_screens",
+        project=Project("repo", str(tmp_path), "blue"),
+        config=Config({"PG_PASSWORD": "clave=larga", "VPS_IP": "203.0.113.5"}),
+        log_sink=lambda text, _level: said.append(text),
+    )
+    assert images.camera_values(ctx, ["panel"]) is None
+    assert images.camera_values(ctx, ["panel", "app"]) == (
+        "pg_superuser=postgres\npg_password=clave=larga\n"
+    )
+    ctx.info("clave=larga de postgres")
+    assert said == ["****** de postgres"]
+    ctx.config.values.clear()
+    with pytest.raises(MissingConfig):
+        images.camera_values(ctx, ["app"])

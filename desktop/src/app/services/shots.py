@@ -134,6 +134,16 @@ def parse_supported(text: str) -> dict[str, dict[str, Any]]:
     return declared
 
 
+def config_keys(declared: dict[str, dict[str, Any]], apps: Iterable[str]) -> list[str]:
+    """Return the keys of the configuration those apps' shots need.
+
+    The camera declares them in `config`, in lower case, and gets their
+    values by its input.
+    """
+    asked = [key for app in apps for key in declared.get(app, {}).get("config", [])]
+    return [key.upper() for key in dict.fromkeys(asked)]
+
+
 def supported_values(declared: dict[str, dict[str, Any]], axis: str) -> list[str]:
     """Return the values of a camera axis.
 

@@ -6,6 +6,7 @@ from typing import Any
 
 from app.services import envfile, params_store, targets
 from app.services.catalog import applicable_ids, for_project
+from app.services.errors import TaskError
 from app.services.projects import Project
 from app.services.registry import AxisDef, Capability, registry
 from app.services.settings import required_keys_for
@@ -93,7 +94,12 @@ def ready_ids(project: Project | None) -> set[str]:
     }
     if project is None:
         return ready
-    env = envfile.load_config(project.path)
+    try:
+        env = envfile.load_config(project.path)
+    except TaskError:
+        # Nothing of the repo runs without its configuration, and its
+        # tab says why (`widgets/locked_view.py`).
+        return ready
     path = project.path
     # All capabilities resolve against the SAME repo, and each one
     # walked it whole again: `one_scan` shares a single walk among them

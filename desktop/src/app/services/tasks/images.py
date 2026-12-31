@@ -22,12 +22,12 @@ from typing import Any
 
 from PySide6.QtCore import QCoreApplication
 
-from app.services import android, catalog, icons, process, shots, targets, toolchain
+from app.services import android, catalog, icons, process, shots, targets, toolchain, vault
 from app.services.context import Level, TaskContext
-from app.services.envfile import Config
+from app.services.envfile import Config, field_lines
 from app.services.errors import TaskError
 from app.services.registry import registry
-from app.services.settings import names
+from app.services.settings import get_setting, names
 from app.services.tasks import raster
 
 LANDING = "landing"
@@ -147,6 +147,22 @@ def camera_supported(root: Path, config: Config) -> dict[str, dict[str, Any]]:
     return shots.parse_supported(output)
 
 
+def camera_values(ctx: TaskContext, apps: Sequence[str]) -> str | None:
+    """Return what the camera reads from its input, or None if nothing.
+
+    Only what it declares for those apps: it does not open the repo's
+    configuration.
+    """
+    keys = shots.config_keys(camera_supported(ctx.root, ctx.config), apps)
+    ctx.require_config(*keys)
+    for key in keys:
+        setting = get_setting(key)
+        # A field of the repo is a credential.
+        if setting is None or setting.secret:
+            ctx.guard(ctx.config.get(key))
+    return field_lines(ctx.config, keys) if keys else None
+
+
 def shoot_screens(
     ctx: TaskContext,
     apps: Sequence[str] = (),
@@ -164,6 +180,8 @@ def shoot_screens(
     for name in apps:
         targets.pick(ctx.root, shots.SHOT_KINDS, name)
 
+    # Before deleting: without a value it needs, there is no run.
+    values = camera_values(ctx, apps) if vault.CONNECTED else None
     raw = shots.resolve_dir(ctx.root, ctx.config.get("SHOTS_RAW"))
     deleted = shots.clear_raw(raw, apps, themes, languages)
     if deleted:
@@ -194,6 +212,7 @@ def shoot_screens(
             [*command, *shots.camera_args(apps, themes, languages, raw, serial)],
             cwd=ctx.root,
             env=environment,
+            stdin_text=values,
         )
     finally:
         if on:

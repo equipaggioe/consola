@@ -90,6 +90,8 @@ class TaskContext:
     _served: list[tuple[str, str]] = field(default_factory=list, repr=False)
     _published: list[tuple[str, str]] = field(default_factory=list, repr=False)
     _tunnels: list[Tunnel] = field(default_factory=list, repr=False)
+    # What the task leaves behind, to undo when it ends (`on_end`).
+    _enders: list[Callable[[], None]] = field(default_factory=list, repr=False)
 
     # --- project root ---
 
@@ -353,6 +355,18 @@ class TaskContext:
             session.forget(project, endpoint_key)
         self._published.clear()
 
+    def on_end(self, ender: Callable[[], None]) -> None:
+        """Register what to do when the task ends, however it ends."""
+        self._enders.append(ender)
+
+    def end(self) -> None:
+        """Do what `on_end` registered, the last first.
+
+        Whoever runs the task calls it, once the function returned.
+        """
+        while self._enders:
+            self._enders.pop()()
+
     def attach(self, source: object) -> None:
         """Give the tab what its second view reads from.
 
@@ -583,6 +597,7 @@ class TaskContext:
             _stoppers=self._stoppers,
             _lasting=self._lasting,
             _tunnels=self._tunnels,
+            _enders=self._enders,
         )
 
 

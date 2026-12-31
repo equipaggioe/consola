@@ -2065,6 +2065,63 @@ DOCS: dict[str, CommandDoc] = {
             ),
         ],
     ),
+    "dev_credentials": CommandDoc(
+        details=QT_TRANSLATE_NOOP(
+            "command_docs",
+            "Solo mientras esa carpeta existe hay secretos en texto plano. El modo vale para "
+            "todos los repos.",
+        ),
+        steps=[
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Crear: escribe credentials/ y credentials/migrate/ en la carpeta del servidor, "
+                "un archivo app_ por campo de Settings, con los valores de Configuración.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Corta si falta el valor de un campo, o si git no ignora la carpeta.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Borrar: borra los archivos app_ de las dos, y las carpetas si quedan vacías. Si "
+                "una tarea las usa, se borran cuando termine la última.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Configurar: guarda el modo. En «Solo con Consola abierta», el inicial, Consola "
+                "las crea para cada repo abierto al abrirse, y las borra al cerrarse. En "
+                "«Manual», solo con este botón.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "En los dos modos, guardar la configuración las actualiza si existen, y una tarea "
+                "que no las encuentra las crea y las borra al terminar.",
+            ),
+        ],
+    ),
+    "test_server": CommandDoc(
+        details=QT_TRANSLATE_NOOP(
+            "command_docs",
+            "El servidor sigue corriendo al terminar la acción, hasta que se detiene.",
+        ),
+        steps=[
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Ubica el único integration_test/server.sh del repo, y corta si no hay uno o hay "
+                "varios.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Levantar: lo corre como root en la distro de pruebas, y le pasa por la entrada "
+                "firebase_credentials, el valor de FIREBASE_CREDENTIALS. Sin ese valor avisa, y "
+                "el servidor no manda notificaciones.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Detener: corre el mismo script con stop, que borra lo que creó.",
+            ),
+        ],
+    ),
     "manage_test_distro": CommandDoc(
         details=QT_TRANSLATE_NOOP(
             "command_docs",
