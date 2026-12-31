@@ -16,7 +16,9 @@ from PySide6.QtCore import QCoreApplication
 
 from app.services import session
 from app.services.context import TaskContext
+from app.services.errors import TaskError
 from app.services.host import HOST
+from app.services.process import capture
 
 # The password of sudo, asked once per session.
 _SUDO = "LOCAL_SUDO_PASSWORD"
@@ -33,13 +35,17 @@ exit $process.ExitCode
 def as_root(
     ctx: TaskContext, argv: list[str], *, text: str = "", check: bool = True, echo: bool = True
 ) -> int:
-    """Run a command as root on this Linux: with `sudo -S` if not root.
+    """Run a command as root on this Linux: with `sudo` if not root.
 
-    The password goes first in stdin, and `text` after it.
+    A sudo that needs no password, as its rules say, is not asked for
+    one. Elsewhere it goes first in the stdin of `sudo -S`, and `text`
+    after it.
     """
     if HOST.is_root():
         return ctx.run(argv, stdin_text=text or None, check=check, echo=echo)
     password = session.read(session.MACHINE, _SUDO)
+    if not password and _needs_no_password():
+        return ctx.run(["sudo", "-n", *argv], stdin_text=text or None, check=check, echo=echo)
     if not password:
         password = ctx.ask(
             QCoreApplication.translate("elevation", "Contraseña de {0} (la de sudo)").format(
@@ -52,6 +58,19 @@ def as_root(
     return ctx.run(
         ["sudo", "-S", "-p", "", *argv], stdin_text=f"{password}\n{text}", check=check, echo=echo
     )
+
+
+def _needs_no_password() -> bool:
+    """Return whether the rules of sudo let this account run anything.
+
+    With -k, a password typed a while ago does not count: it could
+    expire before the command runs.
+    """
+    try:
+        capture(["sudo", "-kn", "true"])
+    except TaskError:
+        return False
+    return True
 
 
 def as_admin(ctx: TaskContext, argv: list[str], *, text: str = "") -> int:

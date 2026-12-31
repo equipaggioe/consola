@@ -81,7 +81,9 @@ Es el único destructivo que no entra en el seguro por repo, porque no es de nin
 
 ## 7. Preparar este equipo
 
-«Preparar este equipo» (`prepare_machine`) es el único botón que instala herramientas en este equipo: Git, GitHub CLI, Python, Node, el JDK, PostgreSQL con PostGIS, OpenSSH, WSL, uv, pnpm, el SDK de Android, Flutter, restic y rest-server ([ADR-0163](../adr/0163-un-solo-boton-prepara-este-equipo-con-el-programa-de-canone.md)). Corre `plantilla/equipo/setup.ps1` de `CANONE_DIR`: qué instala, en qué versión y cómo está en [`equipo.md` de canone](https://github.com/equipaggioe/canone/blob/main/plataformas/equipo.md).
+«Preparar este equipo» (`prepare_machine`) es el único botón que instala herramientas en este equipo: Git, GitHub CLI, Python, Node, el JDK, PostgreSQL con PostGIS, OpenSSH, WSL, uv, pnpm, VS Code, el SDK de Android, Flutter, restic y rest-server ([ADR-0163](../adr/0163-un-solo-boton-prepara-este-equipo-con-el-programa-de-canone.md)). Corre `plantilla/equipo/setup.ps1` de `CANONE_DIR`, o `setup.sh` en NixOS: qué instala, en qué versión y cómo está en [`equipo.md` de canone](https://github.com/equipaggioe/canone/blob/main/plataformas/equipo.md).
+
+En Windows:
 
 | Parte | Qué hace |
 |---|---|
@@ -90,7 +92,17 @@ Es el único destructivo que no entra en el seguro por repo, porque no es de nin
 | Correr | `setup.ps1 install` con lo marcado. Windows pide el administrador una sola vez. Se detiene en la primera que falla, y repetir sigue desde ahí |
 | Entorno | `userenv.reload` vuelve a leer del registro el PATH y las variables, también si falló: los indicadores de la barra y la tarea que sigue ven lo nuevo sin reiniciar Consola |
 
-En Linux el panel dice que canone todavía no tiene el programa ([30](30_riesgos_y_pendientes.md)).
+En NixOS ([ADR-0167](../adr/0167-en-nixos-preparar-este-equipo-agrega-herramientas-y-aplica-la-configuracion.md)):
+
+| Parte | Qué hace |
+|---|---|
+| Casillas | Las mismas, con lo que dice `setup.sh status`. Lo que falta se elige. Lo que tiene otra versión sale marcado y no se quita, porque NixOS lo actualiza junto con lo demás |
+| Carpetas | Las mismas: por defecto, `ANDROID_HOME` y `FLUTTER_HOME`, y si no hay, `~/Android/Sdk` y `~/flutter`. Consola solo pasa una distinta, y `setup.sh` la recuerda |
+| Correr | `setup.sh install --tools` con lo marcado y con `sudo` (`elevation.as_root`), que pide la contraseña una vez por sesión, y no la pide si las reglas de `sudo` no la exigen. Trae lo que cambió en la carpeta de canone y en la de la configuración de NixOS: también se ejecuta sin nada marcado |
+| La primera vez | Se corre a mano, con la carpeta de la configuración, que `setup.sh` recuerda. Antes de eso el panel dice el comando |
+| Entorno | Una variable que cambió, como `JAVA_HOME`, llega al cerrar la sesión del equipo y volver a entrar, y la tarea lo dice al terminar |
+
+En otro Linux el panel dice que canone solo prepara un NixOS.
 
 ## 8. La CLI de Android
 

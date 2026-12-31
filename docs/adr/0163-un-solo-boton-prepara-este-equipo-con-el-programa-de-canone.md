@@ -1,6 +1,6 @@
 # ADR-0163 · Un solo botón prepara este equipo, con el programa de canone
 
-- **Estado:** Aceptada. El desarrollador la confirmó el 2026-12-29. Se eligieron al construirlo *(propuesta)* los puntos 4 a 6. Reemplaza a los ADR [0029](0029-entorno-a-nivel-usuario.md), [0114](0114-flutter-se-instala-en-una-carpeta-fija-con-la-version-de-stack.md) y [0155](0155-el-sdk-de-android-se-instala-con-un-boton.md), y saca `download` del [0089](0089-http-va-por-un-solo-manager-en-el-hilo-de-la-interfaz-y-reintenta.md).
+- **Estado:** Aceptada. El desarrollador la confirmó el 2026-12-29. Se eligieron al construirlo *(propuesta)* los puntos 4 a 6. En NixOS, el punto 3 lo reemplaza el [ADR-0167](0167-en-nixos-preparar-este-equipo-agrega-herramientas-y-aplica-la-configuracion.md). Reemplaza a los ADR [0029](0029-entorno-a-nivel-usuario.md), [0114](0114-flutter-se-instala-en-una-carpeta-fija-con-la-version-de-stack.md) y [0155](0155-el-sdk-de-android-se-instala-con-un-boton.md), y saca `download` del [0089](0089-http-va-por-un-solo-manager-en-el-hilo-de-la-interfaz-y-reintenta.md).
 - **Fecha:** 2026-12-29
 - **Alcance:** desktop: `services/workstation.py`, `services/tasks/workstation.py`, `services/userenv.py`, `services/android.py`, `services/catalog.py`, `services/toolstatus.py`, `api/http.py`
 

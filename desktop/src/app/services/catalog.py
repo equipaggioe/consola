@@ -819,13 +819,25 @@ def queried_marks(
     if source == MACHINE_TOOLS:
         tools = _machine_tools(config)
         ready = {tool.key: tool.found for tool in tools if tool.state == workstation.OK}
+        reasons = {
+            key: QCoreApplication.translate("catalog", "Ya está: {0}").format(found)
+            for key, found in ready.items()
+        }
+        # A NixOS takes every tool it has from one canone: those of
+        # another version are updated together, and always.
+        updated = {
+            tool.key
+            for tool in tools
+            if tool.state == workstation.DIFFERENT and HOST.system != "Windows"
+        }
+        for key in updated:
+            reasons[key] = QCoreApplication.translate(
+                "catalog", "Se actualiza al ejecutar, junto con las demás que ya están."
+            )
         return Marks(
             checked=frozenset(tool.key for tool in tools if tool.key not in ready),
-            disabled=frozenset(ready),
-            reasons={
-                key: QCoreApplication.translate("catalog", "Ya está: {0}").format(found)
-                for key, found in ready.items()
-            },
+            disabled=frozenset({*ready, *updated}),
+            reasons=reasons,
             warnings={tool.key: tool.warning for tool in tools if tool.warning},
         )
     if source in (PC_RUNNERS_WINDOWS, PC_RUNNERS_WSL):
@@ -3428,9 +3440,11 @@ def load_catalog() -> None:
 
     # --- this machine ---
     #
-    # Everything a developer's machine has, with canone's `setup.ps1`:
-    # no other button installs a tool (ADR-0163). Each box says how the
-    # tool is now, and what is right cannot be checked.
+    # Everything a developer's machine has, with canone's program: no
+    # other button installs a tool (ADR-0163). Each box says how the
+    # tool is now, and what is right cannot be checked. On a NixOS it
+    # also runs with none, for what changed in its configuration
+    # (ADR-0167).
     registry.register(
         Capability(
             id="prepare_machine",
@@ -3462,18 +3476,19 @@ def load_catalog() -> None:
                     "checks",
                     select="many",
                     source=MACHINE_TOOLS,
+                    allow_empty=HOST.system != "Windows",
                     remembered=False,
                     label=QT_TRANSLATE_NOOP("catalog", "Herramientas"),
                 ),
                 AxisDef(
                     "android_dir",
-                    [workstation.folder_default("ANDROID_HOME", "Android", "Sdk")],
+                    [workstation.android_default()],
                     "field",
                     label=QT_TRANSLATE_NOOP("catalog", "Carpeta del SDK de Android"),
                 ),
                 AxisDef(
                     "flutter_dir",
-                    [workstation.folder_default("FLUTTER_HOME", "flutter")],
+                    [workstation.flutter_default()],
                     "field",
                     label=QT_TRANSLATE_NOOP("catalog", "Carpeta de Flutter"),
                 ),

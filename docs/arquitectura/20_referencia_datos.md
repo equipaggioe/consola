@@ -174,7 +174,7 @@ Archivo INI: `%APPDATA%\Equipaggio\Consola.ini` en Windows y `~/.config/Equipagg
 | `~/.ssh/consola_backups` y su `.pub` | `install_infra`, con los respaldos encendidos |
 | `<carpeta de los respaldos>/<app>`, un repositorio de restic | `vps_backups`, con `backup.ps1` o `backup.sh` de canone |
 | `~/.ssh/known_hosts` | `refresh_known_host` (solo borra la entrada vieja) |
-| Las herramientas de este equipo, `HKCU\Environment` y `~/.local/bin` | `prepare_machine`, con `setup.ps1` de canone |
+| Las herramientas de este equipo, `HKCU\Environment` y `~/.local/bin` | `prepare_machine`, con `setup.ps1` de canone. En NixOS, `/etc/nixos/` y el sistema, con `setup.sh` |
 | `conventions_read.json`, `conventions_doubtful.json` y `conventions_discuss.json`, junto a `Consola.ini` | `services/readings.py`: lista de `[página, sección, texto marcado]` |
 | Las páginas de «Carpeta de canone» | `services/editing.py`: la convención que el usuario edita o mueve |
 | `%LOCALAPPDATA%\Consola\cache` o `~/.cache/consola` | `services/cache.py` |

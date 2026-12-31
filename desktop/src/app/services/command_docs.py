@@ -24,6 +24,7 @@ from dataclasses import dataclass, field
 
 from PySide6.QtCore import QCoreApplication
 
+from app.services.host import HOST
 from app.services.language import QT_TRANSLATE_NOOP
 
 
@@ -2125,6 +2126,39 @@ DOCS: dict[str, CommandDoc] = {
         ],
     ),
 }
+
+# canone prepares a NixOS with another program (ADR-0167).
+if HOST.system != "Windows":
+    DOCS["prepare_machine"] = CommandDoc(
+        details=QT_TRANSLATE_NOOP(
+            "command_docs",
+            "Es el único botón que instala herramientas en este equipo. Lo que falta sale "
+            "marcado, y lo que ya está se actualiza siempre. Sin nada marcado, aplica lo que "
+            "cambió en la configuración de NixOS. Se puede repetir.",
+        ),
+        steps=[
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Corre setup.sh de canone como root. Pide la contraseña de sudo una vez por "
+                "sesión, si sudo la necesita.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Agrega lo marcado a las herramientas que ya están, toma lo que cambió en la "
+                "carpeta de canone y en la de la configuración de NixOS, y corre "
+                "nixos-rebuild switch.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Baja el SDK de Android y Flutter a su carpeta, si se eligieron y no están en "
+                "la versión de canone.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Muestra cómo quedó cada herramienta, y falla si una elegida no está.",
+            ),
+        ],
+    )
 
 
 def get(capability_id: str) -> CommandDoc | None:

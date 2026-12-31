@@ -64,9 +64,9 @@ Detalle de cada formato en [20](20_referencia_datos.md); el reparto entre repo y
 | VPS | `ssh`, `scp`, túneles `-L` | Lo que instalan `packages.py`, `swap.py`, `uv.py`, `install.py` y `credentials.py`. No escribe configuración de servicios ([ADR-0059](../adr/0059-desplegar-con-los-programas-de-canone.md)) |
 | GitHub | `git` | Empuja ramas y clona repos |
 | Cloudflare | API v4 | El registro A de cada host de la app, sin proxy |
-| Esta máquina | `~/.ssh`, entorno del usuario | Pares de llaves y `known_hosts`. «Preparar este equipo» instala las herramientas con `setup.ps1` de canone, que escribe el entorno del usuario |
+| Esta máquina | `~/.ssh`, entorno del usuario | Pares de llaves y `known_hosts`. «Preparar este equipo» instala las herramientas con `setup.ps1` de canone, que escribe el entorno del usuario, o con `setup.sh` en NixOS, que aplica la configuración del sistema |
 
-Consola nunca corre como administrador. «Preparar este equipo» lo pide una vez, para lo que `setup.ps1` instala en toda la máquina ([ADR-0163](../adr/0163-un-solo-boton-prepara-este-equipo-con-el-programa-de-canone.md)).
+Consola nunca corre como administrador. «Preparar este equipo» lo pide una vez, para lo que `setup.ps1` instala en toda la máquina ([ADR-0163](../adr/0163-un-solo-boton-prepara-este-equipo-con-el-programa-de-canone.md)). En NixOS corre `setup.sh` con `sudo`, y pide su contraseña si hace falta.
 
 ## 6. Requisitos según lo que se use
 

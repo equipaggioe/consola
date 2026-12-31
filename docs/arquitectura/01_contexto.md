@@ -34,7 +34,7 @@ Reemplaza a una carpeta `scripts/` que cada repositorio arrastraba copiada. La l
 | Imágenes | `Pillow` para revelar las capturas y armar el `.ico`; QtSvg, que viene con PySide6, para rasterizar el logo ([19](19_imagenes.md)) |
 | Sin dependencias de terceros más allá de esas tres | La RAM y los discos del VPS se leen de `/proc/meminfo` y `df` por SSH, y los de este equipo de la API de Windows o de esos mismos archivos, sin `psutil`, el HTTP se hace con la biblioteca estándar (`services/tasks/utils.py`) |
 | Pruebas solo de lo que no toca otras máquinas | `tests/` cubre lógica pura y las respuestas de `services/host.py` para los dos sistemas ([30](30_riesgos_y_pendientes.md)) |
-| Sin telemetría ni red propia | Solo sale a internet para la API de GitHub, la de Cloudflare y las descargas de `setup.ps1` de canone |
+| Sin telemetría ni red propia | Solo sale a internet para la API de GitHub, la de Cloudflare y las descargas de `setup.ps1` y `setup.sh` de canone |
 
 ## 4. Contexto (C4 nivel 1)
 

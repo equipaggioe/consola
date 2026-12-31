@@ -174,3 +174,4 @@ La serie se escribió de una vez, al reconstruir la documentación desde el cód
 | [0164](0164-los-respaldos-del-vps-van-en-un-boton-que-empieza-apagado.md) | Los respaldos del VPS van en un botón que empieza apagado |
 | [0165](0165-consola-abierta-respalda-una-vez-al-dia-y-restaura-en-el-vps.md) | Consola abierta respalda una vez al día, y restaura en el VPS |
 | [0166](0166-consola-no-empaqueta-ejecutables-los-construye-el-ci.md) | Consola no empaqueta ejecutables: los construye el CI |
+| [0167](0167-en-nixos-preparar-este-equipo-agrega-herramientas-y-aplica-la-configuracion.md) | En NixOS, «Preparar este equipo» agrega las herramientas elegidas y aplica la configuración |
