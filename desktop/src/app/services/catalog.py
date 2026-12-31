@@ -1686,6 +1686,42 @@ def load_catalog() -> None:
     )
     registry.register(
         Capability(
+            id="read_tailored",
+            tools=("git",),
+            name=QT_TRANSLATE_NOOP("catalog", "Leer código de un ejecutable"),
+            group=QT_TRANSLATE_NOOP("catalog", "Compilar"),
+            kind="once",
+            icon="🔎",
+            description=QT_TRANSLATE_NOOP(
+                "catalog",
+                "Dice qué funciones lleva un ejecutable a medida, por el código de su "
+                "«Acerca de».",
+            ),
+            requires_repo=targets.TAILORED,
+            axes=[
+                AxisDef(
+                    "version",
+                    [],
+                    "pick",
+                    label=QT_TRANSLATE_NOOP("catalog", "Versión"),
+                    source=TAILOR_VERSIONS,
+                    follows_newest=True,
+                ),
+                AxisDef(
+                    "code",
+                    [""],
+                    "field",
+                    label=QT_TRANSLATE_NOOP("catalog", "Código"),
+                    required=True,
+                    # Of one executable: the next one has its own.
+                    remembered=False,
+                ),
+            ],
+            stub=True,
+        )
+    )
+    registry.register(
+        Capability(
             id="clean_artifacts",
             name=QT_TRANSLATE_NOOP("catalog", "Borrar artefactos de build"),
             group=QT_TRANSLATE_NOOP("catalog", "Compilar"),

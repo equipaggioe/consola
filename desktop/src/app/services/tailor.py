@@ -16,6 +16,7 @@ Consola knows no function: it reads them here and draws them.
 from __future__ import annotations
 
 import json
+import re
 import tomllib
 from pathlib import Path
 from typing import Any
@@ -173,6 +174,34 @@ def code(functions: Catalog, chosen: dict[str, bool | str]) -> str:
         if f["kind"] == CHECKBOX and chosen.get(key) is not True
     )
     return f"{total:02X}"
+
+
+def left_out(functions: Catalog, written: str) -> list[str]:
+    """Return the checkboxes a code says do not go: `code` backwards.
+
+    `functions` is the catalog of the version of the executable. A code
+    with a number that catalog does not have is of another version.
+    """
+    digits = written.strip()
+    if not re.fullmatch("[0-9A-Fa-f]+", digits):
+        raise TaskError(
+            QCoreApplication.translate(
+                "tailor", "«{0}» no es un código: es lo que sigue al «+» en «Acerca de», como 02."
+            ).format(digits)
+        )
+    total = int(digits, 16)
+    absent = [
+        key
+        for key, f in functions.items()
+        if f["kind"] == CHECKBOX and total & int(f.get("number", 0))
+    ]
+    if sum(int(functions[key]["number"]) for key in absent) != total:
+        raise TaskError(
+            QCoreApplication.translate(
+                "tailor", "El código {0} no sale de las funciones de esa versión: revisa los dos."
+            ).format(digits)
+        )
+    return absent
 
 
 def dumps(chosen: dict[str, bool | str]) -> str:

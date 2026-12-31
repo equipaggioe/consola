@@ -198,7 +198,7 @@ Archivo INI: `%APPDATA%\Equipaggio\Consola.ini` en Windows y `~/.config/Equipagg
 
 ## 7. El catálogo, de un vistazo
 
-72 capacidades. `C` = compuesta, `A` = atómica; `⌂` = `scope='machine'`.
+70 capacidades. `C` = compuesta, `A` = atómica; `⌂` = `scope='machine'`.
 
 | Grupo | Id | Botón | Tipo | |
 |---|---|---|---|---|
@@ -211,6 +211,7 @@ Archivo INI: `%APPDATA%\Equipaggio\Consola.ini` en Windows y `~/.config/Equipagg
 |  | `build_flutter` | Compilar app Flutter | A |  |
 |  | `build_vite` | Compilar SPA | A |  |
 |  | `build_tailored` | Construir ejecutable a medida | A | `requires_repo: tailored` |
+|  | `read_tailored` | Leer código de un ejecutable | A | `requires_repo: tailored` |
 |  | `clean_artifacts` | Borrar artefactos de build | A | destructiva |
 | Imágenes | `generate_icons` | Generar íconos | A |  |
 |  | `shoot_screens` | Sacar capturas | A |  |

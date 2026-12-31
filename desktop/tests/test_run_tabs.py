@@ -154,7 +154,9 @@ def test_the_tabs_that_do_not_fit_hide(workspace: TabPanel, qtbot: QtBot) -> Non
     assert not workspace.next_tabs_btn.isEnabled()
 
     workspace.prev_tabs_btn.click()
-    assert _shown(workspace) == [i - 1 for i in shown]
+    # One tab back; how many fit depends on the width of each name.
+    back = _shown(workspace)
+    assert back == list(range(shown[0] - 1, shown[0] - 1 + len(back)))
     # the wheel up goes back too, down goes forward
     wheel = QWheelEvent(
         QPointF(5, 5),

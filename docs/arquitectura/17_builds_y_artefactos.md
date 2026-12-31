@@ -47,7 +47,7 @@ Con Flutter corre `flutter create` para Android e iOS, con la carpeta como nombr
 
 ## 6. Ejecutable a medida
 
-«Construir ejecutable a medida» (`build_tailored`) construye en GitHub un ejecutable con las funciones que se eligen en el panel y lo baja a una carpeta ([plan](../planes/ejecutables-a-medida.md)). Consola no conoce ninguna función: las lee del repo (`services/tailor.py`). El botón existe en un repo con una carpeta de primer nivel que tenga `funciones.toml` (`targets.TAILORED`), y con dos corta.
+«Construir ejecutable a medida» (`build_tailored`) construye en GitHub un ejecutable con las funciones que se eligen en el panel y lo baja a una carpeta ([ADR-0169](../adr/0169-un-ejecutable-a-medida-se-elige-en-consola-y-su-codigo-dice-que-lleva.md)). Quien construye lo entrega por su cuenta: Consola no guarda un historial ni da un enlace. Consola no conoce ninguna función: las lee del repo (`services/tailor.py`). Este botón y «Leer código de un ejecutable» existen en un repo con una carpeta de primer nivel que tenga `funciones.toml` (`targets.TAILORED`), y con dos cortan.
 
 El contrato con el repo lo documenta Consola mientras lo use uno solo, percorso; su lado está en `docs/arquitectura/desktop/03_ejecucion.md` de percorso.
 
@@ -73,3 +73,9 @@ El panel dibuja el catálogo del disco, pero la corrida arma las opciones con el
 Para saber cuál es su corrida, lista con `gh run list` las de `workflow_dispatch` de ese workflow antes de dispararlo, y después espera la que no estaba. La sigue como «Publicar versión» a `release.yml` (`vps_release.follow_run`); si no termina bien, muestra los pasos fallidos y corta. Baja el artefacto con `gh run download` a una carpeta temporal y copia su archivo a la de salida; si ya hay uno con ese nombre, lo reemplaza y lo avisa. Al final dice el código que mostrará «Acerca de».
 
 Consola no sabe si un tag construye: lo ofrece si tiene `funciones.toml`. Un tag que no construye se borra en el repo; mientras exista, el workflow lo dice al fallar.
+
+### Qué lleva un ejecutable
+
+«Leer código de un ejecutable» (`read_tailored`) dice qué funciones lleva uno ya entregado. «Acerca de» muestra `<versión>+<código>`, como `0.1.11+02`: se elige la versión, de la misma lista que al construir, y se escribe el código, que no se recuerda para la próxima vez.
+
+Lee con `git show` el catálogo del tag, no el del disco, y separa el código en los `number` de las casillas que quedaron fuera (`tailor.left_out`). Con el catálogo de percorso, donde «Licencia» es 1 y «Captcha» es 2, `02` lleva «Licencia» y no «Captcha». Corta si lo escrito no son dígitos hexadecimales, o si trae un número que ninguna función de esa versión tiene: el código o la versión están mal. El valor de un `text`, como «Sitio fijo», no está en el código, y lo dice.

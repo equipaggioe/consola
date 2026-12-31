@@ -45,7 +45,7 @@ La dirección es estricta: la interfaz (`windows/`, `dialogs/`, `widgets/` y `mo
 | `readings.py` | Qué convenciones ya leyó el usuario, y cuáles marcó como dudosas o por discutir, en archivos de este equipo ([13](13_configuracion_y_persistencia.md) §10) |
 | `reviews.py` | Lo que una persona dice de una convención en un repo: se lo pasa a `revisar.py` de canone, que lo valida y lo guarda |
 | `registry.py` | `Registry`, `Capability`, `AxisDef`, `Facet`, `Step`, y el puente a los kwargs |
-| `catalog.py` | La declaración de las 72 capacidades y la resolución de ejes contra el repo o contra una fuente consultada |
+| `catalog.py` | La declaración de las 70 capacidades y la resolución de ejes contra el repo o contra una fuente consultada |
 | `targets.py` | Qué subproyectos y qué características tiene el repo abierto |
 | `toolchain.py` | Ubicar `flutter`, `flet`, `pnpm` y el Python de un venv; las plataformas de build |
 | `ssh.py` | `Remote`, ejecución remota con o sin stdin, `scp`, túneles, llaves |
@@ -85,6 +85,7 @@ Un módulo por grupo del catálogo. `bind_all()` recorre los doce y reemplaza ca
 |---|---|
 | `launchers.py` | `backend`, `serve_vite`, `run_mobile`, `run_python`, `ssh_login` |
 | `builders.py` | `build_flutter`, `build_vite`, `create_skeleton` |
+| `tailored.py` | `build_tailored`, `read_tailored` |
 | `images.py` | `generate_icons`, `shoot_screens`, `render_shots`, `screenshots` |
 | `raster.py` | No es un grupo: el SVG como PNG o como ICO, con QtSvg y Pillow. Lo usan `images.py` y `builders.py` |
 | `emulators.py` | `install_system_image`, `create_avd`, `launch_emulator`, `stop_emulator`, `purge_emulators` |

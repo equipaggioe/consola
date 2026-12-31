@@ -53,17 +53,17 @@ flowchart LR
 
 ## 5. Alcance del catálogo
 
-69 capacidades registradas: 68 con botón y una oculta (`stop_emulator`), que existe como acción de la interfaz. 58 atómicas y 11 compuestas (`Capability.is_composite`). Todas tienen cuerpo salvo `dev_env`, que por diseño no lo tiene: su cuerpo es el despachador de la interfaz ([ADR-0011](../adr/0011-compuesta-concurrente-sin-cuerpo.md)).
+70 capacidades registradas: 69 con botón y una oculta (`stop_emulator`), que existe como acción de la interfaz. 59 atómicas y 11 compuestas (`Capability.is_composite`). Todas tienen cuerpo salvo `dev_env`, que por diseño no lo tiene: su cuerpo es el despachador de la interfaz ([ADR-0011](../adr/0011-compuesta-concurrente-sin-cuerpo.md)).
 
 | Grupo | Botones | Qué resuelve |
 |---|---|---|
 | Ejecutar | 5 | Levantar lo que corre en desarrollo: backend, SPA, app móvil, app de escritorio, y todo junto |
-| Compilar | 6 | Compilar: Flutter/Flet, Vite y el ejecutable, que además se publica; el esqueleto de una pieza y la limpieza de artefactos |
+| Compilar | 6 | Compilar: Flutter/Flet, Vite y el ejecutable a medida, y leer qué funciones lleva uno; el esqueleto de una pieza y la limpieza de artefactos |
 | Imágenes | 4 | Los íconos de las apps a partir del logo, y las capturas publicables: sacarlas, revelarlas y las dos juntas |
 | Repositorio | 8 | Clonar, comparar el repo con canone y actualizar sus copias, leer y cambiar las convenciones de canone, y ver qué repos abiertos las siguen ([12](12_interfaz.md) §10), los dos forzados contra origin desde este equipo ([ADR-0061](../adr/0061-los-forzados-corren-en-esta-maquina.md)) y la sincronización de archivos entre repos |
 | Base de datos | 12 | Ciclo de vida del esquema, migraciones, datos, respaldo, túnel y explorador |
 | Despliegue | 6 | Publicar, firmar y desplegar versiones con el `deploy.py` de canone, y los servicios systemd del VPS: acciones y logs |
-| VPS | 14 | Preparar el VPS con los programas de canone, diagnóstico: paquetes, credenciales, DNS, salud, eventos, comandos sueltos y revocación |
+| VPS | 15 | Preparar el VPS con los programas de canone, diagnóstico: paquetes, credenciales, DNS, salud, eventos, comandos sueltos y revocación |
 | Emuladores | 5 | Imágenes de sistema, dispositivos virtuales, arranque y limpieza de disco |
 | Equipo | 1 | Dejar este equipo con todas sus herramientas, en las versiones de canone |
 | Runners | 4 | Las máquinas que corren los jobs de GitHub Actions |

@@ -300,6 +300,29 @@ DOCS: dict[str, CommandDoc] = {
             ),
         ],
     ),
+    "read_tailored": CommandDoc(
+        details=QT_TRANSLATE_NOOP(
+            "command_docs",
+            "«Acerca de» muestra <versión>+<código>, como 0.1.11+02: se elige v0.1.11 y se "
+            "escribe 02.",
+        ),
+        steps=[
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Lee con git show el <pieza>/funciones.toml de la versión elegida.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Separa el código, que es hexadecimal, en los números de las funciones que "
+                "quedaron fuera. Si no sale de las de esa versión, corta.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Dice qué funciones lleva y cuáles no. El valor de un campo, como «Sitio fijo», "
+                "no está en el código.",
+            ),
+        ],
+    ),
     "generate_icons": CommandDoc(
         details=QT_TRANSLATE_NOOP(
             "command_docs",

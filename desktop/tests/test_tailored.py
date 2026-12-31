@@ -83,8 +83,9 @@ def test_the_button_is_only_in_a_repo_with_a_catalog(tmp_path: Path) -> None:
     """Without funciones.toml there is nothing to build."""
     empty = tmp_path / "otro"
     empty.mkdir()
-    assert "build_tailored" not in applicable_ids(empty)
-    assert "build_tailored" in applicable_ids(_repo(tmp_path))
+    both = {"build_tailored", "read_tailored"}
+    assert not both & set(applicable_ids(empty))
+    assert both <= set(applicable_ids(_repo(tmp_path)))
 
 
 def test_the_options_have_one_key_per_function_offered() -> None:
@@ -96,6 +97,63 @@ def test_the_options_have_one_key_per_function_offered() -> None:
     assert options == {"license": False, "captcha": True, "site": "https://a.b/"}
     assert tailor.code(functions, options) == "01"
     assert tailor.options(functions, "linux", set(functions), set(), {}) == {}
+
+
+def test_a_code_is_read_back() -> None:
+    """Every choice gives a code that says what was left out."""
+    functions = tailor.parse(CATALOG, "funciones.toml")
+    choices: list[list[str]] = [[], ["license"], ["captcha"], ["license", "captcha"]]
+    for absent in choices:
+        options = tailor.options(
+            functions, "windows", set(functions), {"license", "captcha"} - set(absent), {}
+        )
+        assert tailor.left_out(functions, tailor.code(functions, options)) == absent
+    assert tailor.left_out(functions, " 2 ") == ["captcha"]
+
+
+@pytest.mark.parametrize("written", ["", "+02", "0x02", "0_2", "captcha"])
+def test_what_is_not_a_code_is_said(written: str) -> None:
+    """Only the digits after the «+», not what `int` also takes."""
+    with pytest.raises(TaskError, match="no es un código"):
+        tailor.left_out(tailor.parse(CATALOG, "funciones.toml"), written)
+
+
+def test_a_code_of_another_version_is_said() -> None:
+    """06 has a 4, which no function of this catalog has."""
+    with pytest.raises(TaskError, match="06"):
+        tailor.left_out(tailor.parse(CATALOG, "funciones.toml"), "06")
+
+
+def test_reading_says_what_the_executable_has(tmp_path: Path) -> None:
+    """By the catalog of its version, not by the one on disk."""
+    root = _repo(tmp_path)
+    (root / "desktop" / tailor.CATALOG).write_text("", encoding="utf-8")
+    messages: list[str] = []
+    ctx = TaskContext(
+        "read_tailored",
+        project=Project("percorso", str(root), ""),
+        log_sink=lambda text, level: messages.append(text),
+    )
+    tailored.read_tailored(ctx, version="v0.1.1", code="02")
+    said = "\n".join(messages)
+    assert "v0.1.1 con el código 02 lleva: Licencia" in said
+    assert "No lleva: Captcha" in said
+    assert "El código no dice el valor de: Sitio fijo" in said
+
+
+def test_reading_asks_for_the_code(tmp_path: Path, qtbot: QtBot) -> None:
+    """The version starts chosen; the code is not remembered."""
+    root = _repo(tmp_path)
+    panel = _panel(root, qtbot, "read_tailored")
+    assert panel.pick_value("version") == "v0.1.1"
+    assert panel.blockers() == ["escribe código"]
+    code = panel._fields["code"]
+    assert isinstance(code, QLineEdit)
+    code.setText("02")
+    assert panel.blockers() == []
+    params_store.flush()
+    assert _panel(root, qtbot, "read_tailored").field_value("code") == ""
+    params_store.flush()
 
 
 def test_a_function_the_panel_did_not_draw_goes() -> None:
@@ -124,11 +182,11 @@ def test_a_kind_that_is_not_one_is_said() -> None:
         tailor.parse('[color]\nkind = "list"\n', "funciones.toml")
 
 
-def _panel(root: Path, qtbot: QtBot) -> ParamsPanel:
+def _panel(root: Path, qtbot: QtBot, capability_id: str = "build_tailored") -> ParamsPanel:
     project = Project(root.name, str(root), next(iter(palettes.THEMES)))
     env_panel = EnvPanel(project)
     qtbot.addWidget(env_panel)
-    capability = registry.get_capability("build_tailored")
+    capability = registry.get_capability(capability_id)
     assert capability is not None
     panel = ParamsPanel(capability, project, env_panel.label_width, env_panel.fields)
     qtbot.addWidget(panel)

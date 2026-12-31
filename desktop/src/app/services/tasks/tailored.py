@@ -2,7 +2,8 @@
 
 The repo's CI builds it with the functions chosen (`services/tailor.py`,
 17_builds_y_artefactos.md): this machine fires the workflow, follows it
-and downloads what it leaves.
+and downloads what it leaves. It also reads which functions one has,
+from its code.
 """
 
 from __future__ import annotations
@@ -92,6 +93,37 @@ def build_tailored(
     )
 
 
+def read_tailored(ctx: TaskContext, version: str = "", code: str = "") -> None:
+    """Say which functions an executable has, from its «Acerca de».
+
+    The numbers are those of the catalog of `version`, which built it.
+    """
+    if not version:
+        raise TaskError(QCoreApplication.translate("tailored", "Falta elegir la versión."))
+    root = ctx.root
+    functions = tailor.catalog_at(root, tailor.piece(root), version)
+    absent = tailor.left_out(functions, code)
+    boxes, names = tailor.kind_of(functions, tailor.CHECKBOX)
+    none = QCoreApplication.translate("tailored", "ninguna")
+    ctx.ok(
+        QCoreApplication.translate("tailored", "{0} con el código {1} lleva: {2}").format(
+            version, code.strip(), ", ".join(names[k] for k in boxes if k not in absent) or none
+        )
+    )
+    ctx.info(
+        QCoreApplication.translate("tailored", "No lleva: {0}").format(
+            ", ".join(names[k] for k in absent) or none
+        )
+    )
+    _, texts = tailor.kind_of(functions, tailor.TEXT)
+    if texts:
+        ctx.info(
+            QCoreApplication.translate("tailored", "El código no dice el valor de: {0}").format(
+                ", ".join(texts.values())
+            )
+        )
+
+
 def not_offered(
     drawn: tailor.Catalog,
     built: tailor.Catalog,
@@ -179,3 +211,4 @@ def _download(
 def bind_all() -> None:
     """Register the group's functions in the catalog."""
     registry.bind("build_tailored", build_tailored)
+    registry.bind("read_tailored", read_tailored)
