@@ -15,6 +15,7 @@ import pytest
 
 from app.services import host, process
 from app.services.errors import TaskError
+from tests.stubs import returns
 
 ROOT = Path(__file__).resolve().parents[1] / "src" / "app"
 
@@ -70,12 +71,27 @@ def test_windows_uses_the_newest_version_by_number(tmp_path: Path) -> None:
     assert windows.pg_tool("pg_dump") == tmp_path / "17" / "bin" / "pg_dump.exe"
 
 
-def test_linux_without_postgres_says_so(tmp_path: Path) -> None:
+def test_linux_without_postgres_says_so(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """Linux without Postgres says so."""
     linux = host.PosixHost()
     linux.PG_ROOT = tmp_path / "no-existe"
-    with pytest.raises(TaskError, match="apt install postgresql"):
+    monkeypatch.setattr(host.shutil, "which", returns(None))
+    with pytest.raises(TaskError, match="instala PostgreSQL"):
         linux.pg_tool("pg_restore")
+
+
+def test_a_nixos_has_its_postgres_in_the_path(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """With no folder per version, nor a configuration to read."""
+    linux = host.PosixHost()
+    linux.PG_ROOT = linux.PG_CONF_ROOT = tmp_path / "no-existe"
+    linux.PG_SOCKETS = tmp_path
+    monkeypatch.setattr(host.shutil, "which", returns("/run/current-system/sw/bin/psql"))
+    assert linux.pg_tool("psql") == Path("/run/current-system/sw/bin/psql")
+    for name in (".s.PGSQL.5499", ".s.PGSQL.5499.lock"):
+        (tmp_path / name).touch()
+    assert linux.pg_port() == 5499
 
 
 def test_linux_reads_the_port_of_the_newest_cluster(tmp_path: Path) -> None:
@@ -94,7 +110,7 @@ def test_linux_reads_the_port_of_the_newest_cluster(tmp_path: Path) -> None:
 def test_linux_without_configuration_uses_5432(tmp_path: Path) -> None:
     """Linux without configuration uses 5432."""
     linux = host.PosixHost()
-    linux.PG_CONF_ROOT = tmp_path
+    linux.PG_CONF_ROOT = linux.PG_SOCKETS = tmp_path
     assert linux.pg_port() == 5432
 
 
@@ -110,6 +126,20 @@ def test_linux_opens_the_desktop_terminal(monkeypatch: pytest.MonkeyPatch) -> No
     monkeypatch.setattr(host.shutil, "which", which)
     argv = host.PosixHost().terminal_argv(["ssh", "deploy@1.2.3.4"])
     assert argv == ["/usr/bin/x-terminal-emulator", "-e", "ssh", "deploy@1.2.3.4"]
+
+
+@pytest.mark.parametrize(("name", "before"), [("konsole", "-e"), ("gnome-terminal", "--")])
+def test_a_linux_without_the_alternative_opens_the_one_it_has(
+    name: str, before: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The alternative is only of Debian; a NixOS has Konsole."""
+
+    def which(asked: str) -> str | None:
+        return f"/bin/{name}" if asked == name else None
+
+    monkeypatch.setattr(host.shutil, "which", which)
+    argv = host.PosixHost().terminal_argv(["ssh", "deploy@1.2.3.4"])
+    assert argv == [f"/bin/{name}", before, "ssh", "deploy@1.2.3.4"]
 
 
 def test_linux_without_a_terminal_says_so(monkeypatch: pytest.MonkeyPatch) -> None:

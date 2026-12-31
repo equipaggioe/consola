@@ -253,7 +253,7 @@ def _container_files(distro: str) -> dict[str, str]:
             f"Hostname={socket.gethostname()}\nResolvConf=copy-host\n\n"
             "[Network]\nVirtualEthernet=no\n"
         ),
-        f"/etc/systemd/system/{unit}.d/consola.conf": (
+        str(own_runners.units() / f"{unit}.d" / "consola.conf"): (
             "[Service]\nEnvironment=SYSTEMD_NSPAWN_API_VFS_WRITABLE=1\n"
         ),
         f"/etc/polkit-1/rules.d/50-consola-{distro}.rules": (
@@ -278,12 +278,15 @@ def _create_container(ctx: TaskContext, distro: str, folder: str = "", image: st
     """
     missing = [tool for tool in ("debootstrap", "systemd-nspawn") if not shutil.which(tool)]
     if missing:
-        raise TaskError(
-            QCoreApplication.translate(
+        how = (
+            QCoreApplication.translate("runners", "Falta {0}: lo instala «Preparar este equipo».")
+            if HOST.nixos
+            else QCoreApplication.translate(
                 "runners",
                 "Falta {0}: se instala con sudo apt install debootstrap systemd-container.",
-            ).format(", ".join(missing))
+            )
         )
+        raise TaskError(how.format(", ".join(missing)))
     home = str(MACHINES / distro)
     target = folder or home
     if folder and not PurePosixPath(folder).is_absolute():
@@ -317,14 +320,39 @@ def _create_container(ctx: TaskContext, distro: str, folder: str = "", image: st
 
 def _drop_container(ctx: TaskContext, distro: str) -> None:
     """Delete the container and its files."""
-    as_root(ctx, ["systemctl", "disable", "--now", own_runners.unit(distro)], check=False)
+    _disable(ctx, distro)
+    as_root(ctx, ["systemctl", "stop", own_runners.unit(distro)], check=False)
     # Its folder, also if /var/lib/machines/<distro> points to another.
     home = str(MACHINES / distro)
     real = f'target=$(readlink -f {home}) && [ "$target" != / ] && rm -rf "$target" {home}'
     as_root(ctx, ["sh", "-c", real])
     as_root(ctx, ["rm", "-f", *_container_files(distro)])
-    as_root(ctx, ["rm", "-rf", f"/etc/systemd/system/{own_runners.unit(distro)}.d"])
+    as_root(ctx, ["rm", "-rf", str(own_runners.units() / f"{own_runners.unit(distro)}.d")])
     as_root(ctx, ["systemctl", "daemon-reload"])
+
+
+def _enable(ctx: TaskContext, distro: str) -> None:
+    """Make the container start with the system."""
+    if HOST.nixos:
+        # What `systemctl enable` does, where a NixOS lets it write.
+        link = own_runners.wanted_link(distro)
+        as_root(ctx, ["mkdir", "-p", str(link.parent)])
+        as_root(ctx, ["ln", "-sfn", own_runners.NIXOS_UNIT, str(link)])
+        as_root(ctx, ["systemctl", "daemon-reload"])
+        return
+    # The unit is wanted by machines.target, which Debian enables; not
+    # every Linux does.
+    as_root(ctx, ["systemctl", "enable", "machines.target"])
+    as_root(ctx, ["systemctl", "enable", own_runners.unit(distro)])
+
+
+def _disable(ctx: TaskContext, distro: str) -> None:
+    """Make the container not start with the system."""
+    if HOST.nixos:
+        as_root(ctx, ["rm", "-f", str(own_runners.wanted_link(distro))])
+        as_root(ctx, ["systemctl", "daemon-reload"])
+        return
+    as_root(ctx, ["systemctl", "disable", own_runners.unit(distro)], check=False)
 
 
 def _check_name(distro: str) -> None:
@@ -1143,13 +1171,11 @@ def _container_mode(ctx: TaskContext, distro: str, wanted: str) -> None:
     """
     unit = own_runners.unit(distro)
     if wanted == "always":
-        # The unit is wanted by machines.target, which Debian enables;
-        # not every Linux does.
-        as_root(ctx, ["systemctl", "enable", "machines.target"])
-        as_root(ctx, ["systemctl", "enable", "--now", unit])
+        _enable(ctx, distro)
+        as_root(ctx, ["systemctl", "start", unit])
         return
     if own_runners.mode(own_runners.WSL, distro) == "always":
-        as_root(ctx, ["systemctl", "disable", unit])
+        _disable(ctx, distro)
     own_runners.container_now(distro, wanted)
 
 

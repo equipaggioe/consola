@@ -83,6 +83,9 @@ class Host(ABC):
     # platforms can compile here.
     system: str = platform.system()
 
+    # Every NixOS has this file, and no other system.
+    nixos: bool = Path("/etc/NIXOS").exists()
+
     # --- executables ---
 
     @abstractmethod
@@ -431,12 +434,22 @@ class WindowsHost(Host):
 class PosixHost(Host):
     # Debian and Ubuntu's paths: `postgresql-common` installs each
     # version in its folder and leaves one `main` cluster per version
-    # (ADR-0048).
+    # (ADR-0048). A NixOS has neither: its one PostgreSQL is in the
+    # PATH, and only its account reads its `postgresql.conf`, so the
+    # port is that of the socket of the one that runs.
     """The answers on Linux."""
 
     PG_ROOT = Path("/usr/lib/postgresql")
     PG_CONF_ROOT = Path("/etc/postgresql")
-    TERMINAL = "x-terminal-emulator"
+    PG_SOCKETS = Path("/run/postgresql")
+    # Debian's alternative first: it points to the desktop's terminal.
+    # Each one with what goes before the command.
+    TERMINALS = (
+        ("x-terminal-emulator", "-e"),
+        ("konsole", "-e"),
+        ("gnome-terminal", "--"),
+        ("xterm", "-e"),
+    )
 
     ssh_multiplex = True
 
@@ -492,41 +505,44 @@ class PosixHost(Host):
         """
 
     def terminal_argv(self, argv: list[str]) -> list[str]:
-        # Debian's alternative: it points to the desktop's terminal, and
-        # Debian's policy requires accepting `-e program arguments...`.
         """Return `argv` in the desktop's terminal."""
-        terminal = shutil.which(self.TERMINAL)
-        if not terminal:
-            raise TaskError(
-                QCoreApplication.translate(
-                    "PosixHost",
-                    "No se encontro {0}: instala una terminal (gnome-terminal, konsole, "
-                    "xterm) o configura la alternativa con update-alternatives --config {1}.",
-                ).format(self.TERMINAL, self.TERMINAL)
-            )
-        return [terminal, "-e", *argv]
+        for name, before in self.TERMINALS:
+            terminal = shutil.which(name)
+            if terminal:
+                return [terminal, before, *argv]
+        raise TaskError(
+            QCoreApplication.translate(
+                "PosixHost", "No se encontró una terminal en este equipo. Sirve una de estas: {0}."
+            ).format(", ".join(name for name, _ in self.TERMINALS))
+        )
 
     def pg_tool(self, name: str) -> Path:
-        """Return the tool from the newest cluster's folder."""
+        """Return the newest version's tool, or the one in the PATH."""
         for version_dir in _newest_first(self.PG_ROOT):
             candidate = version_dir / "bin" / name
             if candidate.is_file():
                 return candidate
+        found = shutil.which(name)
+        if found:
+            return Path(found)
         raise TaskError(
             QCoreApplication.translate(
                 "PosixHost",
-                "No se encontró {0} en {1}: instala PostgreSQL en este equipo (apt "
-                "install postgresql).",
+                "No se encontró {0} en {1} ni en el PATH: instala PostgreSQL en este equipo.",
             ).format(name, self.PG_ROOT)
         )
 
     def pg_port(self) -> int:
-        """Return the port in the newest `postgresql.conf`."""
+        """Return the port in the newest `postgresql.conf`.
+
+        Or the lowest with a socket, if there is no file to read.
+        """
         for version_dir in _newest_first(self.PG_CONF_ROOT):
             conf = version_dir / "main" / "postgresql.conf"
             if conf.is_file() and (port := _port_in(conf)) is not None:
                 return port
-        return 5432
+        ports = [int(path.suffix[1:]) for path in self.PG_SOCKETS.glob(".s.PGSQL.*[0-9]")]
+        return min(ports, default=5432)
 
     def data_dir(self) -> Path:
         """Return `$XDG_CACHE_HOME/consola` or `~/.cache/consola`."""

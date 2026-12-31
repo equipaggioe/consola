@@ -77,6 +77,6 @@ Consola nunca corre como administrador. «Preparar este equipo» lo pide una vez
 | SPA | Node y `pnpm` |
 | App móvil y builds | Flutter o Flet, y el SDK de Android para emular |
 | Todo lo del VPS | `ssh`/`scp` en el PATH y las claves `VPS_*` cargadas |
-| Base local, respaldo y restauración | Postgres instalado en este equipo: la versión más nueva bajo `C:\Program Files\PostgreSQL` en Windows o `/usr/lib/postgresql` en Linux (`services/host.py::pg_tool`) |
-| Sesión SSH interactiva | Windows Terminal (`wt.exe`) en Windows; `x-terminal-emulator` en Linux |
+| Base local, respaldo y restauración | Postgres instalado en este equipo: la versión más nueva bajo `C:\Program Files\PostgreSQL` en Windows o `/usr/lib/postgresql` en Linux, y si no hay, la del `PATH`, como en NixOS (`services/host.py::pg_tool`) |
+| Sesión SSH interactiva | Windows Terminal (`wt.exe`) en Windows; `x-terminal-emulator` en Linux, y si no hay, como en NixOS, `konsole`, `gnome-terminal` o `xterm` |
 | Explorador | `psycopg`; la importación es diferida, así que su ausencia solo rompe ese botón |

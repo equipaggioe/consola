@@ -83,7 +83,7 @@ def test_without_its_program_it_says_so(canone_dir: Path, monkeypatch: pytest.Mo
     with pytest.raises(TaskError, match="Carpeta de canone"):
         workstation.command(config, "status")
     monkeypatch.setattr(HOST, "system", "Linux")
-    monkeypatch.setattr(workstation, "NIXOS", canone_dir / "NIXOS")
+    monkeypatch.setattr(HOST, "nixos", False)
     with pytest.raises(TaskError, match="solo prepara un NixOS"):
         workstation.command(config, "status")
 
@@ -96,10 +96,8 @@ def nixos(canone_dir: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Config]
     back at the end.
     """
     (canone_dir / "plantilla" / "equipo" / "setup.sh").touch()
-    marker = canone_dir / "NIXOS"
-    marker.touch()
     monkeypatch.setattr(HOST, "system", "Linux")
-    monkeypatch.setattr(workstation, "NIXOS", marker)
+    monkeypatch.setattr(HOST, "nixos", True)
     yield Config({"CANONE_DIR": str(canone_dir)})
     monkeypatch.undo()
     load_catalog()

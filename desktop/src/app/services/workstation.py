@@ -46,8 +46,6 @@ MISSING = "missing"
 DIFFERENT = "different"
 # It runs a dozen programs that only say their version.
 STATUS_TIMEOUT = 60.0
-# Every NixOS has it, and no other Linux.
-NIXOS = Path("/etc/NIXOS")
 
 
 @dataclass(frozen=True)
@@ -95,7 +93,7 @@ def flutter_default() -> str:
 def command(config: Config, *arguments: str) -> list[str]:
     """Return the argv that runs canone's program for this system."""
     windows = HOST.system == "Windows"
-    if not windows and not NIXOS.exists():
+    if not windows and not HOST.nixos:
         raise TaskError(
             QCoreApplication.translate("workstation", "En Linux, canone solo prepara un NixOS.")
         )

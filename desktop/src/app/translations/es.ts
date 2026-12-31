@@ -1915,13 +1915,13 @@ Android 17, poscuántica: {2}</source>
 <context>
     <name>PosixHost</name>
     <message>
-        <location filename="../services/host.py" line="501"/>
-        <source>No se encontro {0}: instala una terminal (gnome-terminal, konsole, xterm) o configura la alternativa con update-alternatives --config {1}.</source>
+        <location filename="../services/host.py" line="514"/>
+        <source>No se encontró una terminal en este equipo. Sirve una de estas: {0}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/host.py" line="516"/>
-        <source>No se encontró {0} en {1}: instala PostgreSQL en este equipo (apt install postgresql).</source>
+        <location filename="../services/host.py" line="529"/>
+        <source>No se encontró {0} en {1} ni en el PATH: instala PostgreSQL en este equipo.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -2608,7 +2608,7 @@ aparece aquí</source>
 <context>
     <name>WindowsHost</name>
     <message>
-        <location filename="../services/host.py" line="329"/>
+        <location filename="../services/host.py" line="332"/>
         <source>No se encontró {0}.exe en {1}: instala PostgreSQL en este equipo.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -9673,7 +9673,7 @@ Commitéalos, o marca «Descartar cambios sin commitear».</source>
     </message>
     <message>
         <location filename="../services/tasks/runners.py" line="113"/>
-        <location filename="../services/tasks/runners.py" line="427"/>
+        <location filename="../services/tasks/runners.py" line="455"/>
         <source>No se entra a {0} con la llave {1}.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -9699,317 +9699,322 @@ Commitéalos, o marca «Descartar cambios sin commitear».</source>
     </message>
     <message>
         <location filename="../services/tasks/runners.py" line="282"/>
+        <source>Falta {0}: lo instala «Preparar este equipo».</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../services/tasks/runners.py" line="284"/>
         <source>Falta {0}: se instala con sudo apt install debootstrap systemd-container.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="291"/>
+        <location filename="../services/tasks/runners.py" line="294"/>
         <source>«Carpeta de la distro» tiene que ser una ruta completa: {0}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="297"/>
+        <location filename="../services/tasks/runners.py" line="300"/>
         <source>{0} no está vacía.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="334"/>
+        <location filename="../services/tasks/runners.py" line="362"/>
         <source>«{0}» no sirve de nombre de distro: letras, números, . _ y -.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="352"/>
+        <location filename="../services/tasks/runners.py" line="380"/>
         <source>La distro «{0}» ya existe.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="354"/>
+        <location filename="../services/tasks/runners.py" line="382"/>
         <source>Se crea la distro {0}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="376"/>
+        <location filename="../services/tasks/runners.py" line="404"/>
         <source>Distro {0} borrada.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="396"/>
+        <location filename="../services/tasks/runners.py" line="424"/>
         <source>runner.ps1 terminó con {0}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="749"/>
+        <location filename="../services/tasks/runners.py" line="777"/>
         <source>{0}: {1} borrado en GitHub.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="823"/>
+        <location filename="../services/tasks/runners.py" line="851"/>
         <source>Pasan a GitHub: {0}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="915"/>
+        <location filename="../services/tasks/runners.py" line="943"/>
         <source>{0} y {1} se llaman {2}: GitHub no distinguiría sus runners.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="932"/>
+        <location filename="../services/tasks/runners.py" line="960"/>
         <source>{0}: {1}, con los runners de {2}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="983"/>
+        <location filename="../services/tasks/runners.py" line="1011"/>
         <source>La distro «{0}» no se borra: no existe o es la máquina de Linux.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="990"/>
+        <location filename="../services/tasks/runners.py" line="1018"/>
         <source>«Reiniciar WSL» va solo con «Linux local», en Windows.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1083"/>
+        <location filename="../services/tasks/runners.py" line="1111"/>
         <source>{0}: WSL toma a lo sumo {1} GB y devuelve la caché a Windows.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1588"/>
+        <location filename="../services/tasks/runners.py" line="1614"/>
         <source>hace {0} min</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1590"/>
+        <location filename="../services/tasks/runners.py" line="1616"/>
         <source>hace {0} h</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1591"/>
+        <location filename="../services/tasks/runners.py" line="1617"/>
         <source>hace {0} d</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1625"/>
+        <location filename="../services/tasks/runners.py" line="1651"/>
         <source>En la cola de GitHub ({0})</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1652"/>
+        <location filename="../services/tasks/runners.py" line="1678"/>
         <source>{0} · {1} de {2} lugares ocupados</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1656"/>
+        <location filename="../services/tasks/runners.py" line="1682"/>
         <source> · {0} esperan lugar</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1678"/>
+        <location filename="../services/tasks/runners.py" line="1704"/>
         <source>GitHub lo ve desconectado</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1680"/>
+        <location filename="../services/tasks/runners.py" line="1706"/>
         <source>GitHub lo ve conectado</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1685"/>
+        <location filename="../services/tasks/runners.py" line="1711"/>
         <source>    {0}: servicio {1}; {2}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1691"/>
+        <location filename="../services/tasks/runners.py" line="1717"/>
         <source>  Con problemas ({0}):</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1696"/>
+        <location filename="../services/tasks/runners.py" line="1722"/>
         <source>  Con problemas: ninguno</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1698"/>
+        <location filename="../services/tasks/runners.py" line="1724"/>
         <source>  Corriendo: {0}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1704"/>
+        <location filename="../services/tasks/runners.py" line="1730"/>
         <source>  Libres ({0}): {1}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1763"/>
+        <location filename="../services/tasks/runners.py" line="1789"/>
         <source>No se pudo abrir el navegador.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1777"/>
+        <location filename="../services/tasks/runners.py" line="1803"/>
         <source>GitHub no volvió a correr: {0}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1782"/>
+        <location filename="../services/tasks/runners.py" line="1808"/>
         <source>Vuelve a correr lo que falló en {0}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1803"/>
+        <location filename="../services/tasks/runners.py" line="1829"/>
         <source>GitHub no tiene log de lo que falló.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1813"/>
+        <location filename="../services/tasks/runners.py" line="1839"/>
         <source>Sin log: {0}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1860"/>
+        <location filename="../services/tasks/runners.py" line="1886"/>
         <source>{0} ya había terminado.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1866"/>
+        <location filename="../services/tasks/runners.py" line="1892"/>
         <source>{0} jobs cancelados. Sin cancelar: {1}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1894"/>
+        <location filename="../services/tasks/runners.py" line="1920"/>
         <source>«Máquinas de runners» no tiene ninguna máquina elegida.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1905"/>
+        <location filename="../services/tasks/runners.py" line="1931"/>
         <source>{0}: {1}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1913"/>
+        <location filename="../services/tasks/runners.py" line="1939"/>
         <source>{0}: ningún job espera lugar.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1919"/>
+        <location filename="../services/tasks/runners.py" line="1945"/>
         <source>{0}: esperan lugar, en este orden:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1927"/>
+        <location filename="../services/tasks/runners.py" line="1953"/>
         <source>No cambió el orden en {0}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1932"/>
+        <location filename="../services/tasks/runners.py" line="1958"/>
         <source>Los jobs marcados toman lugar antes que los demás.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1017"/>
+        <location filename="../services/tasks/runners.py" line="1045"/>
         <source>WSL lo lee al arrancar: cuando se apaguen todas sus distros, o con «Reiniciar WSL».</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1101"/>
+        <location filename="../services/tasks/runners.py" line="1129"/>
         <source>La distro {0} está corriendo un job de un runner: reinicia cuando termine.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1106"/>
+        <location filename="../services/tasks/runners.py" line="1134"/>
         <source>Se apaga WSL, con todas sus distros.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1114"/>
+        <location filename="../services/tasks/runners.py" line="1142"/>
         <source>WSL toma ahora a lo sumo {0} GB.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1131"/>
+        <location filename="../services/tasks/runners.py" line="1159"/>
         <source>Todavía no hay runners locales de {0}: el modo se aplica al instalar el primero.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1614"/>
+        <location filename="../services/tasks/runners.py" line="1640"/>
         <source>«Máquinas de runners» no tiene una máquina por SSH con sus datos.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="571"/>
+        <location filename="../services/tasks/runners.py" line="599"/>
         <source>La máquina corre al menos un job a la vez, no {0}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="721"/>
+        <location filename="../services/tasks/runners.py" line="749"/>
         <source>{0} no dejó sus runners: se borran solo en GitHub, y lo instalado queda en la máquina.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="859"/>
+        <location filename="../services/tasks/runners.py" line="887"/>
         <source>Vuelven al runner propio: {0}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="944"/>
+        <location filename="../services/tasks/runners.py" line="972"/>
         <source>{0} dejada.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1076"/>
+        <location filename="../services/tasks/runners.py" line="1104"/>
         <source>{0} ya dice que WSL toma a lo sumo {1} GB.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1128"/>
+        <location filename="../services/tasks/runners.py" line="1156"/>
         <source>Runners de {0}: {1}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1569"/>
+        <location filename="../services/tasks/runners.py" line="1595"/>
         <source>{0} · {1} · {2} · {3}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1579"/>
+        <location filename="../services/tasks/runners.py" line="1605"/>
         <source>desde {0}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1623"/>
+        <location filename="../services/tasks/runners.py" line="1649"/>
         <source>Ningún job espera en la cola de GitHub.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1645"/>
+        <location filename="../services/tasks/runners.py" line="1671"/>
         <source>{0}: no contestó. {1}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1673"/>
+        <location filename="../services/tasks/runners.py" line="1699"/>
         <source>sin instalar</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1676"/>
+        <location filename="../services/tasks/runners.py" line="1702"/>
         <source>GitHub no lo tiene</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1667"/>
+        <location filename="../services/tasks/runners.py" line="1693"/>
         <source>  Sin runners.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1729"/>
+        <location filename="../services/tasks/runners.py" line="1755"/>
         <source>No se marcó ningún job.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1870"/>
+        <location filename="../services/tasks/runners.py" line="1896"/>
         <source>{0} jobs cancelados.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="935"/>
-        <location filename="../services/tasks/runners.py" line="1699"/>
+        <location filename="../services/tasks/runners.py" line="963"/>
+        <location filename="../services/tasks/runners.py" line="1725"/>
         <source>ninguno</source>
         <translation type="unfinished"></translation>
     </message>
@@ -10019,47 +10024,47 @@ Commitéalos, o marca «Descartar cambios sin commitear».</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="390"/>
+        <location filename="../services/tasks/runners.py" line="418"/>
         <source>Este equipo no es Windows.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="612"/>
+        <location filename="../services/tasks/runners.py" line="640"/>
         <source>Los jobs locales pueden tomar {0} GB, pero WSL tiene {1} GB: el tope que manda es el de WSL, «Memoria de WSL».</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1224"/>
+        <location filename="../services/tasks/runners.py" line="1250"/>
         <source>Los workflows del repo no leen su runs-on de una variable RUNNER_.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1301"/>
+        <location filename="../services/tasks/runners.py" line="1327"/>
         <source>runner propio</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1303"/>
+        <location filename="../services/tasks/runners.py" line="1329"/>
         <source>GitHub</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1312"/>
+        <location filename="../services/tasks/runners.py" line="1338"/>
         <source>{0} no es de ningún job.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1338"/>
+        <location filename="../services/tasks/runners.py" line="1364"/>
         <source>Runner de {0} registrado en {1}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1346"/>
+        <location filename="../services/tasks/runners.py" line="1372"/>
         <source>Runner de {0} quitado: ningún job lo pide.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/tasks/runners.py" line="1386"/>
+        <location filename="../services/tasks/runners.py" line="1412"/>
         <source>{0} pide un runner propio {1}, y ninguno está conectado: el job espera en la cola.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -12019,32 +12024,32 @@ Commitéalos, o marca «Ignorar cambios sin commitear».</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/workstation.py" line="72"/>
+        <location filename="../services/workstation.py" line="70"/>
         <source>falta</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/workstation.py" line="74"/>
+        <location filename="../services/workstation.py" line="72"/>
         <source>tiene {0}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/workstation.py" line="100"/>
+        <location filename="../services/workstation.py" line="98"/>
         <source>En Linux, canone solo prepara un NixOS.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/workstation.py" line="121"/>
+        <location filename="../services/workstation.py" line="119"/>
         <source>El programa de canone contestó otra cosa: {0}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/workstation.py" line="137"/>
+        <location filename="../services/workstation.py" line="135"/>
         <source>La primera vez se prepara desde una terminal: sudo bash {0} install &lt;carpeta de la configuración de NixOS&gt;</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../services/workstation.py" line="106"/>
+        <location filename="../services/workstation.py" line="104"/>
         <source>No hay {0}: «Carpeta de canone» tiene que ser la carpeta de canone.</source>
         <translation type="unfinished"></translation>
     </message>

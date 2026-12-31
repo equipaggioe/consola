@@ -1228,7 +1228,7 @@ def test_the_distro_goes_to_its_folder_if_one_is_given(
         runners._create_container(ctx, "runner", "runner")
     done.clear()
     runners._drop_container(ctx, "runner")
-    assert "readlink -f /var/lib/machines/runner" in " ".join(done[1][0])
+    assert any("readlink -f /var/lib/machines/runner" in " ".join(argv) for argv, _ in done)
 
 
 def test_the_container_takes_sudo_only_to_or_from_always(
@@ -1253,10 +1253,38 @@ def test_the_container_takes_sudo_only_to_or_from_always(
     runners._container_mode(ctx, "runner", "consola")
     assert [command for command, _ in done] == [
         ["systemctl", "enable", "machines.target"],
-        ["systemctl", "enable", "--now", "systemd-nspawn@runner.service"],
+        ["systemctl", "enable", "systemd-nspawn@runner.service"],
+        ["systemctl", "start", "systemd-nspawn@runner.service"],
         ["systemctl", "disable", "systemd-nspawn@runner.service"],
     ]
     assert now == ["off", "consola"]
+
+
+def test_on_a_nixos_the_unit_of_the_container_goes_where_it_can_be_written(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Its /etc/systemd/system is read-only: neither files nor links."""
+    done = _root(monkeypatch)
+    monkeypatch.setattr(runners.HOST, "nixos", True)
+    unit = "systemd-nspawn@runner.service"
+    control = "/etc/systemd/system.control"
+    link = f"{control}/machines.target.wants/{unit}"
+    assert f"{control}/{unit}.d/consola.conf" in runners._container_files("runner")
+    ctx = TaskContext("runner_machines")
+    runners._enable(ctx, "runner")
+    template = runners.own_runners.NIXOS_UNIT
+    assert ["ln", "-sfn", template, link] in [argv for argv, _ in done]
+    runners._drop_container(ctx, "runner")
+    argvs = [argv for argv, _ in done]
+    assert ["rm", "-f", link] in argvs
+    assert ["systemctl", "stop", unit] in argvs
+    assert not any("/etc/systemd/system/" in " ".join(argv) for argv in argvs)
+    assert not any(
+        argv[:2] in (["systemctl", "enable"], ["systemctl", "disable"]) for argv in argvs
+    )
+    monkeypatch.setattr(runners.shutil, "which", returns(None))
+    with pytest.raises(TaskError, match="Preparar este equipo"):
+        runners._create_container(ctx, "runner")
 
 
 def _modes(

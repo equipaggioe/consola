@@ -29,7 +29,7 @@ Reemplaza a una carpeta `scripts/` que cada repositorio arrastraba copiada. La l
 |---|---|
 | Lenguaje y GUI | Python 3.13 y PySide6, con uv (`desktop/pyproject.toml`) |
 | Base de datos | `psycopg[binary]` ≥ 3.2, solo para el explorador y sus consultas de introspección |
-| Sistemas | Windows y Linux (Debian/Ubuntu para Postgres y la terminal). Todo lo que difiere vive en `services/host.py`, una clase por sistema; nadie más pregunta `os.name` ([ADR-0048](../adr/0048-las-diferencias-de-sistema-viven-en-host.md)). Nunca se corrió en Linux ([30](30_riesgos_y_pendientes.md)) |
+| Sistemas | Windows y Linux (Debian, Ubuntu y NixOS para Postgres y la terminal). Todo lo que difiere vive en `services/host.py`, una clase por sistema; nadie más pregunta `os.name` ([ADR-0048](../adr/0048-las-diferencias-de-sistema-viven-en-host.md)). Nunca se corrió en Linux ([30](30_riesgos_y_pendientes.md)) |
 | VPS soportado | Debian 13, como lo fija canone (`services/canone.py`) |
 | Imágenes | `Pillow` para revelar las capturas y armar el `.ico`; QtSvg, que viene con PySide6, para rasterizar el logo ([19](19_imagenes.md)) |
 | Sin dependencias de terceros más allá de esas tres | La RAM y los discos del VPS se leen de `/proc/meminfo` y `df` por SSH, y los de este equipo de la API de Windows o de esos mismos archivos, sin `psutil`, el HTTP se hace con la biblioteca estándar (`services/tasks/utils.py`) |

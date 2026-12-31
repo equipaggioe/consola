@@ -63,6 +63,8 @@ _RUNNERS = "ls /etc/systemd/system/actions.runner.*"
 NSPAWN = PurePosixPath("/etc/systemd/nspawn")
 # Where systemd-nspawn looks for the container.
 MACHINES = PurePosixPath("/var/lib/machines")
+# The template of its unit on a NixOS, which stays when systemd changes.
+NIXOS_UNIT = "/run/current-system/systemd/lib/systemd/system/systemd-nspawn@.service"
 
 # What Consola started, to stop it when it closes.
 _services: set[str] = set()
@@ -160,7 +162,7 @@ def mode(system: str, distro: str = "") -> str:
     elif HOST.system == "Windows":
         always = _task_exists()
     else:
-        always = bool(distro) and _run(["systemctl", "is-enabled", "--quiet", unit(distro)]) == 0
+        always = bool(distro) and enabled(distro)
     if always:
         return "always"
     saved = saved_mode(system)
@@ -261,6 +263,31 @@ def start(distro: str) -> None:
     Listing the services and starting a distro take seconds.
     """
     threading.Thread(target=start_now, args=(distro,), daemon=True).start()
+
+
+def units() -> PurePosixPath:
+    """Return where the files of the container's unit go.
+
+    On a NixOS, `/etc/systemd/system` is of its configuration and
+    read-only. systemd also reads the other, which nothing rewrites.
+    """
+    folder = "/etc/systemd/system.control" if HOST.nixos else "/etc/systemd/system"
+    return PurePosixPath(folder)
+
+
+def wanted_link(distro: str) -> PurePosixPath:
+    """Return the link that starts the container with the system."""
+    return units() / "machines.target.wants" / unit(distro)
+
+
+def enabled(distro: str) -> bool:
+    """Return whether the container starts with the system.
+
+    On a NixOS systemd calls the unit static, linked or not.
+    """
+    if HOST.nixos:
+        return Path(wanted_link(distro)).is_symlink()
+    return _run(["systemctl", "is-enabled", "--quiet", unit(distro)]) == 0
 
 
 def start_now(distro: str) -> list[str]:

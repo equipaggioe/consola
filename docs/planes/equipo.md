@@ -10,10 +10,12 @@
 > **Fases 1 y 2:** terminadas en canone (ADR-0352 y ADR-0354). Sus pruebas pasaron en GitHub
 > (`fe7dddc`).
 >
-> **Fase 3:** escrita en Consola (ADR-0167), y en canone, elegir las herramientas en NixOS (ADR-0355).
-> Falta que pase la prueba de `equipo.yml`, donde el botón corre en un NixOS.
+> **Fase 3:** terminada en Consola (`980884b`, ADR-0167) y en canone (`19c40ef`, ADR-0355). El botón
+> corrió en un NixOS en la prueba de canone, y pasó.
 >
-> **Falta:** eso y las fases 4 y 5 de §3.
+> **Fase 4:** escrita (ADR-0168, y `debootstrap` en `setup.nix` de canone).
+>
+> **Falta:** la fase 5 de §3.
 
 ## 1. Los cuatro pasos
 
@@ -103,8 +105,8 @@ Por probar:
 |---|---|---|---|
 | 1, hecha | canone | `setup.ps1 install` sin `-Tools` instala todo, también VS Code | El job `windows` de `equipo.yml` instala así |
 | 2, hecha | canone | `setup.sh` con `status` e `install` (§2), su prueba, la sección «NixOS» de `equipo.md` y un ADR | El job `nixos` de `equipo.yml` amplía un flake de prueba que no nombra a canone, todo queda en `ok`, y Consola abre ahí sin pantalla (`QT_QPA_PLATFORM=offscreen`), desde un disco NTFS |
-| 3, escrita | consola | El botón en NixOS (`services/workstation.py`). El estado sale de `setup.sh status`, que compara con las versiones de la carpeta de canone, y se instala con `setup.sh`, como root (`services/elevation.py`). La casilla dice «VS Code» | El botón muestra el estado y aplica en NixOS |
-| 4 | consola | Rutas de Debian en `services/host.py` (`PosixHost.PG_ROOT` y `TERMINAL`), y lo que runners y pruebas escriben en `/etc` | Base local y terminal funcionan en NixOS |
+| 3, hecha | consola | El botón en NixOS (`services/workstation.py`). El estado sale de `setup.sh status`, que compara con las versiones de la carpeta de canone, y se instala con `setup.sh`, como root (`services/elevation.py`). La casilla dice «VS Code» | El botón muestra el estado y aplica en NixOS |
+| 4, escrita | consola | `services/host.py` toma PostgreSQL del `PATH`, su puerto del socket, y Konsole como terminal. La distro de runners y la de pruebas se crean con sus archivos en `/etc/systemd/system.control` | Hecho el 2026-12-31: en un NixOS simulado, los comandos de Consola crearon la distro, que volvió al reiniciar, y la borraron. Falta abrir la terminal en un escritorio |
 | 5 | los tres | Los cuatro pasos de punta a punta en NixOS. Dónde está sin decidir (§5) | Antes de la mudanza |
 
 - Las pruebas grandes (NixOS, Android) corren en GitHub, no en el equipo: el disco no alcanza.
