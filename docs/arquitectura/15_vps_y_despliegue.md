@@ -307,6 +307,15 @@ Borrar no es una casilla de «Preparar»: un destructivo va en su propio botón,
 
 En «Solo con Consola abierta», `services/backup_schedule.py` mira cada 10 minutos, y un minuto después de abrir, qué repos abiertos tienen su último respaldo con más de 24 horas, y los respalda uno por uno, sin abrir pestañas ([ADR-0165](../adr/0165-consola-abierta-respalda-una-vez-al-dia-y-restaura-en-el-vps.md)). Un repo sin ningún respaldo no entra: el primero se hace con «Respaldar ahora». Cuándo fue el último sale de la fecha de los archivos de `<carpeta>/<app>/snapshots`. Si uno falla, la barra de estado dice «Falló el respaldo: <repo>» en todas las pestañas, un clic abre «Respaldos del VPS» de ese repo con el registro, y se intenta otra vez una hora después. Con Consola cerrada no hay respaldos.
 
+El primer respaldo de un repo:
+
+1. «Preparar este equipo», con restic y rest-server.
+2. «Respaldos del VPS» → «Configurar», con «Manual» y una carpeta.
+3. «Configurar VPS», solo con «Instalar infraestructura», que autoriza a este equipo y deja en el VPS el programa que restaura.
+4. «Respaldos del VPS» → «Respaldar ahora». «Ver eventos» dice después la fecha del último respaldo.
+
+**Una copia de `RESTIC_PASSWORD` va fuera de este equipo:** los respaldos no se abren sin ella, y si está solo en el mismo disco, perderlo pierde las dos cosas.
+
 Restaurar saca el respaldo con `restic dump` a un tar temporal, lo sube con `scp` a una carpeta de `VPS_USER` que solo él lee, y corre `<app>-database restore` de canone con `sudo`. Ese programa restaura junto a lo que está en uso, y si algo falla antes de que el servidor responda, el VPS sigue con lo que tenía. Los dos tar, que no van cifrados, se borran al terminar. Un VPS instalado antes de ese programa pide «Configurar VPS» con «Instalar infraestructura».
 
 Respaldar y restaurar van de a uno en todo Consola: el segundo espera (`tasks/backups.py::_turn`).
