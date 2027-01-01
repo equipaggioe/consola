@@ -3,30 +3,68 @@ Apuntes personales. Claude no lo lee salvo que se lo pidan.
 
 
 ## Preguntas para Sonet
+en instalar sdk de android, para que son api level y build tools?
+
+no son redundantes con instalar imagen del sistema o crear avd??
+
+en los repos estamos usando ceritcado de claudeflare o caddy baja los gratuitos automaticamente?  entido que cady baja el certid
+
+revisa si hay algun dato en config.env que nuca se muestre en el panel derecho?
+
+por que compilar ejecutable se muesra aun en los repos qeu no tienen aps que sean para desktop?
+
+se podria graficar el uso de memoria y cpu en consola de una forma similar a como lo hace open hardaremonitor?
 
 
 ## Acciones para Sonet
+en gestionar jobs quita el anuncio: consultando github cuando se actulicen con el boton de recargar
+
+revisa si hay otrso botnoes en el panel o items en la barra de menu donde podria pasar lo mismo y has la misma corecion
+
+has un poco mas alto la barra de pestanas de accion, pero las  pestanas dejalas del mismo alto
+
+seria viable cambiar de 24px a 22px la convecion que dice el tamano minimo de botnes en canone?
+
+
+
+
+cuando un imput tanga varios datos como en el caso de origenes de android, separalos en una liena a cada uno
+
+enlista todos loscaso que encuentres
+
+
+
+en gestionar jobs,
+
+SSL de los servidores	No se guarda. Caddy lo pide y lo renueva solo
+
+
 
 
 
 
 ## Preguntas para Opus
-- evalua si seria buena idea juntar  las fucnionalidade que tenemos en runner locales  a maquinas de runners y dejar un solo boton y  si eso seria cohernte con el estilo de consola
-- evalua lo mismo para preparar distro de pruebas y borrar distro de pruebas
-- en estado de runner, la informacion que despliesgas en el log esta muy revuelta y no es util, reevlua el orden cmo la prenta consola y sugieere opciones
+como podemos separar consola de la verdaera respuesta de los cripts
 
-¿Qué botones abren varias pestañas del mismo botón?:
-y el que  abran petanas de un mismo botno no corre peligro de casussar porblemas? es la solcuino mas convenite pra todos o considearas que deberimos quitarselo aciertos botones?
+podemos hacer que  escribir en cosola con ssh se pueda escribir directmnete en cosola
 
-¿Puede Consola tener un gestor de contraseñas?: 
-si, la quiero pra lo que recomiedad, es algo sencillo o es suficcentemente complejo cmo pra mejor hacer un plan
+donde podriamos ubicar un funcion para Descarga del release de GitHub mobile-vendor.aab y mobile-customer.aab,
+
+wn prepARAR este qeuipo, solo hay inputs e carpetas para andorid y flutter. los dems no requieren? donde se guardan? donde deberian?. est boton tambien ajsuta las variables de path?
+
+cmo se eligen los paquetes que se require instalar? yo mismo con los selectores y tu va aumnatondo paquetes al bonto cnoforem se valla n anadiendo o ccomo?
+
+este botno no aplicaria a pro repo?
+
+una forma de guardar los datos de un vps que no se usen en consola, un nivel mas dentro de la boveda
+
 
 
 ## Acciones para Opus
-- a veces, cuando seleccion un itenme n el menu, se dibuja la pestana de accion pero no queda abierta ni se puede seleccionar. solucionalo
-- en maquinas de runners, ceo que reiniciar wsl y borrar distro se verian mejor en opciones, evalua mi idea y si conicides has el cambio 
-- que consola contnue con un script si quedo pendite al cerrarse
-- en ver convenciones, evalua si seri mejor poner el mapa en un boton aparte, y si se te hace buena idea cambilo a otro boton
+quiero que consola continue con un script si quedo pendite al cerrarse. que propones?
 
-2: 
-4:  enotces pon primero casillas pra selccionar el avd disponibles, y una vez seleccionado que en desplegablesolo metre los logs diponibles pra ese avd
+crea un boton apra cancelar la ejecucion de los botones
+
+
+
+file picker en inputs
