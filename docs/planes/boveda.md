@@ -163,8 +163,8 @@ no depende de este plan.
 
 ### Pruebas
 
-Las de código y de ensayo ya pasaron ([Comprobado](#comprobado)). Quedan las de «Falta comprobar», que
-no impiden conectarlo en este equipo.
+Los ensayos ya pasaron ([Comprobado](#comprobado)). Las de «Falta comprobar» no impiden conectarlo en
+este equipo.
 
 ### Por confirmar
 
@@ -198,7 +198,7 @@ En este orden, con Consola cerrada:
 
 | Fase | Estado | Cómo se comprueba |
 |---|---|---|
-| 1. Cifrar | Construida y comprobada | Consola completa, compilada con Nuitka, y la copia de la clave en otra máquina |
+| 1. Cifrar | Construida y comprobada | Consola completa, compilada con Nuitka en Windows, y la copia de la clave en otra máquina |
 | 2. Usarlo | Construida y comprobada en una copia, sin conectar | «Cargar credenciales» sobre un VPS de prueba |
 | 3. Pasar lo que hay | El script está ensayado con dos repos de datos falsos, sin correr sobre los de verdad | Los mismos valores antes y después, en los 11 repos |
 | 4. Carpeta temporal | Construida y comprobada en una copia, sin conectar | En los dos modos: abrir, cerrar y volver a abrir Consola; matarla y abrirla; `consola run backend` con la ventana cerrada; dos tareas a la vez; guardar un valor con la carpeta creada. Falta correr a mano `pytest` de Cadenza con ella creada |
@@ -244,10 +244,11 @@ copias de Cadenza con valores falsos:
 | Dos `consola run backend` a la vez, con la ventana cerrada | La primera en terminar la deja, y la segunda la borra |
 | La clave en otra máquina: los archivos cifrados en Windows y la copia de la clave, en un Debian 13 simulado con `gnome-keyring` | Sin la clave dice que falta; con otra contraseña, que no es la suya; con la buena, abre los 64 valores |
 | «Cargar credenciales» desde ese Debian, con los valores de `config.age`, sobre un VPS simulado que preparó `install.py` de canone | 15 credenciales cargadas, y un servicio con la misma carga que la unidad de la app lee el valor de una |
+| Consola completa compilada con Nuitka, con las dos bibliotecas, en Windows | Abre los dos repos con la clave del llavero en 6 s, crea sus carpetas, y al cerrar la ventana las borra |
 
 Falta comprobar:
 
-- Consola completa compilada con las dos bibliotecas.
+- Consola compilada en Linux, con las dos bibliotecas.
 - KWallet, el llavero de KDE, antes de mudar el equipo a NixOS.
 - Un VPS de verdad.
 - Un daño en la cabecera de un archivo se informa como «cifrado con otra clave»: `pyrage` da el mismo
