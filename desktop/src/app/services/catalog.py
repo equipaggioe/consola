@@ -3279,39 +3279,31 @@ def load_catalog() -> None:
         )
     )
 
-    if vault.CONNECTED:
-        registry.register(
-            Capability(
-                id="test_server",
-                tools=("wsl",),
-                name=QT_TRANSLATE_NOOP("catalog", "Servidor de pruebas"),
-                group=QT_TRANSLATE_NOOP("catalog", "Pruebas"),
-                kind="once",
-                icon="📡",
-                requires_repo=targets.TEST_SERVER,
-                description=QT_TRANSLATE_NOOP(
-                    "catalog",
-                    "Levanta o detiene en la distro de pruebas el servidor de las de la app.",
+    registry.register(
+        Capability(
+            id="sample_server",
+            tools=("wsl",),
+            name=QT_TRANSLATE_NOOP("catalog", "Servidor de ejemplo"),
+            group=QT_TRANSLATE_NOOP("catalog", "Pruebas"),
+            kind="live",
+            alone=True,
+            icon="📡",
+            view="web",
+            requires_repo=targets.SAMPLE_SERVER,
+            description=QT_TRANSLATE_NOOP(
+                "catalog",
+                "Levanta el servidor del repo con sus datos de ejemplo, y lo borra al detenerlo.",
+            ),
+            axes=[
+                _box(
+                    "push",
+                    QT_TRANSLATE_NOOP("catalog", "Mandar notificaciones de verdad"),
+                    default=False,
                 ),
-                axes=[
-                    AxisDef(
-                        "action",
-                        ["start", "stop"],
-                        "buttons",
-                        label=QT_TRANSLATE_NOOP("catalog", "Acción"),
-                        default="start",
-                        labels={
-                            "start": QT_TRANSLATE_NOOP("catalog", "Levantar"),
-                            "stop": QT_TRANSLATE_NOOP("catalog", "Detener"),
-                        },
-                        remembered=False,
-                        requires_env={"start": {"TEST_DISTRO"}, "stop": {"TEST_DISTRO"}},
-                        uses_env={"start": {"FIREBASE_CREDENTIALS"}},
-                    ),
-                ],
-                stub=True,
-            )
+            ],
+            stub=True,
         )
+    )
 
     # --- Emulators ---
     #

@@ -1,6 +1,6 @@
 # ADR-0050 · Las capturas no tocan la base: los datos salen de un escenario servido por un servidor ficticio
 
-- **Estado:** Aceptada
+- **Estado:** Reemplazada por [ADR-0170](0170-las-capturas-corren-contra-el-servidor-de-ejemplo-del-repo.md)
 - **Fecha:** 2026-09-24
 - **Alcance:** la cámara de cada repo ([ADR-0049](0049-la-camara-de-capturas-es-un-script-del-repo.md)), `docs/planes/capturas.md`
 

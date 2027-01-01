@@ -263,6 +263,7 @@ Archivo INI: `%APPDATA%\Equipaggio\Consola.ini` en Windows y `~/.config/Equipagg
 |  | `runners_status` | Estado de runners | A | ⌂ |
 |  | `manage_runs` | Gestionar jobs | A | ⌂ |
 | Pruebas | `manage_test_distro` | Distro de pruebas | A | ⌂ |
+|  | `sample_server` | Servidor de ejemplo | A | `live`, vista web |
 | Emuladores | `install_system_image` | Instalar imagen de sistema | A | ⌂ |
 |  | `create_avd` | Crear AVD | A | ⌂ |
 |  | `launch_emulator` | Abrir emulador | A | `live`, ⌂ |

@@ -66,10 +66,9 @@ TAILORED = "tailored"
 URL_SERVER = "url_server"
 # A server with it: it reads its credentials from a folder.
 CREDENTIAL_SERVER = "credential_server"
-# An app has the server of its tests, which runs in the testing machine
-# (`services/tasks/testing.py`).
-TEST_SERVER = "test_server"
-SERVER_SCRIPT = "integration_test/server.sh"
+# A server with made-up credentials, which runs over its example data in
+# the testing machine (`services/sample_server.py`).
+SAMPLE_SERVER = "sample_server"
 
 IGNORED = {
     "node_modules",
@@ -347,11 +346,6 @@ def has_migrations(root: Path) -> bool:
     )
 
 
-def server_scripts(root: Path) -> list[Path]:
-    """Return the scripts that start the server of an app's tests."""
-    return sorted(root.glob(f"*/{SERVER_SCRIPT}"))
-
-
 def features(root: Path) -> frozenset[str]:
     """Return the features this repo has, for what requires them."""
     found = {MIGRATIONS} if has_migrations(root) else set()
@@ -362,6 +356,6 @@ def features(root: Path) -> frozenset[str]:
         found.add(URL_SERVER)
     if any((server / CONFIG).is_file() for server in servers):
         found.add(CREDENTIAL_SERVER)
-    if server_scripts(root):
-        found.add(TEST_SERVER)
+    if (root / "server" / "sample.json").is_file():
+        found.add(SAMPLE_SERVER)
     return frozenset(found)

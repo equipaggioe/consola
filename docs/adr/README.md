@@ -177,3 +177,4 @@ La serie se escribió de una vez, al reconstruir la documentación desde el cód
 | [0167](0167-en-nixos-preparar-este-equipo-agrega-herramientas-y-aplica-la-configuracion.md) | En NixOS, «Preparar este equipo» agrega las herramientas elegidas y aplica la configuración |
 | [0168](0168-en-nixos-la-distro-de-los-runners-se-configura-en-system-control.md) | En NixOS, la distro de los runners se configura en `system.control` |
 | [0169](0169-un-ejecutable-a-medida-se-elige-en-consola-y-su-codigo-dice-que-lleva.md) | Un ejecutable a medida se elige en Consola, y su código dice qué lleva |
+| [0170](0170-las-capturas-corren-contra-el-servidor-de-ejemplo-del-repo.md) | Las capturas corren contra el servidor de ejemplo del repo, y no contra uno ficticio |

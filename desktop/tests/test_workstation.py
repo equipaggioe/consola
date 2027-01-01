@@ -198,7 +198,7 @@ def test_sudo_asks_only_if_it_needs_the_password(
     for _ in range(2):
         assert elevation.as_root(ctx, ["true"]) == 0
     assert len(questions) == asked
-    assert ran[-1] == (["sudo", "-S", "-p", "", "true"] if needs else ["sudo", "-n", "true"])
+    assert ran[-1] == (["sudo", "-k", "-S", "-p", "", "true"] if needs else ["sudo", "-n", "true"])
 
 
 def test_the_boxes_say_how_each_tool_is(

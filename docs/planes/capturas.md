@@ -16,6 +16,10 @@
 > descartó porque el único caso real, `vettore/demo/capturar.mjs`, no entra en ese contrato (§2.1).
 > Ahora el repo pone la cámara y Consola pone el revelado.
 >
+> **El servidor ficticio se reemplazó el 2026-12-31** por el servidor de ejemplo del repo
+> ([ADR-0170](../adr/0170-las-capturas-corren-contra-el-servidor-de-ejemplo-del-repo.md)). Lo que este
+> plan dice de él, del escenario y de sus rutas ya no es así.
+>
 > Las decisiones marcadas *(propuesta)* no están confirmadas. Donde este plan y el código no
 > coincidan, manda [`docs/arquitectura/`](../arquitectura/README.md).
 

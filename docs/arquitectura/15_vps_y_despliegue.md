@@ -295,6 +295,16 @@ Probado con WSL 3.0.5: el disco de `Testing` pasó de 16.4 a 11.7 GB, con 11 GB 
 
 Borrar no es una casilla de «Preparar»: un destructivo va en su propio botón, con el nombre escrito para confirmar.
 
+### Servidor de ejemplo
+
+«Servidor de ejemplo» (`sample_server`) levanta en esa distro el servidor del repo con los datos de `mock_data/`, en `http://localhost:8000`, hasta que se detiene. Lo hace `plantilla/pruebas/server.py` de canone, con un PostgreSQL y un Valkey que duran lo que dura la tarea y las credenciales inventadas de `server/sample.json`: no usa la base local ni los secretos del repo. Sirve para probar una app en un teléfono, con `adb reverse tcp:8000 tcp:8000`, y es el mismo que usan las capturas ([19](19_imagenes.md) §3, [ADR-0170](../adr/0170-las-capturas-corren-contra-el-servidor-de-ejemplo-del-repo.md)).
+
+- Aparece en un repo con `server/sample.json` (`targets.SAMPLE_SERVER`).
+- «Mandar notificaciones de verdad» le pasa `FIREBASE_CREDENTIALS` por la entrada, y nunca en los argumentos.
+- Corta si el 8000 o el 8001 está ocupado: lo tiene «Levantar backend», u otro servidor de ejemplo.
+- Consola lo detiene cerrando su entrada, y el programa borra todo lo que creó. Si Consola muere, la entrada se cierra igual.
+- En Windows corre en la distro de WSL, que ya ve los discos. En Linux, en el contenedor: lo arranca, le monta de solo lectura la carpeta del repo y `plantilla/` de canone en `/run/sample-server` (`machinectl bind`), y systemd las desmonta al terminar el programa, también si falla. El contenedor usa la red de este equipo, así que la dirección es la misma, y queda encendido. Pide la contraseña de `sudo` una vez por sesión.
+
 ## 7c. Respaldos
 
 «Respaldos del VPS» (`vps_backups`) hace de este equipo la receptora de «Respaldos» de [`despliegue.md` de canone](https://github.com/equipaggioe/canone/blob/main/plataformas/despliegue.md#respaldos) ([ADR-0164](../adr/0164-los-respaldos-del-vps-van-en-un-boton-que-empieza-apagado.md)). El modo y la carpeta valen para todos los repos (`services/backups.py`), y el modo empieza en «Apagado»:

@@ -35,17 +35,24 @@ exit $process.ExitCode
 def as_root(
     ctx: TaskContext, argv: list[str], *, text: str = "", check: bool = True, echo: bool = True
 ) -> int:
-    """Run a command as root on this Linux: with `sudo` if not root.
+    """Run a command as root on this Linux, with `text` as its input."""
+    command, first = root_command(ctx, argv)
+    return ctx.run(command, stdin_text=f"{first}{text}" or None, check=check, echo=echo)
 
-    A sudo that needs no password, as its rules say, is not asked for
-    one. Elsewhere it goes first in the stdin of `sudo -S`, and `text`
-    after it.
+
+def root_command(ctx: TaskContext, argv: list[str]) -> tuple[list[str], str]:
+    """Return a command as root on this Linux: with `sudo` if not root.
+
+    And what its input has to start with. A sudo that needs no password,
+    as its rules say, is not asked for one. Elsewhere it is the first
+    line of `sudo -S`, with -k: with a password typed a while ago sudo
+    would not read it, and the command would.
     """
     if HOST.is_root():
-        return ctx.run(argv, stdin_text=text or None, check=check, echo=echo)
+        return argv, ""
     password = session.read(session.MACHINE, _SUDO)
     if not password and _needs_no_password():
-        return ctx.run(["sudo", "-n", *argv], stdin_text=text or None, check=check, echo=echo)
+        return ["sudo", "-n", *argv], ""
     if not password:
         password = ctx.ask(
             QCoreApplication.translate("elevation", "Contraseña de {0} (la de sudo)").format(
@@ -55,9 +62,7 @@ def as_root(
         )
         session.publish(session.MACHINE, _SUDO, password)
     ctx.guard(password)
-    return ctx.run(
-        ["sudo", "-S", "-p", "", *argv], stdin_text=f"{password}\n{text}", check=check, echo=echo
-    )
+    return ["sudo", "-k", "-S", "-p", "", *argv], f"{password}\n"
 
 
 def _needs_no_password() -> bool:

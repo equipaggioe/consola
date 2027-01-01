@@ -1,6 +1,6 @@
 # ADR-0053 · El servidor ficticio también mapea las escrituras
 
-- **Estado:** Propuesta
+- **Estado:** Reemplazada por [ADR-0170](0170-las-capturas-corren-contra-el-servidor-de-ejemplo-del-repo.md)
 - **Fecha:** 2026-09-24
 - **Alcance:** `camara/index.mjs::startFakeServer`, las rutas de cada cámara; amplía [ADR-0050](0050-las-capturas-no-tocan-la-base.md)
 

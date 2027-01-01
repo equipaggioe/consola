@@ -249,30 +249,27 @@ def test_bringing_the_key_needs_its_copy(qtbot: QtBot, tmp_path: Path) -> None:
 # --- its buttons ---
 
 
-def test_its_buttons_come_with_it(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Without the vault connected, neither is anywhere."""
+def test_its_button_comes_with_it(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Without the vault connected, it is nowhere."""
     for wanted in (True, False):
         fresh = Registry()
         monkeypatch.setattr(catalog, "registry", fresh)
         monkeypatch.setattr(vault, "CONNECTED", wanted)
         load_catalog()
-        found = {cap.id for cap in fresh.get_all()}
-        assert ({"dev_credentials", "test_server"} <= found) is wanted
-        assert not ({"dev_credentials", "test_server"} & found) or wanted
+        assert ("dev_credentials" in {cap.id for cap in fresh.get_all()}) is wanted
 
 
-def test_its_buttons_say_what_they_do() -> None:
+def test_its_button_says_what_it_does() -> None:
     """As `test_command_docs.py` asks of every other."""
-    for capability_id in ("dev_credentials", "test_server"):
-        cap = registry.get_capability(capability_id)
-        assert cap is not None
-        assert not cap.stub
-        assert cap.description.endswith(".")
-        assert ". " not in cap.description
-        assert len(cap.description) <= 100
-        doc = command_docs.get(capability_id)
-        assert doc is not None
-        assert doc.steps
+    cap = registry.get_capability("dev_credentials")
+    assert cap is not None
+    assert not cap.stub
+    assert cap.description.endswith(".")
+    assert ". " not in cap.description
+    assert len(cap.description) <= 100
+    doc = command_docs.get("dev_credentials")
+    assert doc is not None
+    assert doc.steps
 
 
 def test_the_button_offers_what_can_be_done(tmp_path: Path) -> None:

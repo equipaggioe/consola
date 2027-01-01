@@ -10,6 +10,7 @@ from urllib.parse import urlsplit
 from PySide6.QtCore import QCoreApplication
 
 from app.services.errors import TaskError
+from app.services.host import HOST
 
 
 def is_free(port: int, *, host: str = "") -> bool:
@@ -17,10 +18,14 @@ def is_free(port: int, *, host: str = "") -> bool:
 
     Windows lets `0.0.0.0` listen on a port another holds on `127.0.0.1`
     (an `ssh -L` tunnel), and whoever enters through `127.0.0.1` reaches
-    the old one.
+    the old one. Linux keeps the connections of a server that ended for
+    a minute, and lets a new one listen with SO_REUSEADDR; on Windows
+    that option takes a port in use.
     """
     for addr in [host] if host else ["0.0.0.0", "127.0.0.1"]:
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+            if HOST.system != "Windows":
+                sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
             try:
                 sock.bind((addr, port))
             except OSError:

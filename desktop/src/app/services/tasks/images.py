@@ -7,8 +7,9 @@ its Google Play listing, in `<SHOTS_DIST>/play/<app>/`.
 
 The camera is a script of the repo and Consola only fires it (ADR-0049):
 it passes which apps, themes and languages to capture, and the emulator
-already on if one was chosen (ADR-0052). Then it reads the raw shots
-left behind and develops them for each destination.
+already on if one was chosen (ADR-0052). The server of the repo over its
+example data runs beside it (ADR-0170). Then it reads the raw shots left
+behind and develops them for each destination.
 """
 
 from __future__ import annotations
@@ -22,12 +23,12 @@ from typing import Any
 
 from PySide6.QtCore import QCoreApplication
 
-from app.services import android, catalog, icons, process, shots, targets, toolchain, vault
+from app.services import android, catalog, icons, process, sample_server, shots, targets, toolchain
 from app.services.context import Level, TaskContext
-from app.services.envfile import Config, field_lines
+from app.services.envfile import Config
 from app.services.errors import TaskError
 from app.services.registry import registry
-from app.services.settings import get_setting, names
+from app.services.settings import names
 from app.services.tasks import raster
 
 LANDING = "landing"
@@ -147,22 +148,6 @@ def camera_supported(root: Path, config: Config) -> dict[str, dict[str, Any]]:
     return shots.parse_supported(output)
 
 
-def camera_values(ctx: TaskContext, apps: Sequence[str]) -> str | None:
-    """Return what the camera reads from its input, or None if nothing.
-
-    Only what it declares for those apps: it does not open the repo's
-    configuration.
-    """
-    keys = shots.config_keys(camera_supported(ctx.root, ctx.config), apps)
-    ctx.require_config(*keys)
-    for key in keys:
-        setting = get_setting(key)
-        # A field of the repo is a credential.
-        if setting is None or setting.secret:
-            ctx.guard(ctx.config.get(key))
-    return field_lines(ctx.config, keys) if keys else None
-
-
 def shoot_screens(
     ctx: TaskContext,
     apps: Sequence[str] = (),
@@ -180,8 +165,19 @@ def shoot_screens(
     for name in apps:
         targets.pick(ctx.root, shots.SHOT_KINDS, name)
 
-    # Before deleting: without a value it needs, there is no run.
-    values = camera_values(ctx, apps) if vault.CONNECTED else None
+    # Before deleting: without its server, there is no run.
+    with sample_server.running(ctx):
+        return _shoot(ctx, apps, themes, languages, avd)
+
+
+def _shoot(
+    ctx: TaskContext,
+    apps: Sequence[str],
+    themes: Sequence[str],
+    languages: Sequence[str],
+    avd: str,
+) -> Path:
+    """Run the camera, with its server up."""
     raw = shots.resolve_dir(ctx.root, ctx.config.get("SHOTS_RAW"))
     deleted = shots.clear_raw(raw, apps, themes, languages)
     if deleted:
@@ -212,7 +208,6 @@ def shoot_screens(
             [*command, *shots.camera_args(apps, themes, languages, raw, serial)],
             cwd=ctx.root,
             env=environment,
-            stdin_text=values,
         )
     finally:
         if on:

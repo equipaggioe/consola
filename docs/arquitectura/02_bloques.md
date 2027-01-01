@@ -32,7 +32,7 @@ La dirección es estricta: la interfaz (`windows/`, `dialogs/`, `widgets/` y `mo
 | `errors.py` | `TaskError`, `Cancelled`, `MissingConfig`. Nadie imprime ni sale del proceso |
 | `context.py` | `TaskContext`: log, ejecutar, preguntar, publicar un endpoint, cancelar |
 | `process.py` | Correr binarios externos: streaming, captura, alimentar stdin, contestar preguntas, matar el árbol, atar al proceso, separarlo de Consola con la salida en un archivo |
-| `elevation.py` | Correr como root en este Linux (`sudo -S`, la contraseña una vez por sesión) o como administrador en este Windows (el aviso de Windows, con la entrada y la salida en archivos): los runners y la aceleración del emulador |
+| `elevation.py` | Correr como root en este Linux (`sudo -k -S`, la contraseña una vez por sesión) o como administrador en este Windows (el aviso de Windows, con la entrada y la salida en archivos): los runners y la aceleración del emulador |
 | `envfile.py` | `.consola/config.env`: leer, regenerar, y `Config` con acceso tipado y defaults |
 | `settings.py` | El esquema de claves: quién las exige y quién solo las usa |
 | `fields.py` | Los campos de `Settings` del repo administrado, leídos con `ast` |
@@ -62,6 +62,7 @@ La dirección es estricta: la interfaz (`windows/`, `dialogs/`, `widgets/` y `mo
 | `android.py` | SDK, catálogos de dispositivos e imágenes, AVD, arranque y apagado de emuladores |
 | `play.py` | Los certificados con que Play firma cada app de Android: qué apps tiene el repo, y los orígenes, los hashes de SMS y las huellas que salen de ellos |
 | `shots.py` | Capturas: argumentos de la cámara, nombre y validación de los crudos, revelado (`shots_presets.json`) |
+| `sample_server.py` | El servidor del repo con sus datos de ejemplo, mientras algo lo usa: lo levanta `server.py` de canone en la distro de pruebas, y se borra al cerrarse su entrada |
 | `icons.py` | Íconos: qué apps toman el suyo del logo y qué capa va a cada archivo que declaran (pubspec, `icon.png` de Flet, `<link>` y manifest de PWA de una SPA) |
 | `backups.py` | El modo, la carpeta y la llave de los respaldos de los VPS, cuáles hay y desde cuándo, y el comando del programa de canone |
 | `backup_schedule.py` | Los respaldos que Consola pide sola mientras está abierta, uno por uno |
@@ -95,7 +96,7 @@ Un módulo por grupo del catálogo. `bind_all()` recorre los doce y reemplaza ca
 | `vps_setup.py` | `refresh_known_host`, `install_software`, `load_credentials`, `load_setup_code`, `load_min_version`, `bootstrap_vps` |
 | `vps_release.py` | `publish_release`, `deploy_version` |
 | `runners.py` | `runner_machines`, `runner_jobs`, `runners_status`, `manage_runs` |
-| `testing.py` | `manage_test_distro`, y `test_server`, sin conectar |
+| `testing.py` | `manage_test_distro` y `sample_server` |
 | `credentials.py` | `dev_credentials`, sin conectar |
 | `database.py` | Los doce del grupo Base de datos |
 | `utils.py` | Limpieza, Cloudflare, `verify_canone`, `read_conventions`, `verify_repos`, `update_copies` y sincronización |

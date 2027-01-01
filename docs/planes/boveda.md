@@ -2,8 +2,8 @@
 
 > **Estado (verificado 2026-12-31).** Construidas en Consola las fases 1, 2 y 4 y el script de la 3,
 > **sin conectar**: con `vault.CONNECTED` en `False`, Consola sigue usando `config.env` y
-> `credentials/` como siempre. Falta cambiar los programas de Banditore y de Vettore, comprobar lo de
-> «Falta comprobar» y [conectarlo](#conectarlo). Rige lo de «Decidido»; «Por decidir» y lo marcado
+> `credentials/` como siempre. Lo pendiente está en [Qué falta antes de migrar](#qué-falta-antes-de-migrar);
+> después queda [conectarlo](#conectarlo). Rige lo de «Decidido»; «Por decidir» y lo marcado
 > *(propuesta)* esperan confirmación.
 
 ## Objetivo
@@ -13,7 +13,8 @@ Que la configuración de cada repo, con sus credenciales, deje de estar en texto
 Configuración como hoy. Las que lee el servidor de desarrollo están en claro solo mientras existe
 su carpeta temporal.
 
-Fuera de alcance: las contraseñas personales, las de la máquina y sincronizar entre equipos.
+Fuera de alcance: las contraseñas personales, las de la máquina y sincronizar entre equipos. Los
+datos que no son de un repo tienen su plan, [datos_propios.md](datos_propios.md).
 
 ## Decidido
 
@@ -53,7 +54,7 @@ Fuera de alcance: las contraseñas personales, las de la máquina y sincronizar 
 | Los secretos reemplazados que habían cifrado algo quedan en claro en `config.previous.env` | `envfile.keep_previous` |
 | `EQUIPAGGIO_API_KEY` es del equipo y está en claro en `Consola.ini` | `params_store.machine_env` |
 | Al levantar el backend o correr Alembic, Consola escribe `<servidor>/credentials/` y `credentials/migrate/` en claro, con los valores de producción salvo los de servicios locales, y ahí se quedan | `runner.write_credentials` |
-| Dos programas de otros repos leen `config.env` por su cuenta: `.consola/camera/database.py` de Banditore (`PG_SUPERUSER`, `PG_PASSWORD`) y `mobile/integration_test/server.sh` de Vettore (`FIREBASE_CREDENTIALS`) | Esos repos |
+| Ningún programa de otro repo lee `config.env`. Los dos que lo hacían, la cámara de Banditore y `server.sh` de Vettore, usan el servidor de ejemplo desde el 2026-12-31 | [ADR-0170](../adr/0170-las-capturas-corren-contra-el-servidor-de-ejemplo-del-repo.md) |
 
 ## Diseño
 
@@ -91,10 +92,9 @@ Consola abre `config.age` y le pasa a cada uno solo su valor, por la entrada est
 que ya recibe `credentials.py` de canone: una línea `campo=valor`, con el campo en minúsculas. No va por variable de entorno,
 que heredan los procesos hijos y puede acabar en un registro.
 
-| Programa | Qué recibe | Cómo |
-|---|---|---|
-| `database.py` de Banditore | `PG_SUPERUSER` y `PG_PASSWORD` | Consola se los pasa a `shoot.mjs`, que ya lo corre, y este a `database.py`. La cámara dice qué claves necesita cada app en `config`, en lo que contesta a `--supported` *(propuesta)* |
-| `server.sh` de Vettore | `FIREBASE_CREDENTIALS` | Una acción nueva de Consola, «Servidor de pruebas» *(propuesta)*, lo corre en la distro `Testing`. A mano funciona sin notificaciones, y lo dice |
+Hoy es uno solo: `server.py` de canone, que levanta el servidor de ejemplo, recibe
+`FIREBASE_CREDENTIALS` cuando se marca «Mandar notificaciones de verdad». Las cámaras no reciben
+ninguno: su servidor usa credenciales inventadas.
 
 ### La carpeta temporal de desarrollo
 
@@ -147,24 +147,39 @@ Un modo por equipo, para todos los repos, dice cuándo existe:
 | La pantalla de un repo que no abre, y el diálogo de la clave | `widgets/locked_view.py`, `dialogs/key_dialog.py` |
 | La carpeta temporal, su modo y quién la usa | `services/dev_credentials.py`, `runner.use_credentials`, `TaskContext.on_end` |
 | «Credenciales de desarrollo» | `services/tasks/credentials.py` |
-| Los valores que recibe la cámara | `images.camera_values`, y `readConfig` del kit |
-| «Servidor de pruebas» | `services/tasks/testing.py` |
+| El valor que recibe `server.py` de canone | `services/sample_server.py` |
 | Pasar los `config.env` | `desktop/scripts/encrypt_configs.py` |
 
 Un repo que no abre no muestra su espacio de trabajo, sino por qué y qué hacer: traer la clave de su
 copia, crear una nueva o reintentar. Con la clave de otro repo, la que se trae reemplaza a la del
 llavero solo si abre ese archivo.
 
+## Qué falta antes de migrar
+
+### Código
+
+Nada. Los dos programas de otros repos que leían `config.env` ya no existen, y lo que los reemplazó
+no depende de este plan.
+
+### Pruebas
+
+Las de código y de ensayo ya pasaron ([Comprobado](#comprobado)). Quedan las de «Falta comprobar», que
+no impiden conectarlo en este equipo.
+
+### Por confirmar
+
+Está construido con estas propuestas, así que no frenan el trabajo:
+
+| Pregunta | Propuesta |
+|---|---|
+| Modo inicial de las credenciales de desarrollo | «Solo con Consola abierta» |
+| Nombre del botón | «Credenciales de desarrollo» |
+
 ## Conectarlo
 
-En este orden, con Consola cerrada desde el paso 3:
+En este orden, con Consola cerrada:
 
-1. **Banditore**: `shoot.mjs` declara `config: ['pg_superuser', 'pg_password']` en cada app que levanta
-   la base, los lee con `readConfig()` del kit y se los pasa a `database.py` por su entrada;
-   `database.py` deja de abrir `config.env`.
-2. **Vettore**: `server.sh` lee de su entrada la línea `firebase_credentials=`, quitando el `\r` que le
-   agrega Windows, solo si la entrada no es una terminal; sin ella avisa que no manda notificaciones.
-3. Desde `desktop/`, en una terminal, porque pide la contraseña maestra:
+1. Desde `desktop/`, en una terminal, porque pide la contraseña maestra:
 
    | Comando | Qué hace |
    |---|---|
@@ -172,19 +187,21 @@ En este orden, con Consola cerrada desde el paso 3:
    | `uv run python scripts/encrypt_configs.py --copy <copia> <repo>…` | Cifra los archivos de cada repo al lado de los que hay, los vuelve a leer con la clave y con la copia, y compara. No borra |
    | El mismo, con `--delete` | Vuelve a comparar todos los repos y, solo si son iguales, borra los de texto plano |
 
-4. En el código: `CONNECTED` y la rama de `config.env` se borran, `config.env` pasa a `config.age` en los
-   textos, las traducciones y las pruebas, y se borran `encrypt_configs.py` y su prueba.
-5. En la documentación: la arquitectura, un ADR que reemplaza en parte al 0069, y este plan se borra.
-6. Las comprobaciones de «Falta comprobar».
+2. En el código: `CONNECTED` y la rama de `config.env` se borran, `config.env` pasa a `config.age` en los
+   textos, las traducciones y las pruebas, y se borran `encrypt_configs.py` y su prueba. También pasan
+   a `config.age` los mensajes y comentarios que nombran el archivo en Concordia (`config.py`,
+   `constants.py`, `generate_vapid_keys.py`) y en Equipaggio (`cli.py`).
+3. En la documentación: la arquitectura, un ADR que reemplaza en parte al 0069, y este plan se borra.
+4. Las comprobaciones de «Falta comprobar».
 
 ## Fases
 
 | Fase | Estado | Cómo se comprueba |
 |---|---|---|
-| 1. Cifrar | Construida y con pruebas | Falta Consola completa, compilada con Nuitka, y la copia de la clave en otra cuenta o máquina |
-| 2. Usarlo | Construida en Consola, sin conectar. Faltan Banditore y Vettore | «Cargar credenciales» sobre un VPS de prueba, las capturas de Banditore y `server.sh` con y sin la credencial |
-| 3. Pasar lo que hay | El script está listo, sin correr | Los mismos valores antes y después, en los 11 repos |
-| 4. Carpeta temporal | Construida y con pruebas, sin conectar | A mano, en los dos modos: abrir, cerrar y volver a abrir Consola; matarla y abrirla; `consola run backend` con la ventana cerrada; dos tareas a la vez; guardar un valor con la carpeta creada. Con ella creada, `pytest` de Cadenza corre a mano |
+| 1. Cifrar | Construida y comprobada | Consola completa, compilada con Nuitka, y la copia de la clave en otra máquina |
+| 2. Usarlo | Construida y comprobada en una copia, sin conectar | «Cargar credenciales» sobre un VPS de prueba |
+| 3. Pasar lo que hay | El script está ensayado con dos repos de datos falsos, sin correr sobre los de verdad | Los mismos valores antes y después, en los 11 repos |
+| 4. Carpeta temporal | Construida y comprobada en una copia, sin conectar | En los dos modos: abrir, cerrar y volver a abrir Consola; matarla y abrirla; `consola run backend` con la ventana cerrada; dos tareas a la vez; guardar un valor con la carpeta creada. Falta correr a mano `pytest` de Cadenza con ella creada |
 | 5. Lo que se apruebe de «Por decidir» | Sin empezar | Según lo aprobado |
 
 La 2 y la 3 se conectan juntas: con la 2 sola, Consola no encontraría la configuración de los repos.
@@ -210,14 +227,29 @@ El 2026-12-31, con el código de Consola y datos falsos:
 | Qué | Resultado |
 |---|---|
 | La suite con el código sin conectar | Pasa |
-| La suite en una copia del repo con el paso 4 ensayado, sin borrar las ramas: `CONNECTED` en `True` y los textos cambiados | Pasa |
+| La suite en una copia del repo con el paso 2 ensayado, sin borrar las ramas: `CONNECTED` en `True` y los textos cambiados | Pasa |
 | Guardar, leer y borrar una clave en el llavero de Windows con `vault.py` | Sí |
 | `age` 1.4.0 abre un `config.age` con la copia de la clave y su contraseña, en Debian 13 | Sí. Con otra contraseña, `incorrect passphrase` |
+
+El mismo día, en una copia de Consola con `CONNECTED` en `True`, su propia entrada en el llavero y dos
+copias de Cadenza con valores falsos:
+
+| Qué | Resultado |
+|---|---|
+| `encrypt_configs.py`: crear la clave, cifrar los dos repos, comparar y borrar el texto plano, con el llavero de Windows | Sí, y cada `config.age` dice lo mismo que decía su `config.env` |
+| La ventana de Consola: abrirla crea las dos carpetas, cerrarla las borra, y volver a abrirla las crea de nuevo | Sí |
+| Matar Consola y abrirla | Las carpetas quedan, se vuelven a escribir al abrir y se borran al cerrar |
+| Guardar un valor con la carpeta creada | El archivo de la carpeta cambia al guardar |
+| «Manual»: «Crear», cerrar Consola y «Borrar» | Cerrar no la toca; «Borrar» la borra |
+| Dos `consola run backend` a la vez, con la ventana cerrada | La primera en terminar la deja, y la segunda la borra |
+| La clave en otra máquina: los archivos cifrados en Windows y la copia de la clave, en un Debian 13 simulado con `gnome-keyring` | Sin la clave dice que falta; con otra contraseña, que no es la suya; con la buena, abre los 64 valores |
+| «Cargar credenciales» desde ese Debian, con los valores de `config.age`, sobre un VPS simulado que preparó `install.py` de canone | 15 credenciales cargadas, y un servicio con la misma carga que la unidad de la app lee el valor de una |
 
 Falta comprobar:
 
 - Consola completa compilada con las dos bibliotecas.
-- KWallet, en KDE.
+- KWallet, el llavero de KDE, antes de mudar el equipo a NixOS.
+- Un VPS de verdad.
 - Un daño en la cabecera de un archivo se informa como «cifrado con otra clave»: `pyrage` da el mismo
   error en los dos casos.
 - `age` avisa que una clave X25519 no resiste una futura computadora cuántica. No se revisó si

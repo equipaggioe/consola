@@ -1,16 +1,14 @@
-// Run with `node --test camara/index.test.mjs`; `tests/test_camara.py` runs it under pytest.
+// Run with `node --test index.test.mjs`; `tests/test_camera.py` runs it under pytest.
 
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
 import { existsSync, mkdtempSync } from 'node:fs';
-import { connect } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { test } from 'node:test';
 
-import { checkSupported, combinations, parseArgs, readConfig, reply, SCENARIO_PATH, shotPath, startFakeServer } from './index.mjs';
+import { callServer, checkSupported, combinations, parseArgs, resetServer, shotPath, signInApp, signInWeb } from './index.mjs';
 
 const supported = {
 	panel: { themes: ['dark'], languages: ['es'] },
@@ -51,9 +49,6 @@ test('con --supported imprime lo que captura y termina (ADR-0054)', () => {
 test('lo que declara la cámara se revisa antes de usarlo', () => {
 	assert.equal(checkSupported(supported), supported);
 	assert.throws(() => checkSupported({}), /no declara ninguna app/);
-	const spec = { themes: ['dark'], languages: ['es'] };
-	checkSupported({ app: { ...spec, config: ['pg_superuser', 'pg_password'] } });
-	assert.throws(() => checkSupported({ app: { ...spec, config: ['PG_PASSWORD'] } }), /app: config tiene que ser/);
 	assert.throws(() => checkSupported({ panel: { themes: ['sepia'], languages: ['es'] } }), /panel: sepia no es un tema del contrato/);
 	assert.throws(() => checkSupported({ panel: { themes: ['dark'], languages: [] } }), /panel: falta languages/);
 	assert.throws(() => checkSupported({ panel: { themes: ['dark'], languages: ['es'], movil: true } }), /clave desconocida movil/);
@@ -68,117 +63,77 @@ test('el nombre del crudo es el del contrato', () => {
 	assert.throws(() => shotPath(output, 'panel', 'chat.v2', 'dark', 'es'), /Nombre de pantalla/);
 });
 
-const withServer = async (options, fn) => {
-	const server = await startFakeServer({ port: 0, routes: [], scenario: {}, ...options });
+/** Runs `fn` with a `fetch` that answers `answer(url, options)`, and returns what was asked. */
+const asked = async (answer, fn) => {
+	const real = globalThis.fetch;
+	const seen = [];
+	globalThis.fetch = async (url, options) => {
+		seen.push([options.method, url, options.body, options.headers]);
+		return answer();
+	};
 	try {
-		await fn(server);
+		await fn();
 	} finally {
-		await server.close();
+		globalThis.fetch = real;
 	}
+	return seen;
 };
 
-test('el servidor ficticio contesta sus rutas, lecturas y escrituras', () =>
-	withServer(
-		{
-			routes: [
-				['GET', '/rooms', (url) => [{ offset: url.searchParams.get('offset') }]],
-				['GET', /^\/rooms\/([^/]+)$/, (_, m) => ({ id: m[1] })],
-				['GET', '/resolve', () => reply(404, { detail: 'no' })],
-				['POST', '/rooms', (_, __, ___, body) => ({ created: body.title })],
-				['DELETE', /^\/rooms\/[^/]+$/, () => reply(204)]
-			]
-		},
-		async (server) => {
-			assert.deepEqual(await (await fetch(`${server.url}/rooms?offset=2`)).json(), [{ offset: '2' }]);
-			assert.deepEqual(await (await fetch(`${server.url}/rooms/abc`)).json(), { id: 'abc' });
-			assert.equal((await fetch(`${server.url}/resolve`)).status, 404);
-			const created = await fetch(`${server.url}/rooms`, {
-				method: 'POST',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({ title: 'sala' })
-			});
-			assert.deepEqual(await created.json(), { created: 'sala' });
-			const deleted = await fetch(`${server.url}/rooms/abc`, { method: 'DELETE' });
-			assert.equal(deleted.status, 204);
-			assert.equal(await deleted.text(), '');
-			assert.equal((await fetch(`${server.url}/rooms`, { method: 'OPTIONS' })).status, 204);
-			server.assertComplete();
-		}
-	));
-
-test('una ruta sin mapear contesta 500 y hace fallar la corrida (ADR-0050)', () =>
-	withServer({}, async (server) => {
-		assert.equal((await fetch(`${server.url}/organizations`)).status, 500);
-		await fetch(`${server.url}/organizations`);
-		assert.throws(() => server.assertComplete(), /GET \/organizations \(2\)/);
-	}));
-
-test('una escritura sin mapear también hace fallar la corrida (ADR-0053)', () =>
-	withServer({ routes: [['GET', '/preferences', () => ({})]] }, async (server) => {
-		assert.equal((await fetch(`${server.url}/preferences`, { method: 'PUT', body: '{}' })).status, 500);
-		assert.throws(() => server.assertComplete(), /PUT \/preferences \(1\)/);
-	}));
-
-test('un handler roto hace fallar la corrida, no el proceso', () =>
-	withServer({ routes: [['POST', '/read', () => undefined]] }, async (server) => {
-		assert.equal((await fetch(`${server.url}/read`, { method: 'POST' })).status, 500);
-		assert.throws(() => server.assertComplete(), /POST \/read: el handler no devolvió nada/);
-	}));
-
-test('entrega el escenario y avisa después', async () => {
-	let avisado = false;
-	await withServer({ scenario: { ahora: 'x' }, onScenario: () => (avisado = true) }, async (server) => {
-		assert.deepEqual(await (await fetch(server.url + SCENARIO_PATH)).json(), { ahora: 'x' });
-		assert.ok(avisado);
-	});
+test('el servidor de ejemplo vuelve a empezar, y da la sesión del superadministrador', async () => {
+	const seen = await asked(
+		() => Response.json({ cookie: 'abc' }),
+		async () => assert.deepEqual(await resetServer(), { cookie: 'abc' })
+	);
+	assert.deepEqual(seen.map(([method, url]) => [method, url]), [['POST', 'http://localhost:8001/reset']]);
 });
 
-/** A raw WebSocket client: handshake, one masked text frame, first frame back. */
-const wsExchange = (url, path, text) =>
-	new Promise((resolve, reject) => {
-		const { port } = new URL(url);
-		const socket = connect(Number(port), '127.0.0.1');
-		const key = Buffer.from('0123456789abcdef').toString('base64');
-		let buffer = Buffer.alloc(0);
-		let upgraded = false;
-		socket.on('error', reject);
-		socket.on('close', () => !upgraded && resolve(null));
-		socket.on('data', (chunk) => {
-			buffer = Buffer.concat([buffer, chunk]);
-			if (!upgraded) {
-				const end = buffer.indexOf('\r\n\r\n');
-				if (end < 0) return;
-				const head = buffer.subarray(0, end).toString();
-				const accept = createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
-				assert.match(head, new RegExp(`Sec-WebSocket-Accept: ${accept.replace(/[+/]/g, '\\$&')}`));
-				upgraded = true;
-				buffer = buffer.subarray(end + 4);
-				const data = Buffer.from(text);
-				const mask = Buffer.from([1, 2, 3, 4]);
-				socket.write(Buffer.concat([Buffer.from([0x81, 0x80 | data.length]), mask, data.map((b, i) => b ^ mask[i % 4])]));
-			}
-			if (upgraded && buffer.length >= 2 && buffer.length >= 2 + buffer[1]) {
-				resolve(buffer.subarray(2, 2 + buffer[1]).toString());
-				socket.destroy();
-			}
-		});
-		socket.write(
-			`GET ${path} HTTP/1.1\r\nHost: localhost\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n` +
-				`Sec-WebSocket-Key: ${key}\r\nSec-WebSocket-Version: 13\r\n\r\n`
-		);
-	});
+test('sin el servidor de ejemplo, o si no vuelve a empezar, la corrida falla', async () => {
+	await asked(
+		() => Response.json({ detail: 'sin base' }, { status: 500 }),
+		() => assert.rejects(resetServer(), /no volvió a empezar: sin base/)
+	);
+	await asked(
+		() => {
+			throw new TypeError('fetch failed');
+		},
+		() => assert.rejects(resetServer(), /no está levantado en http:\/\/localhost:8000/)
+	);
+});
 
-test('WebSocket: el protocolo de la app va por el repo, el marco por el kit', () =>
-	withServer(
-		{ websockets: { '/ws': (socket) => socket.onText((text) => socket.send(`eco:${text}`)) } },
-		async (server) => {
-			assert.equal(await wsExchange(server.url, '/ws', 'hola'), 'eco:hola');
-			assert.equal(await wsExchange(server.url, '/otro', 'hola'), null);
-			assert.throws(() => server.assertComplete(), /WebSocket \/otro/);
-		}
-	));
+test('llama al servidor como un cliente, y lo que no es 2xx es error', async () => {
+	const seen = await asked(
+		() => Response.json({ id: 1 }),
+		async () => assert.deepEqual(await callServer('POST', '/api/rooms', { body: { a: 1 }, headers: { Authorization: 'x' } }), { id: 1 })
+	);
+	assert.deepEqual(seen, [
+		['POST', 'http://localhost:8000/api/rooms', '{"a":1}', { 'Content-Type': 'application/json', Authorization: 'x' }]
+	]);
+	await asked(
+		() => new Response(null, { status: 204 }),
+		async () => assert.equal(await callServer('POST', '/api/out'), '')
+	);
+	await asked(
+		() => new Response('no', { status: 403 }),
+		() => assert.rejects(callServer('GET', '/api/rooms'), /GET \/api\/rooms contestó 403: no/)
+	);
+});
 
-test('los valores de la configuración llegan por la entrada, uno por línea', () => {
-	assert.deepEqual(readConfig('pg_superuser=postgres\r\npg_password=a=b c\r\n'), { pg_superuser: 'postgres', pg_password: 'a=b c' });
-	assert.deepEqual(readConfig(''), {});
+test('entra con un teléfono de revisión, en la app y en la web', async () => {
+	const phone = '+526641234567';
+	const app = await asked(
+		() => Response.json({ access_token: 'a' }),
+		async () => assert.equal(await signInApp(phone), 'a')
+	);
+	assert.deepEqual(app.map(([method, url, body]) => [method, url, JSON.parse(body)]), [
+		['POST', 'http://localhost:8000/api/auth/sms/code', { phone }],
+		['POST', 'http://localhost:8000/api/auth/sms/token', { phone, code: '123456' }]
+	]);
+	await asked(
+		() => new Response(null, { status: 204, headers: { 'Set-Cookie': '__Host-session=abc; Path=/; Secure' } }),
+		async () => assert.equal(await signInWeb(phone), 'abc')
+	);
+	await asked(
+		() => Response.json({}),
+		() => assert.rejects(signInWeb(phone), /no abrió la sesión de \+526641234567/)
+	);
 });

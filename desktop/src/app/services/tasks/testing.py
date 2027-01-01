@@ -8,8 +8,8 @@ canone prepares it, and a copy for restoring brings it back to zero.
 One button with three actions: creating it if missing and preparing it,
 again each time; restoring it from the copy, and deleting it.
 
-Another starts and stops in it the server of an app's tests, with the
-script of the repo.
+Another runs in it the server of the repo over its example data
+(`services/sample_server.py`).
 """
 
 from __future__ import annotations
@@ -18,10 +18,10 @@ from pathlib import Path
 
 from PySide6.QtCore import QCoreApplication
 
-from app.services import own_runners, targets, vault
+from app.services import own_runners, sample_server
 from app.services.context import TaskContext
 from app.services.elevation import as_admin, as_root
-from app.services.envfile import Config, field_lines
+from app.services.envfile import Config
 from app.services.errors import TaskError
 from app.services.host import HOST
 from app.services.registry import registry
@@ -277,66 +277,25 @@ def _gb(size: int) -> str:
     return f"{size / 2**30:.1f}"
 
 
-# --- the server of an app's tests ---
-
-# What the script takes by its input, if the repo has it.
-PUSH_KEY = "FIREBASE_CREDENTIALS"
+# --- the server of the example data ---
 
 
-def run_test_server(ctx: TaskContext, action: str = "start") -> None:
-    """Start or stop the server of the tests, with the repo's script.
+def run_sample_server(ctx: TaskContext, push: bool = False) -> None:
+    """Run the repo's server over its example data until stopped.
 
-    It reads the credential of the pushes from its input: the script
-    does not open the repo's configuration.
+    To try an app on a phone, or its tests against a real server.
     """
-    if HOST.system != "Windows":
-        raise TaskError(
-            QCoreApplication.translate(
-                "testing", "El servidor de pruebas corre solo en la distro de WSL, en Windows."
-            )
+    with sample_server.running(ctx, push=push) as proc:
+        ctx.serve(
+            sample_server.URL,
+            label=QCoreApplication.translate("testing", "Servidor de ejemplo"),
         )
-    distro = ctx.config.require("TEST_DISTRO")
-    if not own_runners.exists(distro):
-        raise TaskError(
-            QCoreApplication.translate(
-                "testing", "No existe la distro {0}: la crea «Distro de pruebas»."
-            ).format(distro)
-        )
-    script = _server_script(ctx)
-    # With `/`: a `\` does not reach wslpath through wsl.exe.
-    inside = ctx.capture(_wsl(distro, "wslpath", "-a", script.as_posix()), timeout=60.0).strip()
-    if action == "stop":
-        ctx.run(_wsl(distro, "bash", inside, "stop"))
-        ctx.ok(QCoreApplication.translate("testing", "Servidor de pruebas detenido."))
-        return
-    credential = ctx.config.get(PUSH_KEY)
-    ctx.guard(credential)
-    if not credential:
-        ctx.warn(
-            QCoreApplication.translate(
-                "testing", "Sin {0}, el servidor de pruebas no manda notificaciones."
-            ).format(PUSH_KEY)
-        )
-    ctx.run(
-        _wsl(distro, "bash", inside),
-        stdin_text=field_lines(ctx.config, [PUSH_KEY] if credential else []),
-    )
-    ctx.ok(QCoreApplication.translate("testing", "Servidor de pruebas listo."))
-
-
-def _server_script(ctx: TaskContext) -> Path:
-    found = targets.server_scripts(ctx.root)
-    if len(found) != 1:
-        raise TaskError(
-            QCoreApplication.translate(
-                "testing", "Tiene que haber un solo {0} en el repo, y hay {1}."
-            ).format(targets.SERVER_SCRIPT, len(found))
-        )
-    return found[0]
+        proc.wait()
+    ctx.raise_if_cancelled()
+    raise TaskError(QCoreApplication.translate("testing", "El servidor de ejemplo se detuvo."))
 
 
 def bind_all() -> None:
     """Bind the group's functions."""
     registry.bind("manage_test_distro", manage_test_distro)
-    if vault.CONNECTED:
-        registry.bind("test_server", run_test_server)
+    registry.bind("sample_server", run_sample_server)

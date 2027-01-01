@@ -6,19 +6,20 @@ El grupo **Imágenes** produce el material gráfico de las apps de un repo: sus 
 
 | Parte | Quién | Dónde |
 |---|---|---|
-| El escenario, las rutas del servidor ficticio, entrar sin login, navegar | el script del repo | `.consola/camera/` del repo, versionada; la corre lo que declara `SHOTS_CMD` |
-| Leer el contrato, servidor ficticio, Vite, página, reintentos, emulador | el kit de Consola, que corre dentro de la cámara | `assets/camera/index.mjs` (§6) |
+| Entrar, navegar y escribir en cada cliente lo que el servidor no puede leer | el script del repo | `.consola/camera/` del repo, versionada; la corre lo que declara `SHOTS_CMD` |
+| Leer el contrato, volver el servidor a sus datos, entrar con un teléfono de revisión, Vite, página, reintentos, emulador | el kit de Consola, que corre dentro de la cámara | `assets/camera/index.mjs` (§6) |
+| Los datos: el servidor del repo con sus datos de ejemplo | `server.py` de canone, que corre Consola | `services/sample_server.py`, con `server/sample.json` y `mock_data/` del repo |
 | Elegir apps, temas, idiomas y emulador; encender el emulador | Consola | `services/tasks/images.py::shoot_screens` |
 | Validar lo que dejó la cámara | Consola | `services/shots.py::collect`, `missing_combinations` |
 | Convertir cada crudo para cada destino y escribir el manifiesto | Consola | `services/shots.py` (`render_*`, `write_manifest`), `assets/shots_presets.json` |
 
-La cámara es código del repo porque solo el repo sabe navegar su app ([ADR-0049](../adr/0049-la-camara-de-capturas-es-un-script-del-repo.md)). Los datos salen de un escenario servido por un servidor ficticio, nunca de una base ([ADR-0050](../adr/0050-las-capturas-no-tocan-la-base.md)), y la plomería que comparten todas las cámaras es un kit de Consola ([ADR-0051](../adr/0051-el-kit-de-la-camara-viaja-en-un-argumento.md)).
+La cámara es código del repo porque solo el repo sabe navegar su app ([ADR-0049](../adr/0049-la-camara-de-capturas-es-un-script-del-repo.md)). Los datos salen del servidor de ejemplo del repo ([ADR-0170](../adr/0170-las-capturas-corren-contra-el-servidor-de-ejemplo-del-repo.md)), que no es la base de trabajo ni recibe sus credenciales ([15](15_vps_y_despliegue.md) §7b), y la plomería que comparten todas las cámaras es un kit de Consola ([ADR-0051](../adr/0051-el-kit-de-la-camara-viaja-en-un-argumento.md)).
 
 Como la cámara no corre sin ese kit, vive en la carpeta de Consola del repo, y lo que genera, al lado e ignorado ([ADR-0087](../adr/0087-la-camara-va-en-consola-camera-y-sus-capturas-en-consola.md)):
 
 | Carpeta | Qué guarda | Git |
 |---|---|---|
-| `.consola/camera/` | La cámara, su escenario y su `package.json`, con un `.gitignore` propio para `node_modules/` | Versionada |
+| `.consola/camera/` | La cámara y su `package.json`, con un `.gitignore` propio para `node_modules/` | Versionada |
 | `.consola/screenshots/` | Los crudos (`SHOTS_RAW`) | Ignorada |
 | `.consola/publishable/` | Una carpeta por destino que no es la landing (`SHOTS_DIST`); en `play/<app>/`, el ícono y el gráfico de funciones que deja «Generar íconos» (§7) | Ignorada |
 | `landing/static/screenshots/` | Lo que revela el destino `landing` (`SHOTS_PUBLISH`) | Versionada: es de la landing |
@@ -47,10 +48,11 @@ Eje de `render_shots` y de la compuesta: `destinations` (`landing`, `play`, `app
 ## 3. La corrida de la cámara
 
 1. Comprueba que cada app marcada sea una app del repo con pantalla. No mira si hace falta emulador: eso lo decide la cámara (ADR-0052), que corta antes de la primera foto si una app lo necesita y no llegó `--device`.
-2. Borra de `SHOTS_RAW` los crudos de las combinaciones pedidas (`clear_raw`): una pantalla que el script dejó de sacar no sobrevive a la corrida siguiente. Las combinaciones no pedidas no se tocan.
-3. Con un AVD elegido: si ya está encendido, usa su serial; si no, lo enciende en un hilo aparte con un puerto elegido de antemano, espera el arranque, y lo apaga por adb al terminar. De su salida solo pasan al log los avisos y los errores.
-4. Corre `SHOTS_CMD` desde la raíz del repo con los argumentos de §2, `--output` con `SHOTS_RAW` absoluta y `--kit` con la ruta de `assets/camera/index.mjs` (`shots.KIT`). El primer token se resuelve en el PATH; el resto va tal cual. Con un AVD elegido, la carpeta del `adb` del SDK va primera en el PATH de la cámara.
-5. Lee los crudos de las apps pedidas y corta si un archivo no sigue el nombre, o si alguna combinación app × tema × idioma quedó sin captura.
+2. Levanta el servidor de ejemplo (`sample_server.running`), antes de borrar nada: sin él no hay corrida. Al terminar lo detiene, también si la cámara falla.
+3. Borra de `SHOTS_RAW` los crudos de las combinaciones pedidas (`clear_raw`): una pantalla que el script dejó de sacar no sobrevive a la corrida siguiente. Las combinaciones no pedidas no se tocan.
+4. Con un AVD elegido: si ya está encendido, usa su serial; si no, lo enciende en un hilo aparte con un puerto elegido de antemano, espera el arranque, y lo apaga por adb al terminar. De su salida solo pasan al log los avisos y los errores.
+5. Corre `SHOTS_CMD` desde la raíz del repo con los argumentos de §2, `--output` con `SHOTS_RAW` absoluta y `--kit` con la ruta de `assets/camera/index.mjs` (`shots.KIT`). El primer token se resuelve en el PATH; el resto va tal cual. Con un AVD elegido, la carpeta del `adb` del SDK va primera en el PATH de la cámara.
+6. Lee los crudos de las apps pedidas y corta si un archivo no sigue el nombre, o si alguna combinación app × tema × idioma quedó sin captura.
 
 ## 4. El nombre de los crudos
 
@@ -101,13 +103,17 @@ La conversión usa Pillow.
 | `combinations(args)` | Cada par tema × idioma pedido |
 | `shotPath(output, app, pantalla, tema, idioma)` | `<output>/<app>/<pantalla>.<tema>.<idioma>.png`, creando la carpeta. Una pantalla con punto o barra es error |
 | `main(fn)` | Corre la cámara; un error se imprime y sale con código 1 |
-| `startFakeServer({port, routes, scenario, onScenario, websockets})` | El servidor ficticio. Las rutas son `[método, ruta exacta o RegExp, handler]`, lecturas y escrituras por igual (ADR-0053); el handler recibe `(url, match, req, cuerpo)`, con el cuerpo JSON ya leído. `reply(status, cuerpo)` contesta otro estado y `reply(204)`, sin cuerpo. Solo el `OPTIONS` del CORS se contesta sin ruta. Entrega el escenario en `/__demo/scenario` y llama a `onScenario` después. Un pedido o un WebSocket sin ruta contesta 500 y queda anotado, igual que un handler que falla o no devuelve nada; `assertComplete()` falla nombrándolos |
+| `SERVER`, `CONTROL` | `http://localhost:8000` y `http://localhost:8001`, donde está el servidor de ejemplo y donde se reinicia |
+| `resetServer()` | Lo devuelve a sus datos, recién escritos, y da `{cookie}`, la sesión web de un superadministrador. Se llama antes de cada tema e idioma. Sin el servidor levantado, es error |
+| `callServer(método, ruta, {body, headers})` | Llama al servidor como un cliente. Lo que no es 2xx es error |
+| `signInApp(teléfono)`, `signInWeb(teléfono)` | Entran con un teléfono de `review_codes` de `server/sample.json`, cuyo código es `REVIEW_CODE`, y dan el token de una app o la cookie de una web |
+| `useSession(page, cookie)` | Abre esa sesión web en una página |
 | `startVite({appDir, port, env, readyPath})` | El `vite.js` del repo con el mismo Node, sin `VSCODE_CWD`, hasta que `readyPath` contesta |
-| `openPage(browser, {theme, language, timezoneId, now, viewport})` | Un contexto con `colorScheme` del tema, `locale`, zona horaria y el reloj puesto en `now` |
+| `openPage(browser, {theme, language, timezoneId, now, viewport})` | Un contexto con `colorScheme` del tema, `locale`, zona horaria y el reloj puesto en `now`. En `/api/config`, cambia la dirección pública del servidor, por https, por la de la página: es de donde sale el estilo oscuro del mapa |
 | `retryOnReload(page, fn)`, `visit(page, url, listo)` | Reintentan cuando Vite recarga la página en frío |
 | `shoot(page, ruta, esperaMs)` | Espera y guarda la captura |
-| `android(device)` | `adb` sobre el dispositivo: zona horaria, `root`, reloj fijo y restaurarlo |
-| `flutterDrive({...})` | `flutter drive` para un tema e idioma. A la prueba le pasa `SHOTS_THEME` y `SHOTS_LANGUAGE` por `--dart-define`; al driver, `SHOTS_DIR` y `SHOTS_SUFFIX` en el entorno, para que guarde `<SHOTS_DIR>/<pantalla>.<SHOTS_SUFFIX>.png` |
+| `android(device)` | `adb` sobre el dispositivo: zona horaria, `root`, reloj fijo y restaurarlo, y `reach(puerto)`, que le da un puerto de esta PC en su propio `localhost` |
+| `flutterDrive({...})` | `flutter drive` para un tema e idioma. A la prueba le pasa `SHOTS_THEME`, `SHOTS_LANGUAGE`, `API_BASE_URL` y `SHOTS_CONTROL` por `--dart-define`, con los dos puertos del servidor a su alcance: la prueba pide los datos otra vez cuando ya arrancó, porque compilar e instalar tarda más que lo que algunos duran; al driver, `SHOTS_DIR` y `SHOTS_SUFFIX` en el entorno, para que guarde `<SHOTS_DIR>/<pantalla>.<SHOTS_SUFFIX>.png` |
 
 Las pruebas del kit están en `assets/camera/index.test.mjs` (`node --test`), y `tests/test_camera.py` las corre dentro de pytest.
 

@@ -9,14 +9,12 @@
 // resolve the repo's `node_modules`. Whatever needs Playwright receives the
 // browser from the camera.
 //
-// Data never goes into a database (ADR-0050): the clients talk to a fake
-// server that answers from the repo's scenario, and a route the fake server
-// does not map fails the run.
+// The clients talk to the server of the repo over its example data
+// (`mock_data/`), which Consola runs beside the camera and deletes at the end
+// (ADR-0170): `server.py` of canone. By hand it is started first.
 
 import { execFileSync, spawn } from 'node:child_process';
-import { createHash } from 'node:crypto';
-import { mkdirSync, readFileSync, writeSync } from 'node:fs';
-import { createServer } from 'node:http';
+import { mkdirSync, writeSync } from 'node:fs';
 import { join } from 'node:path';
 
 // --- Contract with Consola (ADR-0049) -----------------------------------------
@@ -36,14 +34,11 @@ export const checkSupported = (supported) => {
 	const apps = Object.entries(supported ?? {});
 	if (apps.length === 0) problems.push('no declara ninguna app');
 	for (const [app, spec] of apps) {
-		const { themes, languages, mobile, config, ...rest } = spec ?? {};
+		const { themes, languages, mobile, ...rest } = spec ?? {};
 		if (!Array.isArray(themes) || themes.length === 0) problems.push(`${app}: falta themes`);
 		else for (const theme of themes.filter((t) => !(t in COLOR_SCHEMES))) problems.push(`${app}: ${theme} no es un tema del contrato`);
 		if (!Array.isArray(languages) || languages.length === 0) problems.push(`${app}: falta languages`);
 		if (mobile !== undefined && typeof mobile !== 'boolean') problems.push(`${app}: mobile tiene que ser true o false`);
-		if (config !== undefined && !(Array.isArray(config) && config.every((key) => /^[a-z][a-z0-9_]*$/.test(key)))) {
-			problems.push(`${app}: config tiene que ser una lista de claves en minúsculas`);
-		}
 		for (const key of Object.keys(rest)) problems.push(`${app}: clave desconocida ${key}`);
 	}
 	if (problems.length) throw new Error(`Lo que declara la cámara no es válido:\n  ${problems.join('\n  ')}`);
@@ -59,10 +54,6 @@ export const checkSupported = (supported) => {
  *
  *   { panel: { themes: ['dark'], languages: ['es'] },
  *     app: { themes: ['dark'], languages: ['es'], mobile: true } }
- *
- * `config: ['pg_password']` names the keys of the repo's configuration that an
- * app's shots need. Consola passes their values by the input (`readConfig`):
- * a camera never opens the configuration.
  *
  * Anything asked for that is not supported is an error, never skipped.
  *
@@ -111,19 +102,6 @@ export const parseArgs = (argv, supported) => {
 	return args;
 };
 
-/**
- * Reads from the input the values of the `config` keys, one `key=value` per
- * line. Call it once, and only if some app declares them: at a terminal it
- * waits for them to be typed.
- */
-export const readConfig = (input = readFileSync(0, 'utf8')) =>
-	Object.fromEntries(
-		input
-			.split(/\r?\n/)
-			.filter((line) => line.includes('='))
-			.map((line) => [line.slice(0, line.indexOf('=')), line.slice(line.indexOf('=') + 1)])
-	);
-
 /** Every theme × language pair asked for, in a stable order. */
 export const combinations = (args) =>
 	args.themes.flatMap((theme) => args.languages.map((language) => ({ theme, language })));
@@ -169,221 +147,77 @@ const waitForUrl = async (url, seconds = 60) => {
 	throw new Error(`No respondió ${url} en ${seconds} s.`);
 };
 
-// --- Fake server (ADR-0050) -----------------------------------------------------
+// --- The server of the example data (ADR-0170) ------------------------------------
 
-/** A handler's answer with a status other than 200. */
-export const reply = (status, body) => ({ [REPLY]: true, status, body });
-const REPLY = Symbol('reply');
+/** Where it serves: the port the Vite of a repo of canone proxies `/api` to. */
+export const SERVER = 'http://localhost:8000';
+/** Where it is asked to start again. */
+export const CONTROL = 'http://localhost:8001';
 
-/** The path the mobile test downloads the expanded scenario from. */
-export const SCENARIO_PATH = '/__demo/scenario';
-
-/** `body` undefined sends no body: `reply(204)`. */
-const sendJson = (res, status, body) => {
-	if (body === undefined) {
-		res.writeHead(status);
-		res.end();
-		return;
+/**
+ * Starts the server again over its example data, just written, and returns
+ * `{ cookie }`: the web session of a superadmin. Call it before each theme and
+ * language: what a run changes, or what expires, does not reach the next one.
+ */
+export const resetServer = async () => {
+	let answer;
+	try {
+		answer = await fetch(`${CONTROL}/reset`, { method: 'POST' });
+	} catch (error) {
+		throw new Error(`El servidor de ejemplo no está levantado en ${SERVER}.`, { cause: error });
 	}
-	res.writeHead(status, { 'Content-Type': 'application/json' });
-	res.end(JSON.stringify(body));
-};
-
-/** The request body: parsed if it is JSON, the text otherwise, null if empty. */
-const readBody = (req, text) => {
-	if (!text) return null;
-	return (req.headers['content-type'] ?? '').includes('json') ? JSON.parse(text) : text;
+	const body = await answer.json();
+	if (!answer.ok) throw new Error(`El servidor de ejemplo no volvió a empezar: ${body.detail}`);
+	return body;
 };
 
 /**
- * Starts the fake API server.
- *
- * - `routes`: `[method, pattern, handler]` triples. `pattern` is an exact
- *   pathname or a RegExp; `handler(url, match, req, body)` returns the JSON
- *   body, or `reply()`; `reply(204)` answers without one. `body` is the
- *   request's JSON (its text if it is not JSON), or null without one.
- *   Writes are routes like any other (ADR-0053): a client that reads the
- *   answer of a write gets what the repo wrote for it.
- * - `scenario`: served at `SCENARIO_PATH` for the mobile test, which cannot
- *   take it by `--dart-define` (Windows caps the command line). `onScenario`
- *   is called after serving it: the app is up, and the device can be touched.
- * - `websockets`: `{ pathname: (socket, req) => {} }`; `socket` has
- *   `send(text)` and `onText(fn)`.
- *
- * A request or an upgrade no route matches answers 500 and is recorded;
- * `assertComplete()` then fails naming them. Only the CORS preflight
- * (`OPTIONS`) is answered without a route.
+ * Calls the server as a client does and returns the JSON of its answer, or its
+ * text if it is not JSON. An answer that is not 2xx is an error.
  */
-export const startFakeServer = ({ port, routes, scenario, onScenario = () => {}, websockets = {} }) => {
-	const unmapped = new Map();
-	const miss = (what) => {
-		if (!unmapped.has(what)) console.error(`[servidor ficticio] sin contestar: ${what}`);
-		unmapped.set(what, (unmapped.get(what) ?? 0) + 1);
-	};
-
-	const answer = (req, res, text) => {
-		const url = new URL(req.url, 'http://localhost');
-		if (req.method === 'GET' && url.pathname === SCENARIO_PATH) {
-			sendJson(res, 200, scenario);
-			onScenario();
-			return;
-		}
-		for (const [method, pattern, handler] of routes) {
-			if (method !== req.method) continue;
-			const match = typeof pattern === 'string' ? (url.pathname === pattern ? [url.pathname] : null) : url.pathname.match(pattern);
-			if (!match) continue;
-			const result = handler(url, match, req, readBody(req, text));
-			if (result === undefined) throw new Error(`${req.method} ${url.pathname}: el handler no devolvió nada; usa reply(204).`);
-			if (result?.[REPLY]) return sendJson(res, result.status, result.body);
-			return sendJson(res, 200, result);
-		}
-		miss(`${req.method} ${url.pathname}`);
-		sendJson(res, 500, { detail: `Ruta sin mapear en el servidor ficticio: ${req.method} ${url.pathname}` });
-	};
-
-	const server = createServer((req, res) => {
-		// Browser clients call from the dev server's origin.
-		res.setHeader('Access-Control-Allow-Origin', '*');
-		res.setHeader('Access-Control-Allow-Headers', '*');
-		res.setHeader('Access-Control-Allow-Methods', '*');
-		if (req.method === 'OPTIONS') {
-			res.writeHead(204);
-			res.end();
-			return;
-		}
-		const chunks = [];
-		req.on('data', (chunk) => chunks.push(chunk));
-		req.on('end', () => {
-			try {
-				answer(req, res, Buffer.concat(chunks).toString('utf8'));
-			} catch (error) {
-				// A broken handler is the repo's bug: it fails the run, not the process.
-				miss(`${req.method} ${req.url}: ${error.message}`);
-				sendJson(res, 500, { detail: error.message });
-			}
-		});
+export const callServer = async (method, path, { body, headers = {} } = {}) => {
+	const answer = await fetch(`${SERVER}${path}`, {
+		method,
+		headers: { ...(body === undefined ? {} : { 'Content-Type': 'application/json' }), ...headers },
+		body: body === undefined ? undefined : JSON.stringify(body)
 	});
-
-	// Upgraded sockets leave the HTTP server's bookkeeping: `close` drops them itself.
-	const upgraded = new Set();
-	server.on('upgrade', (req, socket) => {
-		upgraded.add(socket);
-		socket.on('close', () => upgraded.delete(socket));
-		const { pathname } = new URL(req.url, 'http://localhost');
-		const handler = websockets[pathname];
-		if (!handler) {
-			miss(`WebSocket ${pathname}`);
-			socket.destroy();
-			return;
-		}
-		handler(acceptWebSocket(req, socket), req);
-	});
-
-	return new Promise((resolve, reject) => {
-		server.on('error', reject);
-		server.listen(port, '127.0.0.1', () =>
-			resolve({
-				url: `http://127.0.0.1:${server.address().port}`,
-				/** Fails naming every request no route answered, or whose handler broke. */
-				assertComplete() {
-					if (unmapped.size === 0) return;
-					const list = [...unmapped].map(([what, n]) => `${what} (${n})`).join('\n  ');
-					throw new Error(`El servidor ficticio no pudo contestar estos pedidos (ADR-0050, ADR-0053):\n  ${list}`);
-				},
-				/** Stops listening and drops open connections: a WebSocket would keep it waiting. */
-				close() {
-					server.closeAllConnections();
-					for (const socket of upgraded) socket.destroy();
-					return new Promise((done) => server.close(() => done()));
-				}
-			})
-		);
-	});
+	const text = await answer.text();
+	if (!answer.ok) throw new Error(`${method} ${path} contestó ${answer.status}: ${text}`);
+	return (answer.headers.get('content-type') ?? '').includes('json') ? JSON.parse(text) : text;
 };
 
-// --- WebSocket ------------------------------------------------------------------
-//
-// The least of RFC 6455 a fake server needs: the handshake, unmasked text
-// frames out, masked frames in, pong to ping and close. What goes inside the
-// text frames is the app's protocol, and stays in the repo.
+/** The code of every phone of `review_codes` of `server/sample.json`. */
+export const REVIEW_CODE = '123456';
 
-const WS_GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
+const askCode = (phone) => callServer('POST', '/api/auth/sms/code', { body: { phone } });
 
-const textFrame = (text) => {
-	const data = Buffer.from(text);
-	const n = data.length;
-	let header;
-	if (n < 126) header = Buffer.from([0x81, n]);
-	else if (n < 65536) header = Buffer.from([0x81, 126, n >> 8, n & 0xff]);
-	else {
-		header = Buffer.alloc(10);
-		header[0] = 0x81;
-		header[1] = 127;
-		header.writeBigUInt64BE(BigInt(n), 2);
-	}
-	return Buffer.concat([header, data]);
+/** Signs an app in with a phone of `review_codes`, and returns its access token. */
+export const signInApp = async (phone) => {
+	await askCode(phone);
+	const tokens = await callServer('POST', '/api/auth/sms/token', { body: { phone, code: REVIEW_CODE } });
+	return tokens.access_token;
 };
 
-/** Complete frames in `buffer`, and what is left of an incomplete one. */
-const readFrames = (buffer) => {
-	const frames = [];
-	let i = 0;
-	while (buffer.length - i >= 2) {
-		const opcode = buffer[i] & 0x0f;
-		let length = buffer[i + 1] & 0x7f;
-		let cursor = i + 2;
-		if (length === 126) {
-			if (buffer.length < cursor + 2) break;
-			length = buffer.readUInt16BE(cursor);
-			cursor += 2;
-		} else if (length === 127) {
-			if (buffer.length < cursor + 8) break;
-			length = Number(buffer.readBigUInt64BE(cursor));
-			cursor += 8;
-		}
-		if (buffer.length < cursor + 4 + length) break;
-		const mask = buffer.subarray(cursor, cursor + 4);
-		const data = Buffer.from(buffer.subarray(cursor + 4, cursor + 4 + length));
-		for (let j = 0; j < data.length; j++) data[j] ^= mask[j % 4];
-		frames.push({ opcode, data });
-		i = cursor + 4 + length;
-	}
-	return { frames, rest: buffer.subarray(i) };
-};
-
-/** Completes the handshake; returns `{ send(text), onText(fn) }`. */
-const acceptWebSocket = (req, socket) => {
-	const key = req.headers['sec-websocket-key'];
-	if (!key) {
-		socket.destroy();
-		throw new Error('Pedido de WebSocket sin Sec-WebSocket-Key.');
-	}
-	const accept = createHash('sha1').update(key + WS_GUID).digest('base64');
-	socket.write(
-		'HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n' +
-			`Sec-WebSocket-Accept: ${accept}\r\n\r\n`
-	);
-
-	const listeners = [];
-	let pending = Buffer.alloc(0);
-	socket.on('data', (chunk) => {
-		const { frames, rest } = readFrames(Buffer.concat([pending, chunk]));
-		pending = rest;
-		for (const { opcode, data } of frames) {
-			if (opcode === 0x8) return socket.end();
-			if (opcode === 0x9) {
-				socket.write(Buffer.concat([Buffer.from([0x8a, data.length]), data]));
-				continue;
-			}
-			if (opcode === 0x1) for (const fn of listeners) fn(data.toString('utf8'));
-		}
+/** Signs a web in with a phone of `review_codes`, and returns its cookie, for `useSession`. */
+export const signInWeb = async (phone) => {
+	await askCode(phone);
+	const answer = await fetch(`${SERVER}/api/auth/sms/cookie`, {
+		method: 'POST',
+		headers: { 'Content-Type': 'application/json' },
+		body: JSON.stringify({ phone, code: REVIEW_CODE })
 	});
-	socket.on('error', () => socket.destroy());
-	return {
-		send: (text) => socket.write(textFrame(text)),
-		onText: (fn) => listeners.push(fn)
-	};
+	const cookie = answer.headers.getSetCookie().find((line) => line.startsWith('__Host-session='));
+	if (!cookie) throw new Error(`El servidor de ejemplo no abrió la sesión de ${phone}: ${answer.status} ${await answer.text()}`);
+	return cookie.slice(cookie.indexOf('=') + 1, cookie.indexOf(';'));
 };
+
+/** Opens a web session in a page, with the cookie of canone. */
+export const useSession = (page, cookie) =>
+	// The cookie is Secure and __Host-: Chromium takes it for an https URL, and
+	// sends it to localhost also over http.
+	page.context().addCookies([
+		{ name: '__Host-session', value: cookie, url: 'https://localhost', secure: true, httpOnly: true, sameSite: 'Strict' }
+	]);
 
 // --- Web ------------------------------------------------------------------------
 
@@ -423,6 +257,15 @@ export const openPage = async (browser, { theme, language, timezoneId, now, view
 		colorScheme: COLOR_SCHEMES[theme],
 		locale: language,
 		timezoneId
+	});
+	// The server names itself by its public address, over https, which here
+	// nobody answers: what it links to, as the style of the map, comes through
+	// Vite like the rest of `/api`.
+	await context.route('**/api/config', async (route) => {
+		const answer = await route.fetch();
+		const body = await answer.text();
+		const { origin } = new URL(route.request().url());
+		await route.fulfill({ response: answer, body: body.replaceAll(SERVER.replace('http:', 'https:'), origin) });
 	});
 	const page = await context.newPage();
 	if (now) await page.clock.install({ time: now });
@@ -487,10 +330,14 @@ export const android = (device) => {
 			adb('root');
 			adb('wait-for-device');
 		},
+		/** The device reaches a port of this PC at its own localhost, an emulator or a phone alike. */
+		reach(port) {
+			adb('reverse', `tcp:${port}`, `tcp:${port}`);
+		},
 		/**
-		 * Stops automatic time and sets the clock. Call it once the app is up
-		 * (`onScenario`): a jump before confuses `flutter drive`, which looks
-		 * for the VM port in logcat by time.
+		 * Stops automatic time and sets the clock. Call it once the app is up:
+		 * a jump before confuses `flutter drive`, which looks for the VM port in
+		 * logcat by time.
 		 */
 		setClock(at) {
 			adb('shell', 'settings', 'put', 'global', 'auto_time', '0');
@@ -503,7 +350,10 @@ export const android = (device) => {
 /**
  * Runs an integration test with `flutter drive` for one theme and language.
  *
- * The test gets `SHOTS_THEME` and `SHOTS_LANGUAGE` as `--dart-define`. The
+ * The test gets `SHOTS_THEME` and `SHOTS_LANGUAGE` as `--dart-define`, and
+ * where the server is: `API_BASE_URL`, and `SHOTS_CONTROL`, where it asks for
+ * the example data again once it is up. Building and installing take longer
+ * than what expires in it. The
  * host-side driver gets `SHOTS_DIR` and `SHOTS_SUFFIX` in its environment and
  * saves each screenshot as `<SHOTS_DIR>/<name>.<SHOTS_SUFFIX>.png`, which is
  * the contract's name.
@@ -511,7 +361,14 @@ export const android = (device) => {
 export const flutterDrive = ({ appDir, device, driver, target, output, app, theme, language, defines = {} }) => {
 	const dir = join(output, app);
 	mkdirSync(dir, { recursive: true });
-	const allDefines = { ...defines, SHOTS_THEME: theme, SHOTS_LANGUAGE: language };
+	for (const url of [SERVER, CONTROL]) android(device).reach(new URL(url).port);
+	const allDefines = {
+		API_BASE_URL: SERVER,
+		SHOTS_CONTROL: CONTROL,
+		...defines,
+		SHOTS_THEME: theme,
+		SHOTS_LANGUAGE: language
+	};
 	return waitForExit(
 		spawn(
 			'flutter',

@@ -455,6 +455,11 @@ DOCS: dict[str, CommandDoc] = {
             ),
             QT_TRANSLATE_NOOP(
                 "command_docs",
+                "Levanta el servidor de ejemplo del repo, como «Servidor de ejemplo», y lo borra "
+                "al terminar.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
                 "Corre SHOTS_CMD desde la raíz del repo, agregándole --apps, --themes, "
                 "--languages, --output, --kit con la ruta del kit de la cámara y, con "
                 "app móvil, --device. Con app móvil, el adb del SDK va primero en el "
@@ -2099,26 +2104,31 @@ DOCS: dict[str, CommandDoc] = {
             ),
         ],
     ),
-    "test_server": CommandDoc(
+    "sample_server": CommandDoc(
         details=QT_TRANSLATE_NOOP(
             "command_docs",
-            "El servidor sigue corriendo al terminar la acción, hasta que se detiene.",
+            "Queda en http://localhost:8000 hasta que se detiene, con una base propia y "
+            "credenciales inventadas: no toca la base local ni usa los secretos del repo.",
         ),
         steps=[
             QT_TRANSLATE_NOOP(
                 "command_docs",
-                "Ubica el único integration_test/server.sh del repo, y corta si no hay uno o hay "
-                "varios.",
+                "Corta si el puerto 8000 o el 8001 está ocupado, o si falta server/sample.json.",
             ),
             QT_TRANSLATE_NOOP(
                 "command_docs",
-                "Levantar: lo corre como root en la distro de pruebas, y le pasa por la entrada "
-                "firebase_credentials, el valor de FIREBASE_CREDENTIALS. Sin ese valor avisa, y "
-                "el servidor no manda notificaciones.",
+                "Corre server.py de canone en la distro de pruebas: copia el servidor con sus "
+                "cambios sin commit, crea un PostgreSQL y un Valkey temporales, migra, carga los "
+                "datos de ejemplo y arranca el servidor.",
             ),
             QT_TRANSLATE_NOOP(
                 "command_docs",
-                "Detener: corre el mismo script con stop, que borra lo que creó.",
+                "Mandar notificaciones de verdad: le pasa por la entrada el valor de "
+                "FIREBASE_CREDENTIALS.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Al detener la tarea, o si Consola se cierra, el programa borra todo lo que creó.",
             ),
         ],
     ),
