@@ -95,10 +95,10 @@ def _paging() -> tuple[float, float] | None:
         found.append((file.contents.TotalSize, file.contents.TotalInUse))
         return True
 
-    shape = ctypes.WINFUNCTYPE(
+    shape = getattr(ctypes, "WINFUNCTYPE")(
         wintypes.BOOL, wintypes.LPVOID, ctypes.POINTER(_File), wintypes.LPCWSTR
     )
-    ctypes.WinDLL("psapi").EnumPageFilesW(shape(each), None)
+    getattr(ctypes, "WinDLL")("psapi").EnumPageFilesW(shape(each), None)
     total = sum(size for size, _ in found)
     used = sum(size for _, size in found)
     unit = mmap.PAGESIZE / 1024**3

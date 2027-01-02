@@ -144,7 +144,7 @@ def test_a_task_of_another_process_counts_until_it_dies(server: Path) -> None:
     """As `consola run` with the window open, even if it is killed."""
     pairs = [f"{key}={value}" for key, value in VALUES.items()]
     with subprocess.Popen(
-        [sys.executable, "-c", HOLD, str(server), *pairs], stdout=subprocess.PIPE, text=True
+        [sys.executable, "-c", HOLD, str(server), *pairs], stdout=subprocess.PIPE, encoding="utf-8"
     ) as other:
         try:
             assert other.stdout is not None

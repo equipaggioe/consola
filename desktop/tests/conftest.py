@@ -38,6 +38,12 @@ def memory_keyring() -> MemoryKeyring:
     return use_keyring()
 
 
+@pytest.fixture(autouse=True)
+def catalog_kept(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Undo what a test registers: as on Windows, it adds buttons."""
+    monkeypatch.setattr(registry, "_capabilities", dict(registry._capabilities))
+
+
 class ConsolaScreen:
     """The window with a repo and four action tabs, one serving.
 
