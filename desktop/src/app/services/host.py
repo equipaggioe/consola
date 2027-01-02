@@ -68,6 +68,43 @@ def _port_in(conf: Path) -> int | None:
 ASKPASS_VARIABLE = "CONSOLA_SSH_PASSWORD"
 
 
+def _paging() -> tuple[float, float] | None:
+    """Return the page files of this Windows, free and total, in GB.
+
+    `EnumPageFilesW` gives each in pages of memory. None without any.
+    """
+    import ctypes
+    import mmap
+    from ctypes import wintypes
+
+    if sys.platform != "win32":
+        return None
+
+    class _File(ctypes.Structure):
+        _fields_ = [
+            ("cb", wintypes.DWORD),
+            ("Reserved", wintypes.DWORD),
+            ("TotalSize", ctypes.c_size_t),
+            ("TotalInUse", ctypes.c_size_t),
+            ("PeakUsage", ctypes.c_size_t),
+        ]
+
+    found: list[tuple[int, int]] = []
+
+    def each(_context: object, file: Any, _name: object) -> bool:
+        found.append((file.contents.TotalSize, file.contents.TotalInUse))
+        return True
+
+    shape = ctypes.WINFUNCTYPE(
+        wintypes.BOOL, wintypes.LPVOID, ctypes.POINTER(_File), wintypes.LPCWSTR
+    )
+    ctypes.WinDLL("psapi").EnumPageFilesW(shape(each), None)
+    total = sum(size for size, _ in found)
+    used = sum(size for _, size in found)
+    unit = mmap.PAGESIZE / 1024**3
+    return ((total - used) * unit, total * unit) if total else None
+
+
 def winreg_module() -> Any:
     """Return `winreg`: it and its stubs exist only on Windows.
 
@@ -383,9 +420,10 @@ class WindowsHost(Host):
 
             memory = _Memory()
             memory.dwLength = ctypes.sizeof(_Memory)
-            ram = None
+            ram = commit = None
             if kernel32.GlobalMemoryStatusEx(ctypes.byref(memory)) and memory.ullTotalPhys:
                 ram = memory.ullAvailPhys / sysinfo.GB, memory.ullTotalPhys / sysinfo.GB
+                commit = memory.ullAvailPageFile / sysinfo.GB, memory.ullTotalPageFile / sysinfo.GB
             disks: list[sysinfo.Volume] = []
             drives = kernel32.GetLogicalDrives()
             for n in range(26):
@@ -411,7 +449,7 @@ class WindowsHost(Host):
                             f"{letter}:",
                         )
                     )
-            return sysinfo.Sample(ram, disks)
+            return sysinfo.Sample(ram, disks, commit=commit, paging=_paging())
         return sysinfo.Sample(None, [])
 
     def askpass(self, folder: Path) -> Path:

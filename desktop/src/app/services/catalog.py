@@ -21,6 +21,7 @@ from app.services import (
     icons,
     issued,
     own_runners,
+    page_file,
     process,
     shots,
     ssh,
@@ -300,6 +301,10 @@ PC_RUNNERS_WSL = "pc_runners_wsl"
 MACHINE_TOOLS = "machine_tools"
 # what is done with the testing distro
 TEST_ACTIONS = "test_actions"
+# the other drives of this Windows that take a page file
+PAGE_FILE_DRIVES = "page_file_drives"
+# the two sizes of the page file of each of those drives
+PAGE_FILE_SIZES = "page_file_sizes"
 # what is done with the backups of the VPS, and when they can run
 BACKUP_ACTIONS = "backup_actions"
 BACKUP_MODES = "backup_modes"
@@ -479,6 +484,23 @@ def queried_values(
         return _in_language(own_runners.MODE_LABELS)
     if source == TEST_ACTIONS:
         return _in_language(_TEST_ACTION_LABELS)
+    if source == PAGE_FILE_DRIVES:
+        text = QCoreApplication.translate("catalog", "{0} · recomendado {1}G")
+        rooms = page_file.drives()
+        return list(rooms), {
+            drive: text.format(drive, page_file.recommended(room)) for drive, room in rooms.items()
+        }
+    if source == PAGE_FILE_SIZES:
+        labels = {
+            page_file.INITIAL: QCoreApplication.translate("catalog", "{0} tamaño inicial"),
+            page_file.MAXIMUM: QCoreApplication.translate("catalog", "{0} tamaño máximo"),
+        }
+        named = {
+            f"{drive}{part}": text.format(drive)
+            for drive in page_file.drives()
+            for part, text in labels.items()
+        }
+        return list(named), named
     if source == BACKUP_ACTIONS:
         return _in_language(_BACKUP_ACTION_LABELS)
     if source == BACKUP_MODES:
@@ -796,7 +818,8 @@ def queried_marks(
     when each run is. «Distro de pruebas»: why it cannot be restored.
     «Preparar este equipo»: what is missing or has another version.
     «Respaldos del VPS»: the mode; with them off, no new backup; and
-    with none kept, nothing to restore. «Credenciales de desarrollo»:
+    with none kept, nothing to restore. «Paginación de Windows»: the
+    drives that have one. «Credenciales de desarrollo»:
     the mode, and what can be done with the folder there is, or is not.
     """
     if source in RUN_LISTS:
@@ -813,6 +836,14 @@ def queried_marks(
         if not missing:
             return None
         return Marks(disabled=frozenset({"restore"}), reasons={"restore": missing}, keeps=True)
+    if source == PAGE_FILE_DRIVES:
+        full = [d for d, room in page_file.drives().items() if not page_file.recommended(room)]
+        why = QCoreApplication.translate("catalog", "No le queda espacio para una paginación.")
+        return Marks(
+            checked=frozenset(page_file.second_drives()),
+            disabled=frozenset(full),
+            reasons=dict.fromkeys(full, why),
+        )
     if source == BACKUP_MODES:
         return Marks(checked=frozenset({backups.mode()}))
     if source == BACKUP_ACTIONS:
@@ -907,8 +938,15 @@ def queried_needs(
     medida», with the systems it is offered on; with another, the panel
     turns it off. And each secret with a value, with replacing it: it
     does nothing without. Each log of an emulator, with its AVD. Each
-    run, with the actions of its list. Empty for every other source.
+    run, with the actions of its list. The sizes of a page file, with
+    its drive. Empty for every other source.
     """
+    if source == PAGE_FILE_SIZES:
+        return {
+            f"{drive}{part}": ("drives", frozenset({drive}))
+            for drive in page_file.drives()
+            for part in (page_file.INITIAL, page_file.MAXIMUM)
+        }
     if source == EMULATOR_LOGS:
         return {v: ("avd", frozenset({p.parent.name})) for v, p in _emulator_logs().items()}
     if source in RUN_LISTS:
@@ -3249,6 +3287,7 @@ def load_catalog() -> None:
                     danger={"restore", "drop"},
                     remembered=False,
                     requires_env={"prepare": {"CANONE_DIR"}},
+                    uses_env={"prepare": {"WSL_MEMORY"}} if HOST.system == "Windows" else {},
                 ),
                 replace(
                     _box(
@@ -3633,6 +3672,53 @@ def load_catalog() -> None:
             stub=True,
         )
     )
+
+    # Only Windows limits what programs ask for together to the RAM plus
+    # the page files (`services/page_file.py`).
+    if HOST.system == "Windows":
+        registry.register(
+            Capability(
+                id="set_page_file",
+                name=QT_TRANSLATE_NOOP("catalog", "Paginación de Windows"),
+                group=QT_TRANSLATE_NOOP("catalog", "Equipo"),
+                kind="once",
+                icon="📈",
+                scope="machine",
+                description=QT_TRANSLATE_NOOP(
+                    "catalog",
+                    "Pone la paginación también en otros discos, o vuelve a la automática.",
+                ),
+                axes=[
+                    AxisDef(
+                        "action",
+                        ["add", "automatic"],
+                        "buttons",
+                        label=QT_TRANSLATE_NOOP("catalog", "Acción"),
+                        labels={
+                            "add": QT_TRANSLATE_NOOP("catalog", "También en otros discos"),
+                            "automatic": QT_TRANSLATE_NOOP("catalog", "Volver a la automática"),
+                        },
+                        default="add",
+                        remembered=False,
+                    ),
+                    # Each box says the size recommended: the space of
+                    # each disk is in the bar.
+                    AxisDef(
+                        "drives",
+                        [],
+                        "checks",
+                        select="many",
+                        label=QT_TRANSLATE_NOOP("catalog", "Discos"),
+                        source=PAGE_FILE_DRIVES,
+                        checked_by_default=False,
+                        remembered=False,
+                        needs_option=("action", "add"),
+                    ),
+                    AxisDef("sizes", [], "fields", source=PAGE_FILE_SIZES, required=True),
+                ],
+                stub=True,
+            )
+        )
 
     # --- Consola ---
     #

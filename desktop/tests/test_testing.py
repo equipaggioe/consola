@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 
+from app.services import memory, wsl_config
 from app.services.context import TaskContext
 from app.services.envfile import Config
 from app.services.errors import TaskError
@@ -61,6 +62,35 @@ def _context(
 def windows(monkeypatch: pytest.MonkeyPatch) -> None:
     """Run as on Windows."""
     monkeypatch.setattr(testing.HOST, "system", "Windows")
+
+
+@pytest.fixture(autouse=True)
+def wslconfig(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
+    """Keep the developer's `.wslconfig` as it is, on 16 GB."""
+    config = tmp_path / ".wslconfig"
+    monkeypatch.setattr(wsl_config, "path", lambda: config)
+    monkeypatch.setattr(memory, "total_ram", lambda: 16 * 2**30)
+    return config
+
+
+def test_preparing_writes_the_memory_of_wsl(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, wslconfig: Path
+) -> None:
+    """Said once, when it changed; restoring and deleting, never."""
+    ctx, _ = _context(tmp_path, monkeypatch, alive={"Testing"})
+    ctx.config.values["WSL_MEMORY"] = "6G"
+    said: list[str] = []
+    monkeypatch.setattr(ctx, "info", said.append)
+    testing.manage_test_distro(ctx, copy=False)
+    assert wsl_config.read(wslconfig.read_text(encoding="utf-8"), "wsl2", "memory") == "6144MB"
+    hint = "WSL toma ese tope cuando se apaguen todas sus distros."
+    assert said.count(hint) == 1
+    testing.manage_test_distro(ctx, copy=False)
+    assert said.count(hint) == 1
+    wslconfig.unlink()
+    ctx, _ = _context(tmp_path, monkeypatch, answer="Testing", alive={"Testing"})
+    testing.manage_test_distro(ctx, "drop")
+    assert not wslconfig.exists()
 
 
 def test_preparing_creates_it_if_missing_and_saves_the_copy(

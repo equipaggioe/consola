@@ -75,7 +75,7 @@ Formatos, claves y archivos. Lo que **significa** cada uno está en el documento
 | `WSL_RUNNER_DIR` | Runner de Linux | Carpeta de la distro | `scope='machine'`; donde se crea la distro al elegir «Linux local». La marca de agua es la carpeta real: en Windows, donde WSL tiene la distro, y nada si todavía no existe; en Linux, `/var/lib/machines/<distro>` | la de WSL; en Linux, `/var/lib/machines/<distro>` | usa |
 | `WSL_RUNNER_JOBS` | Runner de Linux | Jobs locales a la vez | `scope='machine'`; `runner.py --jobs` | `1` | usa |
 | `WSL_RUNNER_MEMORY` | Runner de Linux | Memoria de los jobs locales | `scope='machine'`; `runner.py --memory`. En WSL, un porcentaje es de la memoria de WSL | `90%` | usa |
-| `WSL_MEMORY` | Runner de Linux | Memoria de WSL | `scope='machine'`; `memory` del `.wslconfig` de la cuenta, para todas las distros, que «Máquinas de runners» escribe con «Linux local» en Windows. Un porcentaje es de la RAM de este equipo. La marca de agua es la mitad de la RAM de este equipo como tamaño, como `16G` (`wsl_config.default`) | la mitad de la RAM | usa, solo en Windows |
+| `WSL_MEMORY` | General | Memoria de WSL | `scope='machine'`; `memory` del `.wslconfig` de la cuenta, para todas las distros, que en Windows escriben «Máquinas de runners», con «Linux local», y «Distro de pruebas», al preparar. Un porcentaje es de la RAM de este equipo. La marca de agua es la mitad de la RAM de este equipo como tamaño, como `16G` (`wsl_config.default`) | la mitad de la RAM | usa, solo en Windows |
 | `WINDOWS_RUNNER_HOST` | Runner de Windows | Host SSH | `scope='machine'` | | exige |
 | `WINDOWS_RUNNER_PORT` | Runner de Windows | Puerto SSH | `scope='machine'` | `22` | usa |
 | `WINDOWS_RUNNER_USER` | Runner de Windows | Cuenta SSH | `scope='machine'`; de un administrador | | exige |
@@ -175,6 +175,8 @@ Archivo INI: `%APPDATA%\Equipaggio\Consola.ini` en Windows y `~/.config/Equipagg
 | `<carpeta de los respaldos>/<app>`, un repositorio de restic | `vps_backups`, con `backup.ps1` o `backup.sh` de canone |
 | `~/.ssh/known_hosts` | `refresh_known_host` (solo borra la entrada vieja) |
 | Las herramientas de este equipo, `HKCU\Environment` y `~/.local/bin` | `prepare_machine`, con `setup.ps1` de canone. En NixOS, `/etc/nixos/` y el sistema, con `setup.sh` |
+| `PagingFiles`, en `HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management` | `set_page_file` |
+| `~/.wslconfig` | `runner_machines` y `manage_test_distro` (`services/wsl_config.py`) |
 | `conventions_read.json`, `conventions_doubtful.json` y `conventions_discuss.json`, junto a `Consola.ini` | `services/readings.py`: lista de `[página, sección, texto marcado]` |
 | Las páginas de «Carpeta de canone» | `services/editing.py`: la convención que el usuario edita o mueve |
 | `%LOCALAPPDATA%\Consola\cache` o `~/.cache/consola` | `services/cache.py` |
@@ -198,7 +200,7 @@ Archivo INI: `%APPDATA%\Equipaggio\Consola.ini` en Windows y `~/.config/Equipagg
 
 ## 7. El catálogo, de un vistazo
 
-70 capacidades. `C` = compuesta, `A` = atómica; `⌂` = `scope='machine'`.
+71 capacidades. `C` = compuesta, `A` = atómica; `⌂` = `scope='machine'`.
 
 | Grupo | Id | Botón | Tipo | |
 |---|---|---|---|---|
@@ -271,6 +273,7 @@ Archivo INI: `%APPDATA%\Equipaggio\Consola.ini` en Windows y `~/.config/Equipagg
 |  | `stop_emulator` | Apagar emulador | A | oculta, ⌂ |
 |  | `purge_emulators` | Borrar AVDs e imágenes | A | destructiva, ⌂ |
 | Equipo | `prepare_machine` | Preparar este equipo | A | ⌂ |
+|  | `set_page_file` | Paginación de Windows | A | ⌂, solo en Windows |
 | Configuración | `export_settings` | Exportar configuración | A | ⌂ |
 |  | `import_settings` | Importar configuración | A | destructiva, ⌂ |
 

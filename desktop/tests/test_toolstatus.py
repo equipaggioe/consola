@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from app.services import toolstatus
 from app.services.catalog import load_catalog
+from app.services.host import HOST
 from app.services.registry import registry
 
 
@@ -30,6 +31,8 @@ NO_TOOLS = frozenset(
         "render_shots",
         "sync_common_files",
         "update_cloudflare",
+        # Registered only on Windows.
+        *(["set_page_file"] if HOST.system == "Windows" else []),
     }
 )
 

@@ -178,3 +178,5 @@ La serie se escribió de una vez, al reconstruir la documentación desde el cód
 | [0168](0168-en-nixos-la-distro-de-los-runners-se-configura-en-system-control.md) | En NixOS, la distro de los runners se configura en `system.control` |
 | [0169](0169-un-ejecutable-a-medida-se-elige-en-consola-y-su-codigo-dice-que-lleva.md) | Un ejecutable a medida se elige en Consola, y su código dice qué lleva |
 | [0170](0170-las-capturas-corren-contra-el-servidor-de-ejemplo-del-repo.md) | Las capturas corren contra el servidor de ejemplo del repo, y no contra uno ficticio |
+| [0171](0171-la-memoria-de-wsl-se-fija-tambien-al-preparar-la-distro-de-pruebas.md) | La memoria de WSL se fija también al preparar la distro de pruebas |
+| [0172](0172-la-paginacion-de-windows-se-amplia-desde-consola.md) | La paginación de Windows se amplía desde Consola, y la barra la muestra |

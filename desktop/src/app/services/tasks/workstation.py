@@ -1,12 +1,15 @@
-"""Prepare this machine with canone's `setup.ps1` or `setup.sh`."""
+"""Equipo group: this machine's tools, and its page files.
+
+The tools, with canone's `setup.ps1` or `setup.sh`.
+"""
 
 from __future__ import annotations
 
 from PySide6.QtCore import QCoreApplication
 
-from app.services import userenv, workstation
+from app.services import memory, page_file, userenv, workstation
 from app.services.context import TaskContext
-from app.services.elevation import as_root
+from app.services.elevation import as_admin, as_root
 from app.services.errors import TaskError
 from app.services.host import HOST
 from app.services.registry import registry
@@ -66,6 +69,80 @@ def _prepare_nixos(ctx: TaskContext, tools: list[str], android_dir: str, flutter
     )
 
 
+def set_page_file(
+    ctx: TaskContext,
+    action: str,
+    drives: list[str] | None = None,
+    sizes: dict[str, str] | None = None,
+) -> None:
+    """Put page files on other drives, or leave it all to Windows.
+
+    As administrator, and Windows uses it from its next start. What was
+    written is read again: PowerShell ends well though it could not.
+    """
+    wanted = page_file.AUTOMATIC
+    if action == "add":
+        wanted = _others(ctx, drives or [], sizes or {})
+    if page_file.stored() == wanted:
+        ctx.ok(QCoreApplication.translate("workstation", "La paginación ya está así."))
+        return
+    shell = ["powershell", "-NoProfile", "-NonInteractive", "-Command", "-"]
+    code = as_admin(ctx, shell, text=page_file.script(wanted))
+    if code != 0 or page_file.stored() != wanted:
+        raise TaskError(
+            QCoreApplication.translate("workstation", "Windows no cambió la paginación.")
+        )
+    ctx.ok(
+        QCoreApplication.translate(
+            "workstation", "Paginación guardada: Windows la usa después de reiniciar el equipo."
+        )
+    )
+
+
+def _others(ctx: TaskContext, drives: list[str], sizes: dict[str, str]) -> list[str]:
+    """Return the page files with one on each drive, if they fit."""
+    if not drives:
+        raise TaskError(QCoreApplication.translate("workstation", "No se eligió ningún disco."))
+    rooms = page_file.drives()
+    chosen: dict[str, tuple[int, int]] = {}
+    for drive in drives:
+        if drive not in rooms:
+            raise TaskError(
+                QCoreApplication.translate(
+                    "workstation", "«{0}» no es otro disco fijo de este equipo."
+                ).format(drive)
+            )
+        try:
+            initial, maximum = (
+                page_file.size_of(sizes.get(f"{drive}{part}", ""))
+                for part in (page_file.INITIAL, page_file.MAXIMUM)
+            )
+        except ValueError as exc:
+            raise TaskError(f"{drive} {exc}") from exc
+        if initial > maximum:
+            raise TaskError(
+                QCoreApplication.translate(
+                    "workstation", "En {0} el tamaño inicial, {1} GB, pasa del máximo, {2} GB."
+                ).format(drive, memory.gb(initial), memory.gb(maximum))
+            )
+        room = int(rooms[drive] * 2**30)
+        if maximum > room:
+            raise TaskError(
+                QCoreApplication.translate(
+                    "workstation", "En {0} no caben {1} GB: hay {2} disponibles."
+                ).format(drive, memory.gb(maximum), memory.gb(room))
+            )
+        ctx.info(
+            QCoreApplication.translate(
+                "workstation", "{0} de {1} a {2} GB. En el máximo, quedan {3} GB libres."
+            ).format(drive, memory.gb(initial), memory.gb(maximum), memory.gb(room - maximum))
+        )
+        chosen[drive] = (initial, maximum)
+    return page_file.with_others(chosen)
+
+
 def bind_all() -> None:
     """Register the group's functions in the catalog."""
     registry.bind("prepare_machine", prepare_machine)
+    if HOST.system == "Windows":
+        registry.bind("set_page_file", set_page_file)

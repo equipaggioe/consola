@@ -2074,6 +2074,17 @@ class ParamsPanel(QWidget):
                         axis.display.lower()
                     )
                 )
+        for axis in self.capability.axes:
+            if axis.expand != "fields" or not axis.required or axis.name in off:
+                continue
+            lines = self._field_groups.get(axis.name, {})
+            reasons += [
+                QCoreApplication.translate("ParamsPanel", "escribe {0}").format(
+                    axis.text_of(value)
+                )
+                for value in self._offered(axis)
+                if value in lines and not lines[value].text().strip()
+            ]
         for axis in self.capability.pick_axes:
             if axis.name in off:
                 continue

@@ -1,6 +1,6 @@
 # ADR-0135 · La memoria de WSL se fija en «Máquinas de runners»
 
-- **Estado:** Aceptada. El desarrollador pidió el 2026-12-21 que «Memoria de WSL» estuviera en «Máquinas de runners» en vez de tener su botón propio, y confirmó los puntos 2 y 3 el 2026-12-22.
+- **Estado:** Aceptada. El desarrollador pidió el 2026-12-21 que «Memoria de WSL» estuviera en «Máquinas de runners» en vez de tener su botón propio, y confirmó los puntos 2 y 3 el 2026-12-22. El [ADR-0171](0171-la-memoria-de-wsl-se-fija-tambien-al-preparar-la-distro-de-pruebas.md) reemplaza del punto 2 que se fije solo ahí y el grupo de la clave.
 - **Fecha:** 2026-12-21
 - **Alcance:** desktop: `services/catalog.py`, `services/settings.py`, `services/tasks/runners.py`
 

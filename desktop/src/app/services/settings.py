@@ -770,15 +770,15 @@ SETTINGS: tuple[Setting, ...] = (
         machine="wsl",
     ),
     # The `memory` of `.wslconfig`, for every distro (`wsl_config.py`),
-    # that «Máquinas de runners» writes with «Linux local» on Windows
-    # (ADR-0135). Empty, WSL takes half of the RAM: the watermark is
-    # that size (`MachinePanel.refresh_defaults`).
+    # that on Windows write «Máquinas de runners», with «Linux local»,
+    # and «Distro de pruebas», on preparing it. Empty, WSL takes half of
+    # the RAM: the watermark is that size
+    # (`MachinePanel.refresh_defaults`).
     Setting(
         "WSL_MEMORY",
-        QT_TRANSLATE_NOOP("settings", "Runner de Linux"),
+        QT_TRANSLATE_NOOP("settings", "General"),
         QT_TRANSLATE_NOOP("settings", "Memoria de WSL"),
         scope="machine",
-        machine="wsl",
     ),
     # A Windows PC with OpenSSH, entered with an administrator account.
     Setting(

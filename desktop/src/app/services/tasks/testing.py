@@ -25,7 +25,7 @@ from app.services.envfile import Config
 from app.services.errors import TaskError
 from app.services.host import HOST
 from app.services.registry import registry
-from app.services.tasks.runners import boot, busy, create_machine, drop_machine
+from app.services.tasks.runners import boot, busy, create_machine, drop_machine, settle_wsl
 
 # The copy for restoring, in «Carpeta de la copia de pruebas».
 COPY = "clean.tar.gz"
@@ -55,11 +55,13 @@ def _prepare(ctx: TaskContext, copy: bool, compact: bool) -> None:
     `setup.sh` installs only what is missing, so it serves to create it
     and to bring it up to date. With `copy`, the copy for restoring is
     exported after; with `compact`, on Windows, the disk gives back
-    what it no longer uses.
+    what it no longer uses. On Windows «Memoria de WSL» goes first to
+    `.wslconfig`, which compacting makes WSL read.
     """
     distro, folder = _machine(ctx)
     copies = _copies(ctx.config, folder)
     script = _script(ctx)
+    changed = settle_wsl(ctx) if HOST.system == "Windows" else False
     if not own_runners.exists(distro):
         create_machine(ctx, distro, str(disk(folder)))
     if HOST.system == "Windows":
@@ -71,6 +73,12 @@ def _prepare(ctx: TaskContext, copy: bool, compact: bool) -> None:
     if compact and HOST.system == "Windows":
         # Where WSL has it: a distro made by hand can be elsewhere.
         _compact(ctx, distro, Path(own_runners.folder(distro) or disk(folder)) / VHD)
+    elif changed:
+        ctx.info(
+            QCoreApplication.translate(
+                "testing", "WSL toma ese tope cuando se apaguen todas sus distros."
+            )
+        )
     ctx.ok(QCoreApplication.translate("testing", "Distro {0} lista.").format(distro))
 
 

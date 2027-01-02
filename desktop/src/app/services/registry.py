@@ -127,7 +127,8 @@ class AxisDef:
     # short lists written by hand (the paths to copy): on one line one
     # cannot see where each ends.
     multiline: bool = False
-    # only expand='field': leaving it empty is NOT a choice. Consola's
+    # only expand='field', or 'fields' for each one that is on: leaving
+    # it empty is NOT a choice. Consola's
     # fields are almost all «empty = the function's default» (the
     # build's folder, the migration's message) so they do not block; the
     # URL of a repo to clone has no possible default, and without this

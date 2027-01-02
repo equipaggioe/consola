@@ -81,6 +81,11 @@ class Sample:
     # the ports the repo deploys (`vps_ports.used`): those used when the
     # VPS has no file of canone's firewall; `None` without a repo
     repo: tuple[Port, ...] | None = None
+    # what programs can still ask this Windows for, and the limit, in
+    # GB: the RAM plus the page files; `None` for a VPS and on Linux
+    commit: tuple[float, float] | None = None
+    # its page files, free and total, in GB; `None` also without any
+    paging: tuple[float, float] | None = None
 
 
 def shown(device: str, root: str) -> bool:

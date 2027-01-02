@@ -91,6 +91,33 @@ def ram_tip(available: float, total: float, *, local: bool = False) -> str:
     )
 
 
+def paging_tip(available: float, total: float, *, low: bool) -> str:
+    """Return the tooltip of the page files, one datum per line.
+
+    With `low`, that programs can ask for little more memory.
+    """
+    used = total - available
+    lines = [
+        QCoreApplication.translate("WorkspaceStatusBar", "Paginación de este equipo"),
+        QCoreApplication.translate("WorkspaceStatusBar", "Total: {0}").format(size(total, total)),
+        QCoreApplication.translate("WorkspaceStatusBar", "Usada: {0} ({1} %)").format(
+            size(used, total), f"{used / total * 100:.0f}"
+        ),
+        QCoreApplication.translate("WorkspaceStatusBar", "Libre: {0} ({1} %)").format(
+            size(available, total), f"{available / total * 100:.0f}"
+        ),
+    ]
+    if low:
+        lines.append(
+            QCoreApplication.translate(
+                "WorkspaceStatusBar",
+                "Casi toda está reservada: si se agota, se cierran programas.",
+            )
+        )
+    lines.append(QCoreApplication.translate("WorkspaceStatusBar", "Clic para actualizar."))
+    return "\n".join(lines)
+
+
 def disk_tip(disk: sysinfo.Volume) -> str:
     """Return the tooltip of a disk, one datum per line.
 
@@ -1035,6 +1062,10 @@ class WorkspaceStatusBar(QFrame):
         self.ram_label = _MeterButton()
         self.ram_label.clicked.connect(self.refresh_vps)
         layout.addWidget(self.ram_label)
+        # The page files of this Windows, after its RAM.
+        self.paging_label = _MeterButton()
+        self.paging_label.clicked.connect(self.refresh_vps)
+        layout.addWidget(self.paging_label)
         self._sep_storage = self._divider()
         self.storage_box = _DiskRow(self._sep_storage)
         self.storage_box.clicked.connect(self.refresh_vps)
@@ -1651,6 +1682,7 @@ class WorkspaceStatusBar(QFrame):
 
         self._paint_ports(None if self._local else sample)
         self._paint_ram(ram)
+        self._paint_paging(sample)
         # Each time, for the repo just entered, which may have the same
         # VPS. Exact: bytes over a power of two stay a float.
         self.vps_memory.emit(None if self._local or ram is None else round(ram[1] * sysinfo.GB))
@@ -1700,6 +1732,30 @@ class WorkspaceStatusBar(QFrame):
             1 - available / size,
             _free_of(free, total),
             color,
+        )
+
+    def _paint_paging(self, sample: sysinfo.Sample | None) -> None:
+        """Show the page files of this Windows, used and in all.
+
+        In the warning color when programs can ask for little more
+        memory (`Sample.commit`): Windows reserves it before using it,
+        so it runs out with page files that look free.
+        """
+        paging = sample.paging if sample else None
+        commit = sample.commit if sample else None
+        self.paging_label.setVisible(paging is not None)
+        if paging is None:
+            return
+        available, total = paging
+        low = commit is not None and commit[0] <= commit[1] * 0.15
+        tip = paging_tip(available, total, low=low)
+        self.paging_label.setToolTip(tip)
+        self.paging_label.setAccessibleDescription(tip)
+        self.paging_label.set_meter(
+            QCoreApplication.translate("WorkspaceStatusBar", "Paginación:"),
+            1 - available / total,
+            _free_of(*amounts(available, total)),
+            Colors.WARNING if low else Colors.ON_SURFACE_VARIANT,
         )
 
     def clear(self) -> None:

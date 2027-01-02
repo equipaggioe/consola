@@ -989,7 +989,7 @@ def runner_machines(
     creates its distro if it does not exist. A system that keeps its
     machine is not touched, unless `again` prepares it again. On
     Windows, with «Linux local», «Memoria de WSL» goes to `.wslconfig`
-    before anything (`_settle_wsl`), and `restart` shuts WSL down at
+    before anything (`settle_wsl`), and `restart` shuts WSL down at
     the end so it reads it (ADR-0135). With `drop`, the distro is
     deleted at the end, when it is not the machine of Linux. The mode of
     a system says when its runners of this PC run (`_put_mode`): with
@@ -1029,7 +1029,7 @@ def runner_machines(
     for system, mode in modes.items():
         if mode and not own_runners.here(system):
             own_runners.save_mode(system, mode)
-    changed = _settle_wsl(ctx) if wsl else False
+    changed = settle_wsl(ctx) if wsl else False
     moving = not all(_stays(ctx, system, machine, again) for system, machine in chosen.items())
     login = owner(ctx) if moving else ""
     account = _account(ctx, login) if moving else {}
@@ -1085,12 +1085,12 @@ def _put_mode(ctx: TaskContext, system: str, wanted: str) -> None:
     _power_said(ctx, "Windows" if on_windows else "Linux", wanted, present)
 
 
-def _settle_wsl(ctx: TaskContext) -> bool:
+def settle_wsl(ctx: TaskContext) -> bool:
     """Write «Memoria de WSL» in `.wslconfig`; return if it changed.
 
     `services/wsl_config.py`: with `autoMemoryReclaim=dropCache`, for
     every distro. A value that is not a cap stops before anything. WSL
-    reads it on its next start.
+    reads it on its next start. «Distro de pruebas» writes it too.
     """
     target = wsl_config.path()
     before = target.read_text(encoding="utf-8") if target.is_file() else ""

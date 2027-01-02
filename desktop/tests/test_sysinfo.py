@@ -10,12 +10,14 @@ from pathlib import Path
 
 import pytest
 from PySide6.QtCore import QCoreApplication, QLocale, QSettings, Qt, QTimer
+from PySide6.QtGui import QColor
 from pytestqt.qtbot import QtBot
 
 from app.services import ssh, sysinfo, vps_ports
 from app.services.envfile import Config
 from app.services.palettes import NEUTRAL
 from app.services.ssh import Remote
+from app.theme import Colors
 from app.widgets.workspace_status_bar import (
     WorkspaceStatusBar,
     amounts,
@@ -311,11 +313,18 @@ def test_this_machine_reports_its_ram_and_disks() -> None:
     sample = sysinfo.local_sample()
     assert sample.ram is not None
     assert 0 < sample.ram[0] <= sample.ram[1]
+    if sample.paging is not None:
+        assert 0 <= sample.paging[0] <= sample.paging[1]
     assert sample.disks
     assert all(0 <= disk.available <= disk.total for disk in sample.disks)
 
 
-LOCAL = sysinfo.Sample((6.0, 16.0), [sysinfo.Volume("C:\\", "NTFS", 50.0, 500.0, "C:")])
+LOCAL = sysinfo.Sample(
+    (6.0, 16.0),
+    [sysinfo.Volume("C:\\", "NTFS", 50.0, 500.0, "C:")],
+    commit=(2.0, 32.0),
+    paging=(13.0, 16.0),
+)
 
 
 def test_the_brand_tab_shows_this_machine(
@@ -327,12 +336,18 @@ def test_the_brand_tab_shows_this_machine(
     qtbot.waitUntil(bar.ram_label.isVisible, timeout=10000)
     assert not bar.vps_button.isVisible()
     assert bar.ram_label.toolTip().startswith(_tr("RAM de este equipo"))
+    assert bar.paging_label.text().endswith(_tr("{0} libres de {1}").format("13.0", "16.0 GB"))
+    # Free, yet reserved: it warns, and the RAM does not.
+    warning = QColor(Colors.WARNING)
+    assert bar.paging_label.palette().buttonText().color() == warning
+    assert bar.ram_label.palette().buttonText().color() != warning
     free_of = _tr("{0} libres de {1}")
     assert bar.storage_box.labels["C:\\"].text() == f"C: {free_of.format('50.0', '500.0 GB')}"
     # entering a repo leaves this machine's figures behind
     bar.set_vps(Config({}, repo_name="demo"))
     qtbot.waitUntil(bar.vps_button.isVisible, timeout=3000)
     assert not bar.ram_label.isVisible()
+    assert not bar.paging_label.isVisible()
     assert not bar.storage_box.isVisible()
 
 

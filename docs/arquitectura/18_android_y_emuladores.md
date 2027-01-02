@@ -104,6 +104,17 @@ En NixOS ([ADR-0167](../adr/0167-en-nixos-preparar-este-equipo-agrega-herramient
 
 En otro Linux el panel dice que canone solo prepara un NixOS.
 
+### Paginación de Windows
+
+Windows no entrega entre todos los programas más memoria que la RAM más la paginación. La automática va solo en el disco de Windows y crece hasta un octavo de él. «Paginación de Windows» (`set_page_file`), solo en Windows, la pone también en otros discos (`services/page_file.py`, [ADR-0172](../adr/0172-la-paginacion-de-windows-se-amplia-desde-consola.md)):
+
+| Acción | Qué hace |
+|---|---|
+| «También en otros discos» | Una casilla por cada otro disco fijo con NTFS, marcada si hoy tiene paginación, con el tamaño recomendado: el de la RAM, sin pasar de la mitad del espacio del disco, que cuenta un `pagefile.sys` que ya esté ahí, también si Windows ya no lo usa y lo dejó. Un disco sin espacio sale deshabilitado. Cada disco marcado pide su tamaño inicial y su máximo, como `8G` o `8192M`, sin valor de entrada; iguales, es de tamaño fijo. Deja la del disco de Windows con el tamaño que él le da, y quita la de un disco sin marcar. Corta si un máximo no cabe, y el log dice cuánto queda libre |
+| «Volver a la automática» | Windows decide otra vez dónde va y cuánto ocupa |
+
+Escribe `PagingFiles` en el registro como administrador (`elevation.as_admin`), lo vuelve a leer y falla si no quedó. Windows lo lee al arrancar: la tarea dice que hay que reiniciar, y no reinicia.
+
 ## 8. La CLI de Android
 
 Las imágenes de sistema se listan, instalan y borran con `android`, la CLI de las herramientas de línea de comandos 23.0, que reemplazó a `sdkmanager`. Escribe un paquete con `/` (`system-images/android-36/google_apis/x86_64`) y `avdmanager` lo pide con `;`: Consola guarda el de `;` y lo convierte al llamar a `android` (`android._read_images`). Va siempre con `--no-metrics`.

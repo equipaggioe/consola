@@ -1587,6 +1587,40 @@ DOCS: dict[str, CommandDoc] = {
             ),
         ],
     ),
+    "set_page_file": CommandDoc(
+        details=QT_TRANSLATE_NOOP(
+            "command_docs",
+            "Sube el límite de memoria que los programas piden entre todos: la RAM más la "
+            "paginación. Cuando se agota, se cierran programas aunque quede RAM libre.",
+        ),
+        steps=[
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "También en otros discos: pone una en cada disco marcado, con su tamaño inicial "
+                "y su máximo, escritos como 8G o 8192M. Iguales, es de tamaño fijo. Corta si el "
+                "máximo no cabe.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "El tamaño recomendado es el de la RAM, sin pasar de la mitad del espacio del "
+                "disco, que cuenta la paginación que ya tenga.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Deja la del disco de Windows con el tamaño que él le da, y quita la de un disco "
+                "sin marcar.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Volver a la automática: Windows decide otra vez dónde va y cuánto ocupa.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "Pide el administrador para escribir PagingFiles en el registro, y comprueba que "
+                "quedó. Vale después de reiniciar el equipo, y Consola no lo reinicia.",
+            ),
+        ],
+    ),
     "update_cloudflare": CommandDoc(
         details=QT_TRANSLATE_NOOP(
             "command_docs",
@@ -2143,6 +2177,11 @@ DOCS: dict[str, CommandDoc] = {
                 "command_docs",
                 "Preparar: toma TEST_DISTRO, la carpeta de pruebas y setup.sh de la copia de "
                 "canone.",
+            ),
+            QT_TRANSLATE_NOOP(
+                "command_docs",
+                "En Windows, escribe en .wslconfig el tope de «Memoria de WSL», que vale para "
+                "todas las distros.",
             ),
             QT_TRANSLATE_NOOP(
                 "command_docs",

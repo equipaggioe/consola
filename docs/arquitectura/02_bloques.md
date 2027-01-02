@@ -45,7 +45,7 @@ La dirección es estricta: la interfaz (`windows/`, `dialogs/`, `widgets/` y `mo
 | `readings.py` | Qué convenciones ya leyó el usuario, y cuáles marcó como dudosas o por discutir, en archivos de este equipo ([13](13_configuracion_y_persistencia.md) §10) |
 | `reviews.py` | Lo que una persona dice de una convención en un repo: se lo pasa a `revisar.py` de canone, que lo valida y lo guarda |
 | `registry.py` | `Registry`, `Capability`, `AxisDef`, `Facet`, `Step`, y el puente a los kwargs |
-| `catalog.py` | La declaración de las 70 capacidades y la resolución de ejes contra el repo o contra una fuente consultada |
+| `catalog.py` | La declaración de las 71 capacidades y la resolución de ejes contra el repo o contra una fuente consultada |
 | `targets.py` | Qué subproyectos y qué características tiene el repo abierto |
 | `toolchain.py` | Ubicar `flutter`, `flet`, `pnpm` y el Python de un venv; las plataformas de build |
 | `ssh.py` | `Remote`, ejecución remota con o sin stdin, `scp`, túneles, llaves |
@@ -54,6 +54,7 @@ La dirección es estricta: la interfaz (`windows/`, `dialogs/`, `widgets/` y `mo
 | `database.py` | Resolver la base local o la remota por túnel, y el canal de superusuario |
 | `runner.py` | Corre el código del repo con el venv de aquí, contra la base local |
 | `memory.py` | Un tope de memoria como lo escribe el desarrollador (`4G`, `50%`), en bytes, y la RAM de este equipo |
+| `page_file.py` | La paginación de Windows: qué discos admiten otra, lo que dice el registro y el PowerShell que lo escribe |
 | `own_runners.py` | La máquina de los runners de cada sistema, y cuándo corren los de este equipo: solo con Consola abierta, siempre o apagados. Arranca al abrirse lo que su modo pide, y al cerrarse detiene lo que sigue a Consola |
 | `wsl_config.py` | El `.wslconfig` de la cuenta: la memoria de WSL y `autoMemoryReclaim`, sin tocar el resto del archivo |
 | `db_explorer.py` | Introspección de solo lectura sobre `pg_catalog` |

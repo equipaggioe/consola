@@ -65,7 +65,7 @@ flowchart LR
 | Despliegue | 6 | Publicar, firmar y desplegar versiones con el `deploy.py` de canone, y los servicios systemd del VPS: acciones y logs |
 | VPS | 15 | Preparar el VPS con los programas de canone, diagnóstico: paquetes, credenciales, DNS, salud, eventos, comandos sueltos y revocación |
 | Emuladores | 5 | Imágenes de sistema, dispositivos virtuales, arranque y limpieza de disco |
-| Equipo | 1 | Dejar este equipo con todas sus herramientas, en las versiones de canone |
+| Equipo | 2 | Dejar este equipo con todas sus herramientas, en las versiones de canone, y la paginación de Windows |
 | Runners | 4 | Las máquinas que corren los jobs de GitHub Actions |
 | Pruebas | 2 | La distro de pruebas en Linux, y el servidor de un repo con sus datos de ejemplo |
 | Configuración | 2 | Exportar e importar lo que Consola guarda en este equipo |
