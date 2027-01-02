@@ -42,6 +42,14 @@ def test_port_22_adds_no_option() -> None:
     assert "-P" not in remote.scp_argv(Path("a"), "/b")
 
 
+def test_a_vps_that_stops_answering_ends_the_command() -> None:
+    """Without it, `ssh` waits with no limit for one that went away."""
+    remote = ssh.Remote("192.0.2.1", "admin", Path("llave"))
+    for argv in (remote.argv("true"), remote.scp_argv(Path("a"), "/b")):
+        assert "ServerAliveInterval=15" in argv
+        assert "ServerAliveCountMax=4" in argv
+
+
 def test_the_port_comes_from_vps_ssh_port(tmp_path: Path) -> None:
     """VPS_SSH_PORT gives the port, 22 by default, and a word stops."""
     assert ssh.ssh_port(config(tmp_path / "a", VPS_SSH_PORT="7511")) == 7511

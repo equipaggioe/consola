@@ -22,7 +22,18 @@ from app.services.settings import names
 # `accept-new`: the first connection to a VPS records its fingerprint,
 # and a changed one still stops. Without this, `BatchMode` rejects a new
 # VPS and Consola says it cannot get in.
-CONNECT_TIMEOUT = ["-o", "ConnectTimeout=15", "-o", "StrictHostKeyChecking=accept-new"]
+#
+# `ServerAlive*`: a VPS that stops answering halfway ends the command
+# in a minute at most; on Windows, in some 30 s, as its TCP gives up
+# first on what `ssh` sends. Without them `ssh` waits with no limit,
+# and so does the task. A command that says nothing for long is not
+# cut: its VPS still answers.
+CONNECT_TIMEOUT = [
+    *("-o", "ConnectTimeout=15"),
+    *("-o", "StrictHostKeyChecking=accept-new"),
+    *("-o", "ServerAliveInterval=15"),
+    *("-o", "ServerAliveCountMax=4"),
+]
 BATCH = ["-o", "BatchMode=yes"]
 
 

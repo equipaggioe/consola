@@ -8,6 +8,7 @@
 |---|---|
 | `-n` salvo que se pida TTY | Estos comandos no leen teclado; sin cerrar el stdin, `ssh` lo reenvía y el comando remoto puede esperar un EOF que nunca llega |
 | `ConnectTimeout=15` y `BatchMode` en las consultas | Una consulta corta no debe colgar la interfaz |
+| `ServerAliveInterval=15` y `ServerAliveCountMax=4` | Un VPS que deja de responder a mitad de un comando lo termina con error en un minuto a lo más, y en Windows en unos 30 s, porque su TCP se rinde antes; sin esto, `ssh` espera sin límite y la tarea también. Un comando que tarda sin escribir nada no se corta: su VPS sigue respondiendo |
 | `StrictHostKeyChecking=accept-new` | La primera conexión a un VPS anota su huella: con `BatchMode`, sin esto, un VPS nuevo o recién olvidado da «No se entra». Una huella que cambió sigue cortando |
 | Multiplexado (`ControlMaster`) en POSIX | Cinco `scp` seguidos abren una sola conexión TCP. **Desactivado en Windows**: el ControlMaster de Win32-OpenSSH emula sockets Unix con pipes y falla al reusarlos |
 | `ExitOnForwardFailure` en los túneles | Sin él, un puerto local ocupado deja a `ssh` vivo sin reenviar nada y la conexión cae en lo que ya escuchaba ahí |
