@@ -30,7 +30,7 @@ from typing import Any, override
 from PySide6.QtCore import QCoreApplication, QThread, Signal
 
 from app.api import github as api
-from app.services import canone, own_runners, process
+from app.services import canone, own_runners, process, threads
 from app.services.errors import TaskError
 
 # The systems with a runner of its own; macOS has none in canone.
@@ -350,12 +350,6 @@ def _runner(runners: list[dict[str, Any]], system: str) -> dict[str, Any] | None
     return None
 
 
-# The queries still running. Not children of the bar: closing the
-# window while one asks would destroy a running thread, and Qt aborts
-# the process. Each leaves when it ends.
-_ALIVE: set[RunnersProbe] = set()
-
-
 class RunnersProbe(QThread):
     """Ask GitHub once in the background.
 
@@ -374,8 +368,7 @@ class RunnersProbe(QThread):
 
     def launch(self) -> None:
         """Start it, held until it ends."""
-        _ALIVE.add(self)
-        self.finished.connect(lambda: _ALIVE.discard(self))
+        threads.keep(self)
         self.finished.connect(self.deleteLater)
         self.start()
 

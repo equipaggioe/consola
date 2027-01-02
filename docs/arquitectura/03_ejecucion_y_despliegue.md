@@ -43,6 +43,8 @@ Varias tareas conviven: cada pestaña de ejecución tiene la suya, y un repo pue
 
 `MainWindow.closeEvent` baja a disco los parámetros pendientes (`params_store.flush`) detiene el respaldo que Consola haya pedido sola (`BackupSchedule.shutdown`) y llama a `TabPanel.shutdown()` de cada repo. Ese apagado cancela cada tarea como lo haría cerrar su pestaña —con sus ganchos limpios, por ejemplo `adb emu kill`— y espera hasta 5 s.
 
+Con la ventana cerrada, `threads.leave` espera hasta 3 s las lecturas de fondo que siguen, como una consulta al VPS o a GitHub, y termina el proceso con `os._exit`. El final de Python destruiría las que no alcanzaron, y Qt aborta el proceso si se destruye un `QThread` que corre. Un hilo que no es hijo de un widget se retiene con `threads.keep`.
+
 Lo que no alcance a cerrarse lo mata el sistema, solo en Windows: un túnel `ssh -L` entra en un **Job Object** con `KILL_ON_JOB_CLOSE` (`services/host.py::WindowsHost.bind_to_app`) y no sobrevive a la aplicación ni cuando esta se cae. En Linux no hay equivalente todavía: si Consola se cae de golpe, el túnel sigue vivo ([30](30_riesgos_y_pendientes.md)).
 
 ## 4. Dónde queda el estado

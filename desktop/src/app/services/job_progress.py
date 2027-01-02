@@ -28,7 +28,7 @@ from typing import Any, override
 from PySide6.QtCore import QThread, Signal
 
 from app.api import github as api
-from app.services import runner_status
+from app.services import runner_status, threads
 from app.services.errors import TaskError
 
 # How many of the workflow's last successful runs make the history.
@@ -195,10 +195,6 @@ def minutes(seconds: float) -> int:
     return max(1, math.ceil(seconds / 60))
 
 
-# The queries still running: as `runner_status._ALIVE`.
-_ALIVE: set[ProgressProbe] = set()
-
-
 class ProgressProbe(QThread):
     """Ask GitHub once, in the background, how far the jobs are.
 
@@ -217,8 +213,7 @@ class ProgressProbe(QThread):
 
     def launch(self) -> None:
         """Start it, held until it ends."""
-        _ALIVE.add(self)
-        self.finished.connect(lambda: _ALIVE.discard(self))
+        threads.keep(self)
         self.finished.connect(self.deleteLater)
         self.start()
 

@@ -21,7 +21,7 @@ from typing import Any, override
 
 from PySide6.QtCore import QCoreApplication, QThread, Signal
 
-from app.services import conventions, process, project_store, toolchain
+from app.services import conventions, process, project_store, threads, toolchain
 from app.services.conventions import Convention, Section
 from app.services.errors import TaskError
 from app.services.language import QT_TRANSLATE_NOOP
@@ -323,11 +323,6 @@ def missing_markdown(report: Report, row: Row | None = None) -> str:
     return "\n".join(lines) + "\n" if len(lines) > 1 else ""
 
 
-# Those running, held until they end: Qt aborts if a `QThread` that
-# runs is collected.
-_alive: set[ComplianceProbe] = set()
-
-
 class ComplianceProbe(QThread):
     """Ask canone for several repos in the background.
 
@@ -348,8 +343,7 @@ class ComplianceProbe(QThread):
 
     def launch(self) -> None:
         """Start it, held until it ends."""
-        _alive.add(self)
-        self.finished.connect(lambda: _alive.discard(self))
+        threads.keep(self)
         self.start()
 
     def stop(self) -> None:

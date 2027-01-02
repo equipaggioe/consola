@@ -27,7 +27,7 @@ from PySide6.QtWidgets import (
 )
 
 from app import theme
-from app.services import envfile, favorites, fields, palettes, params_store
+from app.services import envfile, favorites, fields, palettes, params_store, threads
 from app.services.axes_loader import ERRORS, LIVE, MARKS, NEEDS, PREVIEW, AxesLoader, BoxCheck
 from app.services.catalog import (
     PREVIEW_HINTS,
@@ -108,18 +108,14 @@ class _GroupTitle(_SectionLabel):
 # instead of pushing it (`_pick_combo`).
 _COMBO_MIN_CHARS = 8
 
-# The catalog queries and the checks of the boxes still running. Not
-# children of the panel: closing the tab while one asks a machine would
-# destroy a running thread, and Qt aborts the process. Closing several
-# tabs at once while the SDK was still listing its images closed
-# Consola. Each leaves when it ends.
-_RUNNING: set[QThread] = set()
-
 
 def _keep(thread: QThread) -> None:
-    """Hold the thread until it ends, then let it go."""
-    _RUNNING.add(thread)
-    thread.finished.connect(lambda: _RUNNING.discard(thread))
+    """Hold a query or the check of a box until it ends, and delete it.
+
+    Not children of the panel: closing several tabs at once while the
+    SDK was still listing its images closed Consola.
+    """
+    threads.keep(thread)
     thread.finished.connect(thread.deleteLater)
 
 

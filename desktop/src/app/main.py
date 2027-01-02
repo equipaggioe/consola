@@ -8,7 +8,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication
 
 from app import theme
-from app.services import own_runners, params_store
+from app.services import own_runners, params_store, threads
 from app.services.envfile import Config
 from app.services.startup import prepare
 from app.windows.main_window import MainWindow
@@ -41,7 +41,7 @@ def main() -> None:
     own_runners.start(distro)
     app.aboutToQuit.connect(lambda: own_runners.stop(distro))
 
-    sys.exit(app.exec())
+    threads.leave(app.exec())
 
 
 if __name__ == "__main__":

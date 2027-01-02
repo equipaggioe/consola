@@ -11,7 +11,7 @@ from PySide6.QtWidgets import QApplication, QMenu, QWidget
 from pytestqt.qtbot import QtBot
 
 from app.api import http
-from app.services import axes_loader
+from app.services import axes_loader, threads
 from app.services.catalog import applicable_ids, load_catalog
 from app.services.errors import TaskError
 from app.services.registry import AxisDef, Capability, registry
@@ -105,13 +105,13 @@ def test_closing_a_tab_still_asking_its_catalog(
     capability = registry.get_capability("create_avd")
     assert capability is not None
     workspace.open_tab(capability)
-    qtbot.waitUntil(lambda: bool(params_panel._RUNNING), timeout=3000)
+    qtbot.waitUntil(lambda: bool(threads._running), timeout=3000)
     QTimer.singleShot(200, lambda: _choose("Cerrar todas"))
     _right_click(workspace.tabs[0])
     qtbot.wait(300)
     assert workspace.tabs == []
     release.set()
-    qtbot.waitUntil(lambda: not params_panel._RUNNING, timeout=5000)
+    qtbot.waitUntil(lambda: not threads._running, timeout=5000)
 
 
 def _open_many(workspace: TabPanel, count: int) -> None:

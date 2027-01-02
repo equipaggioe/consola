@@ -15,7 +15,7 @@ from typing import override
 
 from PySide6.QtCore import QObject, QThread, QTimer, Signal, Slot
 
-from app.services import backups, canone
+from app.services import backups, canone, threads
 from app.services.errors import TaskError
 from app.services.projects import Project
 from app.services.registry import registry
@@ -27,17 +27,6 @@ LOOK_MS = 10 * 60 * 1000
 FIRST_MS = 60 * 1000
 # How long a repo waits after a backup that failed.
 AGAIN = 60 * 60
-
-
-# The threads that run. Not children of the schedule: destroying one
-# with a slot pending aborts the process. Each leaves when it ends.
-_RUNNING: set[QThread] = set()
-
-
-def _keep(thread: QThread) -> None:
-    """Hold the thread until it ends, then let it go."""
-    _RUNNING.add(thread)
-    thread.finished.connect(lambda: _RUNNING.discard(thread))
 
 
 class _Look(QThread):
@@ -98,7 +87,7 @@ class BackupSchedule(QObject):
         waiting = {path for path, when in self._failures.items() if now - when < AGAIN}
         projects = [project for project in self._projects() if project.path not in waiting]
         self._look = _Look(projects)
-        _keep(self._look)
+        threads.keep(self._look)
         self._look.finished.connect(self._looked)
         self._look.start()
 
@@ -120,7 +109,7 @@ class BackupSchedule(QObject):
         project = self._queue.pop(0)
         lines: list[tuple[str, str]] = []
         runner = TaskRunner(capability.id, project, capability.func, {"action": "now"})
-        _keep(runner)
+        threads.keep(runner)
 
         def on_logged(text: str, level: str) -> None:
             lines.append((text, level))

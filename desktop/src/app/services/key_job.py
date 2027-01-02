@@ -10,10 +10,8 @@ from typing import override
 
 from PySide6.QtCore import QThread, Signal
 
-from app.services import vault
+from app.services import threads, vault
 from app.services.errors import TaskError
-
-_alive: set[QThread] = set()
 
 
 class KeyJob(QThread):
@@ -38,8 +36,7 @@ class KeyJob(QThread):
 
     def launch(self) -> None:
         """Start it, held until it ends."""
-        _alive.add(self)
-        self.finished.connect(lambda: _alive.discard(self))
+        threads.keep(self)
         self.start()
 
     @override

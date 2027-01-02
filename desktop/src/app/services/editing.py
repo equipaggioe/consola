@@ -17,7 +17,7 @@ from typing import override
 
 from PySide6.QtCore import QCoreApplication, QThread, Signal
 
-from app.services import conventions, process, toolchain
+from app.services import conventions, process, threads, toolchain
 from app.services.conventions import BULLET, LINK, Convention, Page
 from app.services.errors import TaskError
 
@@ -284,11 +284,6 @@ def failures(root: Path) -> list[str]:
     return found
 
 
-# Those running, held until they end: Qt aborts if a `QThread` that
-# runs is collected.
-_alive: set[CanoneCheck] = set()
-
-
 class CanoneCheck(QThread):
     """Ask canone about itself in the background."""
 
@@ -303,8 +298,7 @@ class CanoneCheck(QThread):
 
     def launch(self) -> None:
         """Start it, held until it ends."""
-        _alive.add(self)
-        self.finished.connect(lambda: _alive.discard(self))
+        threads.keep(self)
         self.start()
 
     @override

@@ -71,6 +71,7 @@ La dirección es estricta: la interfaz (`windows/`, `dialogs/`, `widgets/` y `mo
 | `userenv.py` | Vuelve a leer el PATH y las variables de Windows después de instalar, sin reiniciar Consola |
 | `host.py` | Lo que cambia entre Windows y Linux en este equipo: nombres de ejecutables, venv, procesos, terminal, Postgres local, entorno, caché |
 | `toolstatus.py`, `sysinfo.py`, `runner_status.py` | Qué herramientas hay en la máquina, cuánta RAM y espacio en disco le quedan al VPS del repo activo o a este equipo, y dónde corren los jobs del repo activo, para la barra de estado |
+| `threads.py` | Los hilos de las lecturas de fondo, retenidos mientras corren, y el final del proceso sin destruirlos |
 | `cache.py` | Caché en disco de los catálogos caros |
 | `session.py` | Estado de sesión en memoria: endpoints y valores que una tarea publica para otra |
 | `ports.py` | Elegir un puerto libre y esperar a que algo conteste en él |

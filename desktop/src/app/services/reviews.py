@@ -15,7 +15,7 @@ from typing import override
 
 from PySide6.QtCore import QCoreApplication, QThread, Signal
 
-from app.services import process, toolchain
+from app.services import process, threads, toolchain
 from app.services.conventions import Convention
 from app.services.errors import TaskError
 from app.services.language import QT_TRANSLATE_NOOP
@@ -77,11 +77,6 @@ def save(canone: Path, root: Path, review: str) -> None:
         raise TaskError(said or command) from error
 
 
-# Those running, held until they end: Qt aborts if a `QThread` that
-# runs is collected.
-_alive: set[ReviewSave] = set()
-
-
 class ReviewSave(QThread):
     """Save a review in the background."""
 
@@ -95,8 +90,7 @@ class ReviewSave(QThread):
 
     def launch(self) -> None:
         """Start it, held until it ends."""
-        _alive.add(self)
-        self.finished.connect(lambda: _alive.discard(self))
+        threads.keep(self)
         self.start()
 
     @override
